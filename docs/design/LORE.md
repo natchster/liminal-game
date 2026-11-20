@@ -415,7 +415,12 @@ wall thickness, doorways, materials and props.
   door's wall is bare, *Blast doors*); columns on a
   wide grid, each flared at its head into a drop panel under the slab;
   high-bay lamps hanging on rods (enclosed mercury lamps, a cool white disc
-  under each bowl); puddles with no source, its one wrong thing; and a
+  under each bowl); higher than its lamps and clear of their rods, down
+  the middle of some bays between two rows of columns, a galvanised duct
+  and a cable tray hung from the slab, the length of the bay into its wall
+  or rising into the slab, bare of rust in a hall left empty (a duct is
+  only what a hall carries); puddles with no source, its one wrong thing;
+  and a
   long reverb. In some halls, from level 5 down, a block of the floor is
   cut away, two or three tiles across: its sides bare concrete, three
   metres down to a floor or to standing water (no source for the puddles:

@@ -1,0 +1,75 @@
+# The references of plant_run (docs/design/ASSETS.md), gathered on 2026-11-20
+# by a research agent (docs/research/facility.md 7.2-7.4). `class`: "free"
+# (public domain, CC BY / CC BY-SA with its attribution) or "limited" (looked
+# at and measured, never sampled, never committed). None is sampled into a
+# texture: the surfaces are painted in the canvas from the palette below.
+# Inches as the documents give them, with metres (1 in = 25.4 mm).
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:Basement_utility_room_(room_24;_air_handling_room),_near_the_west_end_of_the_combat_operations_center,_looking_southwest_towards_fan_system_one,_air_ducts,_and_walk-in_filter_rooms._HABS_CA-2788-A-49.tif"
+page = "https://commons.wikimedia.org/wiki/File:Basement_utility_room_(room_24;_air_handling_room),_near_the_west_end_of_the_combat_operations_center,_looking_southwest_towards_fan_system_one,_air_ducts,_and_walk-in_filter_rooms._HABS_CA-2788-A-49.tif"
+shows = "a place with it in, of the era: the SAC Combat Operations Center, March AFB (built 1962-63), its basement air handling room: rectangular ducts and plenums on rod-hung angle trapezes, a galvanised round duct on twin straps"
+class = "free"
+licence = "public domain (Historic American Buildings Survey, HABS CA-2788-A-49)"
+sampled = false
+notes = "How a hall's ducts hang: angle trapezes on threaded rods from the slab, a joint over each."
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:Looking_north_towards_the_sump,_center_rear,_and_air_handling_units_no._3_and_no._4,_at_left._Suspended_cable_tray_in_foreground_-_March_Air_Force_Base,_Strategic_Air_Command,_Combat_HABS_CA-2788-A-52.tif"
+page = "https://commons.wikimedia.org/wiki/File:Looking_north_towards_the_sump,_center_rear,_and_air_handling_units_no._3_and_no._4,_at_left._Suspended_cable_tray_in_foreground_-_March_Air_Force_Base,_Strategic_Air_Command,_Combat_HABS_CA-2788-A-52.tif"
+shows = "the tray of the era: a rod-hung cable tray with an expanded-metal bottom between channel sides, its splices bolted"
+class = "free"
+licence = "public domain (Historic American Buildings Survey, HABS CA-2788-A-52)"
+sampled = false
+notes = "The tray's kind: channel sides and an expanded-metal floor, not a ladder."
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:Quincy,_MA,_BO-37,_Launch_Area,_Underground_Missile_Storage_Structure,_interior_detail_of_air_vent_system_VIEW_WEST_-_NIKE_Missile_Battery_PR-79,_Launch_Area,_East_Windsor_Road_HAER_RI,4-FOST,1A-49.tif"
+page = "https://commons.wikimedia.org/wiki/File:Quincy,_MA,_BO-37,_Launch_Area,_Underground_Missile_Storage_Structure,_interior_detail_of_air_vent_system_VIEW_WEST_-_NIKE_Missile_Battery_PR-79,_Launch_Area,_East_Windsor_Road_HAER_RI,4-FOST,1A-49.tif"
+shows = "a duct's joints and cross-break: a painted riser at Nike PR-79 with dark flanged joints and a faint X on its face"
+class = "free"
+licence = "public domain (Historic American Engineering Record, HAER RI-37-A-49)"
+sampled = false
+notes = "The X cross-break and the joints darker than the faces."
+
+[[ref]]
+url = "https://everyspec.com/USN/NAVEDTRA/NAVEDTRA_14251_VOLUME-2_NOV1996_18386/"
+page = "https://everyspec.com/USN/NAVEDTRA/NAVEDTRA_14251_VOLUME-2_NOV1996_18386/"
+shows = "a maker's sheet: the US Navy's Steelworker vol. 2, its table of sheet-metal duct construction (gauges, joints, bracing, hangers) and its seams"
+class = "free"
+licence = "public domain (US Navy, NAVEDTRA 14251)"
+sampled = false
+notes = "24 ga to a 30 in side; slips at 7 ft 10 in; a 1 x 1 x 1/8 in angle 4 ft from a joint for 25-30 in; the X cross-break on faces of 18 in or more; trapezes of 2 x 2 x 3/16 in angle."
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:Photocopy_of_drawing_(1958_civil_engineering_drawing_by_the_Ralph_M._Parsons_Company)_STRUCTURAL_DETAILS_OF_WAVE_GUIDE_ENCLOSURE_AND_CABLE_TRAY_INSTALLATION_FOR_LAUNCH_HAER_CAL,42-LOMP,1A-120.tif"
+page = "https://commons.wikimedia.org/wiki/File:Photocopy_of_drawing_(1958_civil_engineering_drawing_by_the_Ralph_M._Parsons_Company)_STRUCTURAL_DETAILS_OF_WAVE_GUIDE_ENCLOSURE_AND_CABLE_TRAY_INSTALLATION_FOR_LAUNCH_HAER_CAL,42-LOMP,1A-120.tif"
+shows = "a maker's sheet of the era: a 1958 drawing of a launch complex's cable trays, 24 in, hot-dip galvanised, on slotted-channel supports"
+class = "free"
+licence = "public domain (Historic American Engineering Record, HAER CA-133-1-A-120)"
+sampled = false
+notes = "\"ALL TRAYS, COVERS & FITTINGS SHALL BE HOT-DIP GALVANIZED AFTER FABRICATION\"; a 24 in tray."
+
+[[ref]]
+url = "https://kta.com/preparation-edges-coating-performance/"
+page = "https://kta.com/preparation-edges-coating-performance/"
+shows = "a measurement: where a coat fails first (edges, corners), its film at a square edge"
+class = "limited"
+licence = "all rights reserved (KTA-Tator)"
+sha1 = ""
+notes = "A square edge takes about 70% of a flat face's film: rust starts at edges and laps."
+
+[[measure]]
+what = "duct section, 30 x 18 in, 24 ga, 7 ft 10 in long"
+value = "0.762 x 0.457 x 2.39 m"
+ref = 4
+
+[[measure]]
+what = "cable tray width"
+value = "0.61 m (24 in)"
+ref = 5
+
+[[palette]]
+what = "galvanised steel, weathered, indoors (the slab's light)"
+srgb = [138, 140, 136]
+ref = 1

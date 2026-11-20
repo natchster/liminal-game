@@ -186,7 +186,8 @@ why = "an office floor's stair is at its far end, and its door is the last one o
   "cell", "gallery", "lift", "broken lift", "wall", "barricade", "lamp"
   (a lamp a zone hangs: `high_bay`, `bulkhead`, `Game::lay_panels`), "run"
   (a straight run of the Utility Halls' crown: `service_run`,
-  `Game::lay_runs`), "seam" (a doorway where one of the facility's places
+  `Game::lay_runs`), "hall" (a bay of a Habitable Zone hall: `plant_run`,
+  `Game::lay_plant_runs`), "seam" (a doorway where one of the facility's places
   meets another: an open `blast_door`; a shut one is at "barricade"); a rule
   with `at` has no `on`, `of`, `near` or `dark` (`cargo xtask asset check`
   refuses them), and `levels` may start on the Building's floors (1).
@@ -238,9 +239,14 @@ family (`assets/src/blender/props/game/doors.py`), put together by
 - **`blast_door`**: a hinged personnel blast door, a steel shell filled
   with concrete, 1.2 x 2.1 x 0.3 m, its pale green field and bare steel
   rim, six lock pins and two closure levers, in a concrete wall cast
-  across a doorway where the facility meets another place (`core_props::blast_door`,
+  across a doorway where the facility meets the facility or a store (`core_props::blast_door`,
   `../plan/FACILITY.md` F10): left open, swung back, or shut as a
   barricade.
+- **`plant_run`**: a plant's services in a Habitable Zone hall's bay: a
+  galvanised duct of the era (30 x 18 in, cross-broken, in 7 ft 10 in
+  sections slipped together, on angle trapezes) and a 24 in cable tray of
+  expanded metal beside it, hung from the slab mid-bay
+  (`world::plant_runs`, `../plan/FACILITY.md` F11).
 
 What the playtest asked of each, and the rules it changed, is in each
 dossier's `playtest.md`.

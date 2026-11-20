@@ -1,0 +1,15 @@
+# Where a plant's run is, and why (docs/design/ASSETS.md, *Things the layout
+# makes*): the floor's layout lays one along a bay of a bare Habitable Zone
+# hall (`world::plant_runs`); one no rule allows is not laid.
+by = "layout"
+count = [0, 40]
+levels = [5, 999]
+
+[[rule]]
+at = "hall"
+purposes = ["*"]
+why = "a plant's hall carries its air in a duct and its power in a tray, hung from the slab between the rows of its columns"
+
+# (no [never]: a run is the plant's, not the room's, and crosses an empty
+# hall as it would a real one: the developer's answer, docs/plan/FACILITY.md,
+# *The facility's runs*)

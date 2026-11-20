@@ -1704,21 +1704,23 @@
         "test:game/world_build",
         "test:game/asset_lint",
         "test:backrooms/level_sweep",
-        "test:backrooms/materials"
+        "test:backrooms/materials",
+        "test:backrooms/plant_runs"
       ],
       "id": "facility/dressing",
       "kind": "system",
       "last_checked": "2026-11-20",
       "last_human_review": null,
-      "name": "the facility's dressing (docs/plan/FACILITY.md F11): each pipe's legend in the era's scheme (a band of its class's colour, its contents in words, the arrow of its flow) and the rust come through where the steel's forms meet, at a pipe's joints and clamps and a rail's posts",
-      "notes": "world::steel_paint, laid by world::lining's runs (PipeLay: a pipe's straight span, joints and clamps) and world::drops' rails (each post's foot and its joint with the top rail), on streams of their own (MARK_SALT; each picture from a seed of its own: its words and size, a bloom's kind), the runs' geometry untouched; Run__band (lining.py), a cylinder's UVs, so a legend is neither stretched nor seamed; the band 3 mm off its pipe (over the coplanar's 2 mm); the scheme ASA A13.1-1956 (the developer's answer before F11): red fire protection, yellow dangerous, green safe (its blue, protective, on none of a plant's runs), letters by the pipe's size on its two lower quarters (MIL-STD-101B; 12 in bands and 1 1/4 in letters on the 4 in main), legends by its elbows and every 7.6 m, clear of joints, three pictures of each worn their own ways, the arrow a line and an open head (never the flat sheets' filled one); a plant's words, nothing to drink; the runs cross empty rooms now, bare of legends and rust there (the developer's answer; the lore check); the pit halls' rails rust only at their joints (their floors dry by canon). Blind (a fresh art-critic, nine cameras, both orders): preferred 9 of 9. Visual playtest: docs/research/playtests/visual/2026-11-20-pipe-marks.md.",
+      "name": "the facility's dressing (docs/plan/FACILITY.md F11): each pipe's legend in the era's scheme (a band of its class's colour, its contents in words, the arrow of its flow) and the rust come through where the steel's forms meet, at a pipe's joints and clamps and a rail's posts; a plant's runs in the halls (a duct of the era and a cable tray hung mid-bay)",
+      "notes": "world::steel_paint, laid by world::lining's runs (PipeLay: a pipe's straight span, joints and clamps) and world::drops' rails (each post's foot and its joint with the top rail), on streams of their own (MARK_SALT; each picture from a seed of its own: its words and size, a bloom's kind), the runs' geometry untouched; Run__band (lining.py), a cylinder's UVs, so a legend is neither stretched nor seamed; the band 3 mm off its pipe (over the coplanar's 2 mm); the scheme ASA A13.1-1956 (the developer's answer before F11): red fire protection, yellow dangerous, green safe (its blue, protective, on none of a plant's runs), letters by the pipe's size on its two lower quarters (MIL-STD-101B; 12 in bands and 1 1/4 in letters on the 4 in main), legends by its elbows and every 7.6 m, clear of joints, three pictures of each worn their own ways, the arrow a line and an open head (never the flat sheets' filled one); a plant's words, nothing to drink; the runs cross empty rooms now, bare of legends and rust there (the developer's answer; the lore check); the pit halls' rails rust only at their joints (their floors dry by canon). Blind (a fresh art-critic, nine cameras, both orders): preferred 9 of 9. Visual playtest: docs/research/playtests/visual/2026-11-20-pipe-marks.md. (2): assets/src/props/plant_run/, world::plant_runs: a duct (Duct__section, 30 x 18 in, 7 ft 10 in sections, cross-broken) and a 24 in expanded-metal tray (Tray__rails, Tray__floor) mid-bay in the Habitable Zone's halls, wall to wall or turned up into the slab; tests/plant_runs.rs (85 runs on 16 floors, each mid-bay, clear of columns). Blind: 5 of 5; the placement question: 4 obvious, 1 could be (an open end: now gone on or capped).",
       "passes": {
         "shots:7_L6_service_tunnels": false,
         "shots:7_L6_empty": false,
         "test:game/world_build": false,
         "test:game/asset_lint": true,
         "test:backrooms/level_sweep": true,
-        "test:backrooms/materials": true
+        "test:backrooms/materials": true,
+        "test:backrooms/plant_runs": true
       }
     },
     {

@@ -549,6 +549,8 @@ impl Game {
         self.lay_runs(&props);
         // the Habitable Zone's capitals and standing water (`world::halls`)
         self.lay_halls();
+        // the plant's runs in the halls' bays (`world::plant_runs`, F11)
+        self.lay_plant_runs(&props);
         // the drops cut into the floor: their sides, bottoms, rails, catwalks
         self.lay_drops();
         // the concrete cast across the blast doors' doorways (`core_props::blast_door`)

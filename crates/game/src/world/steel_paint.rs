@@ -477,8 +477,10 @@ fn joint_tex(variant: u32) -> Tex {
     tex
 }
 
-/// The turn of a frame's axes
+/// The turn of a frame's axes (right-handed: x × y = z; a left-handed one
+/// is a reflection, which no turn is)
 fn turn(x: Vec3, y: Vec3, z: Vec3) -> Quat {
+    assert!(x.crossed(y).dot(&z) > 0.99, "a left-handed frame");
     let mut m = Mat4::IDENTITY;
     m.make_basis(&x, &y, &z);
     let mut q = Quat::IDENTITY;

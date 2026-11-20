@@ -564,6 +564,8 @@ prop	DroppedMailScatters__envelope	box	132	128	-0.0600,-0.0005,-0.0300	0.0600,0.
 prop	DroppedShoes__sole	box	384	428	-0.1400,-0.0150,-0.0546	0.1400,0.0150,0.0546
 prop	DroppedShoes__toe	box	96	188	-0.0400,-0.0250,-0.0400	0.0400,0.0250,0.0400
 prop	DroppedShoes__upper	box	363	514	-0.1200,-0.0400,-0.0497	0.1200,0.0393,0.0497
+prop	Duct__section	box	500	256	0.0000,-0.2540,-0.4064	2.3900,0.2540,0.4064
+prop	Duct__trapeze	box	124	72	-0.0255,-0.0510,-0.4900	0.0255,0.0000,0.4900
 prop	EaselChalkboards__board	box	124	92	-0.2200,-0.1600,-0.0070	0.2200,0.1600,0.0098
 prop	EaselChalkboards__brace	cyl	112	60	-0.0050,-0.1500,-0.0045	0.0050,0.1500,0.0045
 prop	EaselChalkboards__chalk	cyl	52	100	-0.0048,-0.0275,-0.0050	0.0048,0.0275,0.0050
@@ -3777,6 +3779,8 @@ prop	TravelDocuments__passport	box	414	348	-0.0375,-0.0030,-0.0500	0.0375,0.0030
 prop	TravelDocuments__pen	cyl	178	160	-0.0030,-0.0500,-0.0030	0.0030,0.0500,0.0030
 prop	TravelDocuments__penTip	cyl	42	64	-0.0020,-0.0040,-0.0020	0.0020,0.0040,0.0020
 prop	TravelPosters__frame	box	136	108	-0.1000,-0.1400,-0.0060	0.1000,0.1400,0.0091
+prop	Tray__floor	box	24	12	0.0000,0.0030,-0.2988	3.0500,0.0060,0.2988
+prop	Tray__rails	box	544	312	0.0000,0.0000,-0.3208	3.0500,0.1016,0.3208
 prop	TripodTelescopes__bracket	cyl	86	72	-0.0017,-0.0100,-0.0020	0.0017,0.0100,0.0020
 prop	TripodTelescopes__eyepiece	cyl	164	252	-0.0136,-0.0300,-0.0140	0.0136,0.0300,0.0140
 prop	TripodTelescopes__finder	cyl	206	288	-0.0100,-0.0800,-0.0100	0.0100,0.0800,0.0100

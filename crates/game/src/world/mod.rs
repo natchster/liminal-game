@@ -34,6 +34,7 @@ pub mod lining;
 pub mod pits;
 pub mod placement;
 pub mod placement_rules;
+pub mod plant_runs;
 pub mod purpose;
 pub mod settle;
 pub mod steel_paint;
