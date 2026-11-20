@@ -365,12 +365,6 @@
         6,
         999
       ],
-      "never": {
-        "purposes": [
-          "empty"
-        ],
-        "why": "the emptiness is the content (PILLARS 1): a tunnel left empty keeps its bare crown"
-      },
       "rule": [
         {
           "at": "run",

@@ -11,6 +11,6 @@ at = "run"
 purposes = ["*"]
 why = "a plant's service tunnel carries its cables and pipes along its crown, as the cableways did"
 
-[never]
-purposes = ["empty"]
-why = "the emptiness is the content (PILLARS 1): a tunnel left empty keeps its bare crown"
+# (no [never]: a run is the building's, not the room's, and crosses an
+# empty room as it would a real one; nothing else of F11's is added there:
+# the developer's answer, docs/plan/FACILITY.md, *The facility's runs*)

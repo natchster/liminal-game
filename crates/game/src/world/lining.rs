@@ -6,8 +6,9 @@
 //! ladder tray of cables, a pair of pipes on trapeze hangers, or both, one
 //! either side of the crown's middle; the pipes turn up through the crown
 //! at a run's ends on their elbows, and the tray's cables turn up with them.
-//! None where the moss has papered the place (the Lobby's look) and no
-//! runs where a place was left empty (`assets/src/props/service_run/`).
+//! None where the moss has papered the place (the Lobby's look); through a
+//! place left empty as through any other, bare of its legends and rust
+//! there (F11, `assets/src/props/service_run/`).
 //!
 //! Architecture, made once the floor has settled (`Game::lay_lining`,
 //! after the lamps): from the solids as they are, with no random draw (a
@@ -708,6 +709,8 @@ impl Game {
         let mut clamps: Vec<(usize, Mat4)> = vec![];
         let mut couplings: Vec<(usize, Mat4)> = vec![];
         let mut elbows: Vec<(usize, Mat4)> = vec![];
+        // each straight pipe, for its legends and its joints' rust (F11)
+        let mut lays: Vec<crate::world::steel_paint::PipeLay> = vec![];
         // the two pipes: 4 in and 2 in, their outside diameters' halves (m)
         const PIPE_R: [f64; 2] = [0.0572, 0.0302];
         for run in &runs {
@@ -788,6 +791,13 @@ impl Game {
                 let y_top =
                     (run.ceil - 0.10 - 2.0 * ri.max(ro)).min(crown(co + ro) - 0.03 - 2.0 * ro).min(crown(ci + ri) - 0.03 - 2.0 * ri);
                 if y_top - 0.041 >= RUN_HEADROOM && run.half > outer + 0.05 {
+                    // (a run crossing a room left empty is laid bare: its
+                    // marks are F11's dressing, and an empty room has none,
+                    // `PILLARS.md` 1; the developer's answer)
+                    let bare = self.purpose_label_at(mx, mz) == "empty";
+                    // what each carries, and which way, from the marks' own stream
+                    let mut ms = SplitMix64::new(self.current_seed, crate::world::steel_paint::MARK_SALT ^ run.seed_tile as u64);
+                    let carry = crate::world::steel_paint::services(&mut ms);
                     for (c, pr) in [(ci, ri), (co, ro)] {
                         let kind = if pr > 0.04 { 0 } else { 1 };
                         let yc = y_top + pr;
@@ -814,6 +824,7 @@ impl Game {
                             }
                         }
                         let mut cpl = PIPE_LENGTH * (0.3 + 0.4 * sm.next());
+                        let mut joints = vec![];
                         while cpl < len - bend - 0.3 {
                             // a joint clear of the clamps
                             let here = match hangers.iter().find(|&&hg| (hg - cpl).abs() < 0.2) {
@@ -822,11 +833,28 @@ impl Game {
                             };
                             if here < len - bend - 0.1 {
                                 couplings.push((kind, Mat4::compose(&at(here, across, yc), &turn(u, up, n), &Vec3::new(pr, pr, pr))));
+                                joints.push(here);
                             }
                             cpl += PIPE_LENGTH;
                         }
                         for &al in &hangers {
                             clamps.push((kind, Mat4::compose(&at(al, across, yc), &turn(u, up, n), &Vec3::new(pr, pr, pr))));
+                        }
+                        let (service, forward) = carry[kind];
+                        if !bare {
+                            lays.push(crate::world::steel_paint::PipeLay {
+                                origin: at(0.0, across, yc),
+                                u,
+                                n,
+                                r: pr,
+                                a0: bend,
+                                a1: len - bend,
+                                joints,
+                                clamps: hangers.clone(),
+                                service,
+                                forward,
+                                seed: (run.seed_tile as u64).wrapping_mul(0x9E37_79B9) ^ kind as u64,
+                            });
                         }
                     }
                     strut_at(RUN_INNER, outer, y_top, sd, &mut struts, &mut rods);
@@ -871,6 +899,7 @@ impl Game {
         settle_material(&iron);
         self.add_instanced(&part("Run__coupling"), &iron, &all(&couplings), &|m: &Mat4| *m);
         self.add_instanced(&part("Run__clamp"), &galv, &all(&clamps), &|m: &Mat4| *m);
+        self.paint_pipes(&lays);
     }
 }
 

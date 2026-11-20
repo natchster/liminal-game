@@ -76,7 +76,7 @@
     "placement.json": {
       "authors": "written by coding agents under the developer's direction",
       "built_with": "cargo xtask asset write (TOML sources, every field written out)",
-      "fingerprint": "d018382c73e8b039",
+      "fingerprint": "e95052240f8b6f1f",
       "generative_model": null,
       "generator": "written by hand, compiled by scripts",
       "licence": "MIT",
@@ -98,7 +98,7 @@
     "prop_meshes.bin": {
       "authors": "written by coding agents under the developer's direction",
       "built_with": "Blender headless: props.py runs every batch module in assets/src/blender/props/ (propkit shapes, seeded noise, weighted normals); packed by cargo xtask assets props, the frozen parts kept as stored",
-      "fingerprint": "6b8559a0dba9b9ff",
+      "fingerprint": "9485bdc1fe238a76",
       "frozen_parts": [
         "Acorns__cap",
         "Backpacks__body",
@@ -228,7 +228,7 @@
       "generative_model": null,
       "generator": "procedural bpy scripts",
       "licence": "MIT",
-      "parts": 4042,
+      "parts": 4043,
       "rebuild": "cargo xtask assets props [--write]; Blender 5.2.2 reproduces every part but the frozen ones exactly",
       "rebuilt_with": "Blender 5.2.2 LTS",
       "sources": [

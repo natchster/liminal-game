@@ -31,7 +31,9 @@ these channels, and the `lore-keeper` reviewer checks it:
   it (zone purposes, set dressing), never labelled beyond the zone caption.
   A thing the rooms took carries the fixed printing a real one of its kind
   carries about itself, word for word (a vending machine's prices, its PUSH,
-  its warning label): that is dressing, not the place speaking, even where
+  its warning label; a plant's pipe its legend, its contents in words and
+  the arrow of its flow, which knows nothing of the way out): that is
+  dressing, not the place speaking, even where
   it says why. Never a word about the place, its creatures or its
   anomalies; and what a display says as the thing acts (MAKE ANOTHER
   SELECTION) is its behaviour, not dressing.
@@ -393,11 +395,16 @@ wall thickness, doorways, materials and props.
   cable tray, a pair of pipes on hangers, or both, ending where the
   corridor turns or meets a hall, a door's head or a thing hung from the
   crown, the pipes turning up into the crown on their elbows and the
-  cables with them; a caged glass jar lamp on its crown here and there,
+  cables with them, each pipe banded by what it carries, its contents in
+  words beside the arrow of its flow (the band green for what is safe,
+  yellow for what is dangerous, red for fire protection), by its elbows and every few strides between, and rusted
+  through at its couplings and clamps; a caged glass
+  jar lamp on its crown here and there,
   its light a filament's warm white (never over a door: a lamp in a cage
   over a door is a cell's). Where the moss has papered a corridor it keeps
-  the Lobby's look, with no lining and no run; a corridor left empty has
-  no run.
+  the Lobby's look, with no lining and no run; a corridor left empty
+  keeps its run, as the plant's and not the room's, bare of any band or
+  rust.
   Industrial debris. The echo answers a beat late. The bulge stays its one
   wrong thing: the runs are only what a tunnel carries.
 - **Electrical Station** (Level 3). The same bones in old brick, tighter and
@@ -414,8 +421,10 @@ wall thickness, doorways, materials and props.
   metres down to a floor or to standing water (no source for the puddles:
   it lies below them), or down until its bottom is out of sight, a room's
   depth and no more. Railed all round in the Works' railing, lent (a yellow
-  top rail at the waist, a steel mid rail and posts, a yellow toe board);
-  across some whose bottom is seen, a catwalk of bar grating, railed both
+  top rail at the waist, a steel mid rail and posts, a yellow toe board),
+  its coat broken where its parts meet: rust through the top rail where
+  it meets a post, and round many a post's foot where the halls' floors
+  are wet; across some whose bottom is seen, a catwalk of bar grating, railed both
   sides, that whatever walks crosses as you do. Nobody falls in: its edge
   stops a body: the one opening you fall through is the floor's hole (*The
   descent*). Out of a dark one
@@ -447,7 +456,8 @@ wall thickness, doorways, materials and props.
   some of the twelve-metre ones a catwalk runs as theirs do. High-bays hang
   over the floor between the tanks; the rot never puts its lamps out and
   the moss never papers it. Some of a plant's things and the rooms' own
-  litter lie on its floor; most of it is bare. No windows, no puddles. Its
+  litter lie on its floor; most of it is bare. No windows, no puddles
+  (its rails rust only where their parts meet, never at a post's foot). Its
   one wrong thing, never said: in every tank the walls and the columns are
   wet a hand or more above the water, as if its level had only just
   fallen, and nothing drains: no outlet runs, nothing drips. Where the

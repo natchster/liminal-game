@@ -441,6 +441,8 @@ impl Game {
         let mut water: Vec<Mat4> = vec![];
         let mut tank_water: Vec<Mat4> = vec![];
         let mut rails: Vec<(bool, Mat4)> = vec![];
+        // each post, for its rust (F11)
+        let mut posts: Vec<crate::world::steel_paint::RailPost> = vec![];
         let mut decks: Vec<Mat4> = vec![];
         let mut stringers: Vec<Mat4> = vec![];
         let into = |v: &mut Vec<(String, Face)>, key: &str| -> usize {
@@ -526,7 +528,10 @@ impl Game {
             let off = 0.04;
             let half = CATWALK_W / 2.0;
             let cw = self.catwalk_mid(d);
-            let edge = |a: Vec3, b: Vec3, rails: &mut Vec<(bool, Mat4)>| {
+            // (a pit hall's floor is dry by its canon, "no puddles": no rust
+            // come up round its posts' feet)
+            let feet = d.tank.is_none();
+            let edge = |a: Vec3, b: Vec3, rails: &mut Vec<(bool, Mat4)>, posts: &mut Vec<crate::world::steel_paint::RailPost>| {
                 let len = (b.x - a.x).dhypot(b.z - a.z);
                 if len < 0.2 {
                     return;
@@ -539,6 +544,14 @@ impl Game {
                     let f = i as f64 / k as f64;
                     let p = Vec3::new(a.x + (b.x - a.x) * f, 0.0, a.z + (b.z - a.z) * f);
                     rails.push((false, Mat4::compose(&Vec3::new(p.x, 0.51, p.z), &Quat::IDENTITY, &Vec3::new(0.045, 1.03, 0.045))));
+                    posts.push(crate::world::steel_paint::RailPost {
+                        x: p.x,
+                        z: p.z,
+                        side: 0.045,
+                        ux: (b.x - a.x) / len,
+                        uz: (b.z - a.z) / len,
+                        feet,
+                    });
                 }
             };
             // the edges along x (z0 and z1) and along z (x0 and x1), each
@@ -553,10 +566,10 @@ impl Game {
                 let b = if self.wall_at(ex1, zz) { x1 - short } else { ex1 };
                 match mouth {
                     Some((_, m)) => {
-                        edge(Vec3::new(a, 0.0, zz), Vec3::new(m - half, 0.0, zz), &mut rails);
-                        edge(Vec3::new(m + half, 0.0, zz), Vec3::new(b, 0.0, zz), &mut rails);
+                        edge(Vec3::new(a, 0.0, zz), Vec3::new(m - half, 0.0, zz), &mut rails, &mut posts);
+                        edge(Vec3::new(m + half, 0.0, zz), Vec3::new(b, 0.0, zz), &mut rails, &mut posts);
                     }
-                    None => edge(Vec3::new(a, 0.0, zz), Vec3::new(b, 0.0, zz), &mut rails),
+                    None => edge(Vec3::new(a, 0.0, zz), Vec3::new(b, 0.0, zz), &mut rails, &mut posts),
                 }
             }
             for (xx, mouth) in [(ex0, cw.filter(|c| c.0)), (ex1, cw.filter(|c| c.0))] {
@@ -564,10 +577,10 @@ impl Game {
                 let b = if self.wall_at(xx, ez1) { z1 - short } else { ez1 };
                 match mouth {
                     Some((_, m)) => {
-                        edge(Vec3::new(xx, 0.0, a), Vec3::new(xx, 0.0, m - half), &mut rails);
-                        edge(Vec3::new(xx, 0.0, m + half), Vec3::new(xx, 0.0, b), &mut rails);
+                        edge(Vec3::new(xx, 0.0, a), Vec3::new(xx, 0.0, m - half), &mut rails, &mut posts);
+                        edge(Vec3::new(xx, 0.0, m + half), Vec3::new(xx, 0.0, b), &mut rails, &mut posts);
                     }
-                    None => edge(Vec3::new(xx, 0.0, a), Vec3::new(xx, 0.0, b), &mut rails),
+                    None => edge(Vec3::new(xx, 0.0, a), Vec3::new(xx, 0.0, b), &mut rails, &mut posts),
                 }
             }
             // the catwalk: its deck of bar grating from rim to rim, two
@@ -592,7 +605,7 @@ impl Game {
                     } else {
                         (Vec3::new(a.x + ro, 0.0, a.z), Vec3::new(b.x + ro, 0.0, b.z))
                     };
-                    edge(ra, rb, &mut rails);
+                    edge(ra, rb, &mut rails, &mut posts);
                 }
             }
         }
@@ -650,6 +663,8 @@ impl Game {
         let ss: Vec<Mat4> = rails.iter().filter(|(y, _)| !*y).map(|(_, m)| *m).collect();
         self.add_instanced(&unit, &yellow, &ys, &|m: &Mat4| *m);
         self.add_instanced(&unit, &steel, &ss, &|m: &Mat4| *m);
+        // rust come up round the posts' feet
+        self.rust_rails(&posts, 0xD20B_F007);
         if !decks.is_empty() {
             // (a low cut: its mips' alpha is the bars' share of the floor,
             // about a quarter, and a grating seen far off is solid)

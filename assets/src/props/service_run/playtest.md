@@ -9,7 +9,8 @@ the brief's story, and the rules each difference became.
 What a plant's service tunnel carries along its crown: a ladder tray of
 cables, a pair of pipes on trapeze hangers, or both, along the straight
 corridors of the Utility Halls, turning up into the crown at a run's ends;
-never where a place was left empty.
+never where a place was left empty (as it was then: since F11 a run
+crosses an empty place bare, the developer's answer).
 
 ## What they answered
 

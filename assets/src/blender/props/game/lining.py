@@ -33,6 +33,12 @@ Run__elbow         a long-radius elbow of a pipe of radius 1 (scaled by its
                    radius): from along +x at the origin it turns up, its
                    other end along +y, 2.6 radii above and beyond (a
                    long-radius elbow's centre to end, 1.5 times its size)
+Run__band          a band painted round a pipe of radius 1 (F11: its legend,
+                   or a bloom of rust or flaking paint on it): an open tube
+                   of radius 1 along +y, a unit long and centred, mapped as
+                   a cylinder (u round it, v along it), so a picture laid on
+                   it is neither stretched nor seamed; scaled by the pipe's
+                   radius across and the band's length along
 """
 from propkit import *
 import propkit
@@ -151,3 +157,11 @@ auto('Run__pipe', pipe, 60)
 auto('Run__clamp', clamp, 300)
 auto('Run__coupling', coupling, 300)
 auto('Run__elbow', elbow, 500)
+
+
+def band():
+    # (smooth across its facets: it is a pipe's round paint)
+    return cyl(1.0, 1.0, 1.0, seg=24, open_ended=True)
+
+
+part('Run__band', ('cyl', (-1.0, -0.5, -1.0), (1.0, 0.5, 1.0)), band, smooth=60.0, budget=60)

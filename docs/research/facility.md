@@ -406,6 +406,43 @@ Asset IDs were checked against both sites' APIs on 2026-11-17 [PH-api], [ACG-api
 
 ---
 
+## 7. Pipe marking of the era, ducts, trays and conduit, and decay at a pipe's scale
+
+Added 2026-11-20 for F11 by a research agent, kept as found (its two helpers read Q2-Q5; it read Q1 itself).
+
+### 7.1 Pipe marking of the era
+
+- **ASA/USAS A13.1-1956**, as restated by state rules that require it [WAC-79] [WAC-59]: colour is *supplementary* to the legend, "applied to the entire piping system or as colored bands". Classes: F fire-protection equipment, red; D dangerous materials, yellow (or orange); S safe materials, green, or the achromatic white, black, gray or aluminum; P protective materials ("when required"), bright blue. "Positive identification … by lettered legend giving the name of the content in full or abbreviated form", "at suitable intervals and at valves, fittings, and on both sides of walls or floors"; "Arrows may be used to indicate the direction of flow"; "Legends may be placed on colored bands". A "V, valuable, deep purple" class: **[unverified]**.
+- **The size table** (colour field 8 in and 3/4 in letters to a 1 1/2-2 in pipe, 12 in and 1 1/4 in to 2 1/2-6 in, 24 in and 2 1/2 in to 8-10 in, 32 in and 3 1/2 in over 10 in) is seen only as A13.1-2015's or undated [Seton] [ETB-id]: not tied to 1956 **[unverified]**.
+- **MIL-STD-101B** (3 Dec 1970; supersedes 101A of 1961), mandatory for DoD ground piping, optional for steam and hydroelectric plants [MIL-101B]: the colour a band "which completely encircle[s]" the pipe (1 in wide under 3 1/2 in OD, 2 in to 13 in, 6 in over); an arrow next to every band, in the band's colour, black or white, its head's slant edges a = 3/4 × OD (6 in at most), its shaft 2a long and a/2 thick; titles mandatory, black or white, "by complete names, or by generally recognized abbreviations", "lettered on the two lower quarters of the pipe"; letters 1/2 in under 1 1/2 in OD, 3/4 in to 3 1/2 in, 1 1/4 in to 6 in, 2 in to 9 in, 3 in to 13 in, 3 1/2 in over. Potable water: the whole pipe white. Its warning colours (FED-STD-595): yellow 13655 flammable, brown 10080 toxic, blue 15102 anesthetic or harmful, green 14187 oxidizing, gray 16187 physically dangerous, red fire protection only.
+- **Fuel lines** (MIL-STD-161F, 1977; the 1960s editions not seen) [MIL-161F]: yellow bands only, four narrow ones for a distillate ("DIESEL FUEL REGULAR DF-2"), a white-on-black title across them.
+- **Missile lines** (MIL-STD-1247C, 1989, superseding 1247B of 1968) [MIL-1247C]: wrap-around tapes of function colours with a repeating black symbol; "In long corridors or tunnels, identification need only be placed at each end of the corridor or tunnel"; air-conditioning ducts over 30 in round carry a painted "AIR CONDITIONING" sign.
+- **What Titan II 571-7 shows** [NHL-571] [C-571]: its 205 ft cableway, 9.5 ft across, carries "power lines, chilled water for air conditioning, and electronic communications"; its liner, racks, doors and pipe insulation all one pale green (measured from the photographs, uncorrected: racks #CFD7B9, a door #B0C99F, pipe insulation #6D7C6F-#71898E lit and #5C7072 shaded); the pipes not banded in paint but taped in MIL-STD-1247's way.
+- **A plant's legends**, their ASA class inferred from its definitions: chilled water, condenser water, raw water S; fire water, CO2 fire F; diesel fuel, fuel oil, lube oil, hydraulic oil D; compressed air S (D at a high pressure); steam D; hot water S (D when hot); nitrogen S.
+
+### 7.2 Ducts
+
+- **Gauges and joints** (US Navy, *Steelworker* vol. 2, NAVEDTRA 14251) [NAV-SW2]: galvanised steel, 26 ga to a 12 in side, 24 ga to 30 in, 22 ga to 60 in, 20 ga to 90 in, 18 ga over (its grouping **[unverified]**); S-drive, pocket or bar slips at 7 ft 10 in (2.39 m) centres, angle connections from 41 in; braced with angles 4 ft from a joint from 25 in. Sections at most 7 ft 10 in (cut from an 8 ft sheet); 4 or 5 ft sections: no source. Pittsburgh locks at the corners, S-slips on the wide sides, drive slips on the narrow ones, their ends turned over the corners. The X cross-break on "insulated ducts 18 inches or greater on any flat side". Hangers: straps 1 × 1/8 in, one a joint at most; trapezes of 2 × 2 × 3/16 in angle on all-thread rod.
+- **Photographs** (public domain): the SAC Combat Operations Center, March AFB, 1962-63, painted plenums and ducts on rod-hung angle trapezes, a galvanised round duct on twin straps [HABS-2788-A49] [HABS-2788-A51]; Nike PR-79, a painted riser with dark flanged joints and a faint cross-break [HAER-RI37-A49].
+
+### 7.3 Cable trays and conduit
+
+- **A 1958 drawing** (Ralph M. Parsons, Point Arguello) [HAER-LOMP-120]: a 24 in tray with a solid cover; posts of slotted channel with 26 in arms, tiers 12 and 18 in apart; "ALL TRAYS, COVERS & FITTINGS SHALL BE HOT-DIP GALVANIZED AFTER FABRICATION"; a bare copper ground in each tray.
+- **The photographs of the era** show rod-hung trays with an expanded-metal bottom between channel sides, splices bolted [HABS-2788-A52]; trays stacked on slotted-channel brackets along a cable tunnel's walls [HAER-LOMP-105]; ladder trays five or six tiers high on columns' cantilevers (BMEWS, about 1960) [HAER-AK30-102]. Today's ladder trays [B-Line]: 6-42 in wide, rungs at 9 in on most, 3-6 in deep (limited).
+- **Conduit** (US Army FM 5-424, superseding TM 5-760 of 1968) [FM5-424]: black-enamelled rigid conduit in dry rooms, galvanised in wet ones; rigid conduit's outside diameter a pipe's (1 in: 33.4 mm; 2 in: 60.3 mm); supports at most 10 ft apart to 3/4 in, 12 ft at 1 in, 14 ft to 1 1/2 in, 16 ft to 2 1/2 in; bends at least 6 in in radius at 1 in; boxes 4 in square or octagonal by 1 1/2 in; condulets (L, LB, T, C, X) of galvanised iron.
+
+### 7.4 Painted steel's decay, at a pipe's and a rail's scale
+
+- **Where it starts**: at edges and corners, where the paint is thinnest (a square edge takes 70% of a flat face's film) [KTA]; at crevices: laps, fasteners, flanges, couplings, threads beside couplings [EM-3400]; where a pipe bears on its support [Eddyfi]; on ledges and the tops of flanges, where water and dust lie; at bases, a post's foot, where "rust stains on the concrete" spread from it [FHWA-BIRM] [NPS-metals]; streaks run straight down from each [NPS-PB27]. Underground, little chalking: the decay follows the damp (rust needs about 65% humidity) [EM-3400].
+- **How much**: ASTM D610's grades, 8 (0.03-0.1% of a face) for a plant kept in 1970 down to 4 and below (3% and over) after decades left [ASTM-D610] (limited).
+- **A reference seen**: Nike PR-79's pump room, paint flaking off a pipe and a tank in patches, rust at the tank's foot and its supports [HAER-RI37-A48].
+
+### 7.5 Concrete's decay underground
+
+- **Efflorescence**: lime leached "through cracks, along improperly treated construction planes", dried "dirty-white" [USBR-CM] [FHWA-BIRM]; at a tunnel's cracks, joints and the underside of its lining, salt stalactites where it is severe [TOMIE]; heavy with rust stain at a worse state [SNTI]. A tunnel's invert poured apart puts its joints low on both walls [USBR-CM].
+- **Calthemite straws**: 4-5 mm across, "normally a few centimeters" long, along a slab's cracks and joints, white, orange to red with rebar's iron; a low lump on the floor below [W-Calth] [Smith-straws].
+- **Tie holes**: dry-packed, "usually darker" than the concrete round them [USBR-CM].
+
 ## Sources
 - [W-Dief] https://en.wikipedia.org/wiki/Diefenbunker
 - [Legion] https://legionmagazine.com/tunnelling-back-to-the-cold-war
@@ -514,3 +551,35 @@ Asset IDs were checked against both sites' APIs on 2026-11-17 [PH-api], [ACG-api
 - [PH-api] https://api.polyhaven.com/assets?t=textures
 - [ACG-lic] https://docs.ambientcg.com/license/
 - [ACG-api] https://ambientcg.com/api/v2/full_json
+- [WAC-79] https://lawfilesext.leg.wa.gov/Law/WACArchive/2024/htm/WAC%20296%20-%2079%20%20CHAPTER/WAC%20296%20-%2079%20-140.htm
+- [WAC-59] https://lawfilesext.leg.wa.gov/law/WAC/WAC%20296%20%20TITLE/WAC%20296%20-%2059%20%20CHAPTER/WAC%20296%20-%2059%20-080.htm
+- [Seton] https://www.seton.com/media/cms/files/stus/Seton_Pipe_Marking_Guidelines.pdf (limited)
+- [ETB-id] https://www.engineeringtoolbox.com/identification-scheme-piping-systems-d_1342.html (limited)
+- [MIL-101B] https://everyspec.com/MIL-STD/MIL-STD-0100-0299/MIL-STD-101B_21221/
+- [MIL-161F] https://everyspec.com/MIL-STD/MIL-STD-0100-0299/MIL-STD-161F_23957/
+- [MIL-1247C] https://everyspec.com/MIL-STD/MIL-STD-1100-1299/MIL_STD_1247C_822/
+- [NHL-571] https://npgallery.nps.gov/NRHP/GetAsset/NHLS/92001234_text
+- [C-571] https://commons.wikimedia.org/wiki/File:Another_Long_Hall_(6109624903).jpg (Sam Howzit, CC BY 2.0); https://commons.wikimedia.org/wiki/File:Titan_Missile_Museum_-_corridor.jpg (Jeff Keyzer, CC BY 2.0)
+- [NAV-SW2] https://everyspec.com/USN/NAVEDTRA/NAVEDTRA_14251_VOLUME-2_NOV1996_18386/
+- [HABS-2788-A49] https://commons.wikimedia.org/wiki/File:Basement_utility_room_(room_24;_air_handling_room),_near_the_west_end_of_the_combat_operations_center,_looking_southwest_towards_fan_system_one,_air_ducts,_and_walk-in_filter_rooms._HABS_CA-2788-A-49.tif
+- [HABS-2788-A51] https://commons.wikimedia.org/wiki/File:Looking_west_in_the_basement_utility_room,_room_24,_overview_of_air_handling_system,_large_walk-in_filter,_large_ducts,_pipes,_and_gauges_-_March_Air_Force_Base,_Strategic_Air_HABS_CA-2788-A-51.tif
+- [HABS-2788-A52] https://commons.wikimedia.org/wiki/File:Looking_north_towards_the_sump,_center_rear,_and_air_handling_units_no._3_and_no._4,_at_left._Suspended_cable_tray_in_foreground_-_March_Air_Force_Base,_Strategic_Air_Command,_Combat_HABS_CA-2788-A-52.tif
+- [HAER-RI37-A49] https://commons.wikimedia.org/wiki/File:Quincy,_MA,_BO-37,_Launch_Area,_Underground_Missile_Storage_Structure,_interior_detail_of_air_vent_system_VIEW_WEST_-_NIKE_Missile_Battery_PR-79,_Launch_Area,_East_Windsor_Road_HAER_RI,4-FOST,1A-49.tif
+- [HAER-RI37-A48] https://commons.wikimedia.org/wiki/File:Quincy,_MA,_BO-37,_Launch_Area,_Underground_Missile_Storage_Structure,_interior_detail_of_water_and_hydraulic_pumps_VIEW_WEST_-_NIKE_Missile_Battery_PR-79,_Launch_Area,_East_HAER_RI,4-FOST,1A-48.tif
+- [HAER-LOMP-120] https://commons.wikimedia.org/wiki/File:Photocopy_of_drawing_(1958_civil_engineering_drawing_by_the_Ralph_M._Parsons_Company)_STRUCTURAL_DETAILS_OF_WAVE_GUIDE_ENCLOSURE_AND_CABLE_TRAY_INSTALLATION_FOR_LAUNCH_HAER_CAL,42-LOMP,1A-120.tif
+- [HAER-LOMP-105] https://commons.wikimedia.org/wiki/File:VIEW_NORTH_FROM_SLC-3W_CABLE_TUNNEL_INTO_CABLE_VAULT_AND_SLC-3E_CABLE_TUNNEL._NOTE_WOODEN_PLANKING_ON_FLOOR_OF_TUNNEL_AND_CABLE_TRAYS_LINING_TUNNEL_WALLS._STAIRS_ON_EAST_WALL_HAER_CAL,42-LOMP,1A-105.tif
+- [HAER-AK30-102] HAER AK-30-A-102 (Clear AFS BMEWS), on Commons (the Library of Congress cautions it may be restricted)
+- [B-Line] https://hallaweb.jlab.org/tech/Detectors/public_html/manuals/data_sheets-manuals/A-C/C/cooper-bussman/CTManual.pdf (limited)
+- [FM5-424] https://webarchive.library.unt.edu/web/20130213212857/http://armypubs.army.mil/doctrine/DR_pubs/dr_a/pdf/fm5_424.pdf
+- [KTA] https://kta.com/preparation-edges-coating-performance/ (limited)
+- [EM-3400] https://www.pdhonline.com/courses/c110/EM%201110-2-3400.pdf
+- [Eddyfi] https://blog.eddyfi.com/en/overcoming-corrosion-under-pipe-support-inspection-challenges (limited)
+- [FHWA-BIRM] https://www.fhwa.dot.gov/bridge/nbis/pubs/nhi23024.pdf
+- [NPS-metals] https://www.nps.gov/orgs/1739/upload/book-metals-in-america-part-4.pdf
+- [NPS-PB27] https://www.nps.gov/orgs/1739/upload/preservation-brief-27-cast-iron.pdf
+- [ASTM-D610] https://www.micomlab.com/micom-testing/astm-d610/ (limited)
+- [USBR-CM] https://damtoolbox.org/images/d/da/ConcreteMan-8th_Ed-rev.pdf
+- [TOMIE] https://www.fhwa.dot.gov/bridge/inspection/tunnel/tomie/hif15005.pdf
+- [SNTI] https://dot.state.mn.us/bridge/pdf/insp/snti.pdf
+- [W-Calth] https://en.wikipedia.org/wiki/Calthemite
+- [Smith-straws] https://literature.wolkersdorfer.info/literature/Calthemite%20Deposits%20Form%20Stalactite%20Straws%20Beneath%20Concrete%20Structures.pdf (limited)

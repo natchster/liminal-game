@@ -100,7 +100,9 @@ that the emptiness is watching.*
     marked, as notices do, and never why.
     (A thing the rooms took carries the fixed printing a real one of its
     kind carries about itself, word for word: a vending machine's warning
-    label says why, as real ones do. That is dressing, not the place
+    label says why, as real ones do; a plant's pipe carries its legend,
+    its contents in words and the arrow of its flow, as real ones do, the
+    arrow never knowing the way. That is dressing, not the place
     speaking; never a word about the place, its creatures or its anomalies.)
     *Test:* `lore-keeper` review.
   - Rule: the screen at rest is the place alone. A meter shows while it

@@ -39,10 +39,13 @@ cableways do. Who laid them, and what they carry, is never said
 `PILLARS.md` 2, *familiar but wrong*: the familiar half, real services at
 their real sizes, rising into the crown at a run's ends as risers do. The
 wrong thing stays the place's own (the bulge, `docs/plan/FACILITY.md`
-rule 5): a run is only what a tunnel carries. It carries no printing of
-its own yet (a pipe's contents are F11's, word for word, and never a
-way or a level: rule 6). Its colours are dull primer and galvanised grey:
-never a safety colour on a whole run.
+rule 5): a run is only what a tunnel carries. Each pipe carries its own
+printing (F11): a band of its class's colour by its elbows and every
+25 ft, its contents word for word and the arrow of its flow, never a way
+or a level (rule 6; the era's scheme, ASA A13.1-1956). Its colours are
+dull primer and galvanised grey: never a safety colour on a whole run.
+Its paint has failed where its forms meet: rust come through at
+couplings and clamps, 0.3-0.9 m along it.
 
 ## What a hand does
 
@@ -55,5 +58,6 @@ Along the straight corridors of the Utility Halls, from three tiles long:
 on their crown, out of the jar lamps' way, a person's headroom under it,
 ending where a corridor turns or meets a hall, a door's lintel or a thing
 hung from the crown. Never where the moss has papered the place (the
-Lobby's look), never in a place left empty, never on the Building's
-floors.
+Lobby's look), never on the Building's floors; through a place left
+empty as through any other, bare of its legends and rust there (the
+developer's answer before F11).

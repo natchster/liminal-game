@@ -36,6 +36,7 @@ pub mod placement;
 pub mod placement_rules;
 pub mod purpose;
 pub mod settle;
+pub mod steel_paint;
 pub mod tables;
 pub mod vaults;
 pub mod zones;
