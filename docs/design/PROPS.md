@@ -81,6 +81,10 @@ Following [`../research/barricades.md`](../research/barricades.md) 5:
 - **It is a wall:** a body stops at the pile, not 2 m short of it; a
   creature cannot see through it, hear you through it or path through it;
   the place's answer to a cry goes round it.
+- **A shut blast door is one:** where the facility meets another place, a
+  shut blast door in its concrete wall (`core_props::blast_door`,
+  `../plan/FACILITY.md` F10) is a barricade with every rule here, its wall
+  cast up to the lintel or the ceiling.
 - **Nothing else moves:** the old draws are kept (replayed without
   meshes), the new choice and dressing come from a stream of their own.
 

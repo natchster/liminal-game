@@ -91,9 +91,13 @@ fn each_barricade_seals_its_opening() {
                 }
                 assert!(!crossed, "seed {seed} L{l}: a body gets past the barricade on tile {}", b.tile);
             }
-            // never over the ceiling (settling would raise the ceiling to fit it)
+            // never over the ceiling (settling would raise the ceiling to fit
+            // it); a shut blast door's wall is cast up to its lintel or the
+            // ceiling (`core_props::blast_door`), its door well under it
+            let blast = g.blast_doors.iter().any(|d| d.tile == b.tile && d.shut());
+            let under = if blast { 0.0 } else { 0.04 };
             assert!(
-                b.top <= g.ceil_at_world(cx, cz) - 0.04,
+                b.top <= g.ceil_at_world(cx, cz) - under + 1e-6,
                 "seed {seed} L{l}: barricade on tile {} stands {:.2} m under a {:.2} m ceiling",
                 b.tile,
                 b.top,
@@ -104,7 +108,8 @@ fn each_barricade_seals_its_opening() {
             // put one 0.32 m off: a metre tells it from a neighbour's)
             let obj = g.world.children().into_iter().find(|o| {
                 let p = o.pos();
-                o.user().s.get("kind").is_some_and(|k| k == "barricades") && (p.x - cx).abs() < 1.0 && (p.z - cz).abs() < 1.0
+                let kind = if blast { "blast_door" } else { "barricades" };
+                o.user().s.get("kind").is_some_and(|k| k == kind) && (p.x - cx).abs() < 1.0 && (p.z - cz).abs() < 1.0
             });
             let obj = obj.unwrap_or_else(|| panic!("seed {seed} L{l}: no barricade drawn on tile {}", b.tile));
             obj.update_world_matrix(true, true);

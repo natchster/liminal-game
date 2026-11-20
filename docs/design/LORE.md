@@ -404,7 +404,8 @@ wall thickness, doorways, materials and props.
   more tangled, with wiring behind every wall.
 - **Habitable Zone** (Level 1). Poured-concrete halls 5.4–7.6 m tall,
   painted two-tone, a dark band 0.8 m high along the foot of every wall
-  and column (below her pencil's height) and pale above it; columns on a
+  and column (below her pencil's height) and pale above it (a blast
+  door's wall is bare, *Blast doors*); columns on a
   wide grid, each flared at its head into a drop panel under the slab;
   high-bay lamps hanging on rods (enclosed mercury lamps, a cool white disc
   under each bowl); puddles with no source, its one wrong thing; and a
@@ -484,6 +485,21 @@ way to you nor what it hears of you, not the place's answer to a cry. None
 stands near where a floor begins, shuts the way to the door or shuts away
 anything there is to pick up. Somebody built them; who, and against what,
 is never said.
+
+**Blast doors.** Below the Lobby, where the Habitable Zone, the Utility
+Halls, the Electrical Station, a vault or a pit hall meets another of
+them or a store (never a finished room's paper, carpet or drywall, the
+Poolrooms' tile, nor anywhere the moss has papered), a
+doorway is now and then walled across with bare concrete 60 cm deep but
+for a door's width, and in it hangs a blast door: a steel leaf 1.2 m
+across and 30 cm through, filled with concrete, on two heavy hinges. Up
+to three on a floor, never on the Building's floors nor on a floor with
+rules of its own, and as many shut as left open. An open one stands
+swung back where it was left, square to its wall or further, as far as
+the walls let it, a rusted block on the floor against it, and its
+doorway is walked through. A shut one is a barricade, with every
+barricade's rules. It has no wheel; nothing opens it, and nothing knocks
+on it. Who shut it is never said.
 
 **A door to nowhere.** Now and then (on about one floor in twenty-five,
 never the Lobby, nor a floor with rules of its own) an ordinary door

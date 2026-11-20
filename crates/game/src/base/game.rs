@@ -242,6 +242,9 @@ pub struct Game {
     pub barricade_tiles: Vec<usize>,
     /// The barricades as built: the slab each closes its opening with
     pub barricades: Vec<Barricade>,
+    /// The blast doors as made (`core_props::blast_door`): a shut one's
+    /// slab is a barricade's too
+    pub blast_doors: Vec<crate::core_props::blast_door::BlastDoor>,
     /// What the floor's layout made by its placement rules (the doors:
     /// `world::placement_rules::Game::place_by_layout`), each with its rule
     pub layout_things: Vec<crate::world::placement_rules::LayoutThing>,
@@ -897,6 +900,7 @@ impl Game {
             floor_holes: vec![],
             barricade_tiles: vec![],
             barricades: vec![],
+            blast_doors: vec![],
             layout_things: vec![],
             pool_bounds: None,
             drops: vec![],

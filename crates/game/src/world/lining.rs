@@ -619,8 +619,9 @@ impl Game {
                     }
                 }
                 // a barricade's slab across the way (`Game::barricades`: not a
-                // solid, a body is stopped by the slab itself)
-                if self.barricades.iter().any(|b| b.tile == t) {
+                // solid, a body is stopped by the slab itself), a blast door's
+                // wall cast to the crown
+                if self.barricades.iter().any(|b| b.tile == t) || self.blast_doors.iter().any(|d| d.tile == t) {
                     return false;
                 }
                 for p in props {

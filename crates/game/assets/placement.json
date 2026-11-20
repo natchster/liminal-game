@@ -155,6 +155,40 @@
         }
       ]
     },
+    "blast_door": {
+      "by": "layout",
+      "count": [
+        0,
+        3
+      ],
+      "levels": [
+        5,
+        999
+      ],
+      "never": {
+        "purposes": [
+          "pool hall",
+          "showroom"
+        ],
+        "why": "a barricade's rules: never in a pool hall nor the Showroom (docs/design/PROPS.md 2)"
+      },
+      "rule": [
+        {
+          "at": "seam",
+          "purposes": [
+            "*"
+          ],
+          "why": "where one part of what looks like a plant meets another, a concrete wall stands across the doorway as one would in a real plant, and its door was left standing open the last time someone went through"
+        },
+        {
+          "at": "barricade",
+          "purposes": [
+            "*"
+          ],
+          "why": "the same door in the same wall, shut the last time someone went through, and nothing opens it"
+        }
+      ]
+    },
     "bulkhead": {
       "by": "layout",
       "count": [

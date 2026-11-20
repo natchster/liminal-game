@@ -186,7 +186,8 @@ why = "an office floor's stair is at its far end, and its door is the last one o
   "cell", "gallery", "lift", "broken lift", "wall", "barricade", "lamp"
   (a lamp a zone hangs: `high_bay`, `bulkhead`, `Game::lay_panels`), "run"
   (a straight run of the Utility Halls' crown: `service_run`,
-  `Game::lay_runs`); a rule
+  `Game::lay_runs`), "seam" (a doorway where one of the facility's places
+  meets another: an open `blast_door`; a shut one is at "barricade"); a rule
   with `at` has no `on`, `of`, `near` or `dark` (`cargo xtask asset check`
   refuses them), and `levels` may start on the Building's floors (1).
 - **The layout asks before it makes one** (`Game::place_by_layout(asset,
@@ -234,6 +235,12 @@ family (`assets/src/blender/props/game/doors.py`), put together by
 - **`interior_door`**: a hollow-core six-panel moulded door in its
   casing: the door to nowhere against a wall, and the door a home's
   barricade nails across a doorway.
+- **`blast_door`**: a hinged personnel blast door, a steel shell filled
+  with concrete, 1.2 x 2.1 x 0.3 m, its pale green field and bare steel
+  rim, six lock pins and two closure levers, in a concrete wall cast
+  across a doorway where the facility meets another place (`core_props::blast_door`,
+  `../plan/FACILITY.md` F10): left open, swung back, or shut as a
+  barricade.
 
 What the playtest asked of each, and the rules it changed, is in each
 dossier's `playtest.md`.

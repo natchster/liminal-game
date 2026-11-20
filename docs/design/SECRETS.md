@@ -93,7 +93,10 @@ sheets' maker's, and the folded sheet stays her signature.
   seen at all: a sheet as now (up to the spacing), a stack 12 m, a pencil
   arrow or a turn 9 m, chalk 7 m, a corner 6 m, tape 16 m (in the beam).
   Where no small mark fits, she left a sheet. Small marks lie closer
-  together; the trail has more marks deep down, each fainter.
+  together; the trail has more marks deep down, each fainter. Where her
+  way goes through an open blast door, her mark on its tile is a sheet in
+  its doorway, seen through it from either side (a mark beside it was hid
+  by its wall), and her camp is never in one (`LORE.md`, *Blast doors*).
 - **Taught by pairing.** Her first mark on every floor is a sheet, in sight
   of the arrival. On the floor where a kind first appears, its first one
   lies with a sheet beside it. Turns are marked only at turns.

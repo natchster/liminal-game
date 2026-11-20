@@ -223,6 +223,17 @@ impl Game {
         let came = if step > 0 { way(walk[step - 1], t) } else { on };
         let floor = |x: f64, z: f64, yaw: f64| PlanMark { step, kind, x, z, y: 0.0, yaw, normal: (0.0, 0.0) };
         let walls_beside = [(0, -1), (1, 0), (0, 1), (-1, 0)].iter().filter(|(dx, dz)| self.is_hang_wall(t.0 + dx, t.1 + dz)).count();
+        // an open blast door's tile: a sheet in its doorway, seen through it
+        // from either side (a mark beside it was hidden by its wall from the
+        // next; `core_props::blast_door`), and nothing else (the same draws)
+        let ti = (t.1 * self.w + t.0) as usize;
+        if let Some(d) = self.blast_doors.iter().find(|d| d.tile == ti) {
+            if kind != MarkKind::Sheet {
+                return None;
+            }
+            let (x, z) = d.to_world(r.range(-0.2, 0.2), r.range(-0.15, 0.15));
+            return Some(floor(x, z, yaw_to(x, z, ax, az) + r.range(-0.12, 0.12)));
+        }
         match kind {
             MarkKind::Sheet => {
                 let (x, z) = (cx + r.range(-0.35, 0.35), cz + r.range(-0.35, 0.35));

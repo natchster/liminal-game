@@ -201,6 +201,7 @@ impl Game {
         self.floor_holes.clear();
         self.barricade_tiles.clear();
         self.barricades.clear();
+        self.blast_doors.clear();
         self.layout_things.clear();
         self.pool_bounds = None;
         self.papers.clear();
@@ -497,6 +498,9 @@ impl Game {
         // which goes round them, and before placement, which clears them
         if core {
             self.barricades_settled();
+            // and the blast doors in the facility's doorways, a shut one a
+            // barricade, on a stream of their own (`core_props::blast_door`)
+            self.blast_doors_settled(prop_start);
         }
         // her camp and her trail (`story`): once the walls are final (settling
         // rebuilds them), before placement so the props round them make room;
@@ -547,6 +551,8 @@ impl Game {
         self.lay_halls();
         // the drops cut into the floor: their sides, bottoms, rails, catwalks
         self.lay_drops();
+        // the concrete cast across the blast doors' doorways (`core_props::blast_door`)
+        self.lay_blast_walls();
         // the vaults' arches (`world::vaults`)
         self.lay_vaults();
         drop(props);

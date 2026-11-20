@@ -6,7 +6,8 @@ measurements, materials, palette, references (each with its licence class)
 and where such doors are found. The dossiers that use them are
 `assets/src/props/<door>/` (their `references.toml` number the references
 as these notes do); what could not be verified is listed in each. Kept as
-found.
+found. The blast door's (6) was gathered on 2026-11-18, for the facility's
+blast door ([`../plan/FACILITY.md`](../plan/FACILITY.md) F10).
 
 ## 1. The exit door (`exit_door`)
 Subject: the flush, solid-core, wood-veneer fire door (20-90 min) from an office corridor to the exit
@@ -951,3 +952,271 @@ No antique-brass sample.
   opening (the barricade in [9] is planks across a hung door), an interior door opening onto a bricked-up wall.
 - The Commons API was rate-limited during the work; four SHA-1s (refs 2, 6, 7, 9) were taken from the API but not re-hashed
   locally because only thumbnails could be downloaded.
+
+## 6. The blast door (`blast_door`)
+
+Subject: the hinged personnel blast door of the mid-century underground plant (1950s–1970s): a thick steel leaf, usually a welded steel shell filled with concrete, hung on heavy hinges against a steel frame cast into a concrete wall, held shut by pins, lugs or levers along its edge. Sources: the Titan II blast lock (Titan Missile Museum, complex 571-7), the Minuteman launch control centre door (Delta-01, November-1), the Diefenbunker (Carp, Ontario), Swiss shelter armoured doors (Panzertüren PT), Soviet-pattern protective-hermetic doors (ДУ / ДЗГ), and Czech, Estonian and Swiss shelters as they are now. Researched November 2026, from the web only.
+
+Status markers:
+- **VERIFIED**: read on the page or document named, or legible in the photograph named.
+- **SEARCH-ONLY**: seen only in a search engine's summary; the page itself was not read.
+- **DERIVED**: computed from verified figures; the working is shown.
+- **ESTIMATE**: measured from a photograph; the method is shown. Treat as ±20 % at best.
+
+The developer's spec was a steel slab about 1.2 × 2.1 m and about 30 cm thick, on heavy hinges in a deep concrete frame, with locking lugs along its edge. The size holds up. The material does not: the real doors are concrete-filled steel shells, not solid steel (see *Measurements*, rows 12 and 33).
+
+### References
+
+Free (may be sampled):
+
+1. Titan II blast door face, Titan Missile Museum: pale green leaf, dark steel rim, stencilled sign. CC BY 2.0, Sam Howzit. Viewed.
+2. The same Titan II door face with visitors beside it: green leaf, welded seams, dark steel rim. CC BY 2.0, TenSafeFrogs. Viewed.
+3. A Titan II blast door standing open at the entrance to the cableway, the leaf swung back. CC BY 2.0, Jeff Keyzer. Viewed.
+4. Titan II push-button station: "OPEN BLAST DOOR 6", and lamps to test doors 6 and 9. CC BY-SA 2.0, Los Paseos from Earth. Viewed.
+5. HAER SD-50-A-54: the Delta-01 launch control centre door's edge, six lock pins extended. Public domain (HAER), Robert Lyon. Viewed.
+6. HAER SD-50-A-56: the same door's inner face: the hydraulic hand pump, latch lever and ratchet, the operating plate, and the bare frame. Public domain (HAER), Robert Lyon. Viewed.
+7. HAER SD-50-A-87: the same door shut, seen from the vestibule, with its hinge post and the break-in kit. Public domain (HAER), Robert Lyon. Viewed.
+8. Delta-01 blast door open in the vestibule, in colour: grey leaf, six pins, hinge post, ribbed frame, door stop. Public domain, NPS photo (2012). Viewed.
+9. Delta-01 door open, with the frame jamb behind it (red-capped pin sockets) and the inner capsule door. CC BY-SA 4.0, Chris Light. Viewed.
+10. A Minuteman launch control centre's lock pins beside a hand, for scale. Public domain, Craftsman2001. Viewed.
+11. Diefenbunker blast door open: the edge with six round sockets, two bolted hinge blocks, worn blue-grey paint, a rusted steel block on the floor. CC BY-SA 2.0, Dennis G. Jarvis. Viewed.
+12. Diefenbunker main entrance: a pair of blast (freight) doors with grab handles, a crank lever and a hazard stripe. CC BY-SA 2.0, Dennis G. Jarvis. Viewed.
+13. Swiss civil-defence armoured door standing open: cream leaf, black seal, two closure levers, a yellow self-rescue spanner, two hinges, a wood block under its corner. CC BY 2.0, Kecko. Viewed.
+14. Zürich shelter door, close-up of its closure lever: oxblood lever and frame, white leaf, black rubber seal, the inspection card. CC BY-SA 4.0, JoachimKohler-HB. Viewed.
+15. Soviet-era shelter at Kose, Estonia, abandoned: a pale blue-grey leaf flecked with rust, open in a deep concrete reveal. CC BY-SA 3.0, Ivo Kruusamägi. Viewed.
+16. Parukářka shelter, Prague: a grey steel shelter door with two round hinge bosses and a small handle, open in a painted concrete reveal with a raised sill. CC BY-SA 3.0, Honza Groh (Jagro). Viewed.
+17. NPS National Historic Landmark nomination, Titan II ICBM Missile Site 8 (571-7): the blast doors' weight, construction, rating and layout. Public domain (US government). Read.
+18. NPS audio-described video of Delta-01: the transcript gives the door's size, thickness, paint, door stop and toolbox. Public domain (US government). Read.
+19. HAER CO-84 (Launch Control Facility November-1), the text as reproduced on cryptome.org: an eight-ton door of welded steel shells filled with concrete grout. Public domain (HAER text). Read.
+20. UFGS 08 39 54, *Blast Resistant Doors* (a current US federal guide specification): hinges, seating, latching. Public domain (US government). Read.
+
+Limited (looked at and measured, never sampled):
+
+21. Titan Missile Museum, tour stop 1 (Access Portal): "two sets of 3-ton steel blast doors", 3-ft walls. All rights reserved. Read.
+22. nonplused.org panorama of the Titan II blast lock entry: the interlock, and lock pins "at left and right on the door frame". All rights reserved. The page text was read; the panorama was not viewed.
+23. Kanton Schwyz, the table of Swiss shelter closures: clear sizes and leaf thickness of PT1–PT4, levers, threshold. All rights reserved. Read.
+24. BABS TPH-19 (Swiss federal technical specification for shelter closures, 2023 edition): normed sizes, closure levers, seal, gap, threshold, concrete fill, RAL 1021. Reuse terms not stated. Read.
+25. ОМЧС-Резерв catalogue page, Soviet-pattern protective-hermetic doors ДУ-I-7 and ДУ-I-8: opening, overall size, thickness, mass. All rights reserved. Read; its product image (a ДУ-I-1 with a red hand wheel) viewed.
+26. loveproperty.com gallery of the Diefenbunker: the doors are 14 in thick and weigh two tonnes. All rights reserved. Read.
+27. Dave's Cold War Canada, the 1999 Diefenbunker guides' aide-memoire: the 378-ft blast tunnel, a 12-in freight door, the main doors on an air-lock system. All rights reserved. Read.
+
+### Measurements
+
+| # | What | Value | Status | Ref |
+|---|---|---|---|---|
+| 1 | Titan II blast door, weight | 6,000 lb (2,722 kg); "3-ton" in the museum's words | VERIFIED | 17, 21 |
+| 2 | Titan II blast door, construction | "made of concrete and steel" | VERIFIED | 17 |
+| 3 | Titan II blast door, rating | "well over 300 pounds per square inch" (> 2.07 MPa, > 20 bar) | VERIFIED | 17 |
+| 4 | Titan II blast lock | Door 6 is "one of four identical doors"; doors 6 and 7 interlocked, enclosing a room about 10 ft (3.0 m) long | VERIFIED | 17 |
+| 5 | Titan II blast lock, depth | Door 6 is 55 steps and 35 ft (10.7 m) below the top of the access portal | VERIFIED | 17 |
+| 6 | Titan II blast lock walls | 3 ft (1 m) of concrete and steel (museum); "about 4 feet (1.2 m)" (nonplused). The two disagree | VERIFIED | 21, 22 |
+| 7 | Titan II leaf width, height, thickness | not found | — | — |
+| 8 | Titan II leaf size implied by its weight | at 2.4 t/m³ (row 12): 2,722 / 2,400 = 1.13 m³, i.e. 3.8 m² of face at 0.30 m thick, or 1.2 × 2.06 m at 0.46 m thick. The doors are bigger, thicker or denser than the spec | DERIVED | 17 |
+| 9 | Minuteman LCC (Delta-01) door, leaf | 5½ × 6½ ft (1.68 × 1.98 m) | VERIFIED | 18 |
+| 10 | Minuteman LCC door, thickness | 3 ft (0.91 m) | VERIFIED | 18 |
+| 11 | Minuteman LCC door, weight and build | eight tons; "welded steel shells filled with concrete grout" | VERIFIED | 19 |
+| 12 | Minuteman LCC door, mean density | 1.68 × 1.98 × 0.91 = 3.04 m³; 8 short tons = 7,257 kg; 7,257 / 3.04 = 2.39 t/m³ (a concrete-filled shell; solid steel is 7.85) | DERIVED | 18, 19 |
+| 13 | Minuteman LCC door, lock pins | 6, all on the free (latch) edge, none on the hinge edge (counted in refs 5, 8, 9) | ESTIMATE | 5 |
+| 14 | Minuteman pin positions | from the top, as a fraction of leaf height: about 0.06, 0.33, 0.44, 0.555, 0.665, 0.92. One pin near each corner, four bunched in the middle about 0.22 m apart. Refs 5 and 8 agree within 0.03 | ESTIMATE | 8 |
+| 15 | Minuteman pin end, diameter | about 75–90 mm (3–3½ in). On ref 8 the leaf edge spans 755 px for 1.98 m (2.6 mm/px) and a pin face is 28–30 px wide, so 73–79 mm. Ref 10, against an adult hand, gives about 60–90 mm | ESTIMATE | 8 |
+| 16 | Minuteman pin, throw when extended | about 0.8–1.0 pin diameters (75–100 mm), compared with the pin's own width on ref 5 | ESTIMATE | 5 |
+| 17 | Minuteman door, effort to seat it | "Approximately 40 lbs" (178 N) on the ratchet handle "to fully seat the door" (legible on the operating plate) | VERIFIED | 6 |
+| 18 | Minuteman door, break-in toolbox | red, on wheels, 3 ft × 18 in (0.91 × 0.46 m), "tools to open the door manually" | VERIFIED | 18 |
+| 19 | Minuteman door stop | a solid steel yellow stopper with a black rubber bumper, standing out from the vestibule wall | VERIFIED | 18 |
+| 20 | Diefenbunker blast doors, thickness and weight | 14 in (356 mm), two tonnes. Other figures, 1.8 t (Legion Magazine) and about 15 in (ConstructConnect), were seen only in search summaries | VERIFIED (14 in, 2 t) | 26 |
+| 21 | Diefenbunker leaf face implied | 2,000 / (2,400 × 0.356) = 2.34 m², about 1.1 × 2.1 m: the developer's spec | DERIVED | 26 |
+| 22 | Diefenbunker freight door, thickness | 12 in (305 mm) | VERIFIED | 27 |
+| 23 | Diefenbunker leaf edge | 6 round sockets of about 50–60 mm in a row on the edge face (about 45 px each where the leaf is about 1,750 px tall for an assumed 2.1 m) | ESTIMATE | 11 |
+| 24 | Diefenbunker hinges | 2, each a pin barrel between bolted blocks (4 bolts at the wall), standing about 0.25–0.30 m off the wall face. A large box sits between them on the hinge side, unidentified | ESTIMATE | 11 |
+| 25 | Swiss Panzertür PT1, clear opening and leaf | 800 × 1,850 mm clear; leaf 200 mm thick; 3 bar | VERIFIED | 23, 24 |
+| 26 | Swiss PT2 / PT3 / PT4 | 1,000 × 1,850 / 1,400 × 2,200 (special) / 600 × 1,200 mm, all with a 200 mm leaf | VERIFIED | 24 |
+| 27 | Swiss PT, gap between frame and leaf | 5–7 mm, so that no torchlight shows through | VERIFIED | 24 |
+| 28 | Swiss PT, leaf fill | filled completely with C25/30 concrete (Dmax 16 mm); cast closed, into the wall's formwork, together with its frame | VERIFIED | 24 |
+| 29 | Swiss PT, clearance to floor and ceiling | the door body at least 4 cm from the finished floor and from the ceiling | VERIFIED | 24 |
+| 30 | Swiss PT1, weight | about 0.9–1.0 t, assuming a leaf of about 0.96 × 2.01 × 0.20 m (an assumed 80 mm lap) = 0.39 m³ at 2.4–2.6 t/m³ | ESTIMATE | 24 |
+| 31 | Soviet-pattern ДУ-I-7 | opening 800 × 1,800 mm; overall with hinges 1,266 × 2,136 × 390 mm; leaf width 1,136 mm; 620 kg. The page contradicts itself on width, and hkz.ru gives 745 kg | VERIFIED | 25 |
+| 32 | ДУ-I-7, lap and hinge stand-off | the leaf laps the opening by (1,136 − 800)/2 = 168 mm at the sides and (2,136 − 1,800)/2 = 168 mm top and bottom; the hinges stand 1,266 − 1,136 = 130 mm beyond the leaf | DERIVED | 25 |
+| 33 | The developer's spec, weight | 1.2 × 2.1 × 0.30 = 0.756 m³: about 1.8 t as a concrete-filled shell (2.39 t/m³, row 12), 5.9 t as solid steel (7.85 t/m³) | DERIVED | 18, 19 |
+| 34 | Clear opening behind a 1.2 × 2.1 m leaf | about 0.85–1.0 × 1.80–1.90 m: a lap of 100–170 mm per side (rows 25, 32). The leaf closes against the frame's face, so the opening is smaller than the leaf | DERIVED | 24, 25 |
+| 35 | Minuteman LCC depth | the LCC at Delta-01 is 31 ft (9.4 m) below the facility (nps.gov/places/delta-01.htm) | VERIFIED | — |
+| 36 | Swiss closure levers | at least two per closure; play between inner and outer lever at most 2.5 cm at the lever's rim; the lever's piston seats 0.5–2.5 mm from its support | VERIFIED | 23, 24 |
+
+### Mechanism
+
+**Hinges.** "Blast door hinges are normally full surface" (ref 20, VERIFIED). The doors show two kinds, both surface-mounted and both standing off the wall:
+- *Hinge post* (Minuteman LCC, refs 7, 8): a vertical shaft beside the opening, carried in round bolted bearing housings at the top and bottom, with two heavy box-section arms reaching to the leaf (ESTIMATE).
+- *Barrel hinges on bolted blocks* (Diefenbunker, ref 11; Swiss, ref 13; Prague, ref 16): two hinges, each a vertical pin barrel between a block bolted to the wall and a strap or block on the leaf. On the Swiss PT the hinge bolts and straps are welded to the frame before casting (ref 24, VERIFIED).
+
+In every photo the hinges stand well off the face, so that the thick leaf can swing back against the wall: 130 mm on the ДУ-I-7 (DERIVED) and about 0.25–0.30 m at the Diefenbunker (ESTIMATE).
+
+**Lugs, pins and levers (none of them a hand wheel):**
+- *Minuteman LCC: hydraulic lock pins with a hand pump* (refs 5, 6, 8, 9).
+  - Six steel pins on the free edge are pushed into red-capped sockets in the frame jamb (ref 9).
+  - They are driven by a reciprocating hand pump on the inner face: two long pump levers above a pump block, with a plate reading "PUMP GROUP, RECIPROCATING HAND DRIVEN" (ref 6, legible).
+  - Before the pins go in, a latch lever with a ratchet handle pulls the door fully shut ("approximately 40 lbs … to fully seat the door"). The latch, latch lever and ratchet handle must hang "vertically down" before the door is swung (ref 6, VERIFIED).
+  - The seating faces are left bare: "DO NOT PAINT IN THIS AREA" (ref 6).
+- *Titan II: electro-hydraulic pins with a push button* (refs 4, 17, 22).
+  - The door opens by a push button ("OPEN BLAST DOOR 6"), with lamps to test doors 6 and 9 (ref 4).
+  - The lock pins are "at left and right on the door frame" (ref 22, VERIFIED): in the frame, on both jambs.
+  - Without power at Damascus in 1980, the crew "hooked up a manual, hydraulic pump to the locking pin cylinder" of Door 6 (Wikipedia, VERIFIED). A tour script says they had to "hand pump through blast doors" (arkansasheritage.com, VERIFIED).
+  - Doors 6 and 7 are interlocked (refs 17, 22).
+- *Swiss PT: closure levers* (refs 13, 14, 23, 24).
+  - At least two levers per door (ref 23, VERIFIED). Each turns a shaft (Verschlusswelle) with an inner and an outer lever, and swings a piston against a support on the frame (ref 24, VERIFIED).
+  - In refs 13 and 14 each lever is a short round bar on a square boss with a hex nut, one high and one low near the free edge.
+  - A lock pin stops a lever from turning by itself. The standard doors have no locks (ref 24, VERIFIED).
+- *Crank lever dogs* (ref 12, Diefenbunker): a crank lever on a spindle boss under a grab handle, with a row of square lugs or keepers along the jamb (ESTIMATE). The York Cold War Bunker door (geograph 5267046, viewed, not listed) carries short lever handles along its free edge.
+- *Hand wheels exist and are avoided.* They appear on:
+  - the November-1 vestibule door (HAER CO-84-19), which has two wheels;
+  - the Minot outer door ("DO NOT SPIN WHEEL! Turn wheel approximately 9 turns", USAF photo);
+  - the Greenbrier's doors;
+  - the Soviet ДУ series: two wheels driving a bevel gearbox and screw rods with wedges (ref 25, hkz.ru);
+  - the door at Kose (ref 15).
+
+**Seal and threshold.**
+- Seal:
+  - Swiss PT: a rubber seal glued into a groove in the frame, its ends butted on the hinge side, never painted over (ref 24, VERIFIED).
+  - Soviet ДУ: a porous-rubber seal round the leaf's edge (hkz.ru, VERIFIED).
+  - Minuteman: bare metal seating faces (ref 6).
+- Threshold:
+  - Swiss PT: a removable steel L-profile bolted to the frame, or a fixed concrete sill (refs 23, 24, VERIFIED).
+  - Prague: a raised step (ref 16).
+  - Delta-01: the frame runs down to the floor (refs 8, 9, ESTIMATE).
+
+**Which way it swings.** A blast door is meant to seat toward its frame under the blast. UFGS takes the overpressure direction "that causes the door to seat toward the frame" as its default (ref 20, VERIFIED). A process-industry spec (PIP ARS08390, SEARCH-ONLY) says doors "open to the outside and shall seat against the frame".
+
+So the leaf hangs on the blast side and swings out toward the danger. Delta-01's door had to be "opened from within" (nps.gov, VERIFIED); it hangs on the vestibule side and swings into the vestibule (refs 7, 8, 9, ESTIMATE). The Swiss load case is "1 bar … von aussen, senkrecht auf die Panzertüre" (ref 24, VERIFIED).
+
+**Held open.**
+- Delta-01 has a yellow steel stop with a black rubber bumper on the vestibule wall (ref 18, VERIFIED).
+- Open leaves rest on a block under the free corner:
+  - a wood shim at Delta-01 (ref 8), and a block in HAER SD-50-A-55;
+  - a rusted steel block at the Diefenbunker (ref 11);
+  - a wood block under the Swiss door (ref 13).
+
+**The leaf itself.**
+- Minuteman: bevelled corners at the free edge, top and bottom (refs 5, 8, ESTIMATE).
+- Titan II: horizontal weld seams across a painted field framed by a bare dark-steel rim (refs 1, 2).
+- Swiss: a steel tray filled with concrete, its trowelled surface showing through the paint (ref 13).
+
+### Palette
+
+Named colours:
+- The Delta-01 door "is painted grey" (ref 18, VERIFIED).
+- Swiss self-rescue parts are RAL 1021, rapeseed yellow (ref 24, VERIFIED).
+- No source names the Titan II door's colour. The photos show a pale green field and a dark bare-steel rim.
+
+Sampled colours, the mean sRGB of a region of the 1,280-px thumbnail:
+
+| What | sRGB | Light | Ref |
+|---|---|---|---|
+| Titan II leaf, pale green | 158, 155, 133 | warm museum tungsten | 1 |
+| Titan II leaf, pale green | 155, 171, 136 | flash, nearly neutral | 2 |
+| Titan II leaf, pale green, door open by the cableway | 178, 196, 157 | cool fluorescent | 3 |
+| Titan II leaf rim, dark bare steel, in shade | 87, 80, 65 | warm tungsten | 1 |
+| Titan II top rim, brushed steel catching light | 130, 129, 112 | flash | 2 |
+| Delta-01 leaf edge, light grey | 198, 192, 190 | bright, even | 8 |
+| Delta-01 hinge post, grey | 145, 142, 142 | bright, even | 8 |
+| Delta-01 frame jamb, grey | 137, 133, 134 | bright, even | 8 |
+| Delta-01 pin end, machined steel (24 × 26 px sample) | 148, 131, 123 | bright, even | 8 |
+| Delta-01 pin sockets in the frame, red caps | 135, 80, 76 | on-camera flash | 9 |
+| Diefenbunker leaf, worn blue-grey | 141, 131, 132 | warm tungsten | 11 |
+| Diefenbunker hinge block, dark | 73, 68, 72 | warm tungsten, shade | 11 |
+| Diefenbunker rust inside an edge socket | 193, 140, 90 | warm tungsten | 11 |
+| Diefenbunker rusted steel block on the floor | 161, 116, 62 | warm tungsten | 11 |
+| Diefenbunker leaf, grey (the pair) | 179, 156, 122 | strongly warm tungsten | 12 |
+| Diefenbunker hazard stripe, yellow | 199, 179, 56 | warm tungsten | 12 |
+| Swiss PT leaf, cream | 173, 164, 155 | even, slightly warm | 13 |
+| Swiss PT rubber seal, black | 43, 43, 42 | even | 13 |
+| Swiss self-rescue spanner (RAL 1021 as photographed) | 173, 139, 8 | even | 13 |
+| Zürich PT leaf, white | 207, 208, 208 | flash | 14 |
+| Zürich frame band, oxblood | 67, 38, 34 | flash | 14 |
+| Zürich closure lever, oxblood | 86, 59, 52 | flash | 14 |
+| Kose leaf, pale blue-grey flecked with rust | 147, 155, 166 | mixed bulb and flash | 15 |
+
+Wear:
+- Chipped paint shows orange-brown rust at the edges, the sockets and the floor block (ref 11).
+- The abandoned Soviet leaf is freckled all over with rust (ref 15).
+- Pins and seating bands are bare, bright steel (refs 5, 6, 8).
+
+### Where they are found
+
+- **In pairs at the foot of the entry stair (a blast lock).** At the Titan II, Door 6 is 55 steps (35 ft) down the access portal. Doors 6 and 7 are interlocked and enclose a room about 10 ft long. From the inner lock, Door 8 leads to the control centre and Door 9 to the cableway, 205 ft long and 9.5 ft across (ref 17, VERIFIED). So a door stands between a stair and a lock, between a lock and a hall, and between a hall and a long tunnel.
+- **Between a tunnel junction and a capsule.** At a Minuteman LCC a lift goes down (31 ft at Delta-01) to a tunnel junction (the vestibule), and the blast door opens off it into the capsule (refs 7, 8, 18, 19). At November-1, "the tunnel junction leads through a second blast door to a 50-foot access shaft" (ref 19, VERIFIED).
+- **Off a right-angle turn in a blast tunnel.** The Diefenbunker's tunnel is 378 ft long and open-ended, with a right-angled turn to the blast doors. The layout "reduced overpressure on doors by allowing blast to pass freely through". The main doors work as an air lock; the freight door is 12 in thick (ref 27, VERIFIED; ref 26).
+- **At a shelter's airlock (Schleuse).** A Swiss shelter's armoured door is at the shelter wall, with an airlock and a decontamination room beyond. Ref 13's caption reads "Passage from the sluice chamber to the cleaning".
+- **Vehicle-size doors, for contrast.** The Greenbrier's largest weighed more than 28 short tons and measured 12 ft 3 in × 15 ft; its doors were 19.5 in thick (Wikipedia, *Project Greek Island*, VERIFIED). These are not personnel doors.
+
+How they are left now:
+- **Museums: open and propped.** The Titan II doors stand open for tours (ref 3). The Delta-01 door is open on a shim, its stop on the wall (refs 8, 9). The Diefenbunker's doors are open, worn to rust at the edges, with a steel block on the floor (refs 11, 12).
+- **Swiss shelters: kept working.** The Zürich card says the shelter is checked every five years by the municipality, with inspection dates up to 2010 (ref 14, partly legible). Open doors rest on a wooden block (ref 13).
+- **Abandoned or reused.** At Kose the door hangs open and rusted in a raw, board-marked concrete reveal (ref 15). The Johannes shelter in Stockholm is "with its detonation doors removed" (Commons description, VERIFIED). Prague's Parukářka is painted and covered in graffiti, its door open (ref 16).
+- **In service.** The Washington Examiner reported crews leaving the door open, and the rule that "the blast doors are never to be left open if one of the crew members inside is asleep" (VERIFIED).
+
+### Not verified
+
+- **Titan II leaf:** width, height and thickness, hinge form, pin count and size, and the paint's name. Only the weight, the build, the rating and the pins on both jambs are verified.
+- **Minuteman LCC door:**
+  - Not found: the clear opening, the frame's depth and section, and the hinge pin diameter. The lock pins' diameter and stroke are estimates only (rows 15–16).
+  - "12 hydraulically operated steel pins" for a command-post door appeared only in a search summary (SEARCH-ONLY).
+  - The visitor-centre door photographed by Jud McCranie is a full-size replica (nps.gov, VERIFIED), so it was not used for measurement.
+- **Diefenbunker:** the weight (2 t vs 1.8 t) and thickness (14 vs about 15 in) disagree between popular sources. Which photographed door is the personnel door and which the freight door was not settled; ref 12's sign reads "OPEN AND CLOSE FREIGHT DOORS SLOWLY".
+- **Swiss PT:**
+  - Not found: the weight and the leaf's outer size.
+  - The hinge count is known only from photographs (two).
+  - The figures come from the 2023 TPH-19; the 1960s–70s TWS documents were not found.
+- **Soviet ДЗГ of the 1950s–60s with lever dogs (no wheel):** no maker's sheet or standard was found. The ДУ figures are from a current catalogue, and the catalogues disagree (620 vs 745 kg).
+- **Swedish skyddsrum doors:** nothing found. The Commons Sweden category holds only vehicle-size detonation doors; one at Katarinaberget is captioned at about 51,400 kg.
+- **Which side the leaf hangs on:** the general rule (it seats toward the frame) is VERIFIED for current US doors (ref 20). That each historical door hung this way is an ESTIMATE from photos.
+- **Frame depth:** no section drawing was found. The deep reveals at Kose and Prague and the deep jamb at Delta-01 were seen, not measured.
+
+### Sources
+
+- https://commons.wikimedia.org/wiki/File:Blast_Door_(6109621515).jpg
+- https://commons.wikimedia.org/wiki/File:Titan_Missile_Museum_(6837064292).jpg
+- https://commons.wikimedia.org/wiki/File:Titan_Missile_Museum_-_corridor.jpg
+- https://commons.wikimedia.org/wiki/File:Open_Blast_Door_6_(27317702038).jpg
+- https://commons.wikimedia.org/wiki/File:Blast_door,_lugs_extended,_looking_east_-_Ellsworth_Air_Force_Base,_Delta_Flight,_Launch_Control_Facility,_County_Road_CS23A,_North_of_Exit_127,_Interior,_Jackson_County,_SD_HAER_SD-50-A-54.tif
+- https://commons.wikimedia.org/wiki/File:Blast_door,_lugs_retracted,_looking_east_-_Ellsworth_Air_Force_Base,_Delta_Flight,_Launch_Control_Facility,_County_Road_CS23A,_North_of_Exit_127,_Interior,_Jackson_County,_SD_HAER_SD-50-A-55.tif
+- https://commons.wikimedia.org/wiki/File:Interior_side_of_blast_door,_looking_north_-_Ellsworth_Air_Force_Base,_Delta_Flight,_Launch_Control_Facility,_County_Road_CS23A,_North_of_Exit_127,_Interior,_Jackson_County,_SD_HAER_SD-50-A-56.tif
+- https://commons.wikimedia.org/wiki/File:Blast_door_closed,_break-in_kit_on_left,_looking_east._-_Ellsworth_Air_Force_Base,_Delta_Flight,_Launch_Control_Facility,_County_Road_CS23A,_North_of_Exit_127,_Interior,_Jackson_County_HAER_SD-50-A-87.tif
+- https://www.loc.gov/pictures/item/sd0074/ (HAER SD-50-A; loc.gov refused automated fetches, so it was read through Commons)
+- https://commons.wikimedia.org/wiki/File:Delta-01_Blast_Door_(7ea3a8c8-16bc-44e3-91f6-11687da0b948).tif
+- https://commons.wikimedia.org/wiki/File:Blast_door_PA110374.jpg
+- https://commons.wikimedia.org/wiki/File:Blast_Door_Pins.png
+- https://commons.wikimedia.org/wiki/File:LCC_Blast_Door_1.png (viewed, not listed)
+- https://commons.wikimedia.org/wiki/File:Minuteman_silo_blast_door,_side.jpg (viewed; a replica)
+- https://commons.wikimedia.org/wiki/File:TUNNEL_JUNCTION_VESTIBULE._BLAST_DOOR._VIEW_TO_WEST._-_Minuteman_III_ICBM_Launch_Control_Facility_November-1,_1.5_miles_North_of_New_Raymer_and_State_Highway_14,_New_Raymer,_HAER_COLO,62-NERAY.V,1-19.tif (viewed; two hand wheels)
+- https://commons.wikimedia.org/wiki/File:LAUNCH_CONTROL_CAPSULE._BLAST_DOOR_TO_ENTRY._VIEW_TO_NORTH._-_Minuteman_III_ICBM_Launch_Control_Facility_November-1,_1.5_miles_North_of_New_Raymer_and_State_Highway_14,_New_HAER_COLO,62-NERAY.V,1-23.tif (viewed; inner face, latch lever)
+- https://commons.wikimedia.org/wiki/File:Blast_door_minot_AFB,_ND.JPG (viewed; 10-ton outer door, hand wheel)
+- https://commons.wikimedia.org/wiki/File:Greenbrier_Bunker_entrance_from_the_Colonial_Hall.jpg (viewed; vehicle door, hand wheel)
+- https://commons.wikimedia.org/wiki/File:DSC01347_-_Blast_Door_(43802928415).jpg
+- https://commons.wikimedia.org/wiki/File:DSC01343_-_Blast_Doors_(29775020557).jpg
+- https://commons.wikimedia.org/wiki/File:Swiss_Civil_Defense_Bunker_(15710856390).jpg
+- https://commons.wikimedia.org/wiki/File:Riegel_der_Beton-Tür_eines_Schutzraumes_in_Zürich.jpg
+- https://commons.wikimedia.org/wiki/File:Sas_d_entre_abris_antiatomique.JPG (viewed, not listed)
+- https://commons.wikimedia.org/wiki/File:Kose_varjend.JPG
+- https://commons.wikimedia.org/wiki/File:Bunkr_Parukářka,_těžší_dveře.jpg
+- https://www.geograph.org.uk/photo/5267046 (York Cold War Bunker; viewed, not listed)
+- https://commons.wikimedia.org/wiki/File:Johannes_skyddsrum_2012a.jpg
+- https://commons.wikimedia.org/wiki/File:Katarinabergets_skyddsrum_2012f.jpg
+- https://commons.wikimedia.org/wiki/Category:Blast_doors
+- https://commons.wikimedia.org/wiki/Category:Titan_Missile_Museum
+- https://npgallery.nps.gov/NRHP/GetAsset/NHLS/92001234_text
+- https://www.nps.gov/media/video/view.htm?id=4B0EC619-B9DB-0FC1-63BA1D6A60142C30
+- https://www.nps.gov/places/delta-01.htm
+- https://www.nps.gov/mimi/planyourvisit/vc-exhibits.htm
+- https://cryptome.org/eyeball/n1/n1-eyeball.htm
+- https://legacy.wbdg.org/FFC/DOD/UFGS/UFGS%2008%2039%2054.pdf
+- https://titanmissilemuseum.org/?p=223
+- https://nonplused.org/panos/titan_missile/06_blast_lock_entry/index.html
+- https://en.wikipedia.org/wiki/1980_Damascus_Titan_missile_explosion
+- https://www.arkansasheritage.com/docs/default-source/ahpp-documents/sandwiching-tour-scripts/titan-ii-tour-by-ken-grunewald-sept-2015ca823c27-a739-4c4e-9b41-416f5baffa4f.pdf
+- https://www.sz.ch/sicherheitsdepartement/amt-fuer-militaer-feuer-und-zivilschutz/schutzbauten/schutzraum-bauen/abschluesse.html/8756-8758-8802-9496-10084-10257-10306-10274
+- https://www.babs.admin.ch/dam/de/sd-web/b3mfmfajan7s/tph19-de.pdf
+- https://www.omchs-rezerv.ru/oborudovanie2/product/view/14/54
+- https://hkz.ru/catalog/collective-protection/protective-hermetic-doors-menu/259-protective-hermetic-door-du
+- https://www.loveproperty.com/gallerylist/254855/inside-the-diefenbunker-the-secret-cold-war-bunker-built-to-protect-canada
+- https://davescoldwarcanada.com/?p=1749
+- https://en.wikipedia.org/wiki/Project_Greek_Island
+- https://www.washingtonexaminer.com/policy/national-security/1458545/nuclear-officers-napped-with-blast-door-left-open/
+- Search summaries only (SEARCH-ONLY): legionmagazine.com/blast-from-the-past (1.8 t), canada.constructconnect.com (about 15 in), scribd.com PIP ARS08390 (doors open outward and seat), and the Washington Examiner's 12 hydraulic pins.

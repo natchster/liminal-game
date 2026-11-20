@@ -1675,6 +1675,30 @@
     },
     {
       "checks": [
+        "test:backrooms/blast_doors",
+        "test:backrooms/barricades",
+        "test:backrooms/usable",
+        "test:backrooms/reference_levels",
+        "test:backrooms/materials",
+        "test:game/asset_lint"
+      ],
+      "id": "facility/blast_door",
+      "kind": "system",
+      "last_checked": "2026-11-18",
+      "last_human_review": null,
+      "name": "the blast door (docs/plan/FACILITY.md F10; assets/src/props/blast_door/): a hinged personnel blast door, a concrete-filled steel shell 1.2 x 2.1 x 0.3 m in a concrete wall cast across a doorway where the facility meets the facility or a store; left open, swung back, or shut as a barricade",
+      "notes": "core_props::blast_door (chosen after the barricades on a stream of its own; up to three a floor of the rooms from level 5, within two tiles of where one of the facility's places meets another or a store, never a finished room nor the Poolrooms nor a papered place; as many shut as open; a shut one a Barricade, an open one's wall and leaf stopping a body and a look, swung between a right angle and as far as the walls let it; what lay there taken away; its concrete laid with the architecture, lay_blast_walls), its parts in doors.py (BlastDoor__*), its dossier and rules (by layout: at \"seam\" open, \"barricade\" shut). tests/blast_doors.rs holds where and how many, the shut share, the barricade and the doorway, the leaf's swing and the parts' size; barricades.rs holds a shut one to every barricade's rule. The developer chose its kind, place, shut share, floors, swing and seams. No person has looked yet.",
+      "passes": {
+        "test:backrooms/blast_doors": true,
+        "test:backrooms/barricades": true,
+        "test:backrooms/usable": true,
+        "test:backrooms/reference_levels": true,
+        "test:backrooms/materials": true,
+        "test:game/asset_lint": true
+      }
+    },
+    {
+      "checks": [
         "test:backrooms/cutscenes",
         "test:game/player"
       ],

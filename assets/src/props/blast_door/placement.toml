@@ -1,0 +1,23 @@
+# Where the blast door stands, and why (docs/design/ASSETS.md, *Things the
+# layout makes*): the floor's layout sets one in a doorway where one of the
+# facility's places meets another or a store, never a finished room
+# (`core_props::blast_door`), up to three a
+# floor of the rooms from level 5 where the floor has such doorways, as many
+# shut as left open (the developer's answers, docs/plan/FACILITY.md).
+by = "layout"
+count = [0, 3]
+levels = [5, 999]
+
+[[rule]]
+at = "seam"
+purposes = ["*"]
+why = "where one part of what looks like a plant meets another, a concrete wall stands across the doorway as one would in a real plant, and its door was left standing open the last time someone went through"
+
+[[rule]]
+at = "barricade"
+purposes = ["*"]
+why = "the same door in the same wall, shut the last time someone went through, and nothing opens it"
+
+[never]
+purposes = ["pool hall", "showroom"]
+why = "a barricade's rules: never in a pool hall nor the Showroom (docs/design/PROPS.md 2)"

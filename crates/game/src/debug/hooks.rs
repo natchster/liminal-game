@@ -109,6 +109,28 @@ impl Game {
                 }
             }
         }
+        // a blast door from 3.6 m along the way on each side, at its
+        // doorway (`core_props::blast_door`): a shut one's slab hides it
+        // from the framing below, as a barricade's
+        if let Some(objs) = by.remove("core_blast_door") {
+            for d in &self.blast_doors {
+                let k = objs
+                    .iter()
+                    .map(|(k, o)| (*k, o.pos()))
+                    .min_by(|a, c| (a.1.x - d.ox).dhypot(a.1.z - d.oz).total_cmp(&(c.1.x - d.ox).dhypot(c.1.z - d.oz)))
+                    .map_or(0, |a| a.0);
+                for side in [1.0, -1.0] {
+                    let (x, z) = d.to_world(side * 0.4, side * 3.6);
+                    if self.circle_hits_wall(x, z, 0.2) || out.iter().filter(|s| s.0 == "core_blast_door").count() >= per_label * 2 {
+                        continue;
+                    }
+                    let y = self.floor_y_at(x, z) + crate::prelude::EYE;
+                    let yaw = (-(d.ox - x)).datan2(-(d.oz - z));
+                    let pitch = (1.1 - crate::prelude::EYE).datan2(3.6);
+                    out.push(("core_blast_door".to_string(), k * 10 + if side > 0.0 { 1 } else { 2 }, x, y, z, yaw, pitch));
+                }
+            }
+        }
         for (label, objs) in by {
             let n = objs.len();
             let picks: Vec<usize> = if per_label >= n { (0..n).collect() } else { (0..per_label).map(|i| i * n / per_label).collect() };

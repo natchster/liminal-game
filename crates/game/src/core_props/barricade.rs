@@ -24,9 +24,9 @@ pub const BARRICADE_SALT: u64 = 0xBA22_1CAD_E5A1_7F03;
 const MIN_W: f64 = 0.9;
 const MAX_W: f64 = 4.1;
 /// Never within this of where a floor begins (m)
-const SPAWN_CLEAR: f64 = 6.0;
+pub(crate) const SPAWN_CLEAR: f64 = 6.0;
 /// Two barricades at least this many tiles apart
-const APART: i32 = 3;
+pub(crate) const APART: i32 = 3;
 /// What is left between its top and the lintel or ceiling (m)
 const UNDER_TOP: f64 = 0.06;
 /// Its sheets and braces stop this short of the faces (m)
@@ -49,16 +49,16 @@ enum Kind {
 
 /// An opening a barricade can close
 #[derive(Clone, Copy, Debug)]
-struct Opening {
-    x: i32,
-    z: i32,
+pub(crate) struct Opening {
+    pub(crate) x: i32,
+    pub(crate) z: i32,
     /// the way through runs along x (its faces are across z), else along z
-    along_x: bool,
+    pub(crate) along_x: bool,
     /// the two faces across the way (world z if `along_x`, else x)
-    lo: f64,
-    hi: f64,
+    pub(crate) lo: f64,
+    pub(crate) hi: f64,
     /// the lintel's underside or the ceiling (m over the floor)
-    top: f64,
+    pub(crate) top: f64,
 }
 
 impl Game {
@@ -113,7 +113,7 @@ impl Game {
     }
 
     /// Every opening of the floor a barricade could close, in tile order
-    fn openings(&self) -> Vec<Opening> {
+    pub(crate) fn openings(&self) -> Vec<Opening> {
         let Some(s) = self.solids.as_ref() else { return vec![] };
         let spawn = (self.spawn_pos.x, self.spawn_pos.z);
         // (a drop's catwalk is no opening: its sides are no walls)
@@ -193,7 +193,7 @@ impl Game {
     }
 
     /// The tiles of what can be picked up (almond water, batteries, paper, notes)
-    fn pickup_tiles(&self) -> Vec<(i32, i32)> {
+    pub(crate) fn pickup_tiles(&self) -> Vec<(i32, i32)> {
         let at = |p: Vec3| (self.tx(p.x), self.tz(p.z));
         let mut out: Vec<(i32, i32)> = self.almonds.iter().chain(self.battery_items.iter()).map(|p| at(p.g.pos())).collect();
         out.extend(self.papers.iter().map(|p| at(p.g.pos())));
@@ -202,7 +202,7 @@ impl Game {
     }
 
     /// Is every tile of `want` reached from `from` with `blocked` closed?
-    fn all_reached(&self, from: (i32, i32), blocked: &[usize], want: &[(i32, i32)]) -> bool {
+    pub(crate) fn all_reached(&self, from: (i32, i32), blocked: &[usize], want: &[(i32, i32)]) -> bool {
         let mut seen = vec![false; (self.w * self.h).max(0) as usize];
         if !self.in_grid(from.0, from.1) || self.is_wall_tile(from.0, from.1) {
             return true;

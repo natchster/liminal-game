@@ -497,3 +497,158 @@ def interior_knob():
 auto('InteriorDoor__leaf', interior_leaf, 1400)
 auto('InteriorDoor__frame', interior_frame, 600)
 auto('InteriorDoor__knob', interior_knob, 900)
+
+
+
+# ------------------------------------------------------------ blast door --
+# The blast door (assets/src/props/blast_door/; its references and
+# measurements, docs/research/doors.md 6): a hinged personnel blast door, a
+# welded steel shell filled with concrete, in a concrete wall cast across a
+# doorway (the game's `core_props::blast_door`). Its frame's parts in the
+# door's frame: x across the doorway, y up from the floor, z along the way
+# toward the side its leaf hangs on, the wall's middle at z = 0 (the wall
+# itself is the game's concrete). The leaf's parts in its hinges' frame: x
+# from their axis across the leaf, z from the axis (the leaf's middle), y
+# up; the game sets the axis at (-B_LW/2 - B_AXO, B_D/2 + B_SEAL + B_T/2)
+# and swings it.
+B_LW, B_LH, B_T, B_Y0 = 1.2, 2.1, 0.3, 0.012
+B_OW, B_OH, B_FT = 1.06, 2.0, 0.012       # the steel-lined clear opening, its lining
+B_D, B_SEAL, B_AXO = 0.6, 0.012, 0.14      # the wall's depth, the seal, the axis beside the leaf
+B_AX = -B_LW / 2 - B_AXO                   # the axis in the door's frame
+B_AZ = B_D / 2 + B_SEAL + B_T / 2
+B_HINGES = (0.40, 1.72)                    # the two hinges' middles
+# the six lock pins on the free edge, from the top as a share of the leaf's
+# height (the Minuteman door's, ref 8: one near each corner, four bunched
+# in the middle about 0.22 m apart), 80 mm across, thrown 80 mm (rows 14-16)
+B_PINS = tuple(B_Y0 + B_LH * (1 - f) for f in (0.06, 0.33, 0.44, 0.555, 0.665, 0.92))
+B_PIN_R, B_PIN_OUT = 0.04, 0.08
+# two closure levers near the free edge, one high and one low (the Swiss
+# doors', refs 13, 14, 24): a short round bar on a square boss and its nut
+B_LEVERS = (0.55, 1.62)
+B_LEVER_X = B_AXO + B_LW - 0.17
+B_RIM = 0.07                               # the bare steel rim round its face (refs 1, 2)
+
+
+def blast_frame():
+    # the lining of the clear opening through the wall, open at its foot
+    lining = ring_u(B_OW + 2 * B_FT, B_OH + B_FT, B_OW, B_OH, B_D, r=0.002, seg=1).move(y=(B_OH + B_FT) / 2)
+    # the band round it on the leaf's face, that the seal shuts against
+    bw = 0.13
+    band = ring_u(B_OW + 2 * bw, B_OH + bw, B_OW, B_OH, 0.010, r=0.003, seg=1)
+    band = band.move(y=(B_OH + bw) / 2, z=B_D / 2 + 0.005)
+    # an angle round it on the other face
+    aw = 0.06
+    back = ring_u(B_OW + 2 * aw, B_OH + aw, B_OW, B_OH, 0.008, r=0.002, seg=1)
+    back = back.move(y=(B_OH + aw) / 2, z=-B_D / 2 - 0.004)
+    out = lining + band + back
+    # the jamb post beyond the leaf's free edge the pins are thrown into: a
+    # box section bolted to the wall, a socket for each pin
+    zp0, zp1 = B_D / 2 + 0.01, B_AZ + 0.11
+    post = rbox(0.11, B_PINS[0] - B_PINS[-1] + 0.26, zp1 - zp0, r=0.008, seg=1)
+    sockets = [cyl(B_PIN_R + 0.008, B_PIN_R + 0.008, 0.08, seg=14).rot(z=math.pi / 2).move(x=-0.055, y=y - (B_PINS[0] + B_PINS[-1]) / 2, z=B_AZ - (zp0 + zp1) / 2)
+               for y in B_PINS]
+    post = cut(post, *sockets).move(x=B_LW / 2 + 0.012 + 0.055, y=(B_PINS[0] + B_PINS[-1]) / 2, z=(zp0 + zp1) / 2)
+    out = out + post
+    # the two hinges: each a barrel between two blocks bolted to the wall
+    # (the Diefenbunker's, ref 11), standing off it so the leaf swings back
+    for yc in B_HINGES:
+        for dy in (-0.115, 0.115):
+            blk = rbox(0.12, 0.10, B_AZ - B_D / 2 - 0.01 + 0.04, r=0.006, seg=1)
+            blk = blk.move(x=B_AX - 0.02, y=yc + dy, z=(B_D / 2 + 0.01 + B_AZ + 0.04) / 2)
+            knuckle = cyl(0.055, 0.055, 0.10, seg=16, bevel_r=0.004).move(x=B_AX, y=yc + dy, z=B_AZ)
+            out = out + blk + knuckle
+        plate = rbox(0.20, 0.36, 0.02, r=0.004, seg=1).move(x=B_AX - 0.04, y=yc, z=B_D / 2 + 0.02)
+        for bx in (-0.11, 0.03):
+            for by in (-0.14, 0.14):
+                out = out + cyl(0.016, 0.016, 0.02, seg=6).rot(x=math.pi / 2).move(x=B_AX + bx, y=yc + by, z=B_D / 2 + 0.035)
+        cap = cyl(0.03, 0.03, 0.02, seg=12, bevel_r=0.004).move(x=B_AX, y=yc + 0.175, z=B_AZ)
+        out = out + plate + cap
+    return out
+
+
+def blast_sill():
+    plate = rbox(B_OW - 0.004, 0.010, B_D + 0.04, r=0.003, seg=1)
+    return plate.move(y=0.005)
+
+
+def blast_leaf():
+    # the painted field: the shell's faces inside its rim, crossed by the
+    # horizontal weld beads of its plates (refs 1, 2), the hinges' straps
+    x0 = B_AXO
+    xm = x0 + B_LW / 2
+    out = rbox(B_LW - 0.004, B_LH - 0.004, B_T - 0.004, r=0.006, seg=1).move(x=xm, y=B_Y0 + B_LH / 2)
+    for y in (0.72, 1.40):
+        bead = cyl(0.005, 0.005, B_LW - 2 * B_RIM, seg=6).rot(z=math.pi / 2).move(x=xm, y=B_Y0 + y, z=B_T / 2)
+        out = out + bead
+    for yc in B_HINGES:
+        out = out + cyl(0.055, 0.055, 0.125, seg=16, bevel_r=0.004).move(y=yc)
+        strap = rbox(0.46, 0.11, 0.025, r=0.006, seg=1).move(x=0.23, y=yc, z=B_T / 2 + 0.0125)
+        web = rbox(0.06, 0.11, B_T / 2 + 0.02, r=0.004, seg=1).move(x=0.03, y=yc, z=(B_T / 2 + 0.02) / 2)
+        out = out + strap + web
+    return out
+
+
+def blast_rim():
+    # the bare steel rim: a band round its outer face and the shell's edges
+    x0 = B_AXO
+    xm = x0 + B_LW / 2
+    face = ring_u(B_LW, B_LH, B_LW - 2 * B_RIM, B_LH - 2 * B_RIM, 0.008, r=0.002, seg=1)
+    foot = box(B_LW - 2 * B_RIM, B_RIM, 0.008).move(y=-B_LH / 2 + B_RIM / 2)
+    face = (face + foot).move(x=xm, y=B_Y0 + B_LH / 2, z=B_T / 2 + 0.001)
+    # (its band laps the shell's edges 3 mm inside and stands 3 mm proud:
+    # a millimetre either way read as one face with them, the visual playtest)
+    edge = ring_u(B_LW + 0.002, B_LH + 0.002, B_LW - 0.010, B_LH - 0.010, B_T - 0.02, r=0.002, seg=1)
+    efoot = box(B_LW + 0.002, 0.008, B_T - 0.02).move(y=-B_LH / 2 + 0.002)
+    edge = (edge + efoot).move(x=xm, y=B_Y0 + B_LH / 2)
+    # a maker's plate of a made-up maker, riveted on (its letters the game's)
+    # (set 5 mm into the face, 5 mm proud: 2 mm off it read as one face)
+    plate = rbox(0.15, 0.09, 0.010, r=0.002, seg=1).move(x=x0 + 0.30, y=B_Y0 + 1.70, z=B_T / 2 - 0.002)
+    return face + edge + plate
+
+
+def blast_pins():
+    xe = B_AXO + B_LW
+    out = None
+    for y in B_PINS:
+        pin = cyl(B_PIN_R, B_PIN_R, B_PIN_OUT + 0.02, seg=14, bevel_r=0.006).rot(z=math.pi / 2).move(x=xe + B_PIN_OUT / 2 - 0.01, y=y)
+        out = pin if out is None else out + pin
+    return out
+
+
+def blast_levers():
+    out = None
+    for side in (1, -1):
+        zf = side * B_T / 2
+        for y in B_LEVERS:
+            boss = rbox(0.075, 0.075, 0.04, r=0.006, seg=1).move(x=B_LEVER_X, y=B_Y0 + y, z=zf + side * 0.02)
+            nut = cyl(0.022, 0.022, 0.016, seg=6).rot(x=math.pi / 2).move(x=B_LEVER_X, y=B_Y0 + y, z=zf + side * 0.048)
+            bar = cyl(0.016, 0.016, 0.26, seg=10, bevel_r=0.004).rot(z=math.pi / 2 - 0.35).move(
+                x=B_LEVER_X - 0.12, y=B_Y0 + y - 0.045, z=zf + side * 0.036)
+            s = boss + nut + bar
+            out = s if out is None else out + s
+    return out
+
+
+def blast_seal():
+    # set 8 mm into the leaf's back, 8 mm proud of it (a face 2 mm from the
+    # back read as one with it: the visual playtest)
+    w, h = B_LW - 0.06, B_LH - 0.06
+    ring = ring_u(w, h, w - 0.05, h - 0.05, 0.016, r=0.0, seg=1)
+    foot = box(w, 0.025, 0.016).move(y=-h / 2 + 0.0125)
+    return (ring + foot).move(x=B_AXO + B_LW / 2, y=B_Y0 + B_LH / 2, z=-(B_T - 0.004) / 2)
+
+
+def blast_block():
+    # what an open leaf was left stopped by (the Diefenbunker's, ref 11): a
+    # rusted steel block on the floor against its back by its free edge
+    return rbox(0.18, 0.11, 0.13, r=0.008, seg=1).move(x=B_AXO + B_LW - 0.16, y=0.055, z=-B_T / 2 - 0.075)
+
+
+auto('BlastDoor__frame', blast_frame, 3000)
+auto('BlastDoor__sill', blast_sill, 60)
+auto('BlastDoor__leaf', blast_leaf, 1000)
+auto('BlastDoor__rim', blast_rim, 300)
+auto('BlastDoor__pins', blast_pins, 1100)
+auto('BlastDoor__levers', blast_levers, 1000)
+auto('BlastDoor__seal', blast_seal, 120)
+auto('BlastDoor__block', blast_block, 120)

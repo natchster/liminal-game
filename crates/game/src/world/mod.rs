@@ -292,8 +292,9 @@ impl Game {
 
     /// Sight line at 1.5 m (world coords)
     pub fn los(&self, ax: f64, az: f64, bx: f64, bz: f64) -> bool {
-        // a barricade closes its opening to a look as to a body
-        if self.barricades.iter().any(|b| b.crosses(ax, az, bx, bz)) {
+        // a barricade closes its opening to a look as to a body, and an
+        // open blast door's wall and leaf stand in it
+        if self.barricades.iter().any(|b| b.crosses(ax, az, bx, bz)) || self.blast_doors.iter().any(|d| d.crosses(ax, az, bx, bz)) {
             return false;
         }
         if let Some(s) = &self.solids {
@@ -337,6 +338,10 @@ impl Game {
             }
             // a vending machine
             if !self.vending.is_empty() && self.hits_vending(px, pz, r) {
+                return true;
+            }
+            // an open blast door's wall and leaf
+            if self.blast_doors.iter().any(|d| d.hits(px, pz, r)) {
                 return true;
             }
             // a barricade: its slab across the opening (once built), else,

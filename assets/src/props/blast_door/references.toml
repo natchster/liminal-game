@@ -1,0 +1,543 @@
+# The references of blast_door (docs/design/ASSETS.md), gathered on
+# 2026-11-18 by a research agent (its notes: docs/research/doors.md, 6);
+# `cargo xtask asset refs blast_door` fetches them into
+# target/asset-refs/blast_door/. Its surfaces are painted from its own
+# palette (`core_props::blast_door`), never sampled from these; the
+# palette is photo-sampled, each photo's light in it.
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/9/9a/Blast_Door_%286109621515%29.jpg"
+page = "https://commons.wikimedia.org/wiki/File:Blast_Door_(6109621515).jpg"
+shows = "the thing: a Titan II blast door's face, Titan Missile Museum (complex 571-7)"
+class = "free"
+licence = "CC BY 2.0, Sam Howzit"
+sha1 = "3a55d00fc62833d2943db8c7651a9ec5f1c2a29d"
+notes = "Viewed (2857 x 2255; 1280-px thumbnail). Pale green painted leaf crossed by horizontal weld beads; a dark bare-steel rim round the painted field; a small hinged cover box; stencil sign 'IF BLAST DOOR BECOMES INOPERATIVE CONTACT MCC FOR ASSISTANCE'. Warm tungsten light."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/f/f9/Titan_Missile_Museum_%286837064292%29.jpg"
+page = "https://commons.wikimedia.org/wiki/File:Titan_Missile_Museum_(6837064292).jpg"
+shows = "the thing: the same Titan II blast door's face with visitors beside it"
+class = "free"
+licence = "CC BY 2.0, TenSafeFrogs"
+sha1 = "1f67ece3df3387180b3061f7a3a779e39dbe1a3b"
+notes = "Viewed (2500 x 1875). Green field with raised horizontal weld seams; a wide brushed dark-steel band along the top and down the hinge side; the sign as in ref 1. People's heads give a rough scale. Flash, nearly neutral colour."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/a/a9/Titan_Missile_Museum_-_corridor.jpg"
+page = "https://commons.wikimedia.org/wiki/File:Titan_Missile_Museum_-_corridor.jpg"
+shows = "a place with one: a Titan II blast door standing open at the entrance to the cableway"
+class = "free"
+licence = "CC BY 2.0, Jeff Keyzer"
+sha1 = "e477261247596c1ef571a95c81ee77a3a4633d02"
+notes = "Viewed (1944 x 2592). The leaf swung back at left, edge-on to the camera: green face, dark rim, a black painted panel; beyond, a steel door frame and the long ribbed green cableway. Fluorescent light. Which door it is (probably Door 9) was not verified."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/e/e5/Open_Blast_Door_6_%2827317702038%29.jpg"
+page = "https://commons.wikimedia.org/wiki/File:Open_Blast_Door_6_(27317702038).jpg"
+shows = "a part: the Titan II push-button station, 'OPEN BLAST DOOR 6'"
+class = "free"
+licence = "CC BY-SA 2.0, Los Paseos from Earth"
+sha1 = "46cf0b4444d3e67ae07c9fda0857445561a20877"
+notes = "Viewed (2729 x 4102). Grey steel box: a black OPEN BLAST DOOR 6 button and two red lamps, 'PUSH TO TEST' for doors 6 and 9. Shows the door is electro-hydraulic, with no wheel. Mostly desaturated; not for colour."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/a/ae/Blast_door%2C_lugs_extended%2C_looking_east_-_Ellsworth_Air_Force_Base%2C_Delta_Flight%2C_Launch_Control_Facility%2C_County_Road_CS23A%2C_North_of_Exit_127%2C_Interior%2C_Jackson_County%2C_SD_HAER_SD-50-A-54.tif"
+page = "https://commons.wikimedia.org/wiki/File:Blast_door,_lugs_extended,_looking_east_-_Ellsworth_Air_Force_Base,_Delta_Flight,_Launch_Control_Facility,_County_Road_CS23A,_North_of_Exit_127,_Interior,_Jackson_County,_SD_HAER_SD-50-A-54.tif"
+shows = "the thing: the Delta-01 Minuteman LCC blast door's free edge, six lock pins extended (HAER SD-50-A-54)"
+class = "free"
+licence = "public domain (HAER, Library of Congress), photographer Robert Lyon"
+sha1 = "ed722a716a599f0c3a3299c058fa86b2671fb5d6"
+notes = "Viewed (4230 x 5236; 1280-px thumbnail). Six cylindrical machined pins stand out from the edge: one near each corner and four bunched in the middle. The leaf's corners are bevelled. A black-and-white large-format photo, so geometry only. SD-50-A-55 shows the same edge with the pins retracted flush and a block under the leaf."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/7/73/Interior_side_of_blast_door%2C_looking_north_-_Ellsworth_Air_Force_Base%2C_Delta_Flight%2C_Launch_Control_Facility%2C_County_Road_CS23A%2C_North_of_Exit_127%2C_Interior%2C_Jackson_County%2C_SD_HAER_SD-50-A-56.tif"
+page = "https://commons.wikimedia.org/wiki/File:Interior_side_of_blast_door,_looking_north_-_Ellsworth_Air_Force_Base,_Delta_Flight,_Launch_Control_Facility,_County_Road_CS23A,_North_of_Exit_127,_Interior,_Jackson_County,_SD_HAER_SD-50-A-56.tif"
+shows = "the thing: the Delta-01 door's inner face (HAER SD-50-A-56): hand pump, latch, frame"
+class = "free"
+licence = "public domain (HAER, Library of Congress), photographer Robert Lyon"
+sha1 = "f34112e7dc4b4ef1323992a86fffae6bca87ec13"
+notes = "Viewed (4268 x 5258). A painted inset panel inside a wide polished-steel frame face set with bolts. On the panel: a reciprocating hand pump with two long levers and hydraulic lines, a latch lever with a ratchet handle, a grab bar. The legible operating plate gives 'approximately 40 lbs' on the ratchet to seat the door. 'DO NOT PAINT IN THIS AREA' labels mark the seating band."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/d/d4/Blast_door_closed%2C_break-in_kit_on_left%2C_looking_east._-_Ellsworth_Air_Force_Base%2C_Delta_Flight%2C_Launch_Control_Facility%2C_County_Road_CS23A%2C_North_of_Exit_127%2C_Interior%2C_Jackson_County_HAER_SD-50-A-87.tif"
+page = "https://commons.wikimedia.org/wiki/File:Blast_door_closed,_break-in_kit_on_left,_looking_east._-_Ellsworth_Air_Force_Base,_Delta_Flight,_Launch_Control_Facility,_County_Road_CS23A,_North_of_Exit_127,_Interior,_Jackson_County_HAER_SD-50-A-87.tif"
+shows = "the thing, shut: the Delta-01 door seen from the vestibule (HAER SD-50-A-87)"
+class = "free"
+licence = "public domain (HAER, Library of Congress), photographer Robert Lyon"
+sha1 = "572966e54e75d7cfc27ad29d4fd07a08117b7c0e"
+notes = "Viewed (4240 x 5209). The leaf closed against the frame's face, its painted face proud of the wall. At left, the hinge post: a vertical shaft in a bolted bearing housing, with box-section arms; the break-in toolbox on the floor. At right, the frame jamb's ribbed edge. Two-tone wall, pipes overhead."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/8/8d/Delta-01_Blast_Door_%287ea3a8c8-16bc-44e3-91f6-11687da0b948%29.tif"
+page = "https://commons.wikimedia.org/wiki/File:Delta-01_Blast_Door_(7ea3a8c8-16bc-44e3-91f6-11687da0b948).tif"
+shows = "the thing, open: the Delta-01 door swung into the vestibule, in colour"
+class = "free"
+licence = "public domain, NPS photo (NPGallery, 13 March 2012)"
+sha1 = "68b721b32712b995a43d83e49ff7535e0bc9f8dd"
+notes = "Viewed (4752 x 3168; 1280-px thumbnail). A grey box-like leaf about 3 ft thick, with six steel pins down its free edge and a wood shim under its corner. Behind it, the frame jamb with horizontal stiffener ribs. Left: the hinge post with bearing housings and a yellow steel stop with a rubber end on the wall. Blue and white walls, grey floor. Even light; used for colour samples."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/9/91/Blast_door_PA110374.jpg"
+page = "https://commons.wikimedia.org/wiki/File:Blast_door_PA110374.jpg"
+shows = "the thing, open, with its frame: the Delta-01 door and the jamb's pin sockets"
+class = "free"
+licence = "CC BY-SA 4.0, Chris Light"
+sha1 = "e2967d0497d4429b041b24a445c53ba27aa9cd23"
+notes = "Viewed (2304 x 3072). The leaf's pin edge in the foreground, six pins in black rings. The frame jamb at right is a ladder of ribs with a red-capped socket for each pin. Beyond, the capsule's own rounded-corner steel door frame. On-camera flash."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/2/21/Blast_Door_Pins.png"
+page = "https://commons.wikimedia.org/wiki/File:Blast_Door_Pins.png"
+shows = "a part: two lock pins in a Minuteman LCC door's edge, beside a hand"
+class = "free"
+licence = "public domain, Craftsman2001 at English Wikipedia"
+sha1 = "798bc72e91890c67eb8b7e740b23b1f3876d6b8f"
+notes = "Viewed (640 x 480). Two round pin ends, flush, in bright steel bezels on a white-painted edge, a hand beside them for scale (pin face about 60-90 mm). Part of the arm is painted over in the file. The site is not named; a companion file by the same uploader is captioned 'Minuteman Launch Control Center Blast Door'."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/f/f6/DSC01347_-_Blast_Door_%2843802928415%29.jpg"
+page = "https://commons.wikimedia.org/wiki/File:DSC01347_-_Blast_Door_(43802928415).jpg"
+shows = "the thing, open, edge-on: a Diefenbunker blast door, its hinges and edge"
+class = "free"
+licence = "CC BY-SA 2.0, Dennis G. Jarvis"
+sha1 = "f2667b61537e1ad6084d60562e25838ac9379899"
+notes = "Viewed (4000 x 6000). A thick blue-grey leaf, chipped to rust at the edges, with six round sockets down its edge face. Two heavy hinges, each a pin barrel between blocks bolted to the wall with four bolts, and a large plated box between them. A rusted steel block lies on the floor by the free corner. White-washed concrete walls. Warm tungsten light."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/b/b3/DSC01343_-_Blast_Doors_%2829775020557%29.jpg"
+page = "https://commons.wikimedia.org/wiki/File:DSC01343_-_Blast_Doors_(29775020557).jpg"
+shows = "a place with one: the Diefenbunker's main entrance, a pair of blast doors"
+class = "free"
+licence = "CC BY-SA 2.0, Dennis G. Jarvis"
+sha1 = "2295924d549243aea25291dd1a70174be2a06c12"
+notes = "Viewed (6000 x 4000). Two grey steel leaves open either side of a deep opening; inner swing door beyond. On each, a sign 'CAUTION OPEN AND CLOSE FREIGHT DOORS SLOWLY', a grab handle and a crank lever on a spindle boss. A ribbed jamb with square lugs or keepers; yellow-and-black hazard stripes at the bottom of one leaf and on the frame; rust streaks down the left frame. Warm light."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/4/4d/Swiss_Civil_Defense_Bunker_%2815710856390%29.jpg"
+page = "https://commons.wikimedia.org/wiki/File:Swiss_Civil_Defense_Bunker_(15710856390).jpg"
+shows = "the thing, open: a Swiss shelter armoured door (Panzertür), Berneck SG"
+class = "free"
+licence = "CC BY 2.0, Kecko"
+sha1 = "4b2844433b81491e179f321c879399e07447aaed"
+notes = "Viewed (2663 x 4000). A cream concrete-filled steel leaf with a black rubber seal band round it. Two closure levers (bar on a square boss with a hex nut), one high and one low; a yellow self-rescue spanner (RAL 1021) on its plate; a bent-bar grab handle. Two hinge brackets at right; a wood block under the free corner. Caption: 'Passage from the sluice chamber to the cleaning'."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/0/00/Riegel_der_Beton-T%C3%BCr_eines_Schutzraumes_in_Z%C3%BCrich.jpg"
+page = "https://commons.wikimedia.org/wiki/File:Riegel_der_Beton-Tür_eines_Schutzraumes_in_Zürich.jpg"
+shows = "a part: the closure lever (Riegel) of a Zürich shelter's concrete door"
+class = "free"
+licence = "CC BY-SA 4.0, JoachimKohler-HB"
+sha1 = "d806a77af99924e0734522ba0448afd75b9eda9a"
+notes = "Viewed (4000 x 3000). A lever on a square housing with a big hex nut, turning a cam against a block on the frame. All parts painted oxblood, as is a band of the frame; white leaf; black rubber seal in the frame. The yellow card gives 150 places and says the shelter is checked every five years. Flash."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/e/e5/Kose_varjend.JPG"
+page = "https://commons.wikimedia.org/wiki/File:Kose_varjend.JPG"
+shows = "a place with one: an abandoned Soviet-era shelter door, Kose, Estonia"
+class = "free"
+licence = "CC BY-SA 3.0, Ivo Kruusamägi"
+sha1 = "6d7618d6acb4ba3150a8c99e69adb83dec8fecec"
+notes = "Viewed (2031 x 2715). A pale blue-grey leaf freckled with rust stands open in a deep, board-marked concrete reveal with a rusted steel frame. It has a hand wheel and screw rods (not to copy). A steel plate on the floor. A bare bulb gives warm light at left. Shows how one is left."
+
+[[ref]]
+url = "https://upload.wikimedia.org/wikipedia/commons/0/06/Bunkr_Paruk%C3%A1%C5%99ka%2C_t%C4%9B%C5%BE%C5%A1%C3%AD_dve%C5%99e.jpg"
+page = "https://commons.wikimedia.org/wiki/File:Bunkr_Parukářka,_těžší_dveře.jpg"
+shows = "a place with one: a Prague shelter's heavier steel door, open, in its reveal"
+class = "free"
+licence = "CC BY-SA 3.0, Honza Groh (Jagro)"
+sha1 = "c90af8ed7b8ffac753c284dabb1ede059ef9fcc6"
+notes = "Viewed (2623 x 3498). A grey framed steel leaf with two round hinge bosses and a small handle, open in a deep painted concrete reveal (yellow and blue graffiti). A raised sill and step; a vaulted, tiled room beyond. Strong warm cast; not used for colour."
+
+[[ref]]
+url = "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/92001234_text"
+page = "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/92001234_text"
+shows = "a document: NHL nomination, Titan II ICBM Missile Site 8 (571-7)"
+class = "free"
+licence = "public domain (US government, National Park Service)"
+sha1 = ""
+sampled = false
+notes = "Read (26-page PDF, text layer). Blast Door Six is 'one of four identical doors', 'weighs 6000 pounds and is made of concrete and steel', rated 'well over 300 pounds per square inch'. Doors 6 and 7 are interlocked round a room about 10 ft long. Door 6 is 55 steps and 35 ft down. Door 9 leads to a cableway 205 ft long and 9.5 ft in diameter."
+
+[[ref]]
+url = "https://www.nps.gov/media/video/view.htm?id=4B0EC619-B9DB-0FC1-63BA1D6A60142C30"
+page = "https://www.nps.gov/media/video/view.htm?id=4B0EC619-B9DB-0FC1-63BA1D6A60142C30"
+shows = "a document: NPS audio-described tour of Delta-01, transcript"
+class = "free"
+licence = "public domain (US government, National Park Service)"
+sha1 = ""
+sampled = false
+notes = "Read. 'Blast Door Size 5 1/2 x 6 1/2 feet.' 'The blast door is 3 feet thick and is painted grey.' A solid steel yellow door stopper with a black rubber bumper on the left wall; a red toolbox on wheels (3 ft x 18 in) holding tools to open the door manually."
+
+[[ref]]
+url = "https://cryptome.org/eyeball/n1/n1-eyeball.htm"
+page = "https://cryptome.org/eyeball/n1/n1-eyeball.htm"
+shows = "a document: HAER CO-84 text (Launch Control Facility November-1), reproduced"
+class = "free"
+licence = "public domain (HAER text, Curran and Hess 1997), reproduced by cryptome.org"
+sha1 = ""
+sampled = false
+notes = "Read. 'The opening is protected by an eight-ton blast door'; 'the blast door is constructed of welded steel shells filled with concrete grout'; 'The tunnel junction leads through a second blast door to a 50-foot access shaft'. HAER photo captions 19, 20, 23, 31 name the vestibule and capsule doors."
+
+[[ref]]
+url = "https://legacy.wbdg.org/FFC/DOD/UFGS/UFGS%2008%2039%2054.pdf"
+page = "https://legacy.wbdg.org/FFC/DOD/UFGS/UFGS%2008%2039%2054.pdf"
+shows = "a document: UFGS 08 39 54 Blast Resistant Doors (current US guide spec)"
+class = "free"
+licence = "public domain (US government)"
+sha1 = ""
+sampled = false
+notes = "Read (text layer). 'Blast door hinges are normally full surface.' The default overpressure direction is the one 'that causes the door to seat toward the frame'. Latching points may be at the head, sill and jambs. A modern spec: it gives the principle, not mid-century practice."
+
+[[ref]]
+url = "https://titanmissilemuseum.org/?p=223"
+page = "https://titanmissilemuseum.org/?p=223"
+shows = "a document: Titan Missile Museum tour stop 1, Access Portal / Blast Lock"
+class = "limited"
+licence = "all rights reserved"
+sha1 = ""
+notes = "Read. 'Two sets of 3-ton steel blast doors and 3-foot (1 meter) thick concrete and steel walls protected the crew'. The Blast Lock Area begins at the foot of the stairs in the Access Portal."
+
+[[ref]]
+url = "https://nonplused.org/panos/titan_missile/06_blast_lock_entry/index.html"
+page = "https://nonplused.org/panos/titan_missile/06_blast_lock_entry/index.html"
+shows = "a place with one: Titan II blast lock entry (panorama page)"
+class = "limited"
+licence = "all rights reserved"
+sha1 = ""
+notes = "Page text read; the panorama itself not viewed. 'both doors could not be opened together'; 'The door locking pins can be seen at left and right on the door frame.' Walls 'about 4 feet (1.2 m) thick' (the museum says 3 ft)."
+
+[[ref]]
+url = "https://www.sz.ch/sicherheitsdepartement/amt-fuer-militaer-feuer-und-zivilschutz/schutzbauten/schutzraum-bauen/abschluesse.html/8756-8758-8802-9496-10084-10257-10306-10274"
+page = "https://www.sz.ch/sicherheitsdepartement/amt-fuer-militaer-feuer-und-zivilschutz/schutzbauten/schutzraum-bauen/abschluesse.html/8756-8758-8802-9496-10084-10257-10306-10274"
+shows = "a maker's sheet: Kanton Schwyz table of Swiss shelter closures"
+class = "limited"
+licence = "all rights reserved"
+sha1 = ""
+notes = "Read. PT1 80 x 185 cm clear, leaf 20 cm, 3 bar; PT2 100 x 185; PT3 140 x 220 (removable sill); PT4 60 x 120. Doors are cast in closed. At least two closing levers (Schliesskloben) per closure; levers must not turn over by themselves. The threshold is screwed to the steel frame."
+
+[[ref]]
+url = "https://www.babs.admin.ch/dam/de/sd-web/b3mfmfajan7s/tph19-de.pdf"
+page = "https://www.babs.admin.ch/dam/de/sd-web/b3mfmfajan7s/tph19-de.pdf"
+shows = "a maker's sheet: BABS TPH-19, technical specification for shelter closures (2023)"
+class = "limited"
+licence = "Swiss federal document; reuse terms not stated"
+sha1 = ""
+notes = "Read (39 pages, text layer). Normed sizes (PT 1: 80 x 185 x 20 cm, etc.). Inner and outer closure levers on a shaft, play at most 2.5 cm; seal glued in the frame's groove, ends butted on the hinge side; frame-to-leaf gap 5-7 mm. Body filled with C25/30; hinge bolts and straps welded before casting; door at least 4 cm from floor and ceiling. L-profile removable sill. Self-rescue parts RAL 1021. Load '1 bar ... von aussen'."
+
+[[ref]]
+url = "https://omchs-rezerv.ru/components/com_jshopping/files/img_products/full_221.jpg"
+page = "https://www.omchs-rezerv.ru/oborudovanie2/product/view/14/54"
+shows = "a maker's sheet: Soviet-pattern protective-hermetic doors ДУ-I-7 / ДУ-I-8"
+class = "limited"
+licence = "all rights reserved"
+sha1 = ""
+notes = "Page read; image viewed (300 x 341): a dark grey ДУ-I-1 leaf with stencilled number, an open/shut arc, and a red hand wheel driving screw rods (not to copy). ДУ-I-7: opening 800 x 1800, overall with hinges 1266 x 2136 x 390 mm, 620 kg; ДУ-I-8: 1200 x 2000, 1666 x 2336 x 450, 890 kg. Welded profile-steel frame; GF-021 primer. hkz.ru gives 745 kg for ДУ-I-7 and a porous-rubber perimeter seal."
+
+[[ref]]
+url = "https://www.loveproperty.com/gallerylist/254855/inside-the-diefenbunker-the-secret-cold-war-bunker-built-to-protect-canada"
+page = "https://www.loveproperty.com/gallerylist/254855/inside-the-diefenbunker-the-secret-cold-war-bunker-built-to-protect-canada"
+shows = "a document: popular gallery of the Diefenbunker"
+class = "limited"
+licence = "all rights reserved"
+sha1 = ""
+notes = "Read. 'nuclear blast-proof steel doors, which are 14 inches thick and weigh a hefty two tonnes'; the doors are 'located at a right-angle midway through the tunnel'. A popular source; other figures (1.8 t, 15 in) were seen only in search summaries."
+
+[[ref]]
+url = "https://davescoldwarcanada.com/?p=1749"
+page = "https://davescoldwarcanada.com/?p=1749"
+shows = "a document: Diefenbunker guides' aide-memoire (1999)"
+class = "limited"
+licence = "all rights reserved"
+sha1 = ""
+notes = "Read. Blast tunnel '378 ft long, open-ended with right-angled turn to blast doors entrance'; the layout 'reduced overpressure on doors'. 'freight door (right) 12inches thick'; 'main doors (left) on air-lock system could pass 400 people per hour'; an inner lead-and-steel door."
+
+[[measure]]
+what = "Titan II blast door, weight"
+value = "6,000 lb (2,722 kg), VERIFIED"
+ref = 17
+
+[[measure]]
+what = "Titan II blast door, construction and rating"
+value = "concrete and steel; over 300 psi (2.07 MPa), VERIFIED"
+ref = 17
+
+[[measure]]
+what = "Titan II blast lock, room between doors 6 and 7"
+value = "about 10 ft (3.0 m) long, VERIFIED"
+ref = 17
+
+[[measure]]
+what = "Titan II blast lock wall thickness"
+value = "3 ft (1 m) per the museum, VERIFIED"
+ref = 21
+
+[[measure]]
+what = "Titan II blast lock wall thickness (second source)"
+value = "about 4 ft (1.2 m), VERIFIED (disagrees with the museum)"
+ref = 22
+
+[[measure]]
+what = "Titan II lock pins"
+value = "in the frame, on both jambs (count and size not found), VERIFIED"
+ref = 22
+
+[[measure]]
+what = "Minuteman LCC door, leaf width x height"
+value = "1.68 x 1.98 m (5 1/2 x 6 1/2 ft), VERIFIED"
+ref = 18
+
+[[measure]]
+what = "Minuteman LCC door, leaf thickness"
+value = "0.91 m (3 ft), VERIFIED"
+ref = 18
+
+[[measure]]
+what = "Minuteman LCC door, weight"
+value = "eight tons (7,257 kg), welded steel shells filled with concrete grout, VERIFIED"
+ref = 19
+
+[[measure]]
+what = "Minuteman LCC door, mean density"
+value = "2.39 t/m3 (7,257 kg / 3.04 m3), DERIVED"
+ref = 18
+
+[[measure]]
+what = "Minuteman LCC door, lock pins"
+value = "6, all on the free edge, ESTIMATE (counted)"
+ref = 5
+
+[[measure]]
+what = "Minuteman lock pin positions from top (fraction of leaf height)"
+value = "0.06, 0.33, 0.44, 0.555, 0.665, 0.92, ESTIMATE"
+ref = 8
+
+[[measure]]
+what = "Minuteman lock pin end diameter"
+value = "75-90 mm, ESTIMATE (2.6 mm/px on the leaf edge)"
+ref = 8
+
+[[measure]]
+what = "Minuteman lock pin throw, extended"
+value = "75-100 mm, ESTIMATE"
+ref = 5
+
+[[measure]]
+what = "Minuteman door, force on the ratchet to seat it"
+value = "about 40 lb (178 N), VERIFIED (operating plate)"
+ref = 6
+
+[[measure]]
+what = "Minuteman break-in toolbox"
+value = "0.91 x 0.46 m (3 ft x 18 in), red, on wheels, VERIFIED"
+ref = 18
+
+[[measure]]
+what = "Diefenbunker blast door thickness"
+value = "356 mm (14 in), VERIFIED"
+ref = 26
+
+[[measure]]
+what = "Diefenbunker blast door weight"
+value = "2 t, VERIFIED (1.8 t elsewhere, SEARCH-ONLY)"
+ref = 26
+
+[[measure]]
+what = "Diefenbunker freight door thickness"
+value = "305 mm (12 in), VERIFIED"
+ref = 27
+
+[[measure]]
+what = "Diefenbunker leaf edge sockets"
+value = "6 round, about 50-60 mm, ESTIMATE"
+ref = 11
+
+[[measure]]
+what = "Diefenbunker hinges"
+value = "2 barrel hinges on bolted blocks, standing 0.25-0.30 m off the wall, ESTIMATE"
+ref = 11
+
+[[measure]]
+what = "Swiss PT1 clear opening"
+value = "800 x 1,850 mm, VERIFIED"
+ref = 24
+
+[[measure]]
+what = "Swiss PT leaf thickness"
+value = "200 mm, VERIFIED"
+ref = 24
+
+[[measure]]
+what = "Swiss PT2 clear opening"
+value = "1,000 x 1,850 mm, VERIFIED"
+ref = 24
+
+[[measure]]
+what = "Swiss PT gap between frame and leaf"
+value = "5-7 mm, VERIFIED"
+ref = 24
+
+[[measure]]
+what = "Swiss PT closure levers"
+value = "at least 2 per closure, VERIFIED"
+ref = 23
+
+[[measure]]
+what = "Swiss PT clearance of the door body to floor and ceiling"
+value = "at least 40 mm, VERIFIED"
+ref = 24
+
+[[measure]]
+what = "Swiss PT1 weight"
+value = "about 0.9-1.0 t, ESTIMATE (0.39 m3 at 2.4-2.6 t/m3, lap assumed)"
+ref = 24
+
+[[measure]]
+what = "ДУ-I-7 clear opening"
+value = "800 x 1,800 mm, VERIFIED"
+ref = 25
+
+[[measure]]
+what = "ДУ-I-7 overall size with hinges"
+value = "1,266 x 2,136 x 390 mm (leaf width 1,136), VERIFIED"
+ref = 25
+
+[[measure]]
+what = "ДУ-I-7 mass"
+value = "620 kg, VERIFIED (745 kg on hkz.ru)"
+ref = 25
+
+[[measure]]
+what = "ДУ-I-7 leaf lap over the opening, each side"
+value = "168 mm, DERIVED"
+ref = 25
+
+[[measure]]
+what = "ДУ-I-7 hinge stand-off beyond the leaf"
+value = "130 mm, DERIVED"
+ref = 25
+
+[[measure]]
+what = "developer's spec 1.2 x 2.1 x 0.30 m, weight as a concrete-filled shell"
+value = "about 1.8 t (5.9 t if solid steel), DERIVED"
+ref = 18
+
+[[measure]]
+what = "clear opening behind a 1.2 x 2.1 m leaf"
+value = "about 0.85-1.0 x 1.80-1.90 m, DERIVED (lap 100-170 mm per side)"
+ref = 25
+
+[[palette]]
+what = "Titan II leaf, pale green, in warm museum tungsten (sampled from photo)"
+srgb = [158, 155, 133]
+ref = 1
+
+[[palette]]
+what = "Titan II leaf, pale green, in flash, nearly neutral (sampled from photo)"
+srgb = [155, 171, 136]
+ref = 2
+
+[[palette]]
+what = "Titan II leaf, pale green, in cool fluorescent (sampled from photo)"
+srgb = [178, 196, 157]
+ref = 3
+
+[[palette]]
+what = "Titan II leaf rim, dark bare steel in shade, warm light (sampled from photo)"
+srgb = [87, 80, 65]
+ref = 1
+
+[[palette]]
+what = "Titan II top rim, brushed steel catching flash (sampled from photo)"
+srgb = [130, 129, 112]
+ref = 2
+
+[[palette]]
+what = "Delta-01 leaf edge, light grey, bright even light (sampled from photo)"
+srgb = [198, 192, 190]
+ref = 8
+
+[[palette]]
+what = "Delta-01 hinge post, grey, bright even light (sampled from photo)"
+srgb = [145, 142, 142]
+ref = 8
+
+[[palette]]
+what = "Delta-01 frame jamb, grey, bright even light (sampled from photo)"
+srgb = [137, 133, 134]
+ref = 8
+
+[[palette]]
+what = "Delta-01 lock pin end, machined steel, bright even light (small sample)"
+srgb = [148, 131, 123]
+ref = 8
+
+[[palette]]
+what = "Delta-01 pin sockets in the frame, red caps, on-camera flash (sampled from photo)"
+srgb = [135, 80, 76]
+ref = 9
+
+[[palette]]
+what = "Diefenbunker leaf, worn blue-grey, warm tungsten (sampled from photo)"
+srgb = [141, 131, 132]
+ref = 11
+
+[[palette]]
+what = "Diefenbunker hinge block, dark, warm tungsten in shade (sampled from photo)"
+srgb = [73, 68, 72]
+ref = 11
+
+[[palette]]
+what = "Diefenbunker rust inside an edge socket, warm tungsten (sampled from photo)"
+srgb = [193, 140, 90]
+ref = 11
+
+[[palette]]
+what = "Diefenbunker rusted steel block on the floor, warm tungsten (sampled from photo)"
+srgb = [161, 116, 62]
+ref = 11
+
+[[palette]]
+what = "Diefenbunker leaf, grey, strongly warm tungsten (sampled from photo)"
+srgb = [179, 156, 122]
+ref = 12
+
+[[palette]]
+what = "Diefenbunker hazard stripe, yellow, warm tungsten (sampled from photo)"
+srgb = [199, 179, 56]
+ref = 12
+
+[[palette]]
+what = "Swiss PT leaf, cream, even slightly warm light (sampled from photo)"
+srgb = [173, 164, 155]
+ref = 13
+
+[[palette]]
+what = "Swiss PT rubber seal, black (sampled from photo)"
+srgb = [43, 43, 42]
+ref = 13
+
+[[palette]]
+what = "Swiss self-rescue spanner, RAL 1021 as photographed (sampled from photo)"
+srgb = [173, 139, 8]
+ref = 13
+
+[[palette]]
+what = "Zürich PT leaf, white, flash (sampled from photo)"
+srgb = [207, 208, 208]
+ref = 14
+
+[[palette]]
+what = "Zürich frame band, oxblood, flash (sampled from photo)"
+srgb = [67, 38, 34]
+ref = 14
+
+[[palette]]
+what = "Zürich closure lever, oxblood, flash (sampled from photo)"
+srgb = [86, 59, 52]
+ref = 14
+
+[[palette]]
+what = "Kose Soviet leaf, pale blue-grey flecked with rust, mixed bulb and flash (sampled from photo)"
+srgb = [147, 155, 166]
+ref = 15

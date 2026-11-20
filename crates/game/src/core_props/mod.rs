@@ -18,6 +18,7 @@ macro_rules! kind {
 }
 
 pub mod barricade;
+pub mod blast_door;
 pub mod builders;
 pub mod doors;
 pub mod graffiti;
