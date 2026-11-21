@@ -129,8 +129,10 @@ pub struct PipeLay {
 }
 
 /// A rail post, for its rust: its middle on the floor, its side, its
-/// rail's way there; `feet`: whether its foot may rust (not where the
-/// canon keeps the floor dry, the pit halls: "no puddles")
+/// rail's way there and how far the rail runs from it each way (`back`
+/// along -u, `on` along +u: none past a rail's end); `feet`: whether its
+/// foot may rust (not where the canon keeps the floor dry, the pit halls:
+/// "no puddles"; nor the second of two posts at one corner)
 #[derive(Clone, Copy, Debug)]
 pub struct RailPost {
     pub x: f64,
@@ -138,6 +140,8 @@ pub struct RailPost {
     pub side: f64,
     pub ux: f64,
     pub uz: f64,
+    pub back: f64,
+    pub on: f64,
     pub feet: bool,
 }
 
@@ -419,9 +423,6 @@ fn bloom_tex(kind: u32) -> Tex {
     tex
 }
 
-/// A rail post's foot: rust come up from the floor where water stood
-/// round it and the coat cracked (cut out above), on all four faces alike
-/// (v up from the floor at 0)
 /// Pictures of the dust on a pipe's top
 const DUST_KINDS: u32 = 3;
 /// The dust's own stream (each pipe's from its seed)
@@ -476,6 +477,9 @@ fn dust_tex(variant: u32) -> Tex {
     tex
 }
 
+/// A rail post's foot: rust come up from the floor where water stood
+/// round it and the coat cracked (cut out above), on all four faces alike
+/// (v up from the floor at 0)
 fn feet_tex(variant: u32) -> Tex {
     if let Some(t) = FEET.with(|m| m.borrow().get(&variant).cloned()) {
         return t;
@@ -713,7 +717,7 @@ impl Game {
     pub fn rust_rails(&mut self, posts: &[RailPost], salt: u64) {
         let mut sm = SplitMix64::new(self.current_seed, MARK_SALT ^ salt);
         let (mut feet, mut joints): (Vec<(u32, Mat4)>, Vec<(u32, Mat4)>) = (vec![], vec![]);
-        for &RailPost { x, z, side, ux, uz, feet: wet } in posts {
+        for &RailPost { x, z, side, ux, uz, back, on, feet: wet } in posts {
             let foot = sm.next() < 0.6;
             let kind = (sm.next() * VARIANTS as f64) as u32 % VARIANTS;
             if foot && wet {
@@ -727,11 +731,18 @@ impl Game {
             if sm.next() < 0.6 {
                 let l = 0.3 + sm.next() * 0.4;
                 let off = (sm.next() - 0.5) * 0.08;
-                let (cx, cz) = (x + ux * off, z + uz * off);
-                let a = Vec3::new(cx - ux * l / 2.0, 0.0, cz - uz * l / 2.0);
-                let b = Vec3::new(cx + ux * l / 2.0, 0.0, cz + uz * l / 2.0);
-                // (the top rail's 5 cm, 3 mm proud all round)
-                joints.push((kind, crate::world::building::along(a, b, 0.997, 0.056, 0.056)));
+                // (along the rail only: at a rail's end it stopped in the air,
+                // the code review)
+                // (and at a rail's end clear of the rail across it, whose
+                // own sleeve meets it there: 3 cm, past its half)
+                let end = |reach: f64| if reach < 1e-3 { 0.032 } else { 0.004 };
+                let (s0, s1) = ((off - l / 2.0).max(-back + end(back)), (off + l / 2.0).min(on - end(on)));
+                if s1 - s0 >= 0.12 {
+                    let a = Vec3::new(x + ux * s0, 0.0, z + uz * s0);
+                    let b = Vec3::new(x + ux * s1, 0.0, z + uz * s1);
+                    // (the top rail's 5 cm, 3 mm proud all round)
+                    joints.push((kind, crate::world::building::along(a, b, 0.997, 0.056, 0.056)));
+                }
             }
         }
         let geo = self.unit_box_geo.clone();

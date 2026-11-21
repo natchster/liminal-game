@@ -543,14 +543,22 @@ impl Game {
                 for i in 0..=k {
                     let f = i as f64 / k as f64;
                     let p = Vec3::new(a.x + (b.x - a.x) * f, 0.0, a.z + (b.z - a.z) * f);
-                    rails.push((false, Mat4::compose(&Vec3::new(p.x, 0.51, p.z), &Quat::IDENTITY, &Vec3::new(0.045, 1.03, 0.045))));
+                    // (a corner's post is both its edges' end: laid once, its
+                    // foot rusted once; two in one place fought, the code
+                    // review)
+                    let twin = posts.iter().any(|q| (q.x - p.x).abs() < 0.01 && (q.z - p.z).abs() < 0.01);
+                    if !twin {
+                        rails.push((false, Mat4::compose(&Vec3::new(p.x, 0.51, p.z), &Quat::IDENTITY, &Vec3::new(0.045, 1.03, 0.045))));
+                    }
                     posts.push(crate::world::steel_paint::RailPost {
                         x: p.x,
                         z: p.z,
                         side: 0.045,
                         ux: (b.x - a.x) / len,
                         uz: (b.z - a.z) / len,
-                        feet,
+                        back: f * len,
+                        on: (1.0 - f) * len,
+                        feet: feet && !twin,
                     });
                 }
             };

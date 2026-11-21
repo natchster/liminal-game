@@ -15,7 +15,11 @@
 //! and the surface each zone is drawn in; [`halls`]: the Habitable Zone's
 //! capitals; [`drops`]: the railed drops cut into some halls' floors;
 //! [`pits`]: the pit halls' tanks, their water and their wet walls;
-//! [`vaults`]: the facility's vaults, their arches and their draught.
+//! [`vaults`]: the facility's vaults, their arches and their draught;
+//! [`steel_paint`]: the paint on the facility's steel, its pipes' legends,
+//! rust and dust; [`plant_runs`]: the duct and tray in the halls' bays;
+//! [`station_runs`]: the Electrical Station's runs on its walls;
+//! [`vault_runs`]: a vault's pipe run under its springing.
 //! CONTRACT: these signatures are called from other modules; keep them.
 pub mod angled;
 pub mod arch;

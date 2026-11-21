@@ -49,3 +49,14 @@ against the same tour before F11 (3) (F11 (2)'s build).
 
 Nothing new: a texture moves no edge. The blind reviews' findings (a grey plinth on a pier seen
 head-on, a streak and a dark line repeating every 1.5 m) were the brick's picture, fixed in it.
+
+## A dry drop's rails, after the code review (seed 7, level 6, -78,-62 to -58,-46)
+
+| Tour | Views (detected of all; eyes) | Background | Gaps | Flicker | Clip | Body | Plain (flagged) | Coplanar (flagged / alike) |
+|---|---|---|---|---|---|---|---|---|
+| F11 (4) | 180 of 180; 180 | 24 | 0 | 0 | 0 | 0 | 0 | 3 / 26 |
+| rust kept to its rails, corner posts once | 180 of 180; 180 | 24 | 0 | 0 | 0 | 0 | 0 | 2 / 20 |
+
+The pair gone was two rust sleeves meeting at a corner (each centred on its post, one past its
+rail's end); the two left are a book stack's own, as before. The six alike pairs gone were each
+corner's post laid twice.
