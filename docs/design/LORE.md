@@ -408,7 +408,10 @@ wall thickness, doorways, materials and props.
   Industrial debris. The echo answers a beat late. The bulge stays its one
   wrong thing: the runs are only what a tunnel carries.
 - **Electrical Station** (Level 3). The same bones in old brick, tighter and
-  more tangled, with wiring behind every wall: along its corridors under
+  more tangled, dark with grime and wear, the white bloom of rising damp
+  dry on the foot of its walls up to a line that wanders between the knee
+  and the thigh (real decay, never its wrong thing), and with wiring
+  behind every wall: along its corridors under
   the slab it comes out of the brick and goes back into it, cables in a
   tray on brackets from wall to wall, one tier or two, and banks of black
   conduit on the same posts, across the mouths of side passages, into a

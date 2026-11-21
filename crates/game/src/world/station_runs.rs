@@ -75,6 +75,13 @@ struct Stretch {
     seed: u64,
 }
 
+/// What may stand in a run's way: the things on the Station's floor tall
+/// enough to meet one, and its lamps (x, z)
+struct Near<'a> {
+    props: Vec<&'a PropBox>,
+    lamps: Vec<(f64, f64)>,
+}
+
 thread_local! {
     static ENAMEL: [std::cell::OnceCell<Tex>; 2] = const { [std::cell::OnceCell::new(), std::cell::OnceCell::new()] };
 }
@@ -168,7 +175,7 @@ impl Game {
     /// Whether a box in the world, (x0, z0, x1, z1) from `y0` to `y1`,
     /// meets nothing: no solid but the floor's, no thing put on the floor,
     /// no lamp
-    fn station_clear(&self, props: &[PropBox], r: [f64; 4], y0: f64, y1: f64) -> bool {
+    fn station_clear(&self, near: &Near, r: [f64; 4], y0: f64, y1: f64) -> bool {
         let Some(s) = self.solids.as_ref() else { return false };
         let (u0, v0, u1, v1) = (self.to_u(r[0]), self.to_v(r[1]), self.to_u(r[2]), self.to_v(r[3]));
         for tz in v0.floor() as i32..=v1.floor() as i32 {
@@ -187,18 +194,18 @@ impl Game {
             }
         }
         let m = 0.05;
-        let props_clear = !props.iter().any(|p| {
+        let props_clear = !near.props.iter().any(|p| {
             let bb = &p.bb;
             bb.min.x < r[2] + m && bb.max.x > r[0] - m && bb.min.z < r[3] + m && bb.max.z > r[1] - m && bb.max.y > y0 - m && bb.min.y < y1
         });
-        let lamps_clear = !self.panels.iter().any(|p| p.wx > r[0] - 0.3 && p.wx < r[2] + 0.3 && p.wz > r[1] - 0.3 && p.wz < r[3] + 0.3);
+        let lamps_clear = !near.lamps.iter().any(|&(x, z)| x > r[0] - 0.3 && x < r[2] + 0.3 && z > r[1] - 0.3 && z < r[3] + 0.3);
         props_clear && lamps_clear
     }
 
     /// The Station's straight walls a run may follow: the stretches of a
     /// corridor's wall, one face, under one slab, with nothing standing or
     /// hung in the run's room along it, `MIN_LEN` or more
-    fn station_walls(&self, props: &[PropBox]) -> Vec<Stretch> {
+    fn station_walls(&self, near: &Near) -> Vec<Stretch> {
         let Some(s) = self.solids.as_ref() else { return vec![] };
         let up = Vec3::new(0.0, 1.0, 0.0);
         let (gw, gh) = (self.w, self.h);
@@ -248,7 +255,7 @@ impl Game {
                             self.wz(0) + (a1 - 0.5) * CELL,
                         ]
                     };
-                    self.station_clear(props, r, LOWEST - 0.1, ceil - 0.02)
+                    self.station_clear(near, r, LOWEST - 0.1, ceil - 0.02)
                 };
                 // the tile's face toward its wall (in tiles from its middle,
                 // across), and its slab; `clip`: the tile's end toward it a
@@ -368,7 +375,27 @@ impl Game {
 
     /// The Station's runs on its walls (see the module)
     pub(crate) fn lay_station_runs(&mut self, props: &[PropBox]) {
-        let stretches = self.station_walls(props);
+        // (only what stands in the Station high enough to meet a run or a
+        // switch, and its lamps: every face asks; the bench, 58 ms a floor)
+        let on_station = |x: f64, z: f64| self.station_floor(self.tx(x), self.tz(z)).is_some();
+        let near = Near {
+            props: props
+                .iter()
+                .filter(|p| {
+                    let bb = &p.bb;
+                    bb.max.y > SWITCH_TOP - SWITCH.1 - 0.2
+                        && [(bb.min.x, bb.min.z), (bb.max.x, bb.min.z), (bb.min.x, bb.max.z), (bb.max.x, bb.max.z)].iter().any(|&(x, z)| {
+                            on_station(x, z)
+                                || on_station(x + 0.5, z)
+                                || on_station(x - 0.5, z)
+                                || on_station(x, z + 0.5)
+                                || on_station(x, z - 0.5)
+                        })
+                })
+                .collect(),
+            lamps: self.panels.iter().map(|p| (p.wx, p.wz)).filter(|&(x, z)| on_station(x, z)).collect(),
+        };
+        let stretches = self.station_walls(&near);
         if stretches.is_empty() {
             return;
         }
@@ -500,7 +527,7 @@ impl Game {
                     }
                     let (a, b) = (at(sx - SWITCH.0 / 2.0 - 0.02, 0.0, 0.0), at(sx + SWITCH.0 / 2.0 + 0.02, SWITCH.2 + 0.03, 0.0));
                     let r4 = [a.x.min(b.x), a.z.min(b.z), a.x.max(b.x), a.z.max(b.z)];
-                    if self.station_clear(props, r4, SWITCH_TOP - SWITCH.1 - 0.02, SWITCH_TOP + 0.02) {
+                    if self.station_clear(&near, r4, SWITCH_TOP - SWITCH.1 - 0.02, SWITCH_TOP + 0.02) {
                         drop = Some(sx);
                         break;
                     }

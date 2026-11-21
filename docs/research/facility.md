@@ -443,6 +443,13 @@ Added 2026-11-20 for F11 by a research agent, kept as found (its two helpers rea
 - **Calthemite straws**: 4-5 mm across, "normally a few centimeters" long, along a slab's cracks and joints, white, orange to red with rebar's iron; a low lump on the floor below [W-Calth] [Smith-straws].
 - **Tie holes**: dry-packed, "usually darker" than the concrete round them [USBR-CM].
 
+### 7.6 Rising damp in brick
+
+Added 2026-11-21 for F11 (4) (the Electrical Station's walls), read from one page.
+
+- **How high**: "rising damp of up to 5 metres (16 ft) in height has been observed[;] the height of rise is typically much lower and is rarely above 1.5 metres (4.9 ft)"; in 1885 "the damp and green stains which are everywhere to be seen from the level of the ground to some two or three feet up the walls" (Burdett, quoted) [W-Damp].
+- **Its mark**: "a characteristic 'tide mark' on the lower section of affected walls", "caused by soluble salts (particularly nitrates and chlorides) contained in the groundwater"; "due to evaporation, these salts accumulate at the 'peak' of the rising damp" [W-Damp]. (Efflorescence's form, "a white, fluffy deposit, that can normally be brushed off": section 3, [W-Effl].)
+
 ## Sources
 - [W-Dief] https://en.wikipedia.org/wiki/Diefenbunker
 - [Legion] https://legionmagazine.com/tunnelling-back-to-the-cold-war
@@ -582,4 +589,5 @@ Added 2026-11-20 for F11 by a research agent, kept as found (its two helpers rea
 - [TOMIE] https://www.fhwa.dot.gov/bridge/inspection/tunnel/tomie/hif15005.pdf
 - [SNTI] https://dot.state.mn.us/bridge/pdf/insp/snti.pdf
 - [W-Calth] https://en.wikipedia.org/wiki/Calthemite
+- [W-Damp] https://en.wikipedia.org/wiki/Damp_(structural)
 - [Smith-straws] https://literature.wolkersdorfer.info/literature/Calthemite%20Deposits%20Form%20Stalactite%20Straws%20Beneath%20Concrete%20Structures.pdf (limited)

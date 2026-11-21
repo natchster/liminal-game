@@ -505,6 +505,20 @@
         "assets/src/textures/sources.json"
       ]
     },
+    "textures/station_brick.jpg": {
+      "authors": "Rob Tuytel (Poly Haven, factory_brick, CC0); processed by coding agents under the developer's direction",
+      "built_with": "old industrial brick's colour (a photograph) taken off its slow light, tiled four across and three up into 6 m x 4.5 m so its courses stay true, graded dull; the salt of the damp (efflorescence) risen from the floor to a ragged tide line 0.3-0.9 m up, a powder gathered in the pores and joints, whitest at the line, the brick darker under it, a faint run down from a joint here and there; the Electrical Station's walls",
+      "fingerprint": "5efabec8672ea4a1",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
     "textures/stone.jpg": {
       "authors": "Antares 610 (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
       "built_with": "the granite floor of Arsenalna station, Kyiv (1960): its grain unforeshortened and quilted, laid as 1 m x 0.5 m slabs",

@@ -27,7 +27,7 @@ macro_rules! texture {
 }
 
 /// The photographed surfaces: (kind, file, metres a repeat `[u, v]`).
-pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 11] = [
+pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 12] = [
     // the Well's facade: twelve panels a tile wide and a storey high, each with its window
     ("panel", texture!("panel.jpg"), [16.0, 9.0]),
     // the Stair Halls: rock-faced granite in courses of 0.75 m
@@ -51,6 +51,9 @@ pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 11] = [
     // the Habitable Zone's walls and columns: concrete painted two-tone, its
     // band once at the floor (8 m: no hall is taller; F6)
     ("twotone", texture!("twotone.jpg"), [4.0, 8.0]),
+    // the Electrical Station's old brick, salt risen from its foot to a tide
+    // line (4.5 m: no Station wall is taller; F11 (4))
+    ("station_brick", texture!("station_brick.jpg"), [6.0, 4.5]),
 ];
 
 /// The Well's lit windows: four photographed windows lit from inside, side by

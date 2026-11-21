@@ -559,7 +559,8 @@ impl Surfaces {
             "concrete" => Some(self.get("concrete", g, concrete)),
             "brick" => Some(self.get("brick", g, brick)),
             "tile" => Some(self.get("tile", g, |r, x| tile(r, x, false))),
-            "panel" | "ashlar" | "poured" | "formwork" | "shotcrete" | "twotone" | "liner" => self.photo(kind, g),
+            // (any photographed surface: a new one needs no line here)
+            k if crate::visuals::photo::photo_scale(k).is_some() => self.photo(kind, g),
             _ => None,
         }
     }

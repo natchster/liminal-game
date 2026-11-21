@@ -40,3 +40,12 @@ against the same tour before F11 (3) (F11 (2)'s build).
   (a band turned end for end); each legend is painted upright on both its sides now, its arrow
   before or after its words. The placement question read pipes over a papered wall as two
   stories; a run keeps to a side the moss has not papered, else none.
+
+## Again, with the Station's brick photographed and the pipes' dust (F11 (4))
+
+| Tour | Views (detected of all; eyes) | Background | Gaps | Flicker | Clip | Body | Plain (flagged) | Coplanar (flagged / alike) |
+|---|---|---|---|---|---|---|---|---|
+| 4242 L7, the Station's corridors, F11 (4) | 2004 of 2004; 180 | 0 | 0 | 2 | 5 | 0 | 0 | 3 / 98 |
+
+Nothing new: a texture moves no edge. The blind reviews' findings (a grey plinth on a pier seen
+head-on, a streak and a dark line repeating every 1.5 m) were the brick's picture, fixed in it.

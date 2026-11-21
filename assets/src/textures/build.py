@@ -741,6 +741,91 @@ def twotone():
     return T.to_srgb(col)
 
 
+def station_brick():
+    """The Electrical Station's walls (docs/plan/FACILITY.md F11 (4)): old
+    brick gone dark with grime and wear, its mortar raked (Poly Haven
+    factory_brick, CC0, 1.5 m a repeat), each row's light evened to its
+    course's, tiled four across and three up into 6 m x 4.5 m so its courses
+    stay true (no Station wall is taller), each band of two courses slid
+    along on its own so no streak repeats, graded dull; and rising damp's
+    bloom (efflorescence: salts carried up the brick and left white where the
+    water dries, docs/research/facility.md 7.6) from the floor to a ragged
+    line wandering 0.3-0.84 m up, a dry powder in the pores and joints, the
+    brick a little darker under it, and here and there a faint run down from
+    a joint above it, stopping 1.15 m up (her pencil's band, 0.9-1.1 m,
+    stays bare). The image's bottom row is the floor."""
+    img = T.delight(T.load(polyhaven("factory_brick", "diff")), 160, 0.7)
+    src = T.resize(img, 512, 512)  # 1.5 m: 512 px
+    # (each row's light evened to its course's: where the photograph repeats,
+    # a joint's shadow came out twice as dark, a line every 1.5 m at the eye:
+    # the second blind review)
+    rows = T.lum(T.to_lin(src)).mean(1)
+    course = rows.reshape(16, 32).mean(0)
+    fix = np.clip(np.tile(course, 16) / (rows + 1e-4), 0.4, 2.6)
+    src = T.to_srgb(np.clip(T.to_lin(src) * fix[:, None, None], 0.0, 1.0))
+    W, H, PX = 2048, 1536, 512 / 1.5
+    tex = np.concatenate([np.concatenate([src] * 4, 1)] * 3, 0)
+    rng = np.random.default_rng(1932)
+    # (its repeats broken: each band of two courses slid along on its own,
+    # cut at a bed joint's mortar, so no streak of the photograph stands at
+    # the same place every 1.5 m: the blind review)
+    prof = T.lum(T.to_lin(src)).mean(1).reshape(16, 32).mean(0)
+    joint = int(np.argmax(prof))
+    for k in range(-1, H // 64 + 1):
+        y0, y1 = max(joint + 64 * k, 0), min(joint + 64 * (k + 1), H)
+        if y1 > y0:
+            tex[y0:y1] = np.roll(tex[y0:y1], int(rng.integers(0, W)), axis=1)
+    graded = T.grade(tex, (92, 66, 54), sat=0.78, warm=0.35)
+    lin = T.to_lin(graded)
+    # a brick's tone wandering over metres
+    lin = lin * (1.0 + 0.07 * T.smooth_noise(10, W, rng)[:H])[..., None]
+    # (where the salt sits: in the pores and the raked joints, the darker)
+    L = T.lum(lin)
+    pores = np.clip(1.25 - L / (ndimage.gaussian_filter(L, 6, mode="wrap") + 1e-4), 0.0, 1.0)
+    yy, xx = np.mgrid[0:H, 0:W]
+    up = (H - 1 - yy) / PX
+    # the tide's height along the wall: over metres, ragged over centimetres
+    slow = T.smooth_noise(4, W, rng)[0]
+    mid = T.smooth_noise(40, W, rng)[0]
+    fine = T.smooth_noise(200, W, rng)[0]
+    # (ragged within a pier's width)
+    # (under her pencil's band, 0.9-1.1 m: the lore check)
+    tide = np.clip(0.56 + 0.13 * slow + 0.06 * mid + 0.04 * fine, 0.3, 0.84)[None, :]
+    patch = T.smooth_noise(40, W, rng)[:H]
+    # (a powder's grain: a few millimetres, not blobs)
+    grain = ndimage.gaussian_filter(rng.random((H, W)), 1.2, mode="wrap")
+    grain = np.clip(0.5 + 0.28 * (grain - grain.mean()) / (grain.std() + 1e-6), 0.0, 1.0)
+    mottle = T.smooth_noise(96, W, rng)[:H]
+    below = np.clip((tide - up) / 0.1, 0.0, 1.0)
+    depth = np.clip(1.0 - up / tide, 0.0, 1.0)
+    # the brick damp under the line, darkest just under it
+    lin = lin * (1.0 - 0.16 * below * np.clip(0.7 + 0.3 * patch, 0, 1))[..., None]
+    # the bloom: a powder, patchy and heavier low, gathered in the pores and
+    # joints; a crust of it along the line where the water dries
+    # (thin, in the pores and joints, the bricks showing through: a full
+    # coat read as a grey plinth on a pier seen head-on)
+    powder = np.clip(-0.1 + 0.55 * grain + 1.1 * pores + 0.12 * mottle, 0.0, 1.0)
+    bloom = below * (0.06 + 0.36 * depth ** 1.2) * np.clip(0.45 + 0.5 * patch, 0, 1) * powder
+    # (a crust in patches along the line, never a drawn line: the first
+    # build's read as a wavy stripe)
+    line = np.exp(-(((up - tide + 0.03) / 0.05) ** 2)) * np.clip(1.4 * patch - 0.1, 0, 1) * powder * 0.26
+    # a faint run of salt down from a joint here and there above the line
+    runs = np.zeros((H, W))
+    for _ in range(9):
+        x0 = rng.uniform(0, W)
+        top = rng.uniform(0.9, 2.2)
+        length = rng.uniform(0.2, 0.55)
+        dx = np.minimum(np.abs(xx - x0), W - np.abs(xx - x0))
+        along = np.clip((top - up) / length, 0.0, 1.0)
+        runs += np.exp(-((dx / rng.uniform(4.0, 7.0)) ** 2)) * (up < top) * (1.0 - along) ** 1.5 * rng.uniform(0.12, 0.22)
+    # (none down through her pencil's band: they stop 1.15 m up)
+    runs = ndimage.gaussian_filter(runs, 1.5, mode="wrap") * powder * np.clip((up - 1.15) / 0.05, 0.0, 1.0)
+    a = np.clip(bloom + line + runs, 0.0, 0.42)[..., None]
+    salt = T.to_lin(np.array([200, 196, 184], np.float32) / 255.0)
+    lin = lin * (1.0 - a) + salt * a
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
 def glass():
     """The dirt on the windows' glass (`Patch::Glass`): how much of it there
     is, grey (the game reads it as a share). A film of dust
@@ -762,7 +847,8 @@ def glass():
 
 TEXTURES = {"view": view, "glass": glass, "panel": panel, "ashlar": ashlar, "poured": poured, "formwork": formwork, "deck": deck, "stone": stone, "factory": factory, "ribbed": ribbed, "lit": lit,
             "paper": paper, "carpet": carpet, "acoustic": acoustic, "plaster": plaster, "concrete": concrete, "concrete_floor": concrete_floor,
-            "shotcrete": shotcrete, "shotcrete_grain": shotcrete_grain, "twotone": twotone, "liner": liner}
+            "shotcrete": shotcrete, "shotcrete_grain": shotcrete_grain, "twotone": twotone, "liner": liner,
+            "station_brick": station_brick}
 
 
 def pictures():

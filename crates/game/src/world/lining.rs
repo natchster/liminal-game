@@ -64,7 +64,8 @@ pub const LINED: &str = "tunnels";
 
 /// The surface a zone's walls are drawn in: sprayed concrete where it is
 /// lined, the Habitable Zone's halls painted two-tone (F6, `world::halls`),
-/// else its archetype's own
+/// the Electrical Station's brick photographed (F11), else its archetype's
+/// own
 pub fn wall_mat_of(zn: &crate::level::archgen::Zone) -> &'static str {
     match zn.arch {
         LINED => "shotcrete",
@@ -74,6 +75,9 @@ pub fn wall_mat_of(zn: &crate::level::archgen::Zone) -> &'static str {
         crate::level::archgen::VAULT => "formwork",
         // a pit hall's walls bare as its tanks' (`world::pits`)
         crate::level::archgen::PITS => "formwork",
+        // the Electrical Station's old brick, photographed, the salt of its
+        // damp risen from its foot (F11 (4))
+        "electrical" => "station_brick",
         _ => zn.wall_mat,
     }
 }

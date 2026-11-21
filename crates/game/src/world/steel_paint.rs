@@ -175,6 +175,7 @@ thread_local! {
     static BLOOMS: RefCell<BTreeMap<u32, Tex>> = const { RefCell::new(BTreeMap::new()) };
     static FEET: RefCell<BTreeMap<u32, Tex>> = const { RefCell::new(BTreeMap::new()) };
     static JOINT: RefCell<BTreeMap<u32, Tex>> = const { RefCell::new(BTreeMap::new()) };
+    static DUST: RefCell<BTreeMap<u32, Tex>> = const { RefCell::new(BTreeMap::new()) };
 }
 
 /// A seed from words, the same on every machine
@@ -421,6 +422,60 @@ fn bloom_tex(kind: u32) -> Tex {
 /// A rail post's foot: rust come up from the floor where water stood
 /// round it and the coat cracked (cut out above), on all four faces alike
 /// (v up from the floor at 0)
+/// Pictures of the dust on a pipe's top
+const DUST_KINDS: u32 = 3;
+/// The dust's own stream (each pipe's from its seed)
+const DUST_SALT: u64 = 0xD057_0F7E_A5C1_2B39;
+
+/// The dust settled on a pipe's top over the years (u round it, 0 its top,
+/// v along it): a film of grey-brown motes, thickest along its crown and
+/// thinning down its shoulders to nothing by a fifth of the way round, in
+/// drifts along it (the vault's blind review: pipes clean as if pasted on)
+fn dust_tex(variant: u32) -> Tex {
+    if let Some(t) = DUST.with(|m| m.borrow().get(&variant).cloned()) {
+        return t;
+    }
+    let tex = canvas_tex_opt(128, 256, false, move |ctx, w, h| {
+        let mut sm = SplitMix64::new(0x00D0_57ED, 0x5EED + variant as u64);
+        ctx.clear_rect(0, 0, w, h);
+        // the film: thickest on the crown (u 0 and 1), gone by a fifth round
+        for (x0, x1, a0, a1) in [(0.0, 0.2, 0.42, 0.0), (0.8, 1.0, 0.0, 0.42)] {
+            let gr = ctx.create_linear_gradient(w * x0, 0, w * x1, 0);
+            gr.add_color_stop(0.0, &format!("rgba(150,144,132,{a0})"));
+            gr.add_color_stop(1.0, &format!("rgba(150,144,132,{a1})"));
+            ctx.set_fill_style(&gr);
+            ctx.fill_rect(w * x0, 0, w * (x1 - x0), h);
+        }
+        // drifts along it, thicker and thinner
+        for _ in 0..14 {
+            let (y, l) = (sm.next() * h, 10.0 + sm.next() * 60.0);
+            let a = 0.08 + sm.next() * 0.18;
+            for (x0, x1) in [(0.0, 0.12), (0.88, 1.0)] {
+                ctx.set_fill_style(format!("rgba(160,154,142,{a})"));
+                ctx.fill_rect(w * x0, y, w * (x1 - x0), l);
+            }
+        }
+        // its motes, densest on the crown: a few shades, each laid in one
+        // path (a style a mote cost a string and a fill each: the bench,
+        // 3.5 ms a picture)
+        const SHADES: [&str; 4] = ["rgba(124,118,108,0.30)", "rgba(146,140,128,0.26)", "rgba(166,160,146,0.22)", "rgba(110,104,96,0.34)"];
+        for shade in SHADES {
+            ctx.set_fill_style(shade);
+            ctx.begin_path();
+            for _ in 0..520 {
+                let d = (sm.next() * sm.next()) * 0.2;
+                let x = if sm.next() < 0.5 { d * w } else { w - d * w };
+                let y = sm.next() * h;
+                let sz = (1.0 + sm.next() * 2.0) * (1.0 - 0.6 * d / 0.2);
+                ctx.rect(x, y, sz, sz);
+            }
+            ctx.fill();
+        }
+    });
+    DUST.with(|m| m.borrow_mut().insert(variant, tex.clone()));
+    tex
+}
+
 fn feet_tex(variant: u32) -> Tex {
     if let Some(t) = FEET.with(|m| m.borrow().get(&variant).cloned()) {
         return t;
@@ -530,7 +585,11 @@ impl Game {
         // each legend's picture and the bands that wear it
         let mut bands: BTreeMap<(&'static str, u32, u32, bool), (Tex, Vec<Mat4>)> = BTreeMap::new();
         let mut blooms: BTreeMap<u32, Vec<Mat4>> = BTreeMap::new();
+        let mut dust: BTreeMap<u32, Vec<Mat4>> = BTreeMap::new();
         for p in lays {
+            // (what of its length its legends, rust and fittings take: the
+            // dust lies over the rest)
+            let mut taken: Vec<(f64, f64)> = p.joints.iter().chain(p.clamps.iter()).map(|&j| (j - 0.09, j + 0.09)).collect();
             let mut sm = SplitMix64::new(self.current_seed, MARK_SALT ^ p.seed);
             // (one picture of its legend for the pipe, worn its own way)
             let variant = (sm.next() * VARIANTS as f64) as u32 % VARIANTS;
@@ -569,6 +628,7 @@ impl Game {
                     continue;
                 }
                 placed.push(c);
+                taken.push((c - half, c + half));
                 let at = Vec3::new(p.origin.x + p.u.x * c, p.origin.y, p.origin.z + p.u.z * c);
                 let e =
                     bands.entry((p.service.words, (p.r * 1e4).round() as u32, variant, p.forward)).or_insert_with(|| (tex.clone(), vec![]));
@@ -598,7 +658,42 @@ impl Game {
                 let mut qq = qs;
                 qq.multiply(&turn(p.n, p.u, up));
                 blooms.entry(kind).or_default().push(Mat4::compose(&at, &qq, &Vec3::new(rr, l, rr)));
+                taken.push((mid - l / 2.0, mid + l / 2.0));
             }
+            // dust on its top over the rest, in pieces of a metre or less,
+            // each a picture of its own (on a stream of its own: the marks'
+            // draws as they were)
+            let mut ds = SplitMix64::new(self.current_seed, DUST_SALT ^ p.seed);
+            taken.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut free = vec![];
+            let mut from = p.a0;
+            for &(t0, t1) in &taken {
+                if t0 > from {
+                    free.push((from, t0.min(p.a1)));
+                }
+                from = from.max(t1);
+            }
+            if from < p.a1 {
+                free.push((from, p.a1));
+            }
+            for (s0, s1) in free {
+                let n = ((s1 - s0) / 1.0).ceil().max(1.0) as usize;
+                let l = (s1 - s0) / n as f64;
+                if l < 0.05 {
+                    continue;
+                }
+                for i in 0..n {
+                    let c = s0 + l * (i as f64 + 0.5);
+                    let kind = (ds.next() * DUST_KINDS as f64) as u32 % DUST_KINDS;
+                    let at = Vec3::new(p.origin.x + p.u.x * c, p.origin.y, p.origin.z + p.u.z * c);
+                    dust.entry(kind).or_default().push(Mat4::compose(&at, &q, &Vec3::new(rr, l, rr)));
+                }
+            }
+        }
+        for (kind, list) in dust {
+            let mat = lambert!({ map: &dust_tex(kind), transparent: true, depthWrite: false });
+            settle_material(&mat);
+            self.add_instanced(&band_geo, &mat, &list, &|m: &Mat4| *m);
         }
         for (_, (tex, list)) in bands {
             let mat = lambert!({ map: &tex });

@@ -110,6 +110,13 @@
           "painted_plaster_wall_diff_2k.jpg": "43086089986e492b7b0b2cf81b5f1e1f919c4e86"
         }
       },
+      "factory_brick": {
+        "what": "an old industrial brick wall, sooty and worn, its mortar raked, 1.5 m a repeat, for the Electrical Station's walls",
+        "authors": "Rob Tuytel",
+        "files": {
+          "factory_brick_diff_2k.jpg": "f28f0bd7c27cc4d3243c9fd434ea9e0727195e15"
+        }
+      },
       "corrugated_iron_02": {
         "what": "galvanised corrugated sheet gone dull, dirt in its troughs, 2.7 m a repeat (28 ribs), for a vault's liner plate (its ribs rescaled to 152 mm)",
         "authors": "Sergej Majboroda (photography), Jenelle van Heerden (processing)",
