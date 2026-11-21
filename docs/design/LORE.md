@@ -239,7 +239,7 @@ under "Level *n*" on the level card: `docs/design/UI.md`.)
 | 6 | Tunnels | UTILITY HALLS |
 | 7 | Electrical | ELECTRICAL STATION |
 | 8 | Office | ABANDONED OFFICE |
-| 9+ | rotates | … |
+| 9+ | rotates | … (every other floor the rotation gives the halls, 21, 37, 53…: THE PIT HALLS; never 13, her last camp's) |
 
 Every level ends at an exit door, unless it is one of the run's *anomaly*
 levels (see *Anomalies*). There, the door leads somewhere else, or the whole
@@ -447,7 +447,7 @@ wall thickness, doorways, materials and props.
   across it. No windows. Where the moss has papered a hall it keeps the
   Lobby's look, with no capitals and no pit.
 - **The Vaults** (no number; from level 9, on the floors known for the
-  halls, the tunnels, the Electrical Station or the pillars). Now and then
+  halls, the tunnels, the Electrical Station, the pillars or the pit halls). Now and then
   one long arched chamber, longer than any room: eight or twelve metres
   across and up to fifty long, its arch the size a real one is (its crown
   6.4–7 m up), bare concrete or lined with corrugated steel liner plate
@@ -468,7 +468,9 @@ wall thickness, doorways, materials and props.
   no number. Sound runs a long way down it and comes back off the arch.
 - **The Pit Halls** (no number; from level 9, on about half the floors
   known for the halls, the tunnels, the Electrical Station or the pillars
-  that no anomaly is on). The largest of the floor's halls, 6.4–7.6 m
+  that no anomaly is on; and the floors named for them, from level 21,
+  every other floor the deep rotation gives the halls, where every hall wide
+  enough is one). A floor's largest hall (on theirs, each wide one), 6.4–7.6 m
   tall, given over to open concrete tanks: twelve metres across, or eight
   where the hall leaves less, in rows, the hall's floor four metres wide
   between them and round them. Murky water stands in them 1.3–2.1 m down,
@@ -485,7 +487,8 @@ wall thickness, doorways, materials and props.
   Habitable Zone's water comes from nowhere, this water has gone with
   nowhere to go. The band is the tanks' alone: the water in the Habitable
   Zone's pits has none. The first time you walk into one it is named, THE
-  PIT HALLS, and given no number. It sounds as a hall does, a little
+  PIT HALLS, and given no number of its own (on a floor named for them,
+  the card above carries the floor's, as every card does). It sounds as a hall does, a little
   longer, over the open water.
 - **The Poolrooms** (Level 37, rare and deep). White tile everywhere, too many
   pillars. Acoustics that cut off too early.

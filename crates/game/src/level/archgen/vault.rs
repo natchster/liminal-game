@@ -103,7 +103,7 @@ pub(super) fn facility_floor(level: i32, sched: &LevelSchedule, scp: Option<&str
     level >= VAULT_DEPTH
         && !sched.patchwork
         && !matches!(scp, Some("store" | "house"))
-        && matches!(sched.dominant, "hall" | "tunnels" | "electrical" | "pillars")
+        && matches!(sched.dominant, "hall" | "tunnels" | "electrical" | "pillars" | super::PITS)
 }
 
 /// A vault (FACILITY F8): on a floor that may have one (`facility_floor`),

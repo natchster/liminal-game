@@ -60,3 +60,16 @@ head-on, a streak and a dark line repeating every 1.5 m) were the brick's pictur
 The pair gone was two rust sleeves meeting at a corner (each centred on its post, one past its
 rail's end); the two left are a book stack's own, as before. The six alike pairs gone were each
 corner's post laid twice.
+
+## A floor named for the pit halls (F12), seed 7, level 21 whole
+
+| Tour | Views (detected of all; eyes) | Background | Gaps | Flicker | Clip | Body | Plain (flagged) | Coplanar (flagged / alike) |
+|---|---|---|---|---|---|---|---|---|
+| a halls floor (before F12) | 20241 of 20241; 180 | 216 | 146 | 66 | 16 | 7 | 31 | 45 / 1224 |
+| named for the pit halls | 23631 of 23631; 180 | 1017 | 821 | 37 | 12 | 2 | 39 | 59 / 893 |
+
+The gaps: 604 of the 821 stand in the pit halls, each a thin band at eye height far across the
+tanks, where the sight line runs past the far plane (the camera's far plane is the fog's reach).
+Rendered (`--shots-at "a:-86.36,1.62,-52,-2.79,0"`), it is the fog's colour with the columns
+dark against it: the floor's depth, not a hole. The rest of the columns' flags are the floors'
+own kinds (barricades, a robot vacuum, book stacks).

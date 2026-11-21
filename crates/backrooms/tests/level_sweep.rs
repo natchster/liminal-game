@@ -293,6 +293,8 @@ fn check_level(run_seed: u32, level: i32) -> Result<String, String> {
 const ALWAYS: &[(u32, i32, &str)] = &[
     (1161854898, 7, "two rooms behind barricades, a battery locked in one"),
     (928196632, 4, "a loop level with three barricaded pockets, a pickup locked in one"),
+    (7, 21, "a floor named for the pit halls (FACILITY F12)"),
+    (11, 21, "a floor named for the pit halls (FACILITY F12)"),
 ];
 
 #[test]
@@ -660,6 +662,26 @@ fn a_vaults_draught_leans_toward_a_closed_end() {
 /// rot puts it out or papers it, the pool is never put in it, and nothing
 /// of water going somewhere is left there (a puddle, a drain, a leak) nor
 /// the places their sounds come from
+/// A floor named for the pit halls has some (FACILITY F12: the name on
+/// arrival is the kind of place the floor shows), two or more on most
+#[test]
+fn a_floor_named_for_the_pit_halls_has_them() {
+    let (mut floors, mut two) = (0, 0);
+    for seed in [7u32, 77, 202, 4242, 303, 11, 5, 99] {
+        let mut g = new_game();
+        build(&mut g, seed, 21);
+        let Some(l) = g.layout.as_ref() else { continue };
+        let n = l.zones.iter().filter(|z| z.arch == game::level::archgen::PITS).count();
+        if l.dominant == game::level::archgen::PITS {
+            floors += 1;
+            assert!(n >= 1, "seed {seed} L21: named for the pit halls, none on it");
+            two += (n >= 2) as usize;
+        }
+    }
+    println!("{floors} floors named for the pit halls, {two} with two or more");
+    assert!(floors >= 6 && two * 4 >= floors * 3, "{floors} floors, {two} with two or more");
+}
+
 #[test]
 fn a_pit_halls_tanks_are_wet_above_their_water() {
     use game::visuals::lighting::{RF_DARK, RF_MOSS};

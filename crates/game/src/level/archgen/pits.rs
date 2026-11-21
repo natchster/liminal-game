@@ -10,6 +10,10 @@ pub const PITS: &str = "pits";
 /// The shortest side (tiles) of a hall that can be a pit hall: two rows of
 /// tanks and the floor between and round them
 pub const PITS_SHORT: i32 = 9;
+/// The first rooms level the deep rotation may give to the pit halls (F12:
+/// game level 21; the facility's places come from game level 9, and 13 is
+/// her last camp's, kept a halls floor: the developer's answer)
+pub const PIT_FLOOR_FROM: i32 = 18;
 
 /// A tank of a pit hall, in its zone's tiles (inclusive)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,6 +74,22 @@ pub(super) fn pick(level: i32, sched: &LevelSchedule, scp: Option<&str>, zones: 
     if scp.is_some() || !super::vault::facility_floor(level, sched, scp) {
         return;
     }
+    // a floor named for the pit halls (F12): every hall wide enough is one
+    if sched.dominant == PITS {
+        let all: Vec<(Rect, usize)> = zones
+            .iter()
+            .filter(|z| {
+                let (w, d) = (z.x1 - z.x0 + 1, z.z1 - z.z0 + 1);
+                let has_spawn = z.x0 <= 1 && z.z0 <= 1;
+                !has_spawn && z.arch == "hall" && w.min(d) >= PITS_SHORT
+            })
+            .map(|z| (z.rect(), z.id))
+            .collect();
+        for (rect, id) in all {
+            zones[id] = make_zone(PITS, &rect, id, rng, cell);
+        }
+        return;
+    }
     let pick = zones
         .iter()
         .filter(|z| {
@@ -94,6 +114,27 @@ pub(super) fn carve_pits(c: &mut Ctx, z: Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every other floor the deep rotation gives the halls is named for the
+    /// pit halls (game levels 21, 37, …: rooms levels 18, 34), the others
+    /// stay the halls' (13, her last camp's; 29), and no shallower floor
+    /// changes
+    #[test]
+    fn every_other_deep_halls_floor_is_the_pit_halls() {
+        use crate::level::archgen::level_schedule;
+        for (n, want) in [(10, "hall"), (18, PITS), (26, "hall"), (34, PITS), (42, "hall"), (50, PITS), (2, "hall")] {
+            assert_eq!(level_schedule(n, None).dominant, want, "rooms level {n}");
+        }
+        for n in 1..=60 {
+            let s = level_schedule(n, None);
+            assert!(s.dominant != PITS || (n >= PIT_FLOOR_FROM && n % 8 == 2), "rooms level {n}");
+            // (its mix is a halls floor's)
+            if s.dominant == PITS {
+                assert_eq!(s.weights, level_schedule(n - 8, None).weights, "rooms level {n}");
+            }
+        }
+        assert_eq!(crate::level::archgen::archetype(PITS).map(|a| a.title), Some("THE PIT HALLS"));
+    }
 
     #[test]
     fn tanks_keep_a_walkway_round_and_between_them() {
