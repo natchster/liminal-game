@@ -1334,12 +1334,20 @@ fn the_one_behind_the_glass_is_heard_as_glass() {
 /// turn is its brain's: `creatures_rules`.)
 #[test]
 fn the_one_in_the_corner_hums() {
+    // (in the tunnels, under jar lamps; and in a hall under the high-bays,
+    // whose ballasts are the heaviest bed it hums over: F13's lore check)
+    for (seed, level) in [(4242u32, 6), (4242, 5)] {
+        corner_hums(seed, level);
+    }
+}
+
+fn corner_hums(seed: u32, level: i32) {
     // the per-frame stream seeded: its notes wander on it (unseeded, the
     // test heard another hum with the clock and with the tests before it);
     // `LISTEN_NATIVE` shifts it, to see the spread
     let shift: u64 = std::env::var("LISTEN_NATIVE").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
     seed_native(0xC04E + shift * 1_000_003);
-    let mut r = start(4242, 6);
+    let mut r = start(seed, level);
     hold_creatures(&mut r.g);
     let ei = {
         let g = &mut r.g;
@@ -1374,8 +1382,11 @@ fn the_one_in_the_corner_hums() {
     let humming = quantile(&band_power(&r.pcm, hum_from + SR as usize, hum_to, 150.0, 225.0), 0.9);
     let stopped = quantile(&band_power(&r.pcm, hum_to + SR as usize / 2, r.pcm.len() / 2, 150.0, 225.0), 0.9);
     let up = 10.0 * (humming / stopped).dlog10();
-    println!("corner: at 150-225 Hz the room is {up:+.1} dB while it hums, against once it stops");
-    save("corner_4242_L6", &r.pcm, &[hum_from as f64 / SR, hum_to as f64 / SR]);
+    let under = r.g.hum_lamp(r.g.player.pos.x, r.g.player.pos.z).map(|(p, _)| r.g.panels[p].kind);
+    println!(
+        "corner, seed {seed} L{level} (the hum's lamp {under:?}): at 150-225 Hz the room is {up:+.1} dB while it hums, against once it stops"
+    );
+    save(&format!("corner_{seed}_L{level}"), &r.pcm, &[hum_from as f64 / SR, hum_to as f64 / SR]);
     assert!(up > 3.0, "its hum should stand 3 dB over the room in its band, and be heard to stop");
     assert_eq!(r.g.creature(ei).map(|c| c.brain.mode), Some(game::entities::brain::Mode::Hold), "it left its corner");
 }
@@ -1595,7 +1606,13 @@ fn each_lamp_hums_its_own() {
         let low = median(&windows_band(pcm, 100.0, 300.0));
         let buzz = median(&windows_band(pcm, 2000.0, 5000.0));
         let all = median(&windows(pcm));
-        println!("{kind:?}: the mix {:.1} dB, under 300 Hz {:.1} dB, its buzz {:.1} dB, low over buzz {:.1} dB", db(all), db(low), db(buzz), db(low / buzz));
+        println!(
+            "{kind:?}: the mix {:.1} dB, under 300 Hz {:.1} dB, its buzz {:.1} dB, low over buzz {:.1} dB",
+            db(all),
+            db(low),
+            db(buzz),
+            db(low / buzz)
+        );
         save(&format!("hum_{kind:?}").to_lowercase(), &r.pcm, &[2.0]);
         got.push((kind, low, buzz));
     }

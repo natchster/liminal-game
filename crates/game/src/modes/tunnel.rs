@@ -433,6 +433,8 @@ impl Game {
         if let (Some(ss), true) = (self.soundscape(), self.ac.is_some()) {
             ss.set_zone("tunnel", 1.0);
             let bar_z = (t.feet[2] / 2.0).round() * 2.0 - 1.0;
+            // (the bars' fluorescent tubes, whatever lamp was heard last)
+            ss.hum.voice(crate::base::records::Lamp::Tube);
             ss.hum.update(dt, 0.05, 1.05, bar_z, 0.55);
             if moving {
                 t.step_acc += dt * speed * 2.1;

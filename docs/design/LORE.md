@@ -426,8 +426,8 @@ wall thickness, doorways, materials and props.
   door's wall is bare, *Blast doors*); columns on a
   wide grid, each flared at its head into a drop panel under the slab;
   high-bay lamps hanging on rods (enclosed mercury lamps, a cool white disc
-  under each bowl, their ballasts humming lower and heavier than the
-  rooms' tubes); higher than its lamps and clear of their rods, down
+  under each bowl, their ballasts humming heavier than the rooms' tubes,
+  at the same pitch); higher than its lamps and clear of their rods, down
   the middle of some bays between two rows of columns, a galvanised duct
   and a cable tray hung from the slab, the length of the bay into its wall
   or rising into the slab, bare of rust in a hall left empty (a duct is
@@ -1408,14 +1408,22 @@ cold was settled when the floor was made.
   series and a buzzy crackle chopped at the same rate. The hum comes from the
   nearest live fixture of the floor you stand on (on the Building, of your
   own storey: the lamps of the walks over and under you are not it). It
-  drifts, and now and then **swells until your teeth ache**.
+  drifts, and now and then **swells until your teeth ache**. Each lamp hums
+  as its fixture does, always at the mains' 120 Hz: a fluorescent tube as
+  written; a hall's mercury high-bay heavier, its lowest partials up and
+  its crackle down; a tunnel's filament jar lamp with no ballast at all,
+  only a faint sing, no crackle and no swell.
 - Each kind of place has its own room sound: dead over wet carpet, long and
   bright in concrete halls and over a pit hall's water, longer still under
   a vault's arch, flutter echo
   in tunnels and the Stairwell, and in the Poolrooms a reverb that stops too
   soon.
 - Footsteps follow the floor: squelching wet carpet, dull carpet tiles, gritty
-  concrete, hard tile, hollow stair treads.
+  concrete, hard tile, hollow stair treads, and on a catwalk's bar grating a
+  clank and the bars' short ring, no louder than concrete.
+- The facility is still: no pump runs, nothing drains and nothing new
+  drips in its halls, tunnels and vaults (a running plant would say
+  something keeps it).
 - The way in has the real tunnel's sound: the bars' hum from the nearest
   bar, your steps on the painted walkway in a long hard reverb, the cars on
   the road behind the glass, one every few seconds, then fewer, then none

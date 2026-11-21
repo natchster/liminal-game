@@ -129,7 +129,7 @@ the purpose's band (below) holds how bright and how colourful its view is.
 | shrine | candles, offerings, symbols | candlelight | the place itself is the threat |
 | party room | balloons, streamers, a cake nobody ate | the mess | yes |
 | storage hall | racking, boxes, pallets | aisles | yes |
-| service tunnels | cables, pipes, maintenance doors | the hum | yes |
+| service tunnels | cables, pipes, maintenance doors | the hum (under the Utility Halls' jar lamps only a filament's faint sing) | yes |
 | pool hall | water, tile, ladders | the water | no creature needed (Pools has none) |
 | showroom | room-sets, price tags, trolleys | floor arrows (lit only) | the staff, by night |
 

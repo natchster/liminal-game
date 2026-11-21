@@ -455,9 +455,11 @@ pub struct Hum {
     /// each partial's gain, with its harmonic number and its tube's gain
     /// (its timbre changes with the lamp's kind, `voice`)
     partials: Vec<(AudioNode, f64, f64)>,
-    /// the buzz's band and its chop's depth
+    /// the buzz's band and its chop's depth; the mains' 60 Hz line (a
+    /// ballast's, none under a filament)
     buzz_band: AudioNode,
     buzz_depth: AudioNode,
+    mains: AudioNode,
     /// the kind the hum is voiced for, and its loudness against a tube's
     kind: Cell<crate::base::records::Lamp>,
     kind_gain: Cell<f64>,
@@ -495,7 +497,7 @@ impl Hum {
             partials.push((g, nf, base));
         }
         // −20 dB mains fundamental underneath
-        {
+        let mains = {
             let o = ac.create_oscillator();
             o.frequency().set_value(60.0);
             let g = ac.create_gain();
@@ -504,7 +506,8 @@ impl Hum {
             g.connect(&drift);
             o.start(0.0);
             oscs.push(o);
-        }
+            g
+        };
         // buzz: a band of noise chopped at 120 Hz (the arc re-striking twice a cycle)
         let bz = noise_src(ac, noise, true);
         let bp = ac.create_biquad_filter();
@@ -538,6 +541,7 @@ impl Hum {
             partials,
             buzz_band,
             buzz_depth,
+            mains,
             kind: Cell::new(crate::base::records::Lamp::Tube),
             kind_gain: Cell::new(1.0),
             level: Cell::new(0.0),
@@ -560,6 +564,8 @@ impl Hum {
         }
         self.kind.set(kind);
         let t = self.ac.current_time();
+        // (every kind at the mains' 120 Hz: a lamp's weight changes, never
+        // its pitch)
         let (tilt, buzz, band, gain): (fn(f64) -> f64, f64, f64, f64) = match kind {
             Lamp::Tube => (|_| 1.0, 0.045, 3300.0, 1.0),
             Lamp::HighBay => (
@@ -583,6 +589,12 @@ impl Hum {
         }
         self.buzz_depth.gain().set_target_at_time(buzz, t, 0.35);
         self.buzz_band.frequency().set_target_at_time(band, t, 0.35);
+        let mains = match kind {
+            Lamp::Tube => 0.055,
+            Lamp::HighBay => 0.066,
+            Lamp::Bulkhead => 0.0,
+        };
+        self.mains.gain().set_target_at_time(mains, t, 0.35);
         self.kind_gain.set(gain);
     }
     /// Per-frame update with the source at (x, y, z); `strength` 0..1 (how
@@ -603,7 +615,10 @@ impl Hum {
         let mut target = strength * 0.1 * self.kind_gain.get();
         if self.spike_t.get() > 0.0 {
             self.spike_t.set(self.spike_t.get() - dt);
-            target *= 2.6;
+            // (a ballast's swell: a filament has none)
+            if self.kind.get() != crate::base::records::Lamp::Bulkhead {
+                target *= 2.6;
+            }
         }
         let level = self.level.get() + (target - self.level.get()) * (1f64).min(dt * 3.0);
         self.level.set(level);
