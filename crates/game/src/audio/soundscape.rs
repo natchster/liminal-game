@@ -452,6 +452,15 @@ pub struct Hum {
     drift: AudioNode,
     /// every pitched source, so the whole hum can be detuned
     oscs: Vec<AudioNode>,
+    /// each partial's gain, with its harmonic number and its tube's gain
+    /// (its timbre changes with the lamp's kind, `voice`)
+    partials: Vec<(AudioNode, f64, f64)>,
+    /// the buzz's band and its chop's depth
+    buzz_band: AudioNode,
+    buzz_depth: AudioNode,
+    /// the kind the hum is voiced for, and its loudness against a tube's
+    kind: Cell<crate::base::records::Lamp>,
+    kind_gain: Cell<f64>,
     level: Cell<f64>,
     spike_t: Cell<f64>,
     next_spike: Cell<f64>,
@@ -470,17 +479,20 @@ impl Hum {
         // harmonic series of 120 Hz, amplitude ~1/n^1.3, each partial a hair
         // detuned so a room full of fixtures beats slowly against itself
         let mut oscs = vec![];
+        let mut partials = vec![];
         for n in 1..=9 {
             let nf = n as f64;
             let o = ac.create_oscillator();
             o.set_type("sine");
             o.frequency().set_value(120.0 * nf + rand_r(rng, -0.25, 0.25) * nf);
             let g = ac.create_gain();
-            g.gain().set_value(0.55 / nf.dpowf(1.3) * (if n % 2 == 1 { 1.0 } else { 0.8 }));
+            let base = 0.55 / nf.dpowf(1.3) * (if n % 2 == 1 { 1.0 } else { 0.8 });
+            g.gain().set_value(base);
             o.connect(&g);
             g.connect(&drift);
             o.start(0.0);
             oscs.push(o);
+            partials.push((g, nf, base));
         }
         // −20 dB mains fundamental underneath
         {
@@ -508,6 +520,7 @@ impl Hum {
         lfo_depth.gain().set_value(0.045);
         lfo.connect(&lfo_depth);
         lfo_depth.connect_param(&chop.gain());
+        let (buzz_band, buzz_depth) = (bp.clone(), lfo_depth.clone());
         bz.connect(&bp);
         bp.connect(&chop);
         chop.connect(&drift);
@@ -522,12 +535,55 @@ impl Hum {
             sum,
             drift,
             oscs,
+            partials,
+            buzz_band,
+            buzz_depth,
+            kind: Cell::new(crate::base::records::Lamp::Tube),
+            kind_gain: Cell::new(1.0),
             level: Cell::new(0.0),
             spike_t: Cell::new(0.0),
             next_spike: Cell::new(next_spike),
             drift_t: Cell::new(0.0),
             cents: Cell::new(0.0),
         }
+    }
+    /// Voice the hum for the lamp it comes from (FACILITY F13), over a
+    /// second: a fluorescent tube's ballast as it always was; a mercury
+    /// high-bay's magnetic ballast heavier and lower (its first partials up,
+    /// the upper ones and the arc's buzz down, the buzz lower in its band),
+    /// a big fitting heard a little louder; a filament jar lamp has no
+    /// ballast, only a faint sing of its filament at the mains' harmonics
+    pub fn voice(&self, kind: crate::base::records::Lamp) {
+        use crate::base::records::Lamp;
+        if self.kind.get() == kind {
+            return;
+        }
+        self.kind.set(kind);
+        let t = self.ac.current_time();
+        let (tilt, buzz, band, gain): (fn(f64) -> f64, f64, f64, f64) = match kind {
+            Lamp::Tube => (|_| 1.0, 0.045, 3300.0, 1.0),
+            Lamp::HighBay => (
+                |n| {
+                    if n <= 2.0 {
+                        1.45
+                    } else if n <= 4.0 {
+                        0.85
+                    } else {
+                        0.4
+                    }
+                },
+                0.018,
+                1900.0,
+                1.3,
+            ),
+            Lamp::Bulkhead => (|n| if n <= 3.0 { 0.6 } else { 0.25 }, 0.0, 3300.0, 0.22),
+        };
+        for (g, n, base) in &self.partials {
+            g.gain().set_target_at_time(base * tilt(*n), t, 0.35);
+        }
+        self.buzz_depth.gain().set_target_at_time(buzz, t, 0.35);
+        self.buzz_band.frequency().set_target_at_time(band, t, 0.35);
+        self.kind_gain.set(gain);
     }
     /// Per-frame update with the source at (x, y, z); `strength` 0..1 (how
     /// many live fixtures are near and how lit the room is)
@@ -544,7 +600,7 @@ impl Hum {
             self.next_spike.set(rand_r(&self.rng, 60.0, 160.0));
         }
         // present, never so loud that it masks what happens elsewhere
-        let mut target = strength * 0.1;
+        let mut target = strength * 0.1 * self.kind_gain.get();
         if self.spike_t.get() > 0.0 {
             self.spike_t.set(self.spike_t.get() - dt);
             target *= 2.6;

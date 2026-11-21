@@ -400,8 +400,9 @@ wall thickness, doorways, materials and props.
   yellow for what is dangerous, red for fire protection), by its elbows and every few strides between, and rusted
   through at its couplings and clamps; a caged glass
   jar lamp on its crown here and there,
-  its light a filament's warm white (never over a door: a lamp in a cage
-  over a door is a cell's). Where the moss has papered a corridor it keeps
+  its light a filament's warm white and no ballast's hum, only a faint
+  sing of its filament (never over a door: a lamp in a cage over a door
+  is a cell's). Where the moss has papered a corridor it keeps
   the Lobby's look, with no lining and no run; a corridor left empty
   keeps its run, as the plant's and not the room's, bare of any band or
   rust.
@@ -425,7 +426,8 @@ wall thickness, doorways, materials and props.
   door's wall is bare, *Blast doors*); columns on a
   wide grid, each flared at its head into a drop panel under the slab;
   high-bay lamps hanging on rods (enclosed mercury lamps, a cool white disc
-  under each bowl); higher than its lamps and clear of their rods, down
+  under each bowl, their ballasts humming lower and heavier than the
+  rooms' tubes); higher than its lamps and clear of their rods, down
   the middle of some bays between two rows of columns, a galvanised duct
   and a cable tray hung from the slab, the length of the bay into its wall
   or rising into the slab, bare of rust in a hall left empty (a duct is

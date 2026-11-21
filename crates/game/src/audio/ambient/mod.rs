@@ -795,6 +795,8 @@ impl Game {
         // the lights' buzz itself sinks away while something comes
         let strength = clamp((0.35 + 0.65 * lit) * clamp(1.4 - hp.d / 14.0, 0.0, 1.0), 0.0, 1.0) * (1.0 - 0.75 * self.amb_hush);
         let p = &self.panels[hp.p];
+        // (its voice the lamp's own: F13)
+        ss.hum.voice(p.kind);
         ss.hum.update(dt, p.wx, (if p.y != 0.0 { p.y } else { WALL_H }) - 0.1, p.wz, strength);
     }
 

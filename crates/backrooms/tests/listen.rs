@@ -1565,3 +1565,42 @@ fn steps_sound_their_floor() {
     // (4 dB: 1.585 times)
     assert!(of(&peaks, "grating") < of(&peaks, "concrete") * 1.585, "the grating's step is too loud");
 }
+
+/// Under a lamp of each kind its own hum (FACILITY F13), to a WAV each for a
+/// person to hear: a tube's ballast with its buzz; a mercury high-bay's
+/// heavier and lower (more of its weight under 300 Hz against its buzz,
+/// 2-5 kHz, than a tube's); a filament jar lamp's faint, under a tube's
+#[test]
+fn each_lamp_hums_its_own() {
+    use game::base::records::Lamp;
+    let mut got = vec![];
+    for (kind, seed, level) in [(Lamp::Tube, 4242u32, 4), (Lamp::HighBay, 4242, 5), (Lamp::Bulkhead, 4242, 6)] {
+        seed_native(0x4A11);
+        let mut r = start(seed, level);
+        let Some(p) = r.g.panels.iter().find(|p| p.kind == kind && !p.dead && !p.switched_off && p.bright > 0.5).cloned() else {
+            panic!("{kind:?}: no lit lamp of its kind on seed {seed} L{level}");
+        };
+        let y = r.g.floor_y_at(p.wx, p.wz) + 1.6;
+        let at = engine::math::Vec3::new(p.wx + 0.3, y, p.wz + 0.3);
+        play(&mut r, 2.0, |g| {
+            hold_creatures(g);
+            g.player.pos = at;
+        });
+        let from = r.pcm.len();
+        play(&mut r, 3.0, |g| {
+            hold_creatures(g);
+            g.player.pos = at;
+        });
+        let pcm = &r.pcm[from..];
+        let low = median(&windows_band(pcm, 100.0, 300.0));
+        let buzz = median(&windows_band(pcm, 2000.0, 5000.0));
+        let all = median(&windows(pcm));
+        println!("{kind:?}: the mix {:.1} dB, under 300 Hz {:.1} dB, its buzz {:.1} dB, low over buzz {:.1} dB", db(all), db(low), db(buzz), db(low / buzz));
+        save(&format!("hum_{kind:?}").to_lowercase(), &r.pcm, &[2.0]);
+        got.push((kind, low, buzz));
+    }
+    let of = |k: Lamp| got.iter().find(|g| g.0 == k).map(|g| (g.1, g.2)).unwrap_or((0.0, 1.0));
+    let (tube, bay, bulk) = (of(Lamp::Tube), of(Lamp::HighBay), of(Lamp::Bulkhead));
+    assert!(bay.0 / bay.1 > tube.0 / tube.1 * 1.5, "the high-bay's hum no heavier than a tube's");
+    assert!(bulk.0 < tube.0, "the filament's sing no fainter than a tube's ballast");
+}
