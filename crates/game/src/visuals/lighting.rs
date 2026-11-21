@@ -585,7 +585,7 @@ impl Game {
         } else {
             fog_lit()
         };
-        let k = self.light_map_at(self.camera.pos().x, self.camera.pos().z);
+        let k = self.light_where_views_end();
         let mut bg = self.fog_color;
         bg.lerp(&self.ll_fog_lit, k);
         self.background = bg;
@@ -599,6 +599,40 @@ impl Game {
             self.ll_fog_ratio = 1.0;
             self.background = violet;
         }
+    }
+
+    /// How lit the places are where the long views end: the background is
+    /// seen only past the far plane, at the end of a sight line that long,
+    /// so its fog is theirs: the light map's mean at the far plane's reach
+    /// (and at three quarters of it) across the view, inside the floor, or
+    /// where the camera stands if that is darker. By the camera's own spot
+    /// alone, a lamp over you laid lit fog at the end of a dark hall: a
+    /// cream slot with hard edges, the deep floors' visual playtest (F14).
+    /// (Not by open rays: an opening a ray misses still shows it.)
+    fn light_where_views_end(&self) -> f64 {
+        let cp = self.camera.pos();
+        let here = self.light_map_at(cp.x, cp.z);
+        if self.building.is_some() || self.in_tunnel || self.in_loop || self.in_stairwell || self.light_map_cpu.is_empty() {
+            return here;
+        }
+        let far = self.camera.camera().far;
+        let yaw = self.camera.rot().y;
+        let (mut sum, mut n) = (0.0, 0);
+        for i in 0..9 {
+            let a: f64 = yaw + (i as f64 - 4.0) * 0.12;
+            let (dx, dz) = (-a.dsin(), -a.dcos());
+            for d in [far * 0.75, far] {
+                let (x, z) = (cp.x + dx * d, cp.z + dz * d);
+                if self.in_grid(self.tx(x), self.tz(z)) {
+                    sum += self.light_map_at(x, z);
+                    n += 1;
+                }
+            }
+        }
+        // (the darker of the two: a flat lit fill past the far plane read as
+        // a backdrop wherever it showed, at a dark hall's end or a lit one's
+        // seen down a dark passage; the blind review, both orders)
+        if n == 0 { here } else { here.min(sum / n as f64) }
     }
 
     /// The camera follows the window's aspect
