@@ -1,0 +1,42 @@
+# Visual playtest: the Station's and a vault's runs, seed 4242 levels 7 and 12 (2026-11-21)
+
+## The run
+
+`cargo xtask playtest visual --seeds 4242 --levels L --area x0,z0,x1,z1 --no-build` with the
+facility's F11 (3) (`docs/plan/FACILITY.md`: the Electrical Station's runs along its walls,
+`world::station_runs`; a vault's pipe run under its springing, `world::vault_runs`), each area
+against the same tour before F11 (3) (F11 (2)'s build).
+
+| Tour | Views (detected of all; eyes) | Background | Gaps | Flicker | Clip | Body | Plain (flagged) | Coplanar (flagged / alike) |
+|---|---|---|---|---|---|---|---|---|
+| 4242 L7, the Station's corridors (-92,-60 to -50,-4), before | 2004 of 2004; 180 | 0 | 0 | 2 | 5 | 0 | 0 | 3 / 20 |
+| 4242 L7, the same, after | 2004 of 2004; 180 | 0 | 0 | 2 | 5 | 0 | 0 | 3 / 98 |
+| 4242 L12, a vault (0,-44 to 56,-28), before | 603 of 603; 177 | 0 | 0 | 0 | 0 | 0 | 3 | 5 / 2 |
+| 4242 L12, the same, after | 603 of 603; 177 | 0 | 0 | 0 | 0 | 0 | 3 | 6 / 56 |
+
+## What it found
+
+- **F1, one pair on the vault's main** (0.013 m², one view, `L12_0095_right`): the 6 in main
+  and a mapped band on it (a legend or a rust bloom) listed as one face. Rendered from close
+  (`--shots-at` at the point, from below and beside) nothing fights; the band stands 3.8 mm off
+  the main now (`BAND_OFF`, more on a big pipe: a band's flat facets come nearer a big pipe's),
+  and the pair is still listed, so it is left as a flag not reproduced.
+
+## Not faults
+
+- The flicker (a door's edge in a brick wall), the clip (a payphone's parts in its wall) and the
+  coplanar pairs of a wheelchair, a robot vacuum, cardboard stacks and chairs are the floors'
+  own, the same before.
+- The pairs listed and not flagged are the runs' parts of one material meeting (conduits in
+  their couplings, a tray's pieces, a bank's posts and arms), as meant.
+
+## What the reviews found before the tours
+
+- The Station: the placement question (first round) read a tray or a bank stopping where its
+  wall stops as cut off; runs now go on across side openings, trays run wall to wall, banks end
+  in pull boxes; the blind review then saw a bank of five bent into a pier (a bank is never
+  taller than its box now).
+- The vault: the blind review and the placement question read a reversed legend upside down
+  (a band turned end for end); each legend is painted upright on both its sides now, its arrow
+  before or after its words. The placement question read pipes over a papered wall as two
+  stories; a run keeps to a side the moss has not papered, else none.

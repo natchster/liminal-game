@@ -1,8 +1,10 @@
 # Where a plant's run is, and why (docs/design/ASSETS.md, *Things the layout
 # makes*): the floor's layout lays one along a bay of a bare Habitable Zone
-# hall (`world::plant_runs`); one no rule allows is not laid.
+# hall (`world::plant_runs`) and along a straight of the Electrical Station's
+# walls (`world::station_runs`) and along a vault's wall under its springing
+# (`world::vault_runs`); one no rule allows is not laid.
 by = "layout"
-count = [0, 40]
+count = [0, 160]
 levels = [5, 999]
 
 [[rule]]
@@ -10,6 +12,16 @@ at = "hall"
 purposes = ["*"]
 why = "a plant's hall carries its air in a duct and its power in a tray, hung from the slab between the rows of its columns"
 
+[[rule]]
+at = "station wall"
+purposes = ["*"]
+why = "an electrical station's wiring runs along its corridors' walls under the slab, in trays on brackets and in conduits that go into the brick, as a cable tunnel's walls carry them"
+
+[[rule]]
+at = "springing"
+purposes = ["*"]
+why = "a long gallery carries its services along its wall under the springing of its arch, on brackets, from end wall to end wall"
+
 # (no [never]: a run is the plant's, not the room's, and crosses an empty
-# hall as it would a real one: the developer's answer, docs/plan/FACILITY.md,
-# *The facility's runs*)
+# hall or an empty corridor of the Station as it would a real one: the
+# developer's answer, docs/plan/FACILITY.md, *The facility's runs*)

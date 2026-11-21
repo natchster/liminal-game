@@ -408,7 +408,14 @@ wall thickness, doorways, materials and props.
   Industrial debris. The echo answers a beat late. The bulge stays its one
   wrong thing: the runs are only what a tunnel carries.
 - **Electrical Station** (Level 3). The same bones in old brick, tighter and
-  more tangled, with wiring behind every wall.
+  more tangled, with wiring behind every wall: along its corridors under
+  the slab it comes out of the brick and goes back into it, cables in a
+  tray on brackets from wall to wall, one tier or two, and banks of black
+  conduit on the same posts, across the mouths of side passages, into a
+  grey pull box where a wall ends, now and then down to a switch on the
+  wall (no switch in a corridor left empty, and its boxes bare of rust
+  there). Where the moss has papered a corridor it keeps the Lobby's look,
+  with no run. The runs are only what its walls carry.
 - **Habitable Zone** (Level 1). Poured-concrete halls 5.4–7.6 m tall,
   painted two-tone, a dark band 0.8 m high along the foot of every wall
   and column (below her pencil's height) and pale above it (a blast
@@ -442,7 +449,13 @@ wall thickness, doorways, materials and props.
   across and up to fifty long, its arch the size a real one is (its crown
   6.4–7 m up), bare concrete or lined with corrugated steel liner plate
   bolted at its laps. High-bays hang down its crown on long black cords; it
-  is lit end to end, the rot leaving its lamps alone. Both its
+  is lit end to end, the rot leaving its lamps alone. Along one wall, in
+  most, just under the springing of its arch, a pipe run on wall brackets
+  from end wall to end wall (turned up into the arch where an end is
+  open), a main and a line of water, fuel or oil, each banded and
+  lettered with what it carries and the arrow of its flow, rusted at its couplings and clamps (bare of
+  legends and rust in a vault left empty); the cobwebs on that side reach
+  down only to the pipes. Both its
   ends are blind walls; a passage or two leads off its side, lower, into
   the floor round it. In some, what was stored there is left; others are
   bare. No windows. Its one wrong thing, never said: everything that hangs

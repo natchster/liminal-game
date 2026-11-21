@@ -187,7 +187,10 @@ why = "an office floor's stair is at its far end, and its door is the last one o
   (a lamp a zone hangs: `high_bay`, `bulkhead`, `Game::lay_panels`), "run"
   (a straight run of the Utility Halls' crown: `service_run`,
   `Game::lay_runs`), "hall" (a bay of a Habitable Zone hall: `plant_run`,
-  `Game::lay_plant_runs`), "seam" (a doorway where one of the facility's places
+  `Game::lay_plant_runs`), "station wall" (a straight of the Electrical
+  Station's corridor wall: `plant_run`, `Game::lay_station_runs`),
+  "springing" (along a vault's wall under its arch: `plant_run`,
+  `Game::lay_vault_run`), "seam" (a doorway where one of the facility's places
   meets another: an open `blast_door`; a shut one is at "barricade"); a rule
   with `at` has no `on`, `of`, `near` or `dark` (`cargo xtask asset check`
   refuses them), and `levels` may start on the Building's floors (1).
@@ -246,7 +249,13 @@ family (`assets/src/blender/props/game/doors.py`), put together by
   galvanised duct of the era (30 x 18 in, cross-broken, in 7 ft 10 in
   sections slipped together, on angle trapezes) and a 24 in cable tray of
   expanded metal beside it, hung from the slab mid-bay
-  (`world::plant_runs`, `../plan/FACILITY.md` F11).
+  (`world::plant_runs`, `../plan/FACILITY.md` F11); and along the
+  Electrical Station's corridor walls, a ladder tray of cables on wall
+  brackets and a bank of black-enamelled rigid conduits on the same posts,
+  going into the brick at their ends, a pull box or an enclosed switch now
+  and then (`world::station_runs`); and along a vault's wall under the
+  springing of its arch, a 6 in main and a 3 in line on wall brackets,
+  lettered (`world::vault_runs`).
 
 What the playtest asked of each, and the rules it changed, is in each
 dossier's `playtest.md`.

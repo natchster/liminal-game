@@ -445,6 +445,7 @@ prop	ColoringBooks__cover	box	322	464	-0.1100,-0.0020,-0.0700	0.1100,0.0039,0.07
 prop	ColoringBooks__crayon	cyl	132	200	-0.0038,-0.0250,-0.0040	0.0038,0.0250,0.0040
 prop	ConductorBatons__cork	cyl	142	252	-0.0078,-0.0150,-0.0080	0.0078,0.0150,0.0080
 prop	ConductorBatons__shaft	cyl	130	112	-0.0030,-0.1500,-0.0030	0.0030,0.1500,0.0030
+prop	Conduit__coupling	box	98	96	-1.3000,-1.2000,-1.2000	1.3000,1.2000,1.2000
 prop	ConstellationEmbroidery__frame	box	104	84	-0.1100,-0.1300,-0.0070	0.1100,0.1300,0.0070
 prop	ContactLensCases__base	box	250	244	-0.0350,-0.0060,-0.0180	0.0350,0.0060,0.0180
 prop	ContactLensCases__cap	cyl	202	240	-0.0127,-0.0050,-0.0130	0.0127,0.0050,0.0130
@@ -3597,6 +3598,8 @@ prop	StandingMirrors__base	cyl	338	448	-0.0650,-0.0050,-0.0650	0.0650,0.0050,0.0
 prop	StandingMirrors__frame	torus	468	520	-0.0610,-0.0610,-0.0060	0.0610,0.0610,0.0060
 prop	StandingMirrors__peg	cyl	120	96	-0.0048,-0.0050,-0.0050	0.0048,0.0050,0.0050
 prop	StandingMirrors__stem	cyl	102	160	-0.0048,-0.0350,-0.0050	0.0048,0.0350,0.0050
+prop	Station__pullBox	box	548	320	-0.2092,-0.2890,0.0000	0.2092,0.2890,0.1554
+prop	Station__switch	box	824	648	-0.1238,-0.2223,0.0000	0.1713,0.2223,0.1839
 prop	SteelDoor__hinges	box	540	648	0.4480,0.1990,-0.0149	0.4630,1.9510,0.0009
 prop	SteelDoor__leaf	box	96	44	-0.4540,0.0190,-0.0590	0.4540,2.1300,-0.0150
 prop	SteelDoor__plaque	box	96	44	-0.1015,1.4945,-0.0150	0.1015,1.5455,-0.0134

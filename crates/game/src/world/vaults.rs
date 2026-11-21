@@ -252,15 +252,18 @@ impl Game {
             let m = f.mesh(&mat);
             m.user().arch = true;
             self.world.add(&m);
-            self.lay_webs(v, &a);
+            // the pipe run along its springing (`world::vault_runs`, F11)
+            let run = self.lay_vault_run(v, &a);
+            self.lay_webs(v, &a, run);
         }
     }
 
     /// A vault's cobwebs: strands of dusty web hanging from its arch along
     /// both springings, every one leaning the same way as its lamps' cords
     /// (`WEB_LEAN`), none where its draught has no way to lean; on the
-    /// vault's own stream
-    fn lay_webs(&mut self, v: &Vault, a: &ArchGeom) {
+    /// vault's own stream. On the side of its pipe run, `run`, they reach
+    /// down only to the pipes (their draws as they were: only cut short)
+    fn lay_webs(&mut self, v: &Vault, a: &ArchGeom, run: Option<crate::world::vault_runs::VaultRun>) {
         let Some(toward) = v.toward else { return };
         let mut r = SplitMix64::new(self.current_seed, VAULT_SALT ^ 0x3EB5 ^ (v.zone as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let mut f = Face::default();
@@ -273,8 +276,15 @@ impl Game {
                     // in the corner where the arch springs from its wall
                     let phi = side * (phi0 - 0.02 - r.next() * 0.06);
                     let top = a.at(u, a.r * phi.dsin() - side * 0.02, a.yc + a.r * phi.dcos() - 0.02);
-                    let len = 0.3 + r.next() * 0.6;
+                    let mut len = 0.3 + r.next() * 0.6;
                     let wid = 0.4 + r.next() * 0.4;
+                    if let Some(run) = run.filter(|run| run.side == side) {
+                        len = len.min((top.y - run.top - 0.01) / lean.dcos().abs().max(0.5)).max(0.0);
+                        if len < 0.12 {
+                            u += WEB_EVERY * (0.6 + 0.8 * r.next());
+                            continue;
+                        }
+                    }
                     let (du, dy) = (len * lean.dsin(), -len * lean.dcos());
                     let along = |p: Vec3, d: f64| if a.along_x { Vec3::new(p.x + d, p.y, p.z) } else { Vec3::new(p.x, p.y, p.z + d) };
                     let bot = along(Vec3::new(top.x, top.y + dy, top.z), du);

@@ -359,7 +359,7 @@
       "by": "layout",
       "count": [
         0,
-        40
+        160
       ],
       "levels": [
         5,
@@ -372,6 +372,20 @@
             "*"
           ],
           "why": "a plant's hall carries its air in a duct and its power in a tray, hung from the slab between the rows of its columns"
+        },
+        {
+          "at": "station wall",
+          "purposes": [
+            "*"
+          ],
+          "why": "an electrical station's wiring runs along its corridors' walls under the slab, in trays on brackets and in conduits that go into the brick, as a cable tunnel's walls carry them"
+        },
+        {
+          "at": "springing",
+          "purposes": [
+            "*"
+          ],
+          "why": "a long gallery carries its services along its wall under the springing of its arch, on brackets, from end wall to end wall"
         }
       ]
     },

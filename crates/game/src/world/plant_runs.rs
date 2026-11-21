@@ -209,7 +209,7 @@ fn mesh_tex(rust: bool) -> Tex {
 
 /// The turn of a frame's axes (right-handed: x × y = z; a left-handed one
 /// is a reflection, which no turn is)
-fn turn(x: Vec3, y: Vec3, z: Vec3) -> Quat {
+pub(crate) fn turn(x: Vec3, y: Vec3, z: Vec3) -> Quat {
     let c = x.crossed(y);
     assert!(c.dot(&z) > 0.99, "a left-handed frame");
     let mut m = Mat4::IDENTITY;
@@ -223,6 +223,8 @@ impl Game {
     /// The plant's runs (see the module)
     pub fn lay_plant_runs(&mut self, props: &[PropBox]) {
         self.lay_hall_runs(props);
+        // the Electrical Station's walls (`world::station_runs`)
+        self.lay_station_runs(props);
     }
 
     /// The bare hall floor tile at (x, z): its slab's height

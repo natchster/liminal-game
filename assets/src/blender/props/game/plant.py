@@ -21,6 +21,23 @@ Tray__rails     a cable tray's two sides, 24 in apart (0.61 m), a 10 ft
                 each end
 Tray__floor     its bottom: a sheet of expanded metal between the rails' lower
                 flanges (a picture cuts its diamonds), 3 mm thick
+
+The Electrical Station's walls (their trays are `Run__tray`, their posts and
+arms `Run__strut`, their conduits `Run__pipe` and `Run__elbow`, `lining.py`):
+
+Conduit__coupling  a rigid conduit's threaded coupling round a conduit of
+                   radius 1 along x (scaled by its radius): a sleeve 1.2
+                   radii round and 2.6 long (a 2 in conduit's, 2.8 in
+                   across and 2.9 in long), centred
+Station__pullBox   a sheet-steel pull box, 16 x 20 x 6 in (0.41 x 0.51 x
+                   0.15 m), its cover screwed on, lapping the body, an ear
+                   bolted to the wall top and bottom: along the wall x, up
+                   y, out of the wall z, its back at z = 0, centred in x, y
+Station__switch    an enclosed safety switch of the era, a 60 A heavy-duty
+                   one's 9 x 17 1/2 x 6 3/8 in (0.23 x 0.44 x 0.16 m): its door on two hinges at the
+                   left, a pressed panel in it, a latch and a hasp; its
+                   handle in a boss on the right side, up (on); framed as
+                   the pull box
 """
 from propkit import *
 import propkit
@@ -132,7 +149,59 @@ def tray_floor():
     return box(T_L, 0.003, T_W - 0.012).move(x=T_L / 2, y=0.0045)
 
 
+# ------------------------------------------------- the Electrical Station --
+PB_W, PB_H, PB_D = 16 * IN, 20 * IN, 6 * IN
+SW_W, SW_H, SW_D = 9 * IN, 17.5 * IN, 6.375 * IN
+
+
+def conduit_coupling():
+    # a sleeve, its ends' edges eased; along x
+    return cyl(1.2, 1.2, 2.6, seg=12, bevel_r=0.1, bevel_seg=1).rot(z=math.pi / 2)
+
+
+def pull_box():
+    t = 0.004
+    body = box(PB_W, PB_H, PB_D - t).move(z=(PB_D - t) / 2)
+    # the cover laps the body 6 mm all round, its screws along its edges
+    cover = rbox(PB_W + 0.012, PB_H + 0.012, t, r=0.0015, seg=1).move(z=PB_D - t / 2)
+    screws = propkit.Shape()
+    for (x, y) in [(-1, -1), (-1, 0), (-1, 1), (1, -1), (1, 0), (1, 1), (0, -1), (0, 1)]:
+        sx = x * (PB_W / 2 - 0.012)
+        sy = y * (PB_H / 2 - 0.012)
+        screws = screws + cyl(0.0055, 0.0055, 0.003, seg=6, bevel_r=0).rot(x=math.pi / 2).move(x=sx, y=sy, z=PB_D + 0.0015)
+    # an ear top and bottom, bolted to the wall
+    ears = propkit.Shape()
+    for y in (1, -1):
+        ears = ears + box(0.05, 0.035, 0.003).move(y=y * (PB_H / 2 + 0.0175), z=0.0015)
+        ears = ears + cyl(0.008, 0.008, 0.006, seg=6, bevel_r=0).rot(x=math.pi / 2).move(y=y * (PB_H / 2 + 0.02), z=0.006)
+    return body + cover + screws + ears
+
+
+def safety_switch():
+    t = 0.012
+    body = rbox(SW_W, SW_H, SW_D - t, r=0.003, seg=1).move(z=(SW_D - t) / 2)
+    # its door, a little in from the body's edge, a pressed panel in it
+    door = rbox(SW_W - 0.006, SW_H - 0.006, t, r=0.004, seg=1).move(z=SW_D - t / 2)
+    panel = rbox(SW_W - 0.08, SW_H - 0.13, 0.004, r=0.008, seg=2).move(y=-0.01, z=SW_D + 0.002)
+    # two hinges at its left, their knuckles proud
+    hinges = propkit.Shape()
+    for y in (0.15, -0.15):
+        hinges = hinges + cyl(0.0065, 0.0065, 0.055, seg=8, bevel_r=0).move(x=-SW_W / 2 - 0.003, y=y, z=SW_D - 0.006)
+    # the latch at its right, and a hasp under it for a padlock
+    latch = rbox(0.022, 0.055, 0.012, r=0.002, seg=1).move(x=SW_W / 2 - 0.028, y=0.0, z=SW_D + 0.006)
+    hasp = box(0.006, 0.03, 0.022).move(x=SW_W / 2 - 0.028, y=-0.05, z=SW_D + 0.011)
+    # the handle: a boss on the right side and a lever up from it, its grip
+    hz = SW_D * 0.5
+    boss = cyl(0.024, 0.024, 0.018, seg=14, bevel_r=0.002).rot(z=math.pi / 2).move(x=SW_W / 2 + 0.009, y=0.06, z=hz)
+    lever = rbox(0.014, 0.12, 0.026, r=0.003, seg=1).move(x=SW_W / 2 + 0.025, y=0.06 + 0.055, z=hz)
+    grip = cyl(0.013, 0.013, 0.05, seg=10, bevel_r=0.004).rot(z=math.pi / 2).move(x=SW_W / 2 + 0.032, y=0.06 + 0.115, z=hz)
+    return body + door + panel + hinges + latch + hasp + boss + lever + grip
+
+
 auto('Duct__section', duct, 900)
 auto('Duct__trapeze', duct_trapeze, 200)
 auto('Tray__rails', tray_rails, 900)
 auto('Tray__floor', tray_floor, 40)
+auto('Conduit__coupling', conduit_coupling, 120)
+auto('Station__pullBox', pull_box, 500)
+auto('Station__switch', safety_switch, 700)

@@ -141,6 +141,23 @@ pub struct RailPost {
     pub feet: bool,
 }
 
+/// What a vault's run carries: liquids only (the developer's answer, F11
+/// (3): in a gallery whose hanging things lean one way, no gas's arrow may
+/// run along it, a cause for the lean, or toward a door)
+pub const VAULT_MAINS: [Service; 5] = [MAINS[0], MAINS[1], MAINS[3], MAINS[4], MAINS[5]];
+pub const VAULT_LINES: [Service; 3] = [LINES[1], LINES[2], LINES[3]];
+
+/// What a vault's run carries, drawn as `services` draws: its main's and
+/// its line's, and which way each flows
+pub fn vault_services(sm: &mut SplitMix64) -> [(Service, bool); 2] {
+    let main = VAULT_MAINS[(sm.next() * VAULT_MAINS.len() as f64) as usize % VAULT_MAINS.len()];
+    let mut line = VAULT_LINES[(sm.next() * VAULT_LINES.len() as f64) as usize % VAULT_LINES.len()];
+    if line.words == main.words {
+        line = VAULT_LINES[0];
+    }
+    [(main, sm.next() < 0.5), (line, sm.next() < 0.5)]
+}
+
 /// What a run carries, drawn from its marks' stream: the main's service
 /// and the line's, and which way each flows
 pub fn services(sm: &mut SplitMix64) -> [(Service, bool); 2] {
@@ -154,7 +171,7 @@ pub fn services(sm: &mut SplitMix64) -> [(Service, bool); 2] {
 }
 
 thread_local! {
-    static LEGENDS: RefCell<BTreeMap<(&'static str, u32, u32), (Tex, f64)>> = const { RefCell::new(BTreeMap::new()) };
+    static LEGENDS: RefCell<BTreeMap<(&'static str, u32, u32, bool), (Tex, f64)>> = const { RefCell::new(BTreeMap::new()) };
     static BLOOMS: RefCell<BTreeMap<u32, Tex>> = const { RefCell::new(BTreeMap::new()) };
     static FEET: RefCell<BTreeMap<u32, Tex>> = const { RefCell::new(BTreeMap::new()) };
     static JOINT: RefCell<BTreeMap<u32, Tex>> = const { RefCell::new(BTreeMap::new()) };
@@ -174,10 +191,14 @@ pub const VARIANTS: u32 = 3;
 /// A legend's picture and its band's length (m) for a pipe of outside
 /// radius `r`: u round it (0 its top, a half its underside), v along it;
 /// its class's colour, aged; its words twice round it, low on each side
-/// where they are read from the floor, and the arrow of the flow after
-/// them, toward +v
-pub fn legend(service: Service, r: f64, variant: u32) -> (Tex, f64) {
-    let key = (service.words, (r * 1e4).round() as u32, variant);
+/// where they are read from the floor, each upright to the eye on its side
+/// (its letters' tops toward the pipe's top), and the arrow of the flow,
+/// toward +v when `forward`, else -v: after the words where they read the
+/// way it flows, before them pointing back where they read against it (a
+/// band turned end for end turned its words upside down: the vaults'
+/// blind review and placement question)
+pub fn legend(service: Service, r: f64, variant: u32, forward: bool) -> (Tex, f64) {
+    let key = (service.words, (r * 1e4).round() as u32, variant, forward);
     if let Some(t) = LEGENDS.with(|m| m.borrow().get(&key).cloned()) {
         return t;
     }
@@ -207,17 +228,30 @@ pub fn legend(service: Service, r: f64, variant: u32) -> (Tex, f64) {
         ctx.set_font(&font);
         ctx.set_text_align("left");
         ctx.set_text_baseline("middle");
-        // (turned so its words run up the picture, toward +v, the arrow last)
-        for uc in [0.31, 0.69] {
+        // (on the near side, u 0.31, turned so its words run up the picture,
+        // toward +v, their tops toward u 0; on the far side, u 0.69, the other
+        // way, toward -v, their tops toward u 1: each upright from its side)
+        let gap = letter_px * 0.6;
+        for (uc, reads_forward) in [(0.31, true), (0.69, false)] {
+            // the arrow after the words where they read the way it flows,
+            // else before them, pointing back; the group centred
+            let after = reads_forward == forward;
+            let (g0, g1) = if after { (0.0, words_px + gap + arrow_px) } else { (-gap - arrow_px, words_px) };
             ctx.save();
-            ctx.translate(w * uc, (h + words_px + arrow_px + letter_px * 0.6) / 2.0);
-            ctx.rotate(-PI / 2.0);
+            if reads_forward {
+                ctx.translate(w * uc, h / 2.0 + (g0 + g1) / 2.0);
+                ctx.rotate(-PI / 2.0);
+            } else {
+                ctx.translate(w * uc, h / 2.0 - (g0 + g1) / 2.0);
+                ctx.rotate(PI / 2.0);
+            }
             ctx.set_fill_style(ink);
             ctx.fill_text(words, 0, 0);
-            // the arrow of its flow after the words: a line and an open
-            // head at the letters' weight, part of its legend (never the
-            // flat sheets' heavy filled arrow, `LORE.md`)
-            let (a0, a1) = (words_px + letter_px * 0.6, words_px + letter_px * 0.6 + arrow_px);
+            // the arrow of its flow: a line and an open head at the
+            // letters' weight, part of its legend (never the flat sheets'
+            // heavy filled arrow, `LORE.md`)
+            let (a0, a1) = if after { (words_px + gap, words_px + gap + arrow_px) } else { (-gap, -gap - arrow_px) };
+            let head = if after { letter_px * 0.55 } else { -letter_px * 0.55 };
             ctx.set_stroke_style(ink);
             ctx.set_line_width(letter_px * 0.13);
             ctx.set_line_cap("butt");
@@ -225,9 +259,9 @@ pub fn legend(service: Service, r: f64, variant: u32) -> (Tex, f64) {
             ctx.begin_path();
             ctx.move_to(a0, 0);
             ctx.line_to(a1, 0);
-            ctx.move_to(a1 - letter_px * 0.55, -letter_px * 0.36);
+            ctx.move_to(a1 - head, -letter_px * 0.36);
             ctx.line_to(a1, 0);
-            ctx.line_to(a1 - letter_px * 0.55, letter_px * 0.36);
+            ctx.line_to(a1 - head, letter_px * 0.36);
             ctx.stroke();
             ctx.restore();
         }
@@ -494,18 +528,20 @@ impl Game {
         let up = Vec3::new(0.0, 1.0, 0.0);
         let band_geo = crate::assets::props::prop_part_as_modelled("Run__band").unwrap_or_else(|| panic!("no prop part Run__band"));
         // each legend's picture and the bands that wear it
-        let mut bands: BTreeMap<(&'static str, u32, u32), (Tex, Vec<Mat4>)> = BTreeMap::new();
+        let mut bands: BTreeMap<(&'static str, u32, u32, bool), (Tex, Vec<Mat4>)> = BTreeMap::new();
         let mut blooms: BTreeMap<u32, Vec<Mat4>> = BTreeMap::new();
         for p in lays {
             let mut sm = SplitMix64::new(self.current_seed, MARK_SALT ^ p.seed);
             // (one picture of its legend for the pipe, worn its own way)
             let variant = (sm.next() * VARIANTS as f64) as u32 % VARIANTS;
-            let (tex, len) = legend(p.service, p.r, variant);
+            let (tex, len) = legend(p.service, p.r, variant, p.forward);
             let half = len / 2.0;
-            // (a band turned end for end reads the same and points back)
-            let (bu, bn) = if p.forward { (p.u, p.n) } else { (Vec3::new(-p.u.x, 0.0, -p.u.z), Vec3::new(-p.n.x, 0.0, -p.n.z)) };
-            let q = turn(bn, bu, up);
-            let rr = p.r + BAND_OFF;
+            // (each band in its pipe's own frame: its picture says the flow)
+            let q = turn(p.n, p.u, up);
+            // (off its pipe by `BAND_OFF`, more on a big one: a band's flat
+            // facets come nearer a pipe's the bigger both are, a 6 in main's
+            // to 2.2 mm, the coplanar's distance; the vault's tour)
+            let rr = p.r + BAND_OFF.max(0.045 * p.r);
             let blocked = |c: f64| {
                 p.joints.iter().chain(p.clamps.iter()).any(|&j| (j - c).abs() < half + CLEAR + p.r * 0.5)
                     || c - half < p.a0
@@ -534,7 +570,8 @@ impl Game {
                 }
                 placed.push(c);
                 let at = Vec3::new(p.origin.x + p.u.x * c, p.origin.y, p.origin.z + p.u.z * c);
-                let e = bands.entry((p.service.words, (p.r * 1e4).round() as u32, variant)).or_insert_with(|| (tex.clone(), vec![]));
+                let e =
+                    bands.entry((p.service.words, (p.r * 1e4).round() as u32, variant, p.forward)).or_insert_with(|| (tex.clone(), vec![]));
                 e.1.push(Mat4::compose(&at, &q, &Vec3::new(rr, len, rr)));
             }
             // rust where the paint failed at its joints and clamps, clear
@@ -613,6 +650,24 @@ impl Game {
                 settle_material(&mat);
                 self.add_instanced(&geo, &mat, &list, &|m: &Mat4| *m);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A vault's run carries no gas (the developer's answer, F11 (3)), and
+    /// its two pipes never the same
+    #[test]
+    fn a_vaults_run_carries_only_liquids() {
+        let gases = ["STEAM", "COMPRESSED AIR", "NITROGEN", "CARBON DIOXIDE"];
+        let mut sm = SplitMix64::new(4242, 0x51D);
+        for _ in 0..500 {
+            let [(main, _), (line, _)] = vault_services(&mut sm);
+            assert!(!gases.contains(&main.words) && !gases.contains(&line.words), "{} / {}", main.words, line.words);
+            assert_ne!(main.words, line.words);
         }
     }
 }

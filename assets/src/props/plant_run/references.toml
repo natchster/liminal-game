@@ -73,3 +73,103 @@ ref = 5
 what = "galvanised steel, weathered, indoors (the slab's light)"
 srgb = [138, 140, 136]
 ref = 1
+
+# The Electrical Station's walls (F11 (3)), gathered on 2026-11-21 by a
+# research agent (captions and records read; check a frame before relying on
+# one) and from docs/research/facility.md 7.3
+
+[[ref]]
+url = "https://webarchive.library.unt.edu/web/20130213212857/http://armypubs.army.mil/doctrine/DR_pubs/dr_a/pdf/fm5_424.pdf"
+page = "https://webarchive.library.unt.edu/web/20130213212857/http://armypubs.army.mil/doctrine/DR_pubs/dr_a/pdf/fm5_424.pdf"
+shows = "a maker's sheet: US Army FM 5-424 (superseding TM 5-760 of 1968), rigid conduit and its supports, boxes and condulets"
+class = "free"
+licence = "public domain (US Army)"
+sampled = false
+notes = "Black-enamelled rigid conduit in dry rooms; a conduit's outside diameter a pipe's; supports at most 10 ft apart to 3/4 in."
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:VIEW_NORTH_FROM_SLC-3W_CABLE_TUNNEL_INTO_CABLE_VAULT_AND_SLC-3E_CABLE_TUNNEL._NOTE_WOODEN_PLANKING_ON_FLOOR_OF_TUNNEL_AND_CABLE_TRAYS_LINING_TUNNEL_WALLS._STAIRS_ON_EAST_WALL_HAER_CAL,42-LOMP,1A-105.tif"
+page = "https://commons.wikimedia.org/wiki/File:VIEW_NORTH_FROM_SLC-3W_CABLE_TUNNEL_INTO_CABLE_VAULT_AND_SLC-3E_CABLE_TUNNEL._NOTE_WOODEN_PLANKING_ON_FLOOR_OF_TUNNEL_AND_CABLE_TRAYS_LINING_TUNNEL_WALLS._STAIRS_ON_EAST_WALL_HAER_CAL,42-LOMP,1A-105.tif"
+shows = "a place with it in, of the era: a launch complex's cable tunnel, cable trays lining its walls on brackets"
+class = "free"
+licence = "public domain (Historic American Engineering Record, HAER CAL,42-LOMP,1A-105)"
+sampled = false
+notes = "Trays stacked on brackets along a corridor's walls: the Station's tiers."
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:Detail_of_switches_on_West_wall,_plant_switch_house_-_Bureau_of_Mines_Metallurgical_Research_Laboratory,_Original_Building,_Date_Street_north_of_U.S._Highway_93,_Boulder_City,_HABS_NEV,2-BOUC,1B-18.tif"
+page = "https://commons.wikimedia.org/wiki/File:Detail_of_switches_on_West_wall,_plant_switch_house_-_Bureau_of_Mines_Metallurgical_Research_Laboratory,_Original_Building,_Date_Street_north_of_U.S._Highway_93,_Boulder_City,_HABS_NEV,2-BOUC,1B-18.tif"
+shows = "a place with it in: switches on the west wall of a plant switch house (built 1931-53)"
+class = "free"
+licence = "public domain (Historic American Buildings Survey, HABS NEV,2-BOUC,1B-18)"
+sampled = false
+notes = "Enclosed switches on a plant's wall."
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:View_of_main_disconnect,_switch_equipment_room,_looking_southeast_-_Atchison,_Topeka_and_Santa_Fe_Control_Tower_19,_Santa_Fe_Railway_Milepost_51,_Dallas,_Dallas_County,_TX_HAER_TEX,57-DAL,5-12.tif"
+page = "https://commons.wikimedia.org/wiki/File:View_of_main_disconnect,_switch_equipment_room,_looking_southeast_-_Atchison,_Topeka_and_Santa_Fe_Control_Tower_19,_Santa_Fe_Railway_Milepost_51,_Dallas,_Dallas_County,_TX_HAER_TEX,57-DAL,5-12.tif"
+shows = "a place with it in: the main disconnect of a switch equipment room (built 1924, wired 1932)"
+class = "free"
+licence = "public domain (Historic American Engineering Record, HAER TEX,57-DAL,5-12)"
+sampled = false
+notes = "A disconnect on a wall, its conduit coming down to it."
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:1917_square_d_enclose_safety_switch.png"
+page = "https://commons.wikimedia.org/wiki/File:1917_square_d_enclose_safety_switch.png"
+shows = "the thing: an enclosed safety switch of 1917 (sheet steel, its handle on its side)"
+class = "free"
+licence = "public domain in the US (published 1916)"
+sampled = false
+notes = "The early sheet-steel form the era's switches kept."
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:ELEVATOR_LOBBY_ON_GALLERY_1,_SHOWING_ELEVATOR_CAB_AND_DOORS_(LEFT)_AND_ELECTRIC_LIGHT_SWITCHES,_CONDUITS_AND_JUNCTION_BOXES_(RIGHT)._VIEW_TO_NORTH._-_Owyhee_Dam,_Across_Owyhee_HAER_ORE,23-NYS.V,1-35.tif"
+page = "https://commons.wikimedia.org/wiki/File:ELEVATOR_LOBBY_ON_GALLERY_1,_SHOWING_ELEVATOR_CAB_AND_DOORS_(LEFT)_AND_ELECTRIC_LIGHT_SWITCHES,_CONDUITS_AND_JUNCTION_BOXES_(RIGHT)._VIEW_TO_NORTH._-_Owyhee_Dam,_Across_Owyhee_HAER_ORE,23-NYS.V,1-35.tif"
+shows = "a place with it in: conduits and junction boxes on a dam gallery's wall (completed 1932)"
+class = "free"
+licence = "public domain (Historic American Engineering Record, HAER ORE,23-NYS.V,1-35)"
+sampled = false
+notes = "Conduit run on a wall into boxes."
+
+[[ref]]
+url = "https://commons.wikimedia.org/wiki/File:IET_personnel_tunnel._electrical_and_other_conduit_runs_along_ceiling._INEEL_negative_no._HD-21-3-3_-_Idaho_National_Engineering_Laboratory,_Test_Area_North,_Scoville,_Butte_County,_ID_HAER_ID-33-E-10.tif"
+page = "https://commons.wikimedia.org/wiki/File:IET_personnel_tunnel._electrical_and_other_conduit_runs_along_ceiling._INEEL_negative_no._HD-21-3-3_-_Idaho_National_Engineering_Laboratory,_Test_Area_North,_Scoville,_Butte_County,_ID_HAER_ID-33-E-10.tif"
+shows = "a place with it in: electrical and other conduit runs along a personnel tunnel's ceiling"
+class = "free"
+licence = "public domain (Historic American Engineering Record, HAER ID-33-E-10)"
+sampled = false
+notes = "Banks of conduit along a passage under its slab."
+
+[[ref]]
+url = "https://ressupply.com/documents/square_d/Heavy_Duty_Safety_Switches_Data_Sheets.pdf"
+page = "https://ressupply.com/documents/square_d/Heavy_Duty_Safety_Switches_Data_Sheets.pdf"
+shows = "a maker's sheet: heavy-duty safety switches, their enclosures' dimensions (Square D Class 3110, 1997)"
+class = "limited"
+licence = "all rights reserved (Schneider Electric)"
+sha1 = ""
+notes = "60 A, NEMA 1: 17.50 x 9.00 (10.50 with its handle) x 6.38 in; 30 A: 14.25 x 6.50 x 4.63 in. A later catalogue's, close to the era's form."
+
+[[ref]]
+url = "https://www.ecmweb.com/content/quizzes-code-15"
+page = "https://www.ecmweb.com/content/quizzes-code-15"
+shows = "a measurement: the code's straight-pull rule for a pull box (NEC 370-28(a)(1), now 314.28(A)(1))"
+class = "limited"
+licence = "all rights reserved (EC&M)"
+sha1 = ""
+notes = "A straight pull box at least 8 times the trade size of the largest raceway: 16 in for a 2 in conduit."
+
+[[measure]]
+what = "enclosed safety switch, 60 A heavy duty"
+value = "0.44 x 0.23 x 0.16 m (17 1/2 x 9 x 6 3/8 in)"
+ref = 14
+
+[[measure]]
+what = "pull box, straight pull of a 2 in conduit"
+value = "0.41 m (16 in) long at least"
+ref = 15
+
+[[measure]]
+what = "rigid conduit, outside diameter (3/4, 1, 1 1/2, 2 in)"
+value = "26.7, 33.4, 48.3, 60.3 mm"
+ref = 7
