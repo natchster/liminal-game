@@ -206,6 +206,21 @@ from before `03e4b80` benches out loud.
   (7 L6 401k and 4242 L6 499k, as F7's tree). Record runs on a quiet
   machine.
 
+- **F10-F13, the facility's dressing** (recorded on a quiet machine,
+  load 2-5, 2026-11-21, three runs at the local `68ce262`, a commit of the
+  facility's that is squashed before it is pushed). Every budget holds:
+  the slowest build 7 L5's 494 ms (it read 1443 under a load of 23 the
+  same day), GPU p99 2.6 ms at most, draw calls 944 at most. One step,
+  7 L5's peak triangles 199k → 350k: the Habitable Zone's runs (F11 (2)),
+  a duct of 256 triangles a 2.39 m section and a tray of 312 a 3.05 m
+  one, and in the tray two lays of cables at 300 triangles a metre (a
+  50 m run: about 30k of cables alone), with the painted bands, rust and
+  dust on the tunnels' pipes (F11 (1), (4)); within the 2.5M budget. A
+  floor with lettered pipes also builds about 45 ms slower the first time
+  in a run, its pictures painted once and kept (`../plan/FACILITY.md` F11
+  (4)). The runs recorded here also took F5's and the creatures' steps
+  out of the last three of their series.
+
 ## What the work found
 
 Each speed-up and measurement, as it was done: [`../plan/PERF.md`](../plan/PERF.md).
