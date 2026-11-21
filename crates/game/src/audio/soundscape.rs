@@ -1236,6 +1236,21 @@ impl Soundscape {
                 self.tone(dest, t, 0.09, self.rand(1700.0, 2100.0), 0.012 * w, "sine", None, 0.003); // glaze ring
                 self.tone(dest, t, 0.05, 130.0, 0.05 * w, "sine", Some(80.0), 0.003);
             }
+            // steel bar grating on its stringers (a catwalk over a drop):
+            // the heel's clank, the bars' short inharmonic ring, the span's
+            // hollow thump under it and a loose bar's rattle after
+            "grating" => {
+                self.burst(dest, t, 0.03, "highpass", 2800.0, 0.8, 0.15 * w, None, 0.001);
+                for (f, g, d) in [
+                    (self.rand(480.0, 560.0), 0.04, 0.3),
+                    (self.rand(1250.0, 1420.0), 0.045, 0.24),
+                    (self.rand(2350.0, 2650.0), 0.03, 0.15),
+                ] {
+                    self.tone(dest, t + 0.002, d, f, g * w, "triangle", None, 0.001);
+                }
+                self.tone(dest, t, 0.14, 92.0, 0.08 * w, "sine", Some(58.0), 0.003);
+                self.burst(dest, t + self.rand(0.022, 0.04), 0.03, "bandpass", self.rand(3200.0, 4200.0), 2.0, 0.045 * w, None, 0.001);
+            }
             "stair" => {
                 self.burst(dest, t, 0.04, "highpass", 1500.0, 0.7, 0.16 * w, None, 0.002);
                 self.burst(dest, t + 0.01, 0.2, "bandpass", 700.0, 2.5, 0.05 * w, Some(300.0), 0.002); // hollow landing boom

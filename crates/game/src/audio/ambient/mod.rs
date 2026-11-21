@@ -681,6 +681,12 @@ impl Game {
 
     /// What the floor under a point is made of, for footsteps.
     pub fn floor_surface_at(&self, px: f64, pz: f64) -> &'static str {
+        // (over a drop a body stands only on its catwalk: bar grating on
+        // stringers, FACILITY F7, F13)
+        let (tx, tz) = (self.tx(px), self.tz(pz));
+        if self.in_grid(tx, tz) && self.drop_tiles.get(self.t_idx(tx, tz)).is_some_and(|&d| d != 0) {
+            return "grating";
+        }
         let z = self.zone_at_world(px, pz).and_then(|zi| self.zone_fields(zi));
         let kind = z.as_ref().map_or("carpet", |z| z.floor_mat);
         if kind == "carpet" {

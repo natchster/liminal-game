@@ -1513,3 +1513,55 @@ fn the_way_in_is_your_voice_over_the_hum_and_the_cars() {
     assert!(voice > bed * 4.0, "your voice should stand 12 dB over the tunnel ({:.1} dB)", db(voice / bed));
     assert!(top < 0.95, "no clipping ({:.1} dBFS)", db(top));
 }
+
+/// Your steps on each floor (FACILITY F13: bar grating on a catwalk), eight
+/// at a walk, each to its own WAV for a person to hear: a step stands out of
+/// its floor's bed, and the grating's is brighter than concrete's (its ring,
+/// 1-3 kHz, over the bed's) and no louder than 4 dB over it
+#[test]
+fn steps_sound_their_floor() {
+    let mut peaks = vec![];
+    let mut rings = vec![];
+    for surf in ["concrete", "grating", "carpet", "tile"] {
+        seed_native(0x57E9);
+        let mut r = start(4242, 7);
+        // (quiet first, the bed alone)
+        play(&mut r, 1.0, hold_creatures);
+        let from = r.pcm.len() / 2;
+        let mut k = 0;
+        play(&mut r, 4.0, |g| {
+            hold_creatures(g);
+            k += 1;
+            if k % 30 == 0
+                && let Some(s) = g.soundscape()
+            {
+                s.footstep(surf, 0.62, None);
+            }
+        });
+        // (at each step: the windows it falls in, the median over the steps,
+        // so an event of the bed's own is not taken for one)
+        let at_steps = |w: &[f64]| -> f64 {
+            let mut v: Vec<f64> = (1..=7)
+                .map(|i| {
+                    let k = (i as f64 * 0.5 / 0.05).round() as usize;
+                    w[k.saturating_sub(1)..(k + 2).min(w.len())].iter().copied().fold(0.0, f64::max)
+                })
+                .collect();
+            v.sort_by(|a, b| a.total_cmp(b));
+            v[v.len() / 2]
+        };
+        let bed = median(&windows(&r.pcm[..from * 2]));
+        let peak = at_steps(&windows(&r.pcm[from * 2..]));
+        let ring = at_steps(&windows_band(&r.pcm[from * 2..], 1000.0, 3000.0)) / median(&windows_band(&r.pcm[..from * 2], 1000.0, 3000.0));
+        println!("{surf}: bed {:.1} dB, a step {:.1} dB, its 1-3 kHz over the bed's {:.1} dB", db(bed), db(peak), db(ring));
+        save(&format!("steps_{surf}"), &r.pcm, &[1.0]);
+        // (a carpet's step is soft: 3.5 dB over the bed and more)
+        assert!(peak > bed * 1.5, "{surf}: a step is not heard over its floor's bed");
+        peaks.push((surf, peak));
+        rings.push((surf, ring));
+    }
+    let of = |v: &[(&str, f64)], k: &str| v.iter().find(|(s, _)| *s == k).map_or(0.0, |x| x.1);
+    assert!(of(&rings, "grating") > of(&rings, "concrete"), "the grating rings no brighter than concrete");
+    // (4 dB: 1.585 times)
+    assert!(of(&peaks, "grating") < of(&peaks, "concrete") * 1.585, "the grating's step is too loud");
+}
