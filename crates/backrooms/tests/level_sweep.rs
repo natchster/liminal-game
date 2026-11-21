@@ -656,12 +656,6 @@ fn a_vaults_draught_leans_toward_a_closed_end() {
     assert!(problems.is_empty(), "{}:\n{}", problems.len(), problems.join("\n"));
 }
 
-/// A pit hall's tanks (FACILITY F9, `world::pits`): every tank is wet a hand
-/// or more above its water (its one wrong thing), its columns stand in its
-/// water clear of its rim and its catwalk, and the hall is lit and bare: no
-/// rot puts it out or papers it, the pool is never put in it, and nothing
-/// of water going somewhere is left there (a puddle, a drain, a leak) nor
-/// the places their sounds come from
 /// A floor named for the pit halls has some (FACILITY F12: the name on
 /// arrival is the kind of place the floor shows), two or more on most
 #[test]
@@ -682,6 +676,12 @@ fn a_floor_named_for_the_pit_halls_has_them() {
     assert!(floors >= 6 && two * 4 >= floors * 3, "{floors} floors, {two} with two or more");
 }
 
+/// A pit hall's tanks (FACILITY F9, `world::pits`): every tank is wet a hand
+/// or more above its water (its one wrong thing), its columns stand in its
+/// water clear of its rim and its catwalk, and the hall is lit and bare: no
+/// rot puts it out or papers it, the pool is never put in it, and nothing
+/// of water going somewhere is left there (a puddle, a drain, a leak) nor
+/// the places their sounds come from
 #[test]
 fn a_pit_halls_tanks_are_wet_above_their_water() {
     use game::visuals::lighting::{RF_DARK, RF_MOSS};

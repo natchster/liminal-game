@@ -101,7 +101,7 @@ pub fn reverb_preset(name: &str) -> Option<&'static ReverbPreset> {
 }
 
 /// Surface → footstep recipe
-pub const FOOTSTEP_SURFACES: [&str; 6] = ["carpet", "wetcarpet", "concrete", "tile", "office", "stair"];
+pub const FOOTSTEP_SURFACES: [&str; 7] = ["carpet", "wetcarpet", "concrete", "tile", "office", "stair", "grating"];
 
 /// `Soundscape::new` options.
 #[derive(Clone, Default)]

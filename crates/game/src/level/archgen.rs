@@ -405,14 +405,8 @@ pub fn level_schedule(level: i32, scp: Option<&str>) -> LevelSchedule {
         };
     }
     let deep = n > DOMINANT_BY_LEVEL.len() as i64;
-    let mut dominant = if deep { DEEP_DOMINANT[((n * 7 + 3) % 8) as usize] } else { DOMINANT_BY_LEVEL[(n - 1) as usize] };
-    // every other floor the deep rotation gives the halls is the pit halls'
-    // (game levels 21, 37, 53…: FACILITY F12, the developer's answers; never
-    // 13, her last camp's floor): a halls floor's mix, its halls given over
-    // to tanks (`pits::pick`), named for them on arrival
-    if deep && dominant == "hall" && n >= pits::PIT_FLOOR_FROM as i64 && (n / 8) % 2 == 0 {
-        dominant = PITS;
-    }
+    let dominant = if deep { DEEP_DOMINANT[((n * 7 + 3) % 8) as usize] } else { DOMINANT_BY_LEVEL[(n - 1) as usize] };
+    let dominant = pits::floor_dominant(n, deep, dominant);
     // the canonical Lobby leaks into every level; the rest opens up with depth
     let mut w: Vec<(&'static str, f64)> = vec![
         ("lobby", 3.0),
@@ -442,9 +436,7 @@ pub fn level_schedule(level: i32, scp: Option<&str>) -> LevelSchedule {
         *weight_mut(&mut w, "pool") = 0.35;
         *weight_mut(&mut w, "maze") = 1.4;
     }
-    // (a pit-hall floor's mix is a halls floor's)
-    let mix = if dominant == PITS { "hall" } else { dominant };
-    *weight_mut(&mut w, mix) += if n == 1 { 5.0 } else { 4.0 };
+    *weight_mut(&mut w, pits::mix_of(dominant)) += if n == 1 { 5.0 } else { 4.0 };
     LevelSchedule { dominant, weights: w, patchwork: false }
 }
 
@@ -784,9 +776,7 @@ pub fn generate_layout(o: &LayoutOpts, rng: &mut dyn FnMut() -> f64) -> Layout {
     // a vault and a pit hall (FACILITY F8, F9): by a zone's shape, no draw
     vault::pick(level, &sched, scp, &mut zones, rng, cell);
     pits::pick(level, &sched, scp, &mut zones, rng, cell);
-    // (a floor named for the pit halls with no hall wide enough for one is
-    // named for the halls it is: never a name the floor does not show)
-    let dominant = if dominant == PITS && !zones.iter().any(|z| z.arch == PITS) { "hall" } else { dominant };
+    let dominant = pits::named(dominant, &zones);
     share_ceilings(&mut zones);
     // a zone id per tile (the outer border belongs to the nearest zone)
     let mut zone_of = vec![0u8; n];

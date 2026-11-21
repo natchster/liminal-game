@@ -115,6 +115,9 @@ impl Ss {
     }
     fn hum_update(&self, dt: f64, x: f64, y: f64, z: f64, strength: f64) {
         tr("hum.update", &[dt, x, y, z, strength]);
+        // (the Loop's lamps are the Lobby's tubes, whatever lamp was heard
+        // before its door: untraced, the glue's trace as it was)
+        self.0.hum.voice(crate::base::records::Lamp::Tube);
         self.0.hum.update(dt, x, y, z, strength);
     }
     fn hum_detune(&self, c: f64, tc: f64) {

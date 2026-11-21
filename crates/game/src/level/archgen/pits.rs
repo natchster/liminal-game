@@ -56,6 +56,27 @@ fn runs(lo: i32, hi: i32) -> Vec<(i32, i32)> {
         .collect()
 }
 
+/// A deep floor's dominant: every other floor the deep rotation gives the
+/// halls is the pit halls' (game levels 21, 37, 53…: FACILITY F12, the
+/// developer's answers; never 13, her last camp's floor), its halls given
+/// over to tanks (`pick`) and named for them on arrival
+pub(super) fn floor_dominant(n: i64, deep: bool, dominant: &'static str) -> &'static str {
+    if deep && dominant == "hall" && n >= PIT_FLOOR_FROM as i64 && (n / 8) % 2 == 0 { PITS } else { dominant }
+}
+
+/// The archetype whose zones a floor of `dominant` is mostly made of (a
+/// pit-hall floor's mix is a halls floor's)
+pub(super) fn mix_of(dominant: &'static str) -> &'static str {
+    if dominant == PITS { "hall" } else { dominant }
+}
+
+/// The name a floor keeps once its zones are made: one named for the pit
+/// halls with no hall wide enough for one is named for the halls it is
+/// (never a name the floor does not show)
+pub(super) fn named(dominant: &'static str, zones: &[Zone]) -> &'static str {
+    if dominant == PITS && !zones.iter().any(|z| z.arch == PITS) { "hall" } else { dominant }
+}
+
 /// The tanks of a pit hall whose zone is these tiles (inclusive): in rows
 /// along both sides, the hall's floor between them and round them (the
 /// developer's answer)

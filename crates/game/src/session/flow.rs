@@ -129,6 +129,11 @@ impl Game {
         // pick); pick this floor's at the first update instead
         self.hum_panel = None;
         self.hummer_t = 0.0;
+        // (and its voice a tube's again, as a run's first floor's: the last
+        // floor's lamp is not this one's; F13's code review)
+        if let Some(ss) = self.soundscape() {
+            ss.hum.voice(crate::base::records::Lamp::Tube);
+        }
         if self.run_seed == 0 {
             self.run_seed = ((native_rnd() * 4294967295.0).floor() as u64 + 1) as u32;
         }
