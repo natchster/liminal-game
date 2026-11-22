@@ -99,14 +99,38 @@ pub fn tour(o: &Options, dir: &str) {
                 if o.tour_all { tour.views } else { tour.views.into_iter().filter(|v| tour.eyes.contains(&v.stand)).collect() };
             (views, tour.eyes, all)
         };
-        let is_eye = |v: &View| eyes.contains(&v.stand);
-        if let (Some(p), Some(first)) = (&o.tour_plant, views.iter().find(|v| is_eye(v))) {
+        let (mut views, mut eyes) = (views, eyes);
+        if let (Some(p), Some(first)) = (&o.tour_plant, views.iter().find(|v| eyes.contains(&v.stand))) {
             plant(&mut g, p, first);
         }
         let ldir = format!("{dir}/L{l}");
         std::fs::create_dir_all(&ldir).expect("create tour dir");
         let parts = things::parts(&g);
         let mut found: Vec<(String, Finding)> = vec![];
+        // every door walked up to from every side (`game::debug::doors`):
+        // where a body or an eye gets into one, a finding, and a view of it
+        // from there to be seen (an open leaf is no edge: no stand saw it)
+        if !exact {
+            let fov = g.camera.camera().fov.to_radians();
+            for (k, (c, f)) in game::debug::doors::door_reach(&g, &parts, fov, w, h).into_iter().enumerate() {
+                let (stand, name) = (usize::MAX - k, format!("L{l}_door{k:03}_at"));
+                views.push(View {
+                    name: name.clone(),
+                    stand,
+                    look: "at",
+                    edge: "door",
+                    corner: false,
+                    x: c.x,
+                    y: c.y,
+                    z: c.z,
+                    yaw: c.yaw,
+                    pitch: c.pitch,
+                });
+                eyes.insert(stand);
+                found.push((name, f));
+            }
+        }
+        let is_eye = |v: &View| eyes.contains(&v.stand);
         // the looks at half size (the eyes' and the flagged), and the flagged views' strips
         let mut thumbs: Vec<(String, Vec<u8>, usize, usize, bool)> = vec![];
         let (mut gap_strips, mut flicker_strips): (Vec<(usize, Tile)>, Vec<(usize, Tile)>) = (vec![], vec![]);
@@ -442,35 +466,34 @@ fn render_view(
 fn plant(g: &mut Game, what: &str, v: &View) {
     let (fx, fz) = (-v.yaw.dsin(), -v.yaw.dcos());
     match what {
-        // the smallest thing whose bounds hold a point just behind the face
-        // the stand looks at, hidden: a hole where it was
+        // every thing whose bounds hold a point just behind the face the
+        // stand looks at (15 cm and 45 cm behind it: a face with windows is
+        // a skin of instanced panels a panel deep and the mass behind it,
+        // `world::facade`), hidden: a hole where the wall was
         "hole" => {
-            // (15 cm behind the face a body stands 35 cm from; architecture
-            // only — a prop against the wall would be the smallest thing
-            // there, and hiding it leaves the wall behind it)
-            let p = Vec3::new(v.x + fx * 0.5, v.y, v.z + fz * 0.5);
-            let mut best: Option<(f64, engine::scene::Obj)> = None;
-            g.scene.traverse_visible(&mut |o| {
-                if !o.is_mesh() || !o.r().user.arch {
-                    return;
-                }
-                let mut b = Box3::empty();
-                b.set_from_object(o);
-                if b.contains_point(&p) {
-                    let s = b.get_size();
-                    let vol = s.x * s.y * s.z;
-                    if best.as_ref().is_none_or(|(bv, _)| vol < *bv) {
-                        best = Some((vol, o.clone()));
+            // (15 cm and 45 cm behind the face a body stands 35 cm from; a
+            // face with windows is a skin of instanced panels a panel deep
+            // and the mass behind it, `world::facade`; architecture only —
+            // a prop against the wall would be the smallest thing there,
+            // and hiding it leaves the wall behind it)
+            let mut hid = vec![];
+            for back in [0.5, 0.8] {
+                let p = Vec3::new(v.x + fx * back, v.y, v.z + fz * back);
+                g.scene.traverse_visible(&mut |o| {
+                    if !o.is_mesh() || !o.r().user.arch {
+                        return;
                     }
-                }
-            });
-            match best {
-                Some((_, o)) => {
-                    println!("planted a hole: hid {:?}", o.name());
-                    o.set_visible(false);
-                }
-                None => println!("planted no hole: nothing behind {:?}", v.name),
+                    let mut b = Box3::empty();
+                    b.set_from_object(o);
+                    if b.contains_point(&p) {
+                        hid.push(o.clone());
+                    }
+                });
             }
+            for o in &hid {
+                o.set_visible(false);
+            }
+            println!("planted a hole: hid {} things behind {:?}", hid.len(), v.name);
         }
         // two squares on one plane 0.15 m before the eye, facing it, one cut
         // turned 45° in the plane: their depths differ in the last bits (two

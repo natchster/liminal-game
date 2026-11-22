@@ -94,6 +94,25 @@ in.
    a few lit; a parapet on every edge you can walk, and none on what you
    cannot reach; lamps over the cells; long reverb; a far plane and fog for
    a hundred metres and more.
+   **The windows are real** (`world::facade`): every face of the Well's
+   block toward the well is a skin of panels a panel's depth deep (0.30 m),
+   and in each panel, a tile wide and a storey high, where the photograph
+   had its window, an opening: its reveal, a Soviet wooden window set 12 cm
+   in (its box frame, the mullion left of the middle, the fortochka over
+   the left leaf, its sashes; painted white gone grey, grey, a maroon gone
+   brown, a brown or a dark green, or a plastic unit put in since and gone
+   yellow; now and then a rising-sun grille in its reveal), its glass, a
+   galvanised drip under it, and behind the glass a room with no light on
+   (drapes, lace, frosted glass, a plant on the sill: the photographed
+   windows' panes); a few lit from inside, warm, cold or a television's
+   blue. A storey's place
+   on a face is a door's or a window's, never both: where a sealed door, a
+   painted storey number stands, or a flight's steps would cross the
+   window, the panel is whole; nothing is hung or written on a window.
+   The door's stair tower has windows of one leaf a storey apart and half a
+   storey off the flats', lit up to the arrival's height: the lit tower of
+   design 7, on all three floors (the Stair Halls' and the Works' only
+   windows).
 4. **The self-assembly.** No creature walks the Building's floors. What
    comes is the self-assembly, from far off: a siren from the speakers on
    the walls, then a violet fog rising out of the void, its surface seen

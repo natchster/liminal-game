@@ -248,6 +248,9 @@ pub struct Game {
     /// What the floor's layout made by its placement rules (the doors:
     /// `world::placement_rules::Game::place_by_layout`), each with its rule
     pub layout_things: Vec<crate::world::placement_rules::LayoutThing>,
+    /// The faces of the Building with their windows (`world::facade`): this
+    /// floor's, as drawn
+    pub facade: Vec<crate::world::facade::Column>,
     pub pool_bounds: Option<PoolBounds>,
     /// The floor's drops and what each of its tiles is of them
     /// (`world::drops`: 0 none, a pit's, a catwalk's)
@@ -908,6 +911,7 @@ impl Game {
             barricades: vec![],
             blast_doors: vec![],
             layout_things: vec![],
+            facade: vec![],
             pool_bounds: None,
             drops: vec![],
             drop_tiles: vec![],

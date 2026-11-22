@@ -244,14 +244,69 @@ def acoustic():
 
 # ------------------------------------------------------------------ panel ---
 
+def unwindow(cell, win, pad=(9, 8, 9, 18)):
+    """A panel (512 x 384, its window's outer frame at `win`) with its window
+    taken out: the opening filled with the panel's own concrete, each half
+    mirrored in from the pier beside it (so its edge runs on into the pier),
+    the two halves feathered into each other at the middle, and the bands at
+    its head and sill mirrored down and up from the concrete over and under
+    it. The windows are the game's own now (world::facade): a window shut by
+    a door is a whole panel, not a picture of a window."""
+    # (past the frame's outer edge, the sealant round it and the drip under
+    # its sill: left, top, right, bottom, px)
+    x0, y0, x1, y1 = win[0] - pad[0], win[1] - pad[1], win[2] + pad[2], win[3] + pad[3]
+    out = cell.copy()
+    xs = np.arange(x0, x1)
+    left = np.clip(2 * x0 - xs - 1, 0, cell.shape[1] - 1)
+    right = np.clip(2 * x1 - xs - 1, 0, cell.shape[1] - 1)
+    rows = slice(y0, y1)
+    a, b = cell[rows][:, left], cell[rows][:, right]
+    # the two halves meet along their least-different line, in a band
+    # across the middle (a straight join showed as a streak down it)
+    band = slice((x1 - x0) // 2 - 40, (x1 - x0) // 2 + 40)
+    t = np.zeros(a.shape[:2] + (1,), np.float32)
+    t[:, band] = T.seam_mask(a[:, band], b[:, band], feather=2.0)
+    t[:, band.stop:] = 1.0
+    fill = a * (1 - t) + b * t
+    ys = np.arange(y0, y1)
+    up = np.clip(2 * y0 - ys - 1, 0, cell.shape[0] - 1)
+    down = np.clip(2 * y1 - ys - 1, 0, cell.shape[0] - 1)
+    wt = np.exp(-(ys - y0) / 9.0)[:, None, None]
+    wb = np.exp(-(y1 - 1 - ys) / 9.0)[:, None, None]
+    over = cell[up][:, x0:x1]
+    under = cell[down][:, x0:x1]
+    k = np.clip(1.0 - wt - wb, 0.0, 1.0)
+    out[rows, x0:x1] = (fill * k + over * wt + under * wb) / (k + wt + wb)
+    return out
+
+
+def grade_as(img, ref, target_srgb, sat=1.0, warm=0.0):
+    """`img` graded by the very transform `grade` gives `ref` (the same scale
+    and white balance): what is alike in the two comes out alike."""
+    t = to = T.to_lin(np.array(target_srgb, dtype=np.float32) / 255.0)
+    del to
+
+    def desat(x):
+        lin = T.to_lin(x)
+        L = T.lum(lin)[..., None]
+        return L + (lin - L) * sat
+
+    r, i = desat(ref), desat(img)
+    m = r.reshape(-1, 3).mean(0)
+    tint = 1 + ((t / t.mean()) / (m / m.mean()) - 1) * warm
+    k = T.lum(t[None, None, :])[0, 0] / T.lum(r * tint).mean()
+    return T.to_srgb(i * tint * k)
+
+
 def panel():
     """The Well's facade: twelve precast panels a tile wide and a storey high
-    (4 m x 3 m each, 16 m x 9 m a repeat), each with its window, from five
-    panels photographed on post-Soviet blocks (some turned over left for
-    right). Each photograph is resampled piecewise so its window's frame
-    lands on the same 1.7 m x 1.5 m in the middle of the panel (where the
-    lit windows are laid) and its joints on the panel's edges; the glass is
-    darkened (nothing is behind it)."""
+    (4 m x 3 m each, 16 m x 9 m a repeat), from five panels photographed on
+    post-Soviet blocks (some turned over left for right). Each photograph is
+    resampled piecewise so its window's frame lands on the same 1.7 m x
+    1.5 m in the middle of the panel and its joints on the panel's edges, and
+    the window is taken out (`unwindow`): the game cuts the opening there and
+    stands a window in it. Graded as the facade with its windows was (their
+    glass darkened), so the concrete keeps its tone."""
     # per photograph: the panel's edges, the window's outer frame, the glass's darkening
     P = {
         1: ((2, 2, 510, 525), (128, 95, 378, 360), 0.3),
@@ -263,7 +318,7 @@ def panel():
     SW, SH = 512, 384
     WIN = (147, 96, 365, 288)
 
-    def one(n, mirror):
+    def one(n, mirror, bare):
         img = T.load(panelka(f"Panelka/Panels/Panel{n}.png"))
         (px0, py0, px1, py1), (wx0, wy0, wx1, wy1), glass = P[n]
         g = np.ones(img.shape[:2], np.float32)
@@ -271,11 +326,13 @@ def panel():
         g[wy0 + iy:wy1 - iy, wx0 + ix:wx1 - ix] = glass
         img = T.to_srgb(T.to_lin(img) * ndimage.gaussian_filter(g, 1.2)[..., None])
         out = T.piecewise(img, [px0, wx0, wx1, px1], [0, WIN[0], WIN[2], SW], [py0, wy0, wy1, py1], [0, WIN[1], WIN[3], SH], SW, SH)
+        if bare:
+            out = unwindow(out, WIN)
         return out[:, ::-1] if mirror else out
 
     layout = [[(1, 0), (5, 0), (2, 0), (6, 0)], [(4, 0), (6, 1), (1, 1), (5, 1)], [(2, 1), (4, 1), (5, 0), (1, 0)]]
-    atlas = np.concatenate([np.concatenate([one(n, m) for n, m in r], 1) for r in layout], 0)
-    return T.grade(atlas, (100, 98, 91), sat=0.8, warm=0.35)
+    atlas = lambda bare: np.concatenate([np.concatenate([one(n, m, bare) for n, m in r], 1) for r in layout], 0)  # noqa: E731
+    return grade_as(atlas(True), atlas(False), (100, 98, 91), sat=0.8, warm=0.35)
 
 
 # ----------------------------------------------------------------- ashlar ---
@@ -564,48 +621,89 @@ def stone():
     return T.grade(tex, (99, 95, 86), sat=1.0, warm=0.35)
 
 
-# ------------------------------------------------------------------- lit ---
+# --------------------------------------------------------------- interior ---
 
-def lit():
-    """The Well's lit windows: four of the photographed windows as they look
-    lit from inside at night (the curtains and the patterned glass glowing,
-    the frames, mullions and a grille in silhouette), side by side; each
-    fills the lit quad laid over its panel's glass (1.42 m x 1.32 m). Grey
-    light: the game tints it warm, neutral or blue."""
-    P = {2: ((2, 2, 510, 547), (122, 100, 380, 388)), 4: ((2, 2, 492, 500), (122, 82, 362, 355)),
-         5: ((2, 2, 473, 494), (126, 78, 351, 328)), 6: ((2, 2, 481, 492), (126, 83, 361, 335))}
-    # the frames in each crop (182 x 169 px: x0, y0, x1, y1), read off the photographs
-    FRAMES = {2: [(0, 0, 182, 4), (0, 0, 3, 169), (82, 0, 100, 169), (0, 47, 82, 60), (178, 0, 182, 169)],
-              4: [(80, 0, 100, 169), (0, 160, 182, 169)],
-              5: [(0, 0, 182, 3), (77, 0, 100, 169), (0, 40, 77, 58), (0, 0, 2, 169)],
-              6: [(0, 0, 182, 5), (74, 0, 97, 169), (0, 155, 75, 169), (0, 0, 3, 169)]}
+# What is behind the glass of the Well's windows, now that they are real
+# openings with real frames (world::facade): an atlas of cells, each the
+# whole 1.72 m x 1.52 m opening seen from outside, with no bar in it. A
+# photographed window's panes (inside its frame, between its mullion and
+# its transom) are stretched onto the panes of the frame the game stands in
+# front of them (its mullion at 0.48 of the width, the fortochka's transom
+# over the left leaf at 0.30 of the height, both as world::facade has them),
+# so every seam lies behind a real bar.
+INTERIOR_CELL = (256, 226)
+# each photograph's panes (the glass between its sashes' bars), as
+# fractions of the window's outer frame (WIN): x0, y0, x1, y1 of the left
+# leaf's fortochka, the left leaf under it, and the right leaf (a plastic
+# unit's left leaf is one pane: its fortochka is that pane's top)
+INTERIOR_PANES = {2: ((0.06, 0.09, 0.43, 0.31), (0.06, 0.39, 0.43, 0.92), (0.56, 0.08, 0.95, 0.93)),
+                  5: ((0.03, 0.05, 0.43, 0.29), (0.03, 0.37, 0.43, 0.96), (0.54, 0.04, 0.93, 0.96)),
+                  6: ((0.10, 0.08, 0.42, 0.33), (0.10, 0.36, 0.42, 0.90), (0.54, 0.05, 0.95, 0.94))}
+# where the frame the game builds has its bars (fractions of the opening)
+INTERIOR_MULLION, INTERIOR_TRANSOM = 0.48, 0.30
+
+
+def interior_cell(n, mirror, swap=False):
+    """Photograph n's window, its panes laid onto the game's frame (0..1 sRGB);
+    mirrored, each pane turned over where it lies; swapped, the left leaf's
+    room behind both leaves (turned over for the right: none of the right
+    leaf's picture)."""
+    P = {2: ((2, 2, 510, 547), (122, 100, 380, 388)), 5: ((2, 2, 473, 494), (126, 78, 351, 328)),
+         6: ((2, 2, 481, 492), (126, 83, 361, 335))}
     SW, SH, WIN = 512, 384, (147, 96, 365, 288)
-    qx0, qy0, qw, qh = 256 - 91, 192 - 84, 182, 169
-    cells = []
-    for n in (5, 2, 6, 4):
-        img = T.load(panelka(f"Panelka/Panels/Panel{n}.png"))
-        (px0, py0, px1, py1), (wx0, wy0, wx1, wy1) = P[n]
-        out = T.piecewise(img, [px0, wx0, wx1, px1], [0, WIN[0], WIN[2], SW], [py0, wy0, wy1, py1], [0, WIN[1], WIN[3], SH], SW, SH)
-        c = out[qy0:qy0 + qh, qx0:qx0 + qw]
-        L = T.lum(T.to_lin(c))
-        # the curtain's folds and the glass's pattern, as the light comes through them
+    img = T.load(panelka(f"Panelka/Panels/Panel{n}.png"))
+    (px0, py0, px1, py1), (wx0, wy0, wx1, wy1) = P[n]
+    out = T.piecewise(img, [px0, wx0, wx1, px1], [0, WIN[0], WIN[2], SW], [py0, wy0, wy1, py1], [0, WIN[1], WIN[3], SH], SW, SH)
+    c = out[WIN[1]:WIN[3], WIN[0]:WIN[2]]
+    h, w = c.shape[:2]
+
+    def crop(r):
+        x0, y0, x1, y1 = r
+        p = c[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]
+        return p[:, ::-1] if mirror else p
+
+    top, low, big = (crop(r) for r in INTERIOR_PANES[n])
+    if swap:
+        big = low[:, ::-1]
+    W, H = INTERIOR_CELL
+    xm, yt = int(W * INTERIOR_MULLION), int(H * INTERIOR_TRANSOM)
+    cell = np.zeros((H, W, 3), np.float32)
+    cell[:, xm:] = T.resize(big, W - xm, H)
+    cell[yt:, :xm] = T.resize(low, xm, H - yt)
+    cell[:yt, :xm] = T.resize(top, xm, yt)
+    return cell
+
+
+def interior():
+    """The Well's windows from outside, behind their glass (world::facade):
+    two rows of eight cells. Above, the rooms of the three photographed
+    windows that show a room (curtains, tulle, a plant on the sill: 2, 5
+    and 6; the fourth's glass held only the sky, a flat grey pane a blind
+    review called fake), as photographed, turned over, or their leaves'
+    rooms swapped, dimmed to a room with no light on at
+    dusk as the facade's photograph had its glass; below, the same eight
+    lit from inside (the curtains' folds and the glass's pattern glowing,
+    brighter high and in the middle, as the photographed lit windows laid
+    on the panels had them), grey: the game tints them warm, neutral or
+    blue. The bars are the game's own."""
+    dark, lit_cells = [], []
+    W, H = INTERIOR_CELL
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    # (5's right leaf, a tulle printed with rows of figures, is left out:
+    # one picture so marked, in one window in eight, was seen repeating
+    # across the facade by a blind review; its left leaf's drapes stand in)
+    cells = [(2, False, False), (5, False, True), (6, False, False), (2, True, False),
+             (5, True, True), (6, True, False), (2, False, True), (6, False, True)]
+    for n, mirror, swap in cells:
+        c = interior_cell(n, mirror, swap)
+        lin = T.to_lin(np.clip(c, 0, 1))
+        dark.append(T.to_srgb(lin * 0.85))
+        L = T.lum(lin)
         d = (L - L.mean()) / (L.std() + 1e-6)
-        glow = np.clip(0.84 + 0.1 * d, 0.45, 1.0)  # (in sRGB: the eye's steps)
-        yy, xx = np.mgrid[0:qh, 0:qw].astype(np.float32)
-        # the room's lamp: brighter high and in the middle
-        glow *= 1.0 - 0.12 * (((xx - qw * 0.5) / qw) ** 2 * 2 + ((yy - qh * 0.35) / qh) ** 2 * 1.5)
-        glow = T.to_lin(glow)
-        frame = np.zeros((qh, qw), np.float32)
-        for x0, y0, x1, y1 in FRAMES[n]:
-            frame[y0:y1, x0:x1] = 1
-        if n == 4:  # the grille: its blue bars
-            frame = np.maximum(frame, (c[..., 2] - (c[..., 0] + c[..., 1]) / 2 > 0.08).astype(np.float32))
-        frame = ndimage.gaussian_filter(frame, 0.8)
-        # the frame against the light: its own colour, barely lit from the room
-        sil = T.to_lin(c) * 0.12
-        lin = glow[..., None] * (1 - frame[..., None]) + sil * frame[..., None]
-        cells.append(T.resize(T.to_srgb(lin), 256, 240))
-    return np.concatenate(cells, 1)
+        glow = np.clip(0.84 + 0.1 * d, 0.45, 1.0)
+        glow *= 1.0 - 0.12 * (((xx - W * 0.5) / W) ** 2 * 2 + ((yy - H * 0.35) / H) ** 2 * 1.5)
+        lit_cells.append(np.repeat(glow[..., None], 3, -1))
+    return np.concatenate([np.concatenate(dark, 1), np.concatenate(lit_cells, 1)], 0)
 
 
 # ----------------------------------------------------------------- the view ---
@@ -845,7 +943,7 @@ def glass():
     return T.periodic(np.clip(g, 0.0, 1.0), 64)
 
 
-TEXTURES = {"view": view, "glass": glass, "panel": panel, "ashlar": ashlar, "poured": poured, "formwork": formwork, "deck": deck, "stone": stone, "factory": factory, "ribbed": ribbed, "lit": lit,
+TEXTURES = {"view": view, "glass": glass, "panel": panel, "ashlar": ashlar, "poured": poured, "formwork": formwork, "deck": deck, "stone": stone, "factory": factory, "ribbed": ribbed, "interior": interior,
             "paper": paper, "carpet": carpet, "acoustic": acoustic, "plaster": plaster, "concrete": concrete, "concrete_floor": concrete_floor,
             "shotcrete": shotcrete, "shotcrete_grain": shotcrete_grain, "twotone": twotone, "liner": liner,
             "station_brick": station_brick}

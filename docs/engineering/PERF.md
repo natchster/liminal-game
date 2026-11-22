@@ -205,6 +205,21 @@ from before `03e4b80` benches out loud.
   as runs are added): the same peak triangles on level 6, explained above
   (7 L6 401k and 4242 L6 499k, as F7's tree). Record runs on a quiet
   machine.
+- **The Well's windows made real** (2026-11-19, `docs/plan/MEGASTRUCTURE.md`,
+  the windows; recorded on that date's run). The Well's facade was one
+  photograph on its masses; now every face of its block is a skin of panels
+  with about 19,400 openings a floor (seed 4242), each a reveal, a frame, a
+  room behind its glass, instanced: 4242 L1 triangles 590k → 1.13M and draw
+  calls 386 → 672, GPU p50/p99 1.30/2.14 → 2.25/3.60 ms, the first frame
+  27 → 34 ms, the build 27 → 52 ms (7 L1: 450k → 920k triangles, GPU
+  1.43/1.84 → 2.36/2.68 ms); the Stair Halls and the Works only their door's
+  tower (a few hundred triangles). The first draft gave every window its
+  glass and took 4242 L1's GPU p99 to 5.6 ms of its 6: the glass, the
+  transparent pass's `Patch::Glass` over 19,000 windows seen through on
+  every frame, cost more than all the rest, and a window across the void
+  has none now (its room takes the glass's sheen), nor a drip or a grille;
+  its frame is the bars' faces only (`facade::Lod`). Kept: within every
+  budget, the windows are the change.
 
 - **F10-F13, the facility's dressing** (recorded on a quiet machine,
   load 2-5, 2026-11-21, three runs at the local `68ce262`, a commit of the

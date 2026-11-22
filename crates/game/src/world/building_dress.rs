@@ -30,7 +30,9 @@ use crate::level::building::{
 };
 use crate::prelude::*;
 use crate::visuals::textures::{TextTexOpts, text_tex};
+use crate::world::facade::Held;
 use crate::world::knock::{KnockDoor, Mark};
+use std::collections::BTreeMap;
 
 /// The hermetic door's materials (`core_props::doors`), one set a floor:
 /// its enamel, its wheel's bare steel, its seal's rubber
@@ -139,7 +141,7 @@ impl Game {
 
     /// The point on the face of tile (x, z) on side `d`, `out` metres out
     /// from it, `along` metres to its right (looking at the face), at `y`
-    fn face_point(&self, x: i32, z: i32, d: usize, along: f64, out: f64, y: f64) -> Vec3 {
+    pub(crate) fn face_point(&self, x: i32, z: i32, d: usize, along: f64, out: f64, y: f64) -> Vec3 {
         let (dx, dz) = (DIRS[d][0] as f64, DIRS[d][1] as f64);
         // right of the face, seen from outside it: the normal turned a quarter
         let (rx, rz) = (-dz, dx);
@@ -150,13 +152,15 @@ impl Game {
     pub(crate) fn dress_building(&mut self, plan: &BuildingPlan) {
         let mut r = SplitMix64::new(self.current_seed, DRESS_SALT);
         let mut parts = Parts::default();
+        // what stands on a face where a window would be (`world::facade`)
+        let mut held: Vec<Held> = vec![];
         self.dress_cells(plan, &mut parts, &mut r);
         if plan.style == Style::Well {
-            self.dress_galleries(plan, &mut parts, &mut r);
+            held.extend(self.dress_galleries(plan, &mut parts, &mut r));
             self.dress_laundry(plan, &mut parts, &mut r);
         }
-        self.dress_windows(plan, &mut parts, &mut r);
-        self.dress_numbers(plan, &mut r);
+        let lit = self.dress_windows(plan, &mut r);
+        held.extend(self.dress_numbers(plan, &mut r));
         self.dress_speakers(plan, &mut parts, &mut r);
         match plan.style {
             Style::Halls => self.dress_halls(plan, &mut parts, &mut r),
@@ -169,6 +173,11 @@ impl Game {
                 self.add_instanced(&geo, &mat, &list, &|m: &Mat4| *m);
             }
         }
+        // the faces with their windows: a storey's place a door's or a
+        // window's, never both (no draw: `world::facade`)
+        let cols = self.facade_columns(plan, &held, &lit);
+        self.build_facade(plan, &cols);
+        self.facade = cols;
     }
 
     /// A gallery door, sealed (`core_props::doors`, the hermetic door's
@@ -207,13 +216,13 @@ impl Game {
     /// seal and hinges; the wheel on its spindle through the leaf, on its
     /// outer face and on the gearbox inside (the one turned from in the
     /// cell), turning about its local z (`world::cell_knock`)
-    fn door_leaf(&self, at: Vec3, yaw: f64, mats: &HermeticMats) -> (Obj, Obj) {
+    /// (and its footprint in its own frame, x0, z0, x1, z1: what of it stops
+    /// a body, wheels and gearbox in, `assembly::leaf_hits`)
+    fn door_leaf(&self, at: Vec3, yaw: f64, mats: &HermeticMats) -> (Obj, Obj, [f64; 4]) {
         let (c, s) = (yaw.dcos(), yaw.dsin());
         let hw = CELL_DOOR / 2.0;
         let (hx, hz) = (-hw + 0.03, -0.08);
         let g = group();
-        g.position().set(at.x + hx * c + hz * s, at.y, at.z - hx * s + hz * c);
-        g.rotation().y = yaw;
         for (name, mat) in [
             ("HermeticDoor__leaf", &mats.enamel),
             ("HermeticDoor__inner", &mats.enamel),
@@ -233,9 +242,16 @@ impl Game {
         inner.rotation().y = PI;
         wheel.add(&inner);
         g.add(&wheel);
+        // what it stops, measured in its own frame before it is set in the world
+        g.update_matrix_world(true);
+        let mut b = Box3::empty();
+        b.set_from_object(&g);
+        let foot = [b.min.x, b.min.z, b.max.x, b.max.z];
+        g.position().set(at.x + hx * c + hz * s, at.y, at.z - hx * s + hz * c);
+        g.rotation().y = yaw;
         g.user().gameplay = true;
         g.user().set("yaw", yaw);
-        (g, wheel)
+        (g, wheel, foot)
     }
 
     /// The places off the walks (G4, `level::building::place_rooms`): a
@@ -295,7 +311,9 @@ impl Game {
             // joints fall at its back corners, a stained dark seam down each
             // where its sides meet its back (seen from the walk, beside the
             // doorway): a post of the front's poured concrete in each covers
-            // them, and the panels' windows stay
+            // them (the panels inside a room are whole: the photograph's
+            // windows are taken out, and a room's walls have no skin,
+            // `world::facade`)
             if plan.style == Style::Well {
                 let c = 0.22;
                 for sx in [-1.0, 1.0] {
@@ -437,12 +455,16 @@ impl Game {
             // (its door held to its rule: `assets/src/props/hermetic_door/`, "cell")
             let _ = self.place_by_layout("hermetic_door", "cell", at.x, at.z);
             self.door_frame(parts, at, yaw, &mats);
-            let (leaf, wheel) = self.door_leaf(at, yaw, &mats);
+            let (leaf, wheel, leaf_box) = self.door_leaf(at, yaw, &mats);
             let open = crate::world::assembly::OPEN + r.range(-0.1, 0.1);
             leaf.rotation().y = yaw + open;
             self.world.add(&leaf);
             let (ax, az) = if DIRS[d][0] != 0 { (CELL_FRONT / 2.0, CELL_DOOR / 2.0) } else { (CELL_DOOR / 2.0, CELL_FRONT / 2.0) };
             let ci = self.cell_doors.len();
+            let hinge = {
+                let p = leaf.position();
+                (p.x, p.z)
+            };
             self.cell_doors.push(crate::world::assembly::CellDoor {
                 tile: (x, z),
                 leaf,
@@ -450,6 +472,9 @@ impl Game {
                 target: open,
                 at,
                 span: [at.x - ax, at.z - az, at.x + ax, at.z + az],
+                hinge,
+                yaw,
+                leaf_box,
                 wheel,
                 turned: 0.0,
                 turn_to: 0.0,
@@ -543,7 +568,9 @@ impl Game {
     /// The Well's galleries: doors sealed from inside along the faces of the
     /// block by every walk, and the galleries of the storeys above and below
     /// it, one over another, up and down the face
-    fn dress_galleries(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64) {
+    /// (what it hangs on each face, a window's place taken: `world::facade`)
+    fn dress_galleries(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64) -> Vec<Held> {
+        let mut held = vec![];
         let unit = self.unit_box_geo.clone();
         let deck_mat = self.arch_mat("floor:deck:2");
         let wall_mat = self.arch_mat("poured:2");
@@ -594,6 +621,7 @@ impl Game {
                         continue;
                     }
                     let at = self.face_point(mx, mz, d ^ 1, 0.0, 0.0, h);
+                    held.push((mx, mz, d ^ 1, h, h + door_h));
                     let _ = self.place_by_layout("hermetic_door", "gallery", at.x, at.z);
                     self.hermetic_door(parts, at, yaw, &mats, false);
                     let mark = match v {
@@ -673,6 +701,7 @@ impl Game {
                         let (mx, mz) = (x + DIRS[d][0], z + DIRS[d][1]);
                         if r.next() < 0.6 && hung && !self.off_face(plan, mx, mz, d ^ 1, y, y + door_h) {
                             let at = self.face_point(mx, mz, d ^ 1, 0.0, 0.0, y);
+                            held.push((mx, mz, d ^ 1, y, y + door_h));
                             self.hermetic_door(parts, at, yaw_to(d ^ 1), &mats, true);
                         }
                     }
@@ -684,6 +713,7 @@ impl Game {
             let at = self.knocks.doors[i].stand();
             self.interact(at, 1.3, "[E] KNOCK", |_g| true, move |g| g.knock_at(i));
         }
+        held
     }
 
     /// A lift cage hanging in the open well on its cables, stopped between
@@ -813,7 +843,10 @@ impl Game {
             if !(3..12).contains(&k) || self.dress_ground(plan, x + dx * k, z + dz * k).kind != GROUND_MASS {
                 continue;
             }
-            let y = ((r.next() * 10.0 - 4.0).round()) * STOREY + 2.3;
+            // (the line 2.35 m over a storey's line: on the panel over a
+            // window's head, 2.26; at 2.15 it was tied in the air before the
+            // glass, `world::facade`)
+            let y = ((r.next() * 10.0 - 4.0).round()) * STOREY + 2.5;
             // tied to a face at either end: where one stops under it (a
             // booth), the line is left out and its draws kept
             let d = if along_x { 0 } else { 2 };
@@ -842,76 +875,62 @@ impl Game {
         }
     }
 
-    /// Lit windows on the panel faces (the Well), and the door's tower
-    fn dress_windows(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64) {
-        let geo = plane_geo!(1.42, 1.32);
-        // a photographed window lit from inside (`visuals::photo`), in a lamp's
-        // warm light, a cold one, or a television's blue: tint by tint, window by window
-        use crate::visuals::photo::{LIT_CELLS, lit_window_tex};
-        let mut lit = [[0usize; LIT_CELLS]; 3];
-        for (k, tint) in [0xd9b67a, 0xc9bfa2, 0x8e9bb0].into_iter().enumerate() {
-            for (cell, slot) in lit[k].iter_mut().enumerate() {
-                *slot = parts.part(&geo, &basic_mat!({ color: tint, map: lit_window_tex(cell) }));
-            }
+    /// Which of the Well's windows are lit (the face, the storey, the tint):
+    /// a few, drawn as the photographed lit windows laid on the panels were
+    /// (every draw as it was, so what is dressed after stays where it was);
+    /// the windows themselves, and the door's tower's, are `world::facade`'s
+    fn dress_windows(&mut self, plan: &BuildingPlan, r: &mut SplitMix64) -> BTreeMap<(i32, i32, usize, i32), usize> {
+        let mut lit = BTreeMap::new();
+        if plan.style != Style::Well {
+            return lit;
         }
-        // which of a tint's windows: the draw's place inside the tint's share
-        let pick = |v: f64, lo: f64, hi: f64| (((v - lo) / (hi - lo)) * LIT_CELLS as f64).clamp(0.0, LIT_CELLS as f64 - 1.0) as usize;
-        if plan.style == Style::Well {
-            for z in 0..self.h {
-                for x in 0..self.w {
-                    if self.dress_ground(plan, x, z).kind != GROUND_MASS {
+        for z in 0..self.h {
+            for x in 0..self.w {
+                if self.dress_ground(plan, x, z).kind != GROUND_MASS {
+                    continue;
+                }
+                for d in 0..4 {
+                    let (nx, nz) = (x + DIRS[d][0], z + DIRS[d][1]);
+                    if !self.in_grid(nx, nz) || self.dress_ground(plan, nx, nz).kind == GROUND_MASS {
                         continue;
                     }
-                    for d in 0..4 {
-                        let (nx, nz) = (x + DIRS[d][0], z + DIRS[d][1]);
-                        if !self.in_grid(nx, nz) || self.dress_ground(plan, nx, nz).kind == GROUND_MASS {
+                    let out = self.dress_ground(plan, nx, nz);
+                    for k in ((VOID_DEPTH as f64 / STOREY) as i32 + 2)..((MASS_TOP as f64 / STOREY) as i32 - 2) {
+                        let y = k as f64 * STOREY + STOREY / 2.0;
+                        // not beside a walk, at its height (a window you walk
+                        // past is dark)
+                        if out.walkable() && (y - out.h0 as f64).abs() < 2.0 {
                             continue;
                         }
-                        let out = self.dress_ground(plan, nx, nz);
-                        for k in ((VOID_DEPTH as f64 / STOREY) as i32 + 2)..((MASS_TOP as f64 / STOREY) as i32 - 2) {
-                            let y = k as f64 * STOREY + STOREY / 2.0;
-                            // not beside a walk, at its height: those are doors
-                            if out.walkable() && (y - out.h0 as f64).abs() < 2.0 {
-                                continue;
-                            }
-                            if r.next() > LIT_SHARE {
-                                continue;
-                            }
-                            let p = self.face_point(x, z, d, 0.0, 0.015, y);
-                            let m = match r.next() {
-                                v if v < 0.7 => lit[0][pick(v, 0.0, 0.7)],
-                                v if v < 0.95 => lit[1][pick(v, 0.7, 0.95)],
-                                v => lit[2][pick(v, 0.95, 1.0)],
-                            };
-                            // (none over the top of a booth, nor in a room's
-                            // doorway: the draws are kept)
-                            if self.off_face(plan, x, z, d, y - 0.66, y + 0.66) {
-                                continue;
-                            }
-                            parts.put(m, boxm(p, yaw_to(d), Vec3::new(1.0, 1.0, 1.0)));
+                        if r.next() > LIT_SHARE {
+                            continue;
                         }
+                        // the tint (a lamp's warm, a cold one, a television's
+                        // blue) by the draw's place in its share
+                        let tint = match r.next() {
+                            v if v < 0.7 => 0,
+                            v if v < 0.95 => 1,
+                            _ => 2,
+                        };
+                        // (none over the top of a booth, nor in a room's
+                        // doorway: the draws are kept)
+                        if self.off_face(plan, x, z, d, y - 0.66, y + 0.66) {
+                            continue;
+                        }
+                        lit.insert((x, z, d, k), tint);
                     }
                 }
             }
         }
-        // the door's stair tower: a window lit every storey above the door, up
-        // to the arrival's height, on the face the door is set in
-        let tower = basic_mat!({ color: 0xa9d6b2 });
-        let t = parts.part(&geo, &tower);
-        let (ex, ez) = plan.exit;
-        let (wx, wz) = (ex + DIRS[plan.exit_side][0], ez + DIRS[plan.exit_side][1]);
-        let floor = self.floor_y_of(ex, ez);
-        let top = self.floor_y_of(plan.spawn.0, plan.spawn.1);
-        for y in crate::level::building::door_lights(floor, top).into_iter().skip(1) {
-            let p = self.face_point(wx, wz, plan.exit_side ^ 1, 0.0, 0.02, y);
-            parts.put(t, boxm(p, yaw_to(plan.exit_side ^ 1), Vec3::new(0.8, 1.0, 1.0)));
-        }
+        lit
     }
 
     /// The storey's number painted on the wall by the flights and the
     /// platforms where ways meet (the Building counts its storeys in the
     /// thousands, and they count down as you go down)
-    fn dress_numbers(&mut self, plan: &BuildingPlan, r: &mut SplitMix64) {
+    /// (where each is painted, a window's place taken: `world::facade`)
+    fn dress_numbers(&mut self, plan: &BuildingPlan, r: &mut SplitMix64) -> Vec<Held> {
+        let mut held = vec![];
         let base = storey_base(plan.style);
         for nd in &plan.nodes {
             if nd.degree < 3 && r.next() > 0.3 {
@@ -942,6 +961,7 @@ impl Game {
             if self.off_face(plan, mx, mz, d ^ 1, h + 2.35 - 0.375, h + 2.35 + 0.375) {
                 continue;
             }
+            held.push((mx, mz, d ^ 1, h + 2.35 - 0.375, h + 2.35 + 0.375));
             let tex = text_tex(
                 &format!("{n}"),
                 &TextTexOpts {
@@ -959,6 +979,7 @@ impl Game {
             m.user().static_prop = true;
             self.world.add(&m);
         }
+        held
     }
 
     /// Loudspeakers on the walls over a few platforms where ways meet (the

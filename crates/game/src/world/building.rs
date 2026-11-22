@@ -12,6 +12,7 @@ use crate::base::records::*;
 use crate::level::archgen::{DIRS, GROUND_FLOOR, GROUND_MASS, GROUND_STAIR, GROUND_VOID, Ground, SLAB};
 use crate::level::building::{BuildingPlan, MASS_TOP, PLAT, Style, VOID_DEPTH, generate_building};
 use crate::prelude::*;
+use crate::world::facade::SKIN;
 
 /// A step's rise at most, metres
 const STEP_RISE: f64 = 0.23;
@@ -312,7 +313,16 @@ impl Game {
         }
         // the masses: one box per run of building along a row, from its foot
         // to its top (the Works' machine housings stop a few metres over
-        // their floors; the rest rise out of sight)
+        // their floors; the rest rise out of sight). Where a face has its
+        // windows (`world::facade`) the mass is drawn a panel's depth back
+        // behind its skin (what a body walks into is the solids, unmoved)
+        let skins = self.building.clone().map(|p| self.skin_sides(&p)).unwrap_or_default();
+        // (where a face's skin starts, if it has one)
+        let from = |x: i32, z: i32, d: usize| skins.get(&(x, z, d)).copied();
+        // a face's skin that starts above its foot (over a lower block beside
+        // it): that tile is drawn alone, in heights (`DIRS` +x, -x, +z, -z)
+        let partial = |g: &Game, x: i32, z: i32| (0..4).any(|d| from(x, z, d).is_some_and(|f| f > g.ground_at(x, z).h0 as f64 + 1e-6));
+        let skin = |x: i32, z: i32, d: usize| if from(x, z, d).is_some() { SKIN } else { 0.0 };
         for z in 0..h {
             let mut x = 0;
             while x < w {
@@ -321,22 +331,55 @@ impl Game {
                     x += 1;
                     continue;
                 }
-                let x0 = x;
                 let (wall, _) = zone_mats(self, x, z);
+                if partial(self, x, z) {
+                    let (y0, y1) = (g0.h0 as f64, g0.h1 as f64);
+                    let mut cuts: Vec<f64> = (0..4).filter_map(|d| from(x, z, d)).filter(|&f| f > y0 && f < y1).collect();
+                    cuts.extend([y0, y1]);
+                    cuts.sort_by(f64::total_cmp);
+                    cuts.dedup();
+                    for k in 0..cuts.len() - 1 {
+                        let (lo, hi) = (cuts[k], cuts[k + 1]);
+                        // drawn back on the sides whose skin has begun by here
+                        let back = |d: usize| if from(x, z, d).is_some_and(|f| f <= lo + 1e-6) { SKIN } else { 0.0 };
+                        let (a, b) = (self.wx(x) - CELL / 2.0 + back(1), self.wx(x) + CELL / 2.0 - back(0));
+                        let (c0, c1) = (self.wz(z) - CELL / 2.0 + back(3), self.wz(z) + CELL / 2.0 - back(2));
+                        push(
+                            format!("{wall}:1"),
+                            Mat4::compose(
+                                &Vec3::new((a + b) / 2.0, (lo + hi) / 2.0, (c0 + c1) / 2.0),
+                                &Quat::IDENTITY,
+                                &Vec3::new(b - a, hi - lo, c1 - c0),
+                            ),
+                        );
+                    }
+                    x += 1;
+                    continue;
+                }
+                let x0 = x;
+                // (a run keeps its faces along z alike: +z and -z, `DIRS` 2 and 3)
+                let along = |x: i32| (skin(x, z, 2), skin(x, z, 3));
                 while x < w && {
                     let g = self.ground_at(x, z);
-                    g.kind == GROUND_MASS && g.h0 == g0.h0 && g.h1 == g0.h1 && zone_mats(self, x, z).0 == wall
+                    g.kind == GROUND_MASS
+                        && g.h0 == g0.h0
+                        && g.h1 == g0.h1
+                        && zone_mats(self, x, z).0 == wall
+                        && along(x) == along(x0)
+                        && !partial(self, x, z)
                 } {
                     x += 1;
                 }
-                let (a, b) = (self.wx(x0) - CELL / 2.0, self.wx(x - 1) + CELL / 2.0);
+                let (a, b) = (self.wx(x0) - CELL / 2.0 + skin(x0, z, 1), self.wx(x - 1) + CELL / 2.0 - skin(x - 1, z, 0));
+                let (s_pz, s_nz) = along(x0);
+                let (c0, c1) = (self.wz(z) - CELL / 2.0 + s_nz, self.wz(z) + CELL / 2.0 - s_pz);
                 let (y0, y1) = (g0.h0 as f64, g0.h1 as f64);
                 push(
                     format!("{wall}:1"),
                     Mat4::compose(
-                        &Vec3::new((a + b) / 2.0, (y0 + y1) / 2.0, self.wz(z)),
+                        &Vec3::new((a + b) / 2.0, (y0 + y1) / 2.0, (c0 + c1) / 2.0),
                         &Quat::IDENTITY,
-                        &Vec3::new(b - a, y1 - y0, CELL),
+                        &Vec3::new(b - a, y1 - y0, c1 - c0),
                     ),
                 );
             }

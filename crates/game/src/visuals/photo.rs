@@ -1,8 +1,9 @@
 //! `visuals::photo` — the Building's surfaces, made from photographs of
 //! Soviet-era places: its panel facade, poured and formwork concrete, the yard concrete of
 //! its decks, the granite of its Stair Halls (walls and floor), the factory
-//! slab and ribbed ceiling of its Works, and its lit windows; and the
-//! photographed details laid over the rooms' painted surfaces (`arch_detail`:
+//! slab and ribbed ceiling of its Works, and what is behind its windows'
+//! glass; and the photographed details laid over the rooms' painted
+//! surfaces (`arch_detail`:
 //! woodchip paper, carpet, an acoustic tile's face).
 //!
 //! The JPEGs in `crates/game/assets/textures/` are built by
@@ -14,8 +15,8 @@
 //!
 //! grime: 0 clean · 1 aged · 2 dirty · 3 ruined: one texture for every
 //! level, the material tinted darker (`grime_tint`), so a kind is decoded
-//! and uploaded once. The Well's lit windows are photographed windows too
-//! (`lit_window_tex`).
+//! and uploaded once. Behind the Well's windows are photographed windows'
+//! panes (`interior_tex`).
 
 use engine::math::srgb_to_linear;
 use engine::prelude::*;
@@ -28,7 +29,8 @@ macro_rules! texture {
 
 /// The photographed surfaces: (kind, file, metres a repeat `[u, v]`).
 pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 12] = [
-    // the Well's facade: twelve panels a tile wide and a storey high, each with its window
+    // the Well's facade: twelve panels a tile wide and a storey high, their
+    // windows taken out (the game cuts each opening and stands a window in it)
     ("panel", texture!("panel.jpg"), [16.0, 9.0]),
     // the Stair Halls: rock-faced granite in courses of 0.75 m
     ("ashlar", texture!("ashlar.jpg"), [8.0, 6.0]),
@@ -55,12 +57,6 @@ pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 12] = [
     // line (4.5 m: no Station wall is taller; F11 (4))
     ("station_brick", texture!("station_brick.jpg"), [6.0, 4.5]),
 ];
-
-/// The Well's lit windows: four photographed windows lit from inside, side by
-/// side (grey light; the material tints it).
-static LIT_WINDOWS: &[u8] = texture!("lit.jpg");
-/// How many windows `LIT_WINDOWS` holds.
-pub const LIT_CELLS: usize = 4;
 
 /// How much of the photograph's light each grime level keeps (as a print:
 /// a factor on its sRGB values).
@@ -155,22 +151,47 @@ pub fn arch_detail(name: &str) -> Option<ArchDetail> {
     Some(ArchDetail { map, metres, tint, relief })
 }
 
-/// The lit window `cell` (0..LIT_CELLS) of `LIT_WINDOWS`, for a quad over a
-/// panel's glass; every cell shares one decoded image (and one upload)
-pub fn lit_window_tex(cell: usize) -> Tex {
-    thread_local! { static LIT: std::cell::RefCell<Option<Tex>> = const { std::cell::RefCell::new(None) }; }
-    let base = LIT.with(|l| {
+/// What is behind the glass of the Well's windows (`world::facade`): two rows
+/// of `INTERIOR_CELLS`, each a whole opening seen from outside with no bar in
+/// it (the photographed windows' panes laid onto the game's frame): above,
+/// rooms with no light on; below, the same lit from inside, grey (the
+/// material tints it)
+static INTERIOR: &[u8] = texture!("interior.jpg");
+/// How many cells a row of `INTERIOR` holds
+pub const INTERIOR_CELLS: usize = 8;
+
+/// The room `cell` (0..INTERIOR_CELLS) behind a window's glass, dark or lit;
+/// every cell shares one decoded image (and one upload)
+pub fn interior_tex(lit: bool, cell: usize) -> Tex {
+    thread_local! { static ROOMS: std::cell::RefCell<Option<Tex>> = const { std::cell::RefCell::new(None) }; }
+    let base = ROOMS.with(|l| {
         l.borrow_mut()
             .get_or_insert_with(|| {
-                let t = Tex::from_image(Canvas::from_jpeg(LIT_WINDOWS).expect("assets/textures/lit.jpg does not decode").to_image());
-                t.t().color_space = ColorSpace::Srgb;
+                let t = Tex::from_image(Canvas::from_jpeg(INTERIOR).expect("assets/textures/interior.jpg does not decode").to_image());
+                {
+                    let mut tt = t.t();
+                    tt.color_space = ColorSpace::Srgb;
+                    tt.anisotropy = 4;
+                }
                 t
             })
             .clone()
     });
     let t = base.duplicate();
-    t.set_repeat(1.0 / LIT_CELLS as f64, 1.0);
-    t.set_offset(cell.min(LIT_CELLS - 1) as f64 / LIT_CELLS as f64, 0.0);
+    t.set_repeat(1.0 / INTERIOR_CELLS as f64, 0.5);
+    // (the image's top row is the top of the texture: v from 0.5 to 1)
+    t.set_offset(cell.min(INTERIOR_CELLS - 1) as f64 / INTERIOR_CELLS as f64, if lit { 0.0 } else { 0.5 });
+    t
+}
+
+/// The right leaf of the room `cell` (`interior_tex`): the part of it from
+/// `1 - share` of its width to its edge, whole height, with no seam in it
+/// (for a window of one leaf)
+pub fn interior_leaf_tex(lit: bool, cell: usize, share: f64) -> Tex {
+    let t = interior_tex(lit, cell);
+    let n = INTERIOR_CELLS as f64;
+    t.set_repeat(share / n, 0.5);
+    t.set_offset((cell.min(INTERIOR_CELLS - 1) as f64 + 1.0 - share) / n, if lit { 0.0 } else { 0.5 });
     t
 }
 
