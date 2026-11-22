@@ -17,6 +17,9 @@ use crate::prelude::*;
 pub const SEEN_OFF: f64 = 0.3;
 /// How far off a wall's face a mark on it is drawn, m
 pub const ON_WALL: f64 = 0.004;
+/// How far from a window's opening a mark keeps (metres: half the largest
+/// mark, a sheet, and a hand's breadth)
+pub const MARK_CLEAR: f64 = 0.25;
 /// The flat pages of a trail that is not hers lie this many tiles apart
 /// (nearer only where the next could not be seen)
 pub const FLAT_EVERY: usize = 2;
@@ -182,11 +185,13 @@ impl Game {
         if self.circle_hits_wall(ox, oz, 0.02) {
             return None;
         }
-        // on the Building's floors: building, never the void's railing
+        // on the Building's floors: building, never the void's railing, and
+        // never a window's opening (its glass is 12 cm into the wall: a mark
+        // there hung in the air before it, `world::facade`)
         if !self.ground.is_empty() {
             let (tx, tz) = (self.tx(fx + side.0 as f64 * 0.05), self.tz(fz + side.1 as f64 * 0.05));
             let i = (tz * self.w + tx) as usize;
-            if self.ground.get(i).is_none_or(|g| g.kind != archgen::GROUND_MASS) {
+            if self.ground.get(i).is_none_or(|g| g.kind != archgen::GROUND_MASS) || self.over_window(fx, fz, side, fy, MARK_CLEAR) {
                 return None;
             }
         }

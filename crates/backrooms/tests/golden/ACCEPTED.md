@@ -245,3 +245,7 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-11-19, on top of 366763c: look anchors: tunnel_in_mid, tunnel_open. Reason: The way in (W4): new frames, their first look anchors
 
 - 2026-11-19, on top of 55ac6d8: frames: tunnel_in_mid. Reason: The way in (W7): the balustrade strip's 54 point lights no longer light the plaza's wet-paint highlights (its glow stays): a few glints by the balustrade gone, the plaza's frame half its cost
+
+- 2026-11-19, on top of da3a045: frames: way_in_mid, 4242_L1_spawn, 4242_L1_well, 4242_L2_spawn. Reason: The Building's windows made real (world::facade): the Well's panels have openings with Soviet windows, glass and photographed rooms behind them, the photograph's own windows taken out, no window behind a gallery door; the stair tower's lit windows real on every floor. Looked at before and after; judged blind in four rounds (tests/review/verdicts.jsonl)
+
+- 2026-11-19, on top of da3a045: frames: way_in_mid, 4242_L1_spawn, 4242_L1_well, 4242_L2_spawn. Reason: The Building's windows made real (world::facade): the Well's panels have openings with Soviet windows, glass and photographed rooms behind them (never the room of the window under it), the photograph's own windows taken out, no window behind a gallery door; the stair tower's lit windows real on every floor. Looked at before and after; judged blind in four rounds (tests/review/verdicts.jsonl)

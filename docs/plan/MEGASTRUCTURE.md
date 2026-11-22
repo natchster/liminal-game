@@ -107,3 +107,107 @@ detour, and a figure that is a person far off, not a toy.
 Each milestone ends with its gates (`cargo xtask check --fast`, the full
 check where it touches generation, rendering or audio), its evidence, its
 own commit, and the bundle rebuilt (`cargo xtask bundle`).
+
+## The windows made real (2026-11-19)
+
+**The brief.** The developer: "It is possible to clip through doors, at
+least at Building level. Additionally, there can be doors over windows and
+windows are just textures. Make realistic windows like in later levels and
+fix all clipping cases + prevent them in the user (test in playtests)".
+
+**The analysis.** The Well's windows were the facade's photograph
+(`visuals::photo` `panel`: twelve panels a tile wide and a storey high, a
+window in the middle of each, 1.7 m x 1.5 m from 0.75 m over the storey's
+line), so every storey of every face had a painted window, and anything
+hung on a face stood over one: a gallery door (1.24 m wide) covered a
+window's middle with its frame showing either side and over it, a storey's
+number was painted across a window's head, her marks and the secrets'
+signs could be. The lit windows were photographs laid on the glass, the
+door's tower's lit quads on the wall (a flat mint shape, called broken by
+every blind reviewer). On seed 4242's Well, 266 faces hold 25,454 windows'
+places, 2,443 of them within three tiles and three storeys of a walk. The
+doors: every cell's leaf was walked through (`DOORS.md` D7); nothing else
+(the visual playtest's door check, VP11).
+
+**What was done.** `world::facade`:
+- **The skin.** Every face of the Well's block toward the well is a skin
+  of panels a panel deep (0.30 m), the mass drawn that far back behind it
+  (`building_architecture`; the solids unmoved); a face over a lower block
+  beside it (a booth) from that block's roof up (`skin_sides`: 2 faces on
+  4242's Well, 7 on 1999's, up to 140 m of a face each; left without, they
+  were blank), its mass drawn back from there.
+- **The window.** In each panel, where the photograph's window was, an
+  opening: its reveal (poured concrete a grime darker than the parapets;
+  the photograph's own would show its joints), a Soviet wooden window set
+  12 cm in (the box frame, the mullion at 0.48 of the width, the
+  fortochka's transom over the left leaf at 0.30 of the height, the outer
+  and inner sashes), painted white gone grey, grey, a maroon gone brown, a
+  brown or a dark green, or a plastic unit gone yellow; now and then the
+  rising-sun grille of the photographed panels in its reveal; its glass
+  (`Patch::Glass`, as the rooms' windows), a galvanised drip, and behind it
+  a room: `interior.jpg` (`build.py` `interior`), the photographed windows'
+  panes stretched onto the panes of the game's frame, so every seam is
+  behind a bar, eight rooms with no light on and eight lit (the windows the
+  dressing drew lit before, their draws kept). The door's stair tower has
+  windows of one leaf (1.0 x 1.3 m) at the door's lights (`door_lights`),
+  half a storey off the flats', lit up to the arrival, on all three
+  floors; seen only across the void a lit one is its light (its bars,
+  under a pixel, had dimmed the door's lights to dots from the arrival).
+- **A door's place or a window's.** The gallery doors (walk and far
+  storeys) and the painted numbers keep their storeys' panels whole; a
+  flight along a face shuts only the windows its steps would cross (its
+  floor where it meets the face, under the opening); the washing lines are
+  tied over a window's head (2.35 m over the storey's line: at 2.15 they
+  ended in the air before the glass); her marks and the signs are never put
+  on a window's opening (`over_window`, in `mark_wall`).
+- **The photograph.** The facade's photograph has its windows taken out
+  (`build.py` `unwindow`: each half mirrored in from its pier, the halves
+  met along their least-different line, graded as the facade with its
+  windows was, so the concrete keeps its tone): a whole panel is concrete.
+  `lit.jpg` retired.
+- **Cost.** About 19,400 windows a floor of the Well (seed 4242), 640 lit,
+  each a few instances of shared geometry; a frame as detailed as a walk is
+  near (every face beside a walk at its storey: the frame's and sashes'
+  every face; within three tiles: the faces toward you and the frame's
+  sides; across the void, the bars' faces, and no glass, drip or grille of
+  its own: the room takes the glass's sheen). The room stands 3 cm before
+  the mass (4 mm fought it for depth across the well).
+
+**The blind reviews** (`visual-review`: 15 cameras of the Well, its tower
+and the other two floors' towers, before and after, both orders, a fresh
+`art-critic` each round, `tests/review/verdicts.jsonl`). Round 1: after 6,
+before 8, tie 1 (the new won close up and wherever the old was broken: a
+door over a window, the mint quad; it lost at middle distance: bright cream
+frames read as icons, rooms too dark, blank panels along a flight). Round
+2: after 4, before 8, tie 3 (one tulle printed with figures seen repeating
+across the facade, red frames, a sky-only pane flat grey). Round 3, those
+fixed: after 13, before 1, tie 1 (the loss: a steep look up the well where
+the pale reveals and frames read as plaster with slits; the reveal darkened
+since). Round 4 (six cameras, the reveal darker, far grilles gone):
+after 3, before 3 (the new close up, in the seed-7 gallery and looking up
+at the face; the photographs head-on at middle distance, where "a flat,
+clean colour with no wear" on the frames read as a game's, along the
+yard's corner and looking straight up the well: for a person). (Round 1's key was overwritten by another session's review before
+it was scored, and rebuilt from the pairs, every half matched exactly to
+its frame.)
+
+**Evidence.** `tests/facade.rs` (every face its windows where the
+photograph had them, a few lit, some at a walk's height; nothing on a face
+before a window, a line of washing included: with the doors not held it
+finds 5,264 things, with the lines at their old height two; the mass drawn
+back behind every opening; the tower's lit windows at the door's lights on
+all three floors; the same on every build); `tests/doors_solid.rs`
+(`DOORS.md` D7); the bench, recorded (`perf/history.csv`; the step in
+`docs/engineering/PERF.md`): on the Well GPU p50/p99 1.30/2.14 → 2.25/3.60
+ms (4242) and 1.43/1.84 → 2.36/2.68 (7), triangles 590k → 1.13M and 450k
+→ 920k, the first frame 27 → 34 ms, the build 27 → 52 ms, within every
+budget (the far windows' glass had taken p99 to 5.6 ms, and was taken
+out);
+`the_building_paces_its_floors` (the bot still shelters, sealed within
+7.9 s, 11 of 12 floors meet a siren); the materials lint; the visual
+playtest (`docs/research/playtests/visual/2026-11-19-windows-doors.md`);
+goldens `4242_L1_spawn`, `4242_L1_well`, `4242_L2_spawn` and `way_in_mid`
+re-recorded. A fresh code review: its nine findings fixed (the record, her
+marks and the signs, the lines, the booths' faces, the room's depth, the
+leaf's push capped at 15 cm a frame, the bench recorded, the tower's seams,
+a scratch test).

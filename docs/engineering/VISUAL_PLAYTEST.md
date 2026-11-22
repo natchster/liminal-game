@@ -22,7 +22,8 @@ How this was planned and done (the analysis, milestones, progress): [`../plan/VI
 2. **Clipping and flicker**: two surfaces fighting for the same depth
    (z-fighting: patches that flip when the camera moves a hair), the
    camera inside an object or close enough to see through its border, a
-   thing passing through a wall or another thing.
+   thing passing through a wall or another thing, a door a body walks
+   into or through.
 3. **Gaps**: a hole to nothing (the sky or the void where a wall or floor
    should be), a crack at a seam, a view into a part that should stay
    hidden (the inside of a wall, the back of a mass, an unbuilt side).
@@ -87,7 +88,20 @@ never the gate. What the design took:
    unlit or glowing where the place is dark; lit by itself where the place
    is lit it is `selflit`, a lamp or a window as meant, listed only), each
    with the object's name where there is one; a plain thing flagged when
-   two stands agree, the others at once.
+   two stands agree, the others at once. And *door* (`game::debug::doors`):
+   no door a player walks up to may be walked into, and an open door is no
+   edge (a cell's leaf swung open into its cell stopped nothing and was
+   walked through on every floor of the Building, and no stand of the tour
+   was ever near it). So every door of the floor (each the layout made, held
+   to its rules, and each cell's leaf where it stands) is walked up to from
+   every side: every place a body can stand within 2.3 m of it, on a 5 cm
+   grid, its eye standing and crouched, turned every eighth of a turn,
+   level and looking down, and its body's column, asked of the parts near
+   it by *clip*. A door a body or an eye gets into is a finding at once,
+   with the camera that found it rendered as a view (`L<n>_door<k>_at`).
+   The same check holds every door of the Building's three floors (its
+   cells' leaves open, given way and shut) and of floors of the rooms in
+   `tests/doors_solid.rs`, with a planted leaf as its known answer.
 4. **The report** (`cargo xtask playtest visual`): per level, the views,
    each detector's flagged views ranked, contact sheets per detector and of
    a sample of all views, and `findings.tsv`; under

@@ -25,6 +25,7 @@ pub mod building;
 pub mod building_dress;
 pub mod cell_knock;
 pub mod drops;
+pub mod facade;
 pub mod far_figures;
 pub mod halls;
 pub mod instancing;

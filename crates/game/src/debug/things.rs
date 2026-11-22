@@ -98,10 +98,12 @@ pub fn parts(g: &Game) -> Vec<Part> {
     for (k, root) in g.world.children().iter().enumerate() {
         let placed = {
             let u = root.user();
-            match (&u.placer, u.s.get("kind")) {
-                (_, Some(kind)) => Some(format!("core_{kind}")),
-                (Some(p), None) => Some(p.clone()),
-                (None, None) => None,
+            match (&u.placer, u.s.get("kind"), u.s.get("thing")) {
+                (_, Some(kind), _) => Some(format!("core_{kind}")),
+                (Some(p), None, _) => Some(p.clone()),
+                // (a part of the architecture that says what it is: the facade)
+                (None, None, Some(t)) => Some(t.clone()),
+                (None, None, None) => None,
             }
         };
         root.traverse_visible(&mut |o| {

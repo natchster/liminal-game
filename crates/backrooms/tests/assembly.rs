@@ -767,6 +767,13 @@ fn let_go_is_the_fog() {
         assert_eq!(logged(&g, "cell:gave"), 1);
         assert_eq!(g.assembly.sealed, None, "L{level}: no longer sealed");
         assert!((g.cell_doors[ci].target - GAVE_OPEN).abs() < 1e-9, "L{level}: the door swings in");
+        // (its leaf stops a body wherever it stands: the doorway is open once
+        // it has swung in)
+        let mut swing = 0.0;
+        while g.cell_doors[ci].open < GAVE_OPEN - 1e-9 && swing < 5.0 {
+            step(&mut g, DT);
+            swing += DT;
+        }
         let d = g.cell_doors[ci].clone();
         assert!(!g.hits_cell_door(d.at.x, d.at.z, 0.35), "L{level}: the doorway is open");
         // its seal is broken: the wheel will not shut it while the fog is up

@@ -321,6 +321,13 @@ pub struct CellDoor {
     pub at: Vec3,
     /// the doorway, world (x0, z0, x1, z1): shut, it stops a body
     pub span: [f64; 4],
+    /// the leaf as it stops a body, whatever way it stands (open, shut, or
+    /// on its way): its hinge (world x, z), the face's yaw, and the leaf's
+    /// footprint in its own frame (x0, z0, x1, z1: from the hinge along the
+    /// leaf, and through it, wheels and gearbox in), as `door_leaf` made it
+    pub hinge: (f64, f64),
+    pub yaw: f64,
+    pub leaf_box: [f64; 4],
     /// the wheel on its spindle through the leaf (a ring each face)
     pub wheel: Obj,
     /// how far the wheel is turned, and toward where, radians (as the room
@@ -335,6 +342,25 @@ pub struct CellDoor {
 }
 /// How far a cell's door stands open, radians
 pub const OPEN: f64 = 1.75;
+/// How far a swinging leaf moves you aside in a frame at most, metres (a
+/// door's edge sweeps 3 m/s at its fastest; it waits for you past that)
+pub const LEAF_PUSH: f64 = 0.15;
+
+/// Whether a body at (px, pz) of radius r meets door `d`'s leaf standing
+/// `open` radians from shut (its footprint turned as the leaf is turned:
+/// the face's yaw and how far it is open, about its hinge)
+pub fn leaf_hits(d: &CellDoor, open: f64, px: f64, pz: f64, r: f64) -> bool {
+    let (dx, dz) = (px - d.hinge.0, pz - d.hinge.1);
+    if dx * dx + dz * dz > (2.0 + r) * (2.0 + r) {
+        return false;
+    }
+    // into the leaf's frame: the inverse of a turn by `a` about +y
+    let (s, c) = (d.yaw + open).dsin_cos();
+    let (lx, lz) = (dx * c - dz * s, dx * s + dz * c);
+    let [x0, z0, x1, z1] = d.leaf_box;
+    let (cx, cz) = (lx.clamp(x0, x1), lz.clamp(z0, z1));
+    (lx - cx).dpowi(2) + (lz - cz).dpowi(2) < r * r
+}
 /// Where a cell's wheel rests on its door open, and shut (two turns and a
 /// half from it: `cell_knock::WHEEL_TURNS`), radians
 pub const WHEEL_OPEN: f64 = 0.0;
@@ -346,13 +372,66 @@ impl Game {
         self.cell_doors.get(ci).map(|d| Vec3::new(d.at.x, d.at.y + 1.2, d.at.z))
     }
 
-    /// Whether a body at (px, pz) of radius r meets a shut cell door
+    /// Whether a body at (px, pz) of radius r meets a cell door: its leaf
+    /// wherever it stands (open into the cell it is as solid as shut: a body
+    /// walked through it, `docs/research/playtests/visual/2026-11-19-windows-doors.md`),
+    /// and the doorway once its wheel is turned to shut (sealed at once,
+    /// while the leaf still swings)
     pub fn hits_cell_door(&self, px: f64, pz: f64, r: f64) -> bool {
-        self.cell_doors.iter().filter(|d| d.target < 0.5).any(|d| {
-            let [x0, z0, x1, z1] = d.span;
-            let (cx, cz) = (px.clamp(x0, x1), pz.clamp(z0, z1));
-            (px - cx).dpowi(2) + (pz - cz).dpowi(2) < r * r
+        self.cell_doors.iter().any(|d| {
+            leaf_hits(d, d.open, px, pz, r) || {
+                d.target < 0.5 && {
+                    let [x0, z0, x1, z1] = d.span;
+                    let (cx, cz) = (px.clamp(x0, x1), pz.clamp(z0, z1));
+                    (px - cx).dpowi(2) + (pz - cz).dpowi(2) < r * r
+                }
+            }
         })
+    }
+
+    /// Whether your body stands where cell door `ci`'s leaf would be at `open`
+    fn leaf_meets_you(&self, ci: usize, open: f64) -> bool {
+        let p = self.player.pos;
+        self.cell_doors.get(ci).is_some_and(|d| leaf_hits(d, open, p.x, p.z, PLAYER_R))
+    }
+
+    /// A leaf on its way moves you aside: out from its hinge, toward its
+    /// edge, as far as the walls let you and no more than `LEAF_PUSH` a
+    /// frame (a door turned shut from inside swings through where you stood
+    /// to turn its wheel). Until you are clear of it, it waits against you
+    /// (`update_cell_doors`); true when you are clear of it at `open`
+    fn leaf_moves_you(&mut self, ci: usize, open: f64) -> bool {
+        let Some(d) = self.cell_doors.get(ci) else { return true };
+        let (hx, hz) = d.hinge;
+        let p = self.player.pos;
+        let (dx, dz) = (p.x - hx, p.z - hz);
+        let len = dx.dhypot(dz);
+        if len < 1e-6 {
+            return !self.leaf_meets_you(ci, open);
+        }
+        let (ux, uz) = (dx / len, dz / len);
+        // in steps, so a wall met on the way stops it there
+        let mut pos = p;
+        let steps = (LEAF_PUSH / 0.025).round() as usize;
+        for _ in 0..steps {
+            if !self.leaf_meets_you_at(ci, open, pos.x, pos.z) {
+                break;
+            }
+            let before = (pos.x, pos.z);
+            self.collide_move(&mut pos, ux * 0.025, uz * 0.025, PLAYER_R);
+            if (pos.x - before.0).abs() + (pos.z - before.1).abs() < 1e-9 {
+                break;
+            }
+        }
+        // (moved as far as it went: the leaf at its last place never meets
+        // you there, the walls' check takes it in)
+        self.player.pos.x = pos.x;
+        self.player.pos.z = pos.z;
+        !self.leaf_meets_you_at(ci, open, pos.x, pos.z)
+    }
+
+    fn leaf_meets_you_at(&self, ci: usize, open: f64, x: f64, z: f64) -> bool {
+        self.cell_doors.get(ci).is_some_and(|d| leaf_hits(d, open, x, z, PLAYER_R))
     }
 
     /// Whether you stand in cell `ci` (on its tile)
@@ -377,15 +456,26 @@ impl Game {
     /// toward where they are turned, and a door pulled at shudders in its
     /// frame (no draws: the shudder is two sines of its own clock)
     pub fn update_cell_doors(&mut self, dt: f64) {
-        for d in self.cell_doors.iter_mut() {
+        for ci in 0..self.cell_doors.len() {
+            // the leaf swings on unless it meets you and cannot move you
+            // aside (then it waits against you until you step away)
+            let (was, mut open) = {
+                let d = &self.cell_doors[ci];
+                let mut open = d.open + (d.target - d.open) * (dt * 2.6).min(1.0);
+                if (open - d.target).abs() < 0.01 {
+                    open = d.target;
+                }
+                (d.open, open)
+            };
+            if open != was && self.leaf_meets_you(ci, open) && !self.leaf_moves_you(ci, open) {
+                open = was;
+            }
+            let d = &mut self.cell_doors[ci];
             let shaking = d.strain > 0.0;
-            if (d.open - d.target).abs() < 1e-4 && (d.turned - d.turn_to).abs() < 1e-4 && !shaking && d.shake == 0.0 {
+            if (was - d.target).abs() < 1e-4 && (d.turned - d.turn_to).abs() < 1e-4 && !shaking && d.shake == 0.0 {
                 continue;
             }
-            d.open += (d.target - d.open) * (dt * 2.6).min(1.0);
-            if (d.open - d.target).abs() < 0.01 {
-                d.open = d.target;
-            }
+            d.open = open;
             d.turned += (d.turn_to - d.turned) * (dt * 3.0).min(1.0);
             if (d.turned - d.turn_to).abs() < 0.01 {
                 d.turned = d.turn_to;

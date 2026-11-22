@@ -241,6 +241,7 @@ impl Game {
         self.vacuum_bot = None;
         // the Building's per-floor things (a floor of the rooms has none)
         self.cell_doors.clear();
+        self.facade.clear();
         self.fog_layers.clear();
         self.building_speakers.clear();
         self.far_figure = None;

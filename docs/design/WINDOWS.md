@@ -135,7 +135,9 @@ is a window's home (most floors below the Lobby have some: 52 of 74
 over fourteen runs). None on the Lobby (level 4: its
 emptiness is the point), none in the Showroom or the Borrowed House (their
 light is their own), none on the Building's floors (whose windows are its
-own, the Well's), none on the Loop's or the Stairwell's. The three themed
+own: the Well's, real openings in its panels with a Soviet window in each,
+`world::facade`, [`MEGASTRUCTURE.md`](MEGASTRUCTURE.md) design 3), none on
+the Loop's or the Stairwell's. The three themed
 decorative windows (frosted, broken frame, stained glass) keep their
 places for now.
 

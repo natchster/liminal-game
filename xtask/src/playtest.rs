@@ -168,14 +168,19 @@ fn report(out: &Path, seeds: &[String], levels: &str, budget: &str, args: &[Stri
          *background*, views where nothing is drawn somewhere (the sky, the void, beyond the far plane: not a fault in itself); \
          *gaps* and *flicker*, views flagged at {FLAG_PX} px or more; *clip*, *body*, *plain* (with unlit and glow) and \
          *coplanar*, things flagged (plain, unlit and glow when two stands agree, unlit and glow only where the place is dark); \
+         *doors*, doors a body or an eye gets into from somewhere a body can stand (every door walked up to from every side, \
+         `game::debug::doors`: the tour's stands are at edges, and an open leaf is none); \
          *alike*, coplanar faces of one material, listed only. \
          In the pictures the gaps are red, the flicker cyan, the rest the bare render dimmed (the background there magenta). \
          Sizes: clip and body in metres inside, plain in the share of the frame, coplanar in m² of overlap.\n"
     )
     .unwrap();
-    writeln!(md, "| Seed | Level | Views | Background | Gaps | Flicker | Clip | Body | Plain (flagged) | Coplanar (flagged / alike) |")
-        .unwrap();
-    writeln!(md, "|---|---|---|---|---|---|---|---|---|---|").unwrap();
+    writeln!(
+        md,
+        "| Seed | Level | Views | Background | Gaps | Flicker | Clip | Body | Doors | Plain (flagged) | Coplanar (flagged / alike) |"
+    )
+    .unwrap();
+    writeln!(md, "|---|---|---|---|---|---|---|---|---|---|---|").unwrap();
     let mut floors = vec![];
     for seed in seeds {
         let dir = out.join(format!("s{seed}"));
@@ -198,11 +203,12 @@ fn report(out: &Path, seeds: &[String], levels: &str, budget: &str, args: &[Stri
             let flicker = vs.iter().filter(|v| v.flicker >= flag_px).count();
             writeln!(
                 md,
-                "| {seed} | {l} | {} of {of} ({eyes} for the eyes) | {} | {gaps} | {flicker} | {} | {} | {} | {} / {} |",
+                "| {seed} | {l} | {} of {of} ({eyes} for the eyes) | {} | {gaps} | {flicker} | {} | {} | {} | {} | {} / {} |",
                 vs.len(),
                 vs.iter().filter(|v| v.background > 0).count(),
                 flagged("clip"),
                 flagged("body"),
+                flagged("door"),
                 flagged("plain") + flagged("unlit") + flagged("glow"),
                 flagged("coplanar"),
                 fs.iter().filter(|f| f.kind == "coplanar_alike").count()
@@ -273,7 +279,7 @@ fn report(out: &Path, seeds: &[String], levels: &str, budget: &str, args: &[Stri
             }
             writeln!(md).unwrap();
         }
-        for kind in ["clip", "body", "coplanar"] {
+        for kind in ["door", "clip", "body", "coplanar"] {
             let list: Vec<&Finding> = fs.iter().filter(|f| f.kind == kind && f.flagged).collect();
             if list.is_empty() {
                 continue;
@@ -281,13 +287,13 @@ fn report(out: &Path, seeds: &[String], levels: &str, budget: &str, args: &[Stri
             writeln!(md, "### {kind}: {} things\n", list.len()).unwrap();
             for f in list.iter().take(12) {
                 let size = match kind {
-                    "clip" | "body" => format!("{:.2} m inside", f.size),
+                    "clip" | "body" | "door" => format!("{:.2} m inside", f.size),
                     "coplanar" => format!("{:.4} m² overlap", f.size),
                     _ => format!("{:.0}% of the frame", f.size * 100.0),
                 };
                 let seen = if f.view.is_empty() {
                     "no view sees it".to_string()
-                } else if matches!(kind, "clip" | "body") {
+                } else if matches!(kind, "clip" | "body" | "door") {
                     // from inside a thing it is not drawn: a camera stepped back sees what vanished
                     format!("`--shots-at \"{}\"`, stepped back: `--shots-at \"{}\"`", cam(&f.view), stepped_back(&cam(&f.view), 0.6))
                 } else {
@@ -398,11 +404,17 @@ mod tests {
             l.join("findings.tsv"),
             "kind\tlabel\tmesh\tviews\tview\tx\ty\tz\tsize\tflagged\n\
              clip\tlevel\tbox 4.00x0.13x0.26 #ffffff map #14\t1\tL2_001_up\t1.0\t2.0\t3.0\t0.0611\ttrue\n\
+             door\thermetic_door:cell\tbuffer 0.29x2.06x1.23 #ffffff map\t1\tL2_000_at\t1.0\t2.0\t3.0\t0.0880\ttrue\n\
              plain\tcore_locker\tbox #2b2f36\t1\tL2_002_at\t7.0\t8.0\t9.0\t0.2000\tfalse\n",
         )
         .unwrap();
         let md = report(&out, &["7".to_string()], "2", "60", &[]).unwrap();
-        assert!(md.contains("| 7 | 2 | 3 of 3 (3 for the eyes) | 2 | 2 | 1 | 1 | 0 | 0 | 0 / 0 |"), "{md}");
+        assert!(md.contains("| 7 | 2 | 3 of 3 (3 for the eyes) | 2 | 2 | 1 | 1 | 0 | 1 | 0 | 0 / 0 |"), "{md}");
+        // a door a body gets into, with the door and its camera
+        assert!(
+            md.contains("### door: 1 things") && md.contains("hermetic_door:cell `buffer 0.29x2.06x1.23 #ffffff map` (0.09 m inside"),
+            "{md}"
+        );
         // a clip comes with a camera stepped back from it
         assert!(
             md.contains("stepped back: `--shots-at \"L2_001_up_back:4.0000,5,6.6000,0.00000,1.00000\"`")
@@ -420,7 +432,7 @@ mod tests {
         assert_eq!(material("box 4.00x0.13x0.26 #ffffff map #14"), "#ffffff map");
         assert_eq!(material("sheet"), "sheet");
         let all = std::fs::read_to_string(out.join("findings.tsv")).unwrap();
-        assert_eq!(all.lines().count(), 3, "{all}");
+        assert_eq!(all.lines().count(), 4, "{all}");
         assert!(all.contains("7\t2\tplain\tcore_locker"));
         let _ = std::fs::remove_dir_all(&out);
     }
