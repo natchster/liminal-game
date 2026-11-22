@@ -461,6 +461,7 @@ impl Game {
     pub fn add_entity(&mut self, kind: &str, x: i32, z: i32, i: i32) -> usize {
         // (every kind made here is a creature of the redesign: `creature`)
         let (built, c) = self.make_creature(kind, x as f64, z as f64);
+
         let mut e = Entity::new(kind, built.g.clone());
         e.face_y = built.face_y;
         e.parts = built.parts;

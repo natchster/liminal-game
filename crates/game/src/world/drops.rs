@@ -315,10 +315,20 @@ impl Game {
     }
 
     /// The floor's outer skirt (a plane a little under the floor, so its
-    /// edge shows no void) with the drops left open: strips between them
+    /// edge shows no void) with the drops and the sunken bay left open:
+    /// strips between them
     pub fn skirt_round_drops(&self, mat: Mat) -> Obj {
         let (ex, ez) = (self.w as f64 * CELL, self.h as f64 * CELL);
-        let rects: Vec<(f64, f64, f64, f64)> = self.drops.iter().map(|d| self.drop_rect(d)).collect();
+        let mut rects: Vec<(f64, f64, f64, f64)> = self.drops.iter().map(|d| self.drop_rect(d)).collect();
+        if let Some(b) = &self.sunken {
+            let (w, h) = (self.w as f64, self.h as f64);
+            rects.push((
+                (b.x0 as f64 - w / 2.0) * CELL,
+                (b.z0 as f64 - h / 2.0) * CELL,
+                (b.x1 as f64 + 1.0 - w / 2.0) * CELL,
+                (b.z1 as f64 + 1.0 - h / 2.0) * CELL,
+            ));
+        }
         let mut xs: Vec<f64> = vec![-ex, ex];
         for &(x0, _, x1, _) in &rects {
             xs.push(x0);

@@ -462,7 +462,7 @@ fn what_the_rules_place_keeps_its_rules() {
                 let label = g.purpose_label_at(w.x, w.z);
                 let here = format!("seed {seed} L{l}: {name} at {:.2}, {:.2}, {:.2} ({label}, rule {ri})", w.x, w.y, w.z);
                 assert!(r.purposes.iter().any(|q| q == "*" || q == label) && !a.never.iter().any(|q| q == label), "{here}: not its place");
-                assert!(!g.circle_hits_wall(w.x, w.z, 0.05), "{here}: in a wall");
+                assert!(!g.circle_hits_arch(w.x, w.z, 0.05), "{here}: in a wall");
                 // its own tile reached from where you arrive (a wall's face can lie
                 // inside its wall tile: a thing slid to it was out of every walk)
                 assert!(reached[g.t_idx(g.tx(w.x), g.tz(w.z))] >= 0, "{here}: cut off");

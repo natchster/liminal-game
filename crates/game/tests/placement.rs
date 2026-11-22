@@ -65,7 +65,14 @@ fn placement_matches_reference() {
     let ceil_at = |x: f64, _z: f64| if x > 3.0 { 2.4 } else { 3.0 };
     let in_pool = |x: f64, z: f64| x < -4.5 && z < -4.5;
     let objs: Vec<Obj> = objects.iter().map(|o| o.obj.clone()).collect();
-    let st = resolve_placement(&PlacementOpts { objects, walls: &wq, ceil_at: &ceil_at, in_pool: Some(&in_pool), tol: 0.015 });
+    let st = resolve_placement(&PlacementOpts {
+        objects,
+        walls: &wq,
+        ceil_at: &ceil_at,
+        floor_at: &|_, _| 0.0,
+        in_pool: Some(&in_pool),
+        tol: 0.015,
+    });
     let got = [st.props, st.lifted, st.dropped, st.stacked, st.unburied, st.nudged, st.removed, st.resettled, st.skipped].map(|x| x as f64);
     assert_eq!(got.to_vec(), want_stats, "stats (props lifted dropped stacked unburied nudged removed resettled skipped)");
     for (i, (o, (removed, p))) in objs.iter().zip(&want).enumerate() {
@@ -202,7 +209,8 @@ fn placement_smoke() {
         .iter()
         .map(|o| PlaceObject { obj: o.clone(), protect: false, placer: o.r().user.placer.clone().unwrap() })
         .collect();
-    let st = resolve_placement(&PlacementOpts { objects, walls: &wq, ceil_at: &|_, _| 3.0, in_pool: None, tol: 0.015 });
+    let st =
+        resolve_placement(&PlacementOpts { objects, walls: &wq, ceil_at: &|_, _| 3.0, floor_at: &|_, _| 0.0, in_pool: None, tol: 0.015 });
     assert_eq!(st.props, 7);
     assert_eq!(st.skipped, 1);
     assert!((sunk.pos().y - 0.0).abs() < 1e-6, "lifted to the floor: {}", sunk.pos().y);

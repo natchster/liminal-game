@@ -43,6 +43,7 @@ pub mod purpose;
 pub mod settle;
 pub mod station_runs;
 pub mod steel_paint;
+pub mod sunken;
 pub mod tables;
 pub mod vault_runs;
 pub mod vaults;
@@ -251,7 +252,20 @@ impl Game {
                 let (nx, nz) = (cx + dx, cz + dz);
                 if self.in_grid(nx, nz) {
                     let ni = self.t_idx(nx, nz);
-                    if self.tiles[ni] == 0 && dist[ni] == -1 {
+                    // a step is taken only where the grounds meet (the
+                    // sunken bay's rim is never routed across: `world::sunken`)
+                    let meet = if self.ground.is_empty() {
+                        true
+                    } else {
+                        let dd = match (dx, dz) {
+                            (1, 0) => 0,
+                            (-1, 0) => 1,
+                            (0, 1) => 2,
+                            _ => 3,
+                        };
+                        crate::level::archgen::grounds_meet(&self.ground[cur], &self.ground[ni], dd)
+                    };
+                    if self.tiles[ni] == 0 && dist[ni] == -1 && meet {
                         dist[ni] = d;
                         q.push(ni);
                     }
@@ -329,6 +343,25 @@ impl Game {
 
     /// (world coords)
     pub fn circle_hits_wall(&self, px: f64, pz: f64, r: f64) -> bool {
+        if self.circle_hits_arch(px, pz, r) {
+            return true;
+        }
+        // a prop over knee height (the developer's answer, 2026-11-22):
+        // furniture stops the body, floor clutter stays passable
+        if !self.prop_blocks.is_empty() {
+            let fy = self.floor_y_at(px, pz);
+            if self.hits_prop_block(px, pz, r, fy + 0.1, fy + 1.8) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// `circle_hits_wall` as it was before furniture stopped the body: the
+    /// architecture alone (walls, solids, doors, barricades, the machines) —
+    /// a thing resting ON a piece of furniture stands inside its box, and is
+    /// in no wall
+    pub fn circle_hits_arch(&self, px: f64, pz: f64, r: f64) -> bool {
         let (x0, x1, z0, z1) = (self.tx(px - r), self.tx(px + r), self.tz(pz - r), self.tz(pz + r));
         let hit_tile = |x: i32, z: i32| {
             let cx = clamp(px, self.wx(x) - CELL / 2.0, self.wx(x) + CELL / 2.0);
@@ -408,7 +441,19 @@ impl Game {
                     continue;
                 }
                 let idx = self.t_idx(nx, nz);
-                if visited[idx] != 0 || self.is_wall_tile(nx, nz) || blocked.contains(&idx) {
+                // (a step only where the grounds meet, as `bfs`)
+                let meet = if self.ground.is_empty() {
+                    true
+                } else {
+                    let dd = match (dx, dz) {
+                        (1, 0) => 0,
+                        (-1, 0) => 1,
+                        (0, 1) => 2,
+                        _ => 3,
+                    };
+                    crate::level::archgen::grounds_meet(&self.ground[self.t_idx(cx, cz)], &self.ground[idx], dd)
+                };
+                if visited[idx] != 0 || self.is_wall_tile(nx, nz) || blocked.contains(&idx) || !meet {
                     continue;
                 }
                 visited[idx] = 1;
@@ -434,6 +479,10 @@ impl Game {
         // (the drops are this floor's own: planned in `build_world`)
         self.drops.clear();
         self.drop_tiles.clear();
+        // (and its sunken bay, which gives the floor its heights there; and
+        // the last floor's prop blocks, which nothing of this build may see)
+        self.sunken = None;
+        self.prop_blocks.clear();
         // its vaults with it: their passages' ceilings are the solids'
         self.plan_vaults();
         // provisional solids so anything placed during the prop pass collides
@@ -459,7 +508,9 @@ impl Game {
     ) -> Option<(archgen::Solids, Vec<crate::world::angled::Wall>)> {
         let l = self.layout.as_ref()?;
         // the Building's floors: masses, voids and the slabs under the floors
-        if !self.ground.is_empty() {
+        // (a rooms floor with a sunken bay keeps its walls, its ground beside
+        // them: `world::sunken`)
+        if self.building.is_some() && !self.ground.is_empty() {
             let extra = match &self.building {
                 Some(p) => crate::level::building::cell_front_boxes(p, &self.ground, self.w, CELL),
                 None => vec![],
@@ -487,6 +538,7 @@ impl Game {
         };
         let s = archgen::build_solids_view(&view, &archgen::SolidsOpts { anchors, ceil: Some(&self.tile_ceil), cell: CELL });
         let s = self.drop_solids(s);
+        let s = self.sunken_solids(s);
         Some(crate::world::angled::lean(&view, s, self.current_seed))
     }
 
@@ -543,6 +595,63 @@ impl Game {
         if dz != 0.0 && !dz.is_nan() && !self.circle_hits_wall(p.x, p.z + dz, r) {
             p.z += dz;
         }
+    }
+
+    /// Record the props that stop the body (the developer's answer,
+    /// 2026-11-22: furniture over knee height), from the props as placement
+    /// left them: their boxes' footprints with the band they stand in, a
+    /// hair inside their faces so a body slides along them
+    pub fn record_prop_blocks(&mut self, props: &[crate::visuals::prop_look::PropBox]) {
+        self.prop_blocks.clear();
+        // a one-tile passage (walls both sides, open both ends: the shape a
+        // barricade's opening has) stays clear: furniture in it would seal
+        // the room behind it
+        let open = |g: &Game, tx: i32, tz: i32| g.in_grid(tx, tz) && !g.is_wall_tile(tx, tz) && !g.is_drop_tile(tx, tz);
+        let mut passages: std::collections::HashSet<usize> = std::collections::HashSet::new();
+        for z in 0..self.h {
+            for x in 0..self.w {
+                let wall = |tx: i32, tz: i32| !open(self, tx, tz);
+                let p = (wall(x + 1, z) && wall(x - 1, z) && open(self, x, z + 1) && open(self, x, z - 1))
+                    || (wall(x, z + 1) && wall(x, z - 1) && open(self, x + 1, z) && open(self, x - 1, z));
+                if p {
+                    passages.insert(self.t_idx(x, z));
+                }
+            }
+        }
+        for p in props {
+            if p.bb.is_empty() {
+                continue;
+            }
+            let (h, w, d) = (p.bb.max.y - p.bb.min.y, p.bb.max.x - p.bb.min.x, p.bb.max.z - p.bb.min.z);
+            if p.bb.max.y - p.floor < 0.5 || h < 0.5 || w < 0.06 || d < 0.06 {
+                continue;
+            }
+            // (her way in stays clear: nothing she must step over on arrival)
+            let (sx, sz) = (self.spawn_pos.x, self.spawn_pos.z);
+            if p.bb.min.x < sx + 1.0 && p.bb.max.x > sx - 1.0 && p.bb.min.z < sz + 1.0 && p.bb.max.z > sz - 1.0 {
+                continue;
+            }
+            // (nor a passage: its tiles' own walls narrow it already)
+            let in_passage = (self.tz(p.bb.min.z) - 1..=self.tz(p.bb.max.z) + 1).any(|tz| {
+                (self.tx(p.bb.min.x) - 1..=self.tx(p.bb.max.x) + 1).any(|tx| self.in_grid(tx, tz) && passages.contains(&self.t_idx(tx, tz)))
+            });
+            if in_passage {
+                continue;
+            }
+            self.prop_blocks.push([p.bb.min.x + 0.02, p.bb.min.z + 0.02, p.bb.max.x - 0.02, p.bb.max.z - 0.02, p.bb.min.y, p.bb.max.y]);
+        }
+    }
+
+    /// A circle (x, z, r) standing in the band y0..y1 touches a prop that
+    /// stops the body (a thing below the band — a cabinet down in a sunken
+    /// bay, under a body on the floor above — does not)
+    pub fn hits_prop_block(&self, x: f64, z: f64, r: f64, y0: f64, y1: f64) -> bool {
+        self.prop_blocks.iter().any(|b| {
+            b[4] < y1 && b[5] > y0 && {
+                let (cx, cz) = (x.clamp(b[0], b[2]), z.clamp(b[1], b[3]));
+                (x - cx).dpowi(2) + (z - cz).dpowi(2) < r * r
+            }
+        })
     }
 }
 

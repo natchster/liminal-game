@@ -529,19 +529,25 @@ impl Game {
     /// on 0, but in a pool
     fn light_floor_at(&self, u: f64, v: f64) -> Option<f64> {
         let (x, z) = ((u - self.w as f64 / 2.0) * CELL, (v - self.h as f64 / 2.0) * CELL);
+        // a drop's floor, its water's or its dark's (`world::drops`), off
+        // its catwalk's walkway; and the pool's (a rooms floor may hold both
+        // a sunken bay and these, its ground saying 0 over them)
+        if let Some(y) = self.drop_floor_at(x, z) {
+            return Some(y);
+        }
+        if let Some(p) = &self.pool_bounds
+            && x > p.min_x
+            && x < p.max_x
+            && z > p.min_z
+            && z < p.max_z
+        {
+            return Some(crate::core_props::tail::POOL_FLOOR);
+        }
         if !self.ground.is_empty() {
             let g = self.ground.get((v.floor() as i32 * self.w + u.floor() as i32) as usize)?;
             return g.walkable().then(|| self.floor_y_at(x, z));
         }
-        // a drop's floor, its water's or its dark's (`world::drops`), off
-        // its catwalk's walkway
-        if let Some(y) = self.drop_floor_at(x, z) {
-            return Some(y);
-        }
-        match &self.pool_bounds {
-            Some(p) if x > p.min_x && x < p.max_x && z > p.min_z && z < p.max_z => Some(crate::core_props::tail::POOL_FLOOR),
-            _ => Some(0.0),
-        }
+        Some(0.0)
     }
 
     /// How much lit surfaces lose of their indirect light toward the floor

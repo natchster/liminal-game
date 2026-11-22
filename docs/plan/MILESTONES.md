@@ -185,7 +185,7 @@ F10, a code review.
 | F12 | The deep schedule and its names |
 | F13 | The sound of the facility |
 | F14 | The review: blind, the visual playtest on three seeds, people's playtest, the bench, the ledger |
-| F15 | Walkable lower floors: a rooms floor with height of its own, sunken floors reached by a stair |
+| F15 | Walkable lower floors (the bays), and all big props stop the body — done with F14's findings |
 
 ## Done
 

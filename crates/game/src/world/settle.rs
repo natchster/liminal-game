@@ -154,11 +154,13 @@ impl Game {
         let grid = WallGrid::from_solids(self.w, self.h, CELL, &boxes, s.count);
         let walls = |bb: &[f64; 6]| grid.query(bb);
         let ceil_at = |x: f64, z: f64| self.ceil_at_world(x, z);
+        let floor_at = |x: f64, z: f64| self.floor_y_at(x, z);
         let in_pool = |x: f64, z: f64| self.near_pool(x, z);
         let st = placement::resolve_placement(&PlacementOpts {
             objects,
             walls: &walls,
             ceil_at: &ceil_at,
+            floor_at: &floor_at,
             in_pool: if self.pool_bounds.is_some() { Some(&in_pool) } else { None },
             tol: DEFAULT_TOL,
         });

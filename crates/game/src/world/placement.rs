@@ -180,6 +180,9 @@ pub struct PlacementOpts<'a> {
     pub walls: &'a dyn Fn(&[f64; 6]) -> Vec<[f64; 6]>,
     /// `(x, z)` → ceiling height
     pub ceil_at: &'a dyn Fn(f64, f64) -> f64,
+    /// `(x, z)` → the floor's height (0 in the rooms, a sunken bay's own
+    /// under it: `world::sunken`)
+    pub floor_at: &'a dyn Fn(f64, f64) -> f64,
     /// `(x, z)` → true inside the pool basin (left alone)
     pub in_pool: Option<&'a dyn Fn(f64, f64) -> bool>,
     /// Penetration tolerated (metres); normally [`DEFAULT_TOL`]
@@ -390,7 +393,7 @@ pub fn resolve_placement(o: &PlacementOpts) -> PlacementStats {
     // --- 2. rest on the floor or on what is below
     let mut by_volume: Vec<usize> = (0..pp.len()).collect();
     by_volume.sort_by(|&a, &b| ordering_of(pp[b].vol - pp[a].vol));
-    rest(&mut pp, &by_volume, false, &mut st);
+    rest(o, &mut pp, &by_volume, false, &mut st);
     // --- 3. props apart: protected and bigger first, the rest yield
     let mut order: Vec<usize> = (0..pp.len()).collect();
     order.sort_by(|&a, &b| {
@@ -479,7 +482,7 @@ pub fn resolve_placement(o: &PlacementOpts) -> PlacementStats {
         add_to_grid(&pp[pi], pi, &mut grid);
     }
     // --- things that stood on something that moved or went: settle them again
-    rest(&mut pp, &by_volume, true, &mut st);
+    rest(o, &mut pp, &by_volume, true, &mut st);
     // --- apply
     for p in &pp {
         if p.remove {
@@ -533,7 +536,7 @@ fn under(pp: &[Prop], by_volume: &[usize], pi: usize) -> Option<f64> {
     top
 }
 
-fn rest(pp: &mut [Prop], by_volume: &[usize], final_: bool, st: &mut PlacementStats) {
+fn rest(o: &PlacementOpts, pp: &mut [Prop], by_volume: &[usize], final_: bool, st: &mut PlacementStats) {
     for &pi in by_volume {
         {
             let p = &pp[pi];
@@ -544,18 +547,19 @@ fn rest(pp: &mut [Prop], by_volume: &[usize], final_: bool, st: &mut PlacementSt
         // on the last pass anything left hovering with nothing under it (its
         // cabinet was moved or left out) comes down too, unless a wall or the
         // ceiling holds it
-        let (floor, lo, wall_contact) = {
+        let (floor, lo, wall_contact, cx, cz) = {
             let p = &pp[pi];
-            (p.floor, p.lo, p.wall_contact)
+            (p.floor, p.lo, p.wall_contact, (p.bb[0] + p.bb[3]) / 2.0, (p.bb[2] + p.bb[5]) / 2.0)
         };
         let hovering = final_ && !floor && !pp[pi].ceiling && !wall_contact && lo > 0.02;
         if !floor && !hovering {
             continue;
         }
         let sup = if lo > 0.02 { under(pp, by_volume, pi) } else { None };
-        let mut target = 0.0;
+        let fl = (o.floor_at)(cx, cz);
+        let mut target = fl;
         if let Some(s) = sup
-            && s > 0.03
+            && s > fl + 0.03
         {
             target = s;
         }
@@ -563,7 +567,7 @@ fn rest(pp: &mut [Prop], by_volume: &[usize], final_: bool, st: &mut PlacementSt
         if dy.abs() < 0.006 {
             continue;
         }
-        if dy < 0.0 && target == 0.0 && lo > 0.02 && wall_contact {
+        if dy < 0.0 && target == fl && lo > fl + 0.02 && wall_contact {
             continue;
         } // hung on a wall
         let p = &mut pp[pi];

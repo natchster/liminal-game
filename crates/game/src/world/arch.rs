@@ -337,16 +337,25 @@ impl Game {
         }
         self.solids = solids;
         let geo = self.floor_tile_geo.clone();
+        let (wi, w, h) = (self.w, self.w as f64, self.h as f64);
+        let ground = self.ground.clone();
         for (key, list) in groups {
             let mat = if let Some(rest) = key.strip_prefix("carpet:") {
                 self.floor_mats[rest.parse::<usize>().unwrap_or(0)].clone()
             } else {
                 self.arch_mat(&key)
             };
-            let (w, h) = (self.w as f64, self.h as f64);
             self.add_instanced(&geo, &mat, &list, &|&(x, z): &(i32, i32)| {
+                // the sunken bay's floor tiles sink with it, its stair's tile
+                // to the bay's floor, which the flight stands on
+                let y = if ground.is_empty() {
+                    0.0
+                } else {
+                    let g = ground[(z * wi + x) as usize];
+                    g.h0.min(g.h1) as f64
+                };
                 let mut m = Mat4::IDENTITY;
-                m.make_translation((x as f64 - w / 2.0 + 0.5) * CELL, 0, (z as f64 - h / 2.0 + 0.5) * CELL);
+                m.make_translation((x as f64 - w / 2.0 + 0.5) * CELL, y, (z as f64 - h / 2.0 + 0.5) * CELL);
                 m
             });
         }

@@ -253,6 +253,12 @@ pub struct Game {
     /// (`world::drops`: 0 none, a pit's, a catwalk's)
     pub drops: Vec<crate::world::drops::Drop>,
     pub drop_tiles: Vec<u8>,
+    /// The floor's sunken bay (`world::sunken`, F15), which gave the floor
+    /// its one height below 0
+    pub sunken: Option<crate::world::sunken::Sunken>,
+    /// The props that stop the body (`record_prop_blocks`): each box's
+    /// footprint and its band
+    pub prop_blocks: Vec<[f64; 6]>,
     /// The floor's vaults (`world::vaults`), planned with its layout
     pub vaults: Vec<crate::world::vaults::Vault>,
     pub papers: Vec<PaperPile>,
@@ -905,6 +911,8 @@ impl Game {
             pool_bounds: None,
             drops: vec![],
             drop_tiles: vec![],
+            sunken: None,
+            prop_blocks: vec![],
             vaults: vec![],
             papers: vec![],
             lore_notes: vec![],

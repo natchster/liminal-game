@@ -287,9 +287,11 @@ impl Game {
             let mut c = vec![];
             for z in 0..self.h {
                 for x in 0..self.w {
-                    // (nor in a blast door's doorway: its wall stands across the tile)
+                    // (nor in a blast door's doorway: its wall stands across the tile;
+                    // nor on a sunken bay's stair: her camp is on a floor)
                     let door = self.blast_doors.iter().any(|d| d.tile == (z * self.w + x) as usize);
-                    if (self.building.is_some() && !cells.contains(&(x, z))) || self.is_drop_tile(x, z) || door {
+                    if (self.building.is_some() && !cells.contains(&(x, z))) || self.is_drop_tile(x, z) || self.is_stair_tile(x, z) || door
+                    {
                         continue;
                     }
                     let (a, b) = (ds[idx((x, z))], de[idx((x, z))]);

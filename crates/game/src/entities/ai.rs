@@ -218,6 +218,11 @@ impl Game {
         if nvx != 0.0 || nvz != 0.0 {
             self.e_collide_move(&mut p, nvx * dt, nvz * dt, ENT_R);
         }
+        // a creature stands on the floor under it (a sunken bay's, a
+        // flight's ramp: `world::sunken`)
+        if !self.ground.is_empty() {
+            p.y = self.floor_y_at(p.x, p.z);
+        }
         let e = &mut self.entities[ei];
         e.g.set_pos_v(&p);
         e.vx = nvx;

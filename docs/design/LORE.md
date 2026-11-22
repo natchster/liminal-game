@@ -446,7 +446,13 @@ wall thickness, doorways, materials and props.
   stops a body: the one opening you fall through is the floor's hole (*The
   descent*). Out of a dark one
   nothing looks back, nothing breathes, no fog rises, and nothing stands
-  across it. No windows. Where the moss has papered a hall it keeps the
+  across it. And in some of its bare halls, from level 9 down, the floor
+  itself is sunk: a bay two or three tiles
+  across, one or two steps of a person's height down (1.4–1.8 m), its sides the same
+  bare concrete, one new height on a floor at most. A short concrete stair
+  comes down into it, its top step flush with the floor — the only way
+  down, its flanks closed as its rim is, for nobody falls from either; the
+  bay is walked, by you and by whatever walks the hall. No windows. Where the moss has papered a hall it keeps the
   Lobby's look, with no capitals and no pit.
 - **The Vaults** (no number; from level 9, on the floors known for the
   halls, the tunnels, the Electrical Station, the pillars or the pit halls). Now and then

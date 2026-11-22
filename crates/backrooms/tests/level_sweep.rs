@@ -211,15 +211,61 @@ fn pockets(g: &Game, r: &Report) -> Vec<Pocket> {
             }
         }
         let barricaded = |x: i32, z: i32| g.barricade_tiles.contains(&g.t_idx(x, z));
+        // a big prop covers the tile the same way (the developer's answer,
+        // 2026-11-22: furniture stops the body, so its tile is furniture's)
+        let furnished = |x: i32, z: i32| {
+            let (wx, wz) = (g.wx(x), g.wz(z));
+            let fy = g.floor_y_of(x, z);
+            g.prop_blocks.iter().any(|b| b[0] <= wx && b[2] >= wx && b[1] <= wz && b[3] >= wz && b[5] > fy + 0.1 && b[4] < fy + 1.8)
+        };
+        // the ring of blocked fine cells round a pocket's free cells, each
+        // tested for what blocks it (furniture stands in a roomy tile too,
+        // whose free cells are walked and whose blocked ones are the prop's)
+        let cs = 4.0 / FINE as f64;
+        let x00 = g.wx(0) - 2.0;
+        let z00 = g.wz(0) - 2.0;
+        let gw = g.w * FINE;
+        let ring_all_furniture = tiles.iter().all(|&(tx, tz)| {
+            let mut ring = vec![];
+            for j in tz * FINE..(tz + 1) * FINE {
+                for i in tx * FINE..(tx + 1) * FINE {
+                    if r.state[(j * gw + i) as usize] != 1 {
+                        continue;
+                    }
+                    for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                        let (ni, nj) = (i + di, j + dj);
+                        if ni >= 0 && nj >= 0 && ni < gw && nj < g.h * FINE && r.state[(nj * gw + ni) as usize] == 2 {
+                            ring.push((ni, nj));
+                        }
+                    }
+                }
+            }
+            !ring.is_empty()
+                && ring.iter().all(|&(i, j)| {
+                    let (x, z) = (x00 + (i as f64 + 0.5) * cs, z00 + (j as f64 + 0.5) * cs);
+                    let (tx, tz) = (g.tx(x), g.tz(z));
+                    let fy = g.floor_y_of(tx, tz);
+                    // furniture, a vending machine, or the architecture
+                    // itself (a wall, a drop, a barricade) may all close a
+                    // corner round furniture
+                    g.hits_prop_block(x, z, 0.02, fy + 0.1, fy + 1.8)
+                        || g.hits_vending(x, z, 0.02)
+                        || g.is_wall_tile(tx, tz)
+                        || g.is_drop_tile(tx, tz)
+                        || g.barricade_tiles.contains(&g.t_idx(tx, tz))
+                })
+        });
         // a barricade closes its opening with a slab, so its own tile is
         // half walked on: what lies behind it touches it
         let behind = tiles.iter().any(|&(x, z)| [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|&(dx, dz)| barricaded(x + dx, z + dz)));
-        let cause = if sealed.iter().all(|&(x, z)| barricaded(x, z)) && behind {
-            "behind a barricade (by design)"
+        let cause = if sealed.iter().all(|&(x, z)| barricaded(x, z) || furnished(x, z)) && behind {
+            "behind a barricade or furniture (by design)"
+        } else if sealed.is_empty() && ring_all_furniture {
+            "behind furniture (by design)"
         } else if sealed.is_empty() {
             "no way in on the tile grid"
-        } else if sealed.iter().all(|&(x, z)| barricaded(x, z)) {
-            "behind a barricade (by design)"
+        } else if sealed.iter().all(|&(x, z)| barricaded(x, z) || furnished(x, z)) {
+            "behind a barricade or furniture (by design)"
         } else {
             "sealed by geometry"
         };

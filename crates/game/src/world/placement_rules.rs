@@ -411,6 +411,24 @@ impl Game {
         out
     }
 
+    /// Whether a body is kept off tile (`x`, `z`) by the props that stop it:
+    /// the tile itself or every open neighbour beside it under furniture
+    /// (a thing put there could not be walked to; the architecture's own
+    /// walls do not count — a thing against a wall is reached along it)
+    pub fn tile_blocked_by_props(&self, x: i32, z: i32) -> bool {
+        if self.prop_blocks.is_empty() {
+            return false;
+        }
+        let free_at = |tx: i32, tz: i32| {
+            self.in_grid(tx, tz) && {
+                let (wx, wz) = (self.wx(tx), self.wz(tz));
+                let fy = self.floor_y_of(tx, tz);
+                !self.hits_prop_block(wx, wz, 0.3, fy + 0.1, fy + 1.8) && !self.hits_vending(wx, wz, 0.3)
+            }
+        };
+        !free_at(x, z) || [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().all(|&(dx, dz)| !free_at(x + dx, z + dz))
+    }
+
     /// Every spot the rules of `a` allow on this floor, and whether each is
     /// reachable; `dist` the walk from where you arrive (`bfs_open`)
     pub fn rule_spots(&self, a: &AssetRules) -> Vec<Spot> {
@@ -422,7 +440,12 @@ impl Game {
         let dist = self.bfs_open(sx, sz);
         let reach_tile = |x: f64, z: f64| {
             let (tx, tz) = (self.tx(x), self.tz(z));
-            self.in_grid(tx, tz) && !self.is_wall_tile(tx, tz) && !self.is_drop_tile(tx, tz) && dist[self.t_idx(tx, tz)] >= 0
+            self.in_grid(tx, tz)
+                && !self.is_wall_tile(tx, tz)
+                && !self.is_drop_tile(tx, tz)
+                && !self.is_stair_tile(tx, tz)
+                && dist[self.t_idx(tx, tz)] >= 0
+                && !self.tile_blocked_by_props(tx, tz)
         };
         // a body can stand within reach of it
         let reachable = |x: f64, z: f64| {
@@ -487,7 +510,11 @@ impl Game {
                 On::Floor => {
                     for tz in 0..self.h {
                         for tx in 0..self.w {
-                            if self.is_wall_tile(tx, tz) || self.is_drop_tile(tx, tz) || dist[self.t_idx(tx, tz)] < 0 {
+                            if self.is_wall_tile(tx, tz)
+                                || self.is_drop_tile(tx, tz)
+                                || self.is_stair_tile(tx, tz)
+                                || dist[self.t_idx(tx, tz)] < 0
+                            {
                                 continue;
                             }
                             let (cx, cz) = (self.wx(tx), self.wz(tz));

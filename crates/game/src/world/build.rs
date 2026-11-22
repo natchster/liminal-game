@@ -347,10 +347,20 @@ impl Game {
             }
         }
 
+        // ---- the floor's sunken bay (`world::sunken`, F15): after the pool
+        // (never over it) and the drops (never in a tile a drop took), on a
+        // stream of its own; it gives the floor its heights, so the solids
+        // take its rim ----
+        self.plan_sunken();
+        if self.sunken.is_some() {
+            self.set_solids_now(None);
+        }
+
         // ---- floor: under open tiles and under the walkable part of wall tiles ----
         self.build_floors(&pool_reserved);
-        // outer skirt so the edge doesn't reveal void (open over the drops)
-        if self.drops.is_empty() {
+        // outer skirt so the edge doesn't reveal void (open over the drops
+        // and the sunken bay)
+        if self.drops.is_empty() && self.sunken.is_none() {
             let skirt = mesh(plane_geo!(self.w as f64 * CELL * 2.0, self.h as f64 * CELL * 2.0), lambert!({ color: 0x1a140a }));
             skirt.rotation().x = -PI / 2.0;
             skirt.position().y = -0.02;
@@ -517,11 +527,20 @@ impl Game {
         self.settle_placement(prop_start);
         self.story_marks_settled();
         self.free_buried_pickups();
+        // the props that stop the body, recorded now that placement has
+        // settled them, so what is put on the floor after (her water,
+        // batteries, the rules' things) never lands where furniture seals it
+        let placed = self.prop_boxes(prop_start);
+        self.record_prop_blocks(&placed);
         // the floor's own almond water and batteries where their placement
         // rules put them (`world::placement_rules`), on a stream of their own
         if core {
             self.place_by_rules();
         }
+        // (the vending machines and the windows place as they did before
+        // furniture stopped the body: their own fit, not the props'; the
+        // blocks come back once they are down)
+        self.prop_blocks.clear();
         self.vending_settled();
         // the windows, on the final walls (their openings are cut as the walls are drawn)
         self.windows_settled();
@@ -530,8 +549,13 @@ impl Game {
         if core {
             self.usable_settled();
         }
+        // and the blocks come back: what stops the body from here on is the
+        // furniture as it now stands
+        let placed = self.prop_boxes(prop_start);
+        self.record_prop_blocks(&placed);
         self.build_lap("placement", bt0);
         // each prop measured once, for its look and its contact shadow
+        // (what stops the body was recorded as placement left it, above)
         let props = self.prop_boxes(prop_start);
         if !self.test_keep_prop_looks {
             self.settle_prop_looks(&props);
@@ -553,6 +577,8 @@ impl Game {
         self.lay_plant_runs(&props);
         // the drops cut into the floor: their sides, bottoms, rails, catwalks
         self.lay_drops();
+        // the floor's sunken bay: its sides, its flight, its rail (`world::sunken`)
+        self.lay_sunken();
         // the concrete cast across the blast doors' doorways (`core_props::blast_door`)
         self.lay_blast_walls();
         // the vaults' arches (`world::vaults`)

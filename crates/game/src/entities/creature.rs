@@ -247,7 +247,7 @@ impl Game {
         let (data, material) = kind_data(kind);
         let body = build_body(kind, &material).unwrap_or_else(|| panic!("bodies.bin: no {kind}"));
         let g = body.root.clone();
-        g.set_pos(self.wx(x), 0.0, self.wz(z));
+        g.set_pos(self.wx(x), self.floor_y_at(self.wx(x), self.wz(z)), self.wz(z));
         self.world.add(&g);
         let mut parts = std::collections::HashMap::new();
         for (i, b) in body.def.bones.iter().enumerate() {

@@ -477,8 +477,9 @@ impl Game {
     /// The first idle ripple placed at (x, 0.015, z); false when the pool is busy
     pub(crate) fn ripple_at(&mut self, x: f64, z: f64, opacity: f64, scale: f64, life: f64) -> bool {
         // (none over a drop, where it stood in the air at the floor's
-        // height, nor in a pit hall, where nothing drips: `world::pits`)
-        if self.is_drop_tile(self.tx(x), self.tz(z)) || self.in_pit_hall(x, z) {
+        // height, nor in a pit hall, where nothing drips: `world::pits`;
+        // nor on a sunken bay's stair, whose floor is its ramp)
+        if self.is_drop_tile(self.tx(x), self.tz(z)) || self.is_stair_tile(self.tx(x), self.tz(z)) || self.in_pit_hall(x, z) {
             return false;
         }
         let Some(i) = self.ripples.iter().position(|r| r.t <= 0.0) else { return false };

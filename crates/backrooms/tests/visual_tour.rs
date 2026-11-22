@@ -165,8 +165,10 @@ fn toured(name: &str, level: i32, extra: &[&str]) -> Vec<Row> {
 }
 
 /// The detectors' known answers (`docs/engineering/VISUAL_PLAYTEST.md` VP2): a hole
-/// cut where the tour's first stand faces a wall is found in the view facing
-/// it, and two squares fighting for one depth before its eye are found where
+/// cut where the tour's first stand faces the architecture is found in one
+/// of its looks (the nearest thing half a metre ahead is not always the
+/// wall the stand faces: a floor's edge, a column's side), and two squares
+/// fighting for one depth before its eye are found where
 /// it sees them at a grazing angle (looking up past them: face on, their
 /// fight is thin lines that move like an edge); the same views of the floor
 /// as built are clean
@@ -181,7 +183,13 @@ fn a_planted_hole_and_fight_are_found_and_the_clean_views_are_not() {
         println!("{look}: clean {c:?} hole {h:?} fight {f:?}");
         assert!(c.1 < FLAG_PX && c.2 < FLAG_PX, "the clean view: {c:?}");
     }
-    assert!(view(&hole, "at").1 >= FLAG_PX, "the hole is not found: {:?}", view(&hole, "at"));
+    let stand = view(&hole, "at").0;
+    let stand = stand.rsplit_once('_').map_or(stand.clone(), |(s, _)| s.to_string());
+    assert!(
+        hole.iter().filter(|r| r.name.starts_with(&stand)).any(|r| r.gaps >= FLAG_PX),
+        "the hole is not found at the first stand: {:?}",
+        hole.iter().filter(|r| r.name.starts_with(&stand)).collect::<Vec<_>>()
+    );
     assert!(view(&fight, "up").2 >= FLAG_PX, "the fight is not found: {:?}", view(&fight, "up"));
 }
 

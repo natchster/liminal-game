@@ -211,8 +211,9 @@ impl Game {
     pub(crate) fn mark_at(&self, walk: &[(i32, i32)], step: usize, kind: MarkKind, r: &mut SplitMix64) -> Option<PlanMark> {
         let n = walk.len();
         let t = walk[step];
-        // (none on a drop's catwalk: nothing is put on one; before any draw)
-        if self.is_drop_tile(t.0, t.1) {
+        // (none on a drop's catwalk or a sunken bay's stair: nothing is put
+        // on either; before any draw)
+        if self.is_drop_tile(t.0, t.1) || self.is_stair_tile(t.0, t.1) {
             return None;
         }
         let (cx, cz) = (self.wx(t.0), self.wz(t.1));

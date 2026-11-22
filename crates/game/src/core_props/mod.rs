@@ -423,7 +423,7 @@ impl Game {
         for z in 1..g.h - 1 {
             for x in 1..g.w - 1 {
                 let d = dist[g.t_idx(x, z)];
-                if g.tiles[g.t_idx(x, z)] == 0 && d > 8 && !g.is_drop_tile(x, z) {
+                if g.tiles[g.t_idx(x, z)] == 0 && d > 8 && !g.is_drop_tile(x, z) && !g.is_stair_tile(x, z) {
                     cx.cands.push(Cand { x, z, d });
                 }
             }

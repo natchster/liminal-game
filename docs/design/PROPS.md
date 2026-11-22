@@ -2,6 +2,14 @@
 
 How the rooms' props are made to look like real, worn things; how a
 barricade closes the opening it stands in; and which props can be used.
+**Furniture stops the body** (the developer's answer, 2026-11-22, over the
+deep floors' playtest finding that a payphone vanished when you stood at
+it): a prop over knee height — a cabinet, a locker, a television, a
+payphone at its height on a wall — pushes the body back so the eye stays
+clear of it, and what is under knee height stays passable, as clutter is.
+A one-tile passage and her way in stay clear of it (nothing of furniture
+seals a room or blocks an arrival), and the sweep's rule-follower walks
+the floors with the furniture in its way (`tests/level_sweep.rs`).
 The canon is [`LORE.md`](LORE.md), the art bible [`STYLE.md`](STYLE.md),
 the rules [`PILLARS.md`](PILLARS.md). The research behind it:
 [`../research/props-census.md`](../research/props-census.md) (every kind of prop,

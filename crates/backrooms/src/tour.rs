@@ -445,11 +445,13 @@ fn plant(g: &mut Game, what: &str, v: &View) {
         // the smallest thing whose bounds hold a point just behind the face
         // the stand looks at, hidden: a hole where it was
         "hole" => {
-            // (15 cm behind the face a body stands 35 cm from)
+            // (15 cm behind the face a body stands 35 cm from; architecture
+            // only — a prop against the wall would be the smallest thing
+            // there, and hiding it leaves the wall behind it)
             let p = Vec3::new(v.x + fx * 0.5, v.y, v.z + fz * 0.5);
             let mut best: Option<(f64, engine::scene::Obj)> = None;
             g.scene.traverse_visible(&mut |o| {
-                if !o.is_mesh() {
+                if !o.is_mesh() || !o.r().user.arch {
                     return;
                 }
                 let mut b = Box3::empty();
