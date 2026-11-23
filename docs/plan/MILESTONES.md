@@ -180,20 +180,17 @@ F10, a code review.
 
 | # | Milestone |
 |---|---|
-| fixtures | The recorded data re-read against the code that changed it, then the run pushed: the seven WIP commits of F10–F15 on `facility-f11` (F10's doors through F15's bays and furniture) wait on `regen-fixtures` — the reference levels (nine of twenty moved their water and batteries), the world-build fixtures, the deep floors' goldens and the L5–L7 goldens and look anchors F13–F14 moved — and on nothing else |
-| review F | A fresh code review of F14–F15 (F11–F13 had theirs in their rows) |
-| F14 left | The blind review of each archetype against what it replaced, and people's playtest |
-| F15 left | The blind review of the bays against floors without them; the visual playtest of the floors they are on (its known edge: a rail may end in air beside a column of the ring, as F7's once did); the bench; people's playtest shared with F14's |
+| blind | The blind reviews by a fresh reviewer, not the work's author: each facility archetype against what it replaced (F14), and the bays against floors without them (F15) |
+| people | People's playtest (F14 and F15 together) |
+| bench | The bench on a quiet machine (F15's own) |
 
-The run as it stands (2026-11-23): the seven WIP commits live on
-`facility-f11` (worktree `target/f11/wt`, its head `a17348c`); the fast
-check is green in fmt, clippy and every live test, and fails only the
-recorded data the run changed by design — the reference levels (nine of
-twenty), the world-build fixtures, and the goldens (the deep floors'
-bays, and the L5–L7 look F13–F14 moved) — all of it one `regen-fixtures`
-away from green. `dist/Backrooms.app` is built from this head. Merging
-into `main` waits on the primary checkout, which holds another session's
-uncommitted work (17 files overlap the run's own).
+The run as it stands (2026-11-23): the facility run and the creatures
+session's work are merged on `main` (through `a9cee03` and after); the
+fixtures are re-recorded and the fast check green end to end; the
+furniture's first passage rule was found too broad (a payphone on a
+corridor's wall stopped nothing) and the ways' mouths are kept clear
+now; `dist/Backrooms.app` is built from the head. What is left wants a
+person: the blind reviews, people's playtest, the bench.
 
 ## Done
 

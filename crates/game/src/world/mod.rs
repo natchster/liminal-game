@@ -603,22 +603,9 @@ impl Game {
     /// left them: their boxes' footprints with the band they stand in, a
     /// hair inside their faces so a body slides along them
     pub fn record_prop_blocks(&mut self, props: &[crate::visuals::prop_look::PropBox]) {
+        const WAY: f64 = 1.2;
         self.prop_blocks.clear();
-        // a one-tile passage (walls both sides, open both ends: the shape a
-        // barricade's opening has) stays clear: furniture in it would seal
-        // the room behind it
         let open = |g: &Game, tx: i32, tz: i32| g.in_grid(tx, tz) && !g.is_wall_tile(tx, tz) && !g.is_drop_tile(tx, tz);
-        let mut passages: std::collections::HashSet<usize> = std::collections::HashSet::new();
-        for z in 0..self.h {
-            for x in 0..self.w {
-                let wall = |tx: i32, tz: i32| !open(self, tx, tz);
-                let p = (wall(x + 1, z) && wall(x - 1, z) && open(self, x, z + 1) && open(self, x, z - 1))
-                    || (wall(x, z + 1) && wall(x, z - 1) && open(self, x + 1, z) && open(self, x - 1, z));
-                if p {
-                    passages.insert(self.t_idx(x, z));
-                }
-            }
-        }
         for p in props {
             if p.bb.is_empty() {
                 continue;
@@ -632,15 +619,78 @@ impl Game {
             if p.bb.min.x < sx + 1.0 && p.bb.max.x > sx - 1.0 && p.bb.min.z < sz + 1.0 && p.bb.max.z > sz - 1.0 {
                 continue;
             }
-            // (nor a passage: its tiles' own walls narrow it already)
-            let in_passage = (self.tz(p.bb.min.z) - 1..=self.tz(p.bb.max.z) + 1).any(|tz| {
-                (self.tx(p.bb.min.x) - 1..=self.tx(p.bb.max.x) + 1).any(|tx| self.in_grid(tx, tz) && passages.contains(&self.t_idx(tx, tz)))
-            });
-            if in_passage {
-                continue;
-            }
             self.prop_blocks.push([p.bb.min.x + 0.02, p.bb.min.z + 0.02, p.bb.max.x - 0.02, p.bb.max.z - 0.02, p.bb.min.y, p.bb.max.y]);
         }
+        // and the mouths of the ways stay generous: a block is nowhere in
+        // or beside a one-tile passage (a doorway's tile and its two
+        // mouths), and what still crosses a passage tile leaves a body
+        // its width of way
+        let mut passages: std::collections::HashSet<(i32, i32)> = std::collections::HashSet::new();
+        for z in 0..self.h {
+            for x in 0..self.w {
+                let wall = |qx: i32, qz: i32| !open(self, qx, qz);
+                if (wall(x + 1, z) && wall(x - 1, z) && open(self, x, z + 1) && open(self, x, z - 1))
+                    || (wall(x, z + 1) && wall(x, z - 1) && open(self, x + 1, z) && open(self, x - 1, z))
+                {
+                    passages.insert((x, z));
+                }
+            }
+        }
+        let mut blocks = std::mem::take(&mut self.prop_blocks);
+        blocks.retain(|b| {
+            let (tx0, tx1) = (self.tx(b[0]), self.tx(b[2]));
+            let (tz0, tz1) = (self.tz(b[1]), self.tz(b[3]));
+            !(tx0 - 1..=tx1 + 1).any(|tx| (tz0 - 1..=tz1 + 1).any(|tz| passages.contains(&(tx, tz))))
+        });
+        // what crosses a passage tile itself leaves the way
+        let mut passage_list: Vec<(i32, i32)> = passages.iter().copied().collect();
+        passage_list.sort();
+        let mut changed = true;
+        while changed {
+            changed = false;
+            'passages: for &(tx, tz) in &passage_list {
+                let (x0, x1) = ((tx as f64 - self.w as f64 / 2.0) * CELL, (tx as f64 + 1.0 - self.w as f64 / 2.0) * CELL);
+                let (z0, z1) = ((tz as f64 - self.h as f64 / 2.0) * CELL, (tz as f64 + 1.0 - self.h as f64 / 2.0) * CELL);
+                let along_z = {
+                    let wall = |qx: i32, qz: i32| !open(self, qx, qz);
+                    wall(tx + 1, tz) && wall(tx - 1, tz)
+                };
+                let mut spans: Vec<(usize, f64, f64)> = vec![];
+                for (i, b) in blocks.iter().enumerate() {
+                    if b[2] > x0 && b[0] < x1 && b[3] > z0 && b[1] < z1 {
+                        let (a, c) = if along_z { (b[0].max(x0), b[2].min(x1)) } else { (b[1].max(z0), b[3].min(z1)) };
+                        if c > a {
+                            spans.push((i, a, c));
+                        }
+                    }
+                }
+                let mut iv: Vec<(f64, f64)> = spans.iter().map(|&(_, a, c)| (a, c)).collect();
+                iv.sort_by(|p, q| p.0.total_cmp(&q.0));
+                let mut covered = 0.0;
+                let mut run: Option<(f64, f64)> = None;
+                for (a, c) in iv {
+                    match run {
+                        Some((ra, rc)) if a <= rc => run = Some((ra, rc.max(c))),
+                        Some((ra, rc)) => {
+                            covered += rc - ra;
+                            run = Some((a, c));
+                        }
+                        None => run = Some((a, c)),
+                    }
+                }
+                if let Some((ra, rc)) = run {
+                    covered += rc - ra;
+                }
+                if CELL - covered < WAY
+                    && let Some(&(widest, _, _)) = spans.iter().max_by(|p, q| (p.2 - p.1).total_cmp(&(q.2 - q.1)))
+                {
+                    blocks.remove(widest);
+                    changed = true;
+                    continue 'passages;
+                }
+            }
+        }
+        self.prop_blocks = blocks;
     }
 
     /// A circle (x, z, r) standing in the band y0..y1 touches a prop that

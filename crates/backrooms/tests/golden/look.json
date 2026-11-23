@@ -138,16 +138,16 @@
     "shadow": 0.4545
   },
   "4242_L7_office_wing": {
-    "colourfulness": 19.7,
-    "contrast": 0.0665,
-    "luminance": 0.1675,
-    "shadow": 0.2364
+    "colourfulness": 10.85,
+    "contrast": 0.0593,
+    "luminance": 0.1608,
+    "shadow": 0.1304
   },
   "4242_L7_service_tunnels": {
-    "colourfulness": 17.19,
-    "contrast": 0.0652,
-    "luminance": 0.1796,
-    "shadow": 0.1592
+    "colourfulness": 10.62,
+    "contrast": 0.0619,
+    "luminance": 0.1721,
+    "shadow": 0.1444
   },
   "4242_L7_spawn": {
     "colourfulness": 19.64,
@@ -276,10 +276,10 @@
     "shadow": 0.0129
   },
   "glass_death": {
-    "colourfulness": 15.25,
-    "contrast": 0.1409,
-    "luminance": 0.2508,
-    "shadow": 0.0443
+    "colourfulness": 14.81,
+    "contrast": 0.1201,
+    "luminance": 0.2487,
+    "shadow": 0.0111
   },
   "glass_in": {
     "colourfulness": 18.9,
@@ -306,10 +306,10 @@
     "shadow": 0.0548
   },
   "hound_death": {
-    "colourfulness": 20.89,
-    "contrast": 0.1022,
-    "luminance": 0.2508,
-    "shadow": 0.0567
+    "colourfulness": 20.46,
+    "contrast": 0.0687,
+    "luminance": 0.2275,
+    "shadow": 0.0699
   },
   "reader_2m": {
     "colourfulness": 20.59,
