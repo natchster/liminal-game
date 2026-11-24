@@ -452,7 +452,8 @@ wall thickness, doorways, materials and props.
   bare concrete, one new height on a floor at most. A short concrete stair
   comes down into it, its top step flush with the floor — the only way
   down, its flanks closed as its rim is, for nobody falls from either; the
-  bay is walked, by you and by whatever walks the hall. No windows. Where the moss has papered a hall it keeps the
+  bay is walked, by you and by whatever walks the hall, and its floor and
+  its flight carry light, the hall's dark a step above them. No windows. Where the moss has papered a hall it keeps the
   Lobby's look, with no capitals and no pit.
 - **The Vaults** (no number; from level 9, on the floors known for the
   halls, the tunnels, the Electrical Station, the pillars or the pit halls). Now and then

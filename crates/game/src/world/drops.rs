@@ -362,7 +362,7 @@ impl Game {
 
     /// A wall's solid (not a drop's void, not a floor) stands at world
     /// (`x`, `z`), or within a post's half-width of it
-    fn wall_at(&self, x: f64, z: f64) -> bool {
+    pub(crate) fn wall_at(&self, x: f64, z: f64) -> bool {
         let Some(s) = self.solids.as_ref() else { return false };
         let (tx, tz) = (self.tx(x), self.tz(z));
         if !self.in_grid(tx, tz) {

@@ -253,3 +253,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-11-23, on top of a9cee03: frames: 49 shots. Reason: the facility run F10-F15 and the merged creatures work, both unblessed until now: the Station's photographed brick and its runs (F11), the bays (F15) and the water and batteries the furniture moved, and the creatures' remade bodies and motion
 
 - 2026-11-23, on top of a9cee03: look anchors: hound_death, glass_death, 4242_L7_office_wing, 4242_L7_service_tunnels. Reason: the Station's photographed brick took the colour out of two of its corridors (F11 (4)), and the creatures' remade bodies sit flatter in their death scenes (the merged creatures work)
+
+- 2026-11-24, on top of bf3d7d3: frames: 4242_L13_empty. Reason: the bays' floors and flights carry light now (what can be walked is lit where it starts, the Building's own rule): a bay sits in this view, its sunken floor and stair one step above the hall's dark

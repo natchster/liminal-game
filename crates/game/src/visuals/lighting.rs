@@ -54,6 +54,13 @@ pub const LIGHT_SPILL: f64 = 0.42;
 pub const ROOM_LIGHT: f64 = 0.7;
 /// how lit the exit door's tile is at least (its sign and lamps)
 pub const EXIT_LIGHT: f64 = 0.8;
+/// The light of a sunken bay's own floor and flight (the Building lights
+/// the foot of every flight; a bay's flight has no lamp of its own, so
+/// its tiles carry the least that makes the way down read)
+pub const BAY_LIGHT: f64 = 0.42;
+/// The stair's own tile, one step brighter: what can be walked is lit
+/// where it starts
+pub const STAIR_LIGHT: f64 = 0.55;
 /// tiles a panel's light counts for, in the map
 pub const PANEL_REACH: f64 = 2.5;
 pub const RF_DARK: u32 = 2;
@@ -394,6 +401,21 @@ impl Game {
             if x >= 0 && z >= 0 && x < self.w && z < self.h {
                 let i = (z * self.w + x) as usize;
                 k[i] = k[i].max(l);
+            }
+        }
+        // the bays: what can be walked is lit where it starts (the
+        // Building's own rule for its flights, `world::building`) — the
+        // flight, and the floor it lands on a step above the hall's dark
+        if let Some(b) = &self.sunken {
+            let (sx, sz) = b.stair;
+            if self.in_grid(sx, sz) {
+                k[(sz * self.w + sx) as usize] = k[(sz * self.w + sx) as usize].max(STAIR_LIGHT);
+            }
+            for z in b.z0..=b.z1 {
+                for x in b.x0..=b.x1 {
+                    let i = (z * self.w + x) as usize;
+                    k[i] = k[i].max(BAY_LIGHT);
+                }
             }
         }
         // her lamp, while it burns

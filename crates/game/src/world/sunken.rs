@@ -420,8 +420,14 @@ impl Game {
                     });
                 }
             };
+            // (an end whose corner is in a wall — a pier or a column
+            // filling the tile across the corner — meets it at the bay's
+            // line; the rail ran short of one and ended in air, as a
+            // drop's once did)
+            let short = 0.005;
             for (zz, m) in [(ez0, stz), (ez1, stz + CELL)] {
-                let (a, c) = (x0 + 0.005, x1 - 0.005);
+                let a = if self.wall_at(ex0, zz) { x0 + short } else { ex0 };
+                let c = if self.wall_at(ex1, zz) { x1 - short } else { ex1 };
                 if (m - zz).abs() < 1e-6 {
                     edge(Vec3::new(a, 0.0, zz), Vec3::new(stx - half, 0.0, zz), &mut rails, &mut posts);
                     edge(Vec3::new(stx + CELL + half, 0.0, zz), Vec3::new(c, 0.0, zz), &mut rails, &mut posts);
@@ -430,7 +436,8 @@ impl Game {
                 }
             }
             for (xx, m) in [(ex0, stx), (ex1, stx + CELL)] {
-                let (a, c) = (z0 + 0.005, z1 - 0.005);
+                let a = if self.wall_at(xx, ez0) { z0 + short } else { ez0 };
+                let c = if self.wall_at(xx, ez1) { z1 - short } else { ez1 };
                 if (m - xx).abs() < 1e-6 {
                     edge(Vec3::new(xx, 0.0, a), Vec3::new(xx, 0.0, stz - half), &mut rails, &mut posts);
                     edge(Vec3::new(xx, 0.0, stz + CELL + half), Vec3::new(xx, 0.0, c), &mut rails, &mut posts);
