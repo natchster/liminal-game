@@ -551,13 +551,13 @@ impl Game {
             self.usable_settled();
         }
         // and the blocks come back: what stops the body from here on is the
-        // furniture as it now stands
-        let placed = self.prop_boxes(prop_start);
-        self.record_prop_blocks(&placed);
+        // furniture as it now stands (measured once here, for this record
+        // and the looks below: nothing moves between)
+        let props = self.prop_boxes(prop_start);
+        self.record_prop_blocks(&props);
         self.build_lap("placement", bt0);
         // each prop measured once, for its look and its contact shadow
         // (what stops the body was recorded as placement left it, above)
-        let props = self.prop_boxes(prop_start);
         if !self.test_keep_prop_looks {
             self.settle_prop_looks(&props);
         }

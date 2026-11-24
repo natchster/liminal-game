@@ -262,6 +262,10 @@ pub struct Game {
     /// The props that stop the body (`record_prop_blocks`): each box's
     /// footprint and its band
     pub prop_blocks: Vec<[f64; 6]>,
+    /// The same blocks bucketed by tile (`record_prop_blocks` again): the
+    /// tiles a circle's box touches hold its candidates, so a query looks
+    /// at its neighbours, not the floor
+    pub prop_block_tiles: Vec<Vec<u32>>,
     /// The floor's vaults (`world::vaults`), planned with its layout
     pub vaults: Vec<crate::world::vaults::Vault>,
     pub papers: Vec<PaperPile>,
@@ -917,6 +921,7 @@ impl Game {
             drop_tiles: vec![],
             sunken: None,
             prop_blocks: vec![],
+            prop_block_tiles: vec![],
             vaults: vec![],
             papers: vec![],
             lore_notes: vec![],

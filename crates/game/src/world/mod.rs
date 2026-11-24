@@ -484,6 +484,7 @@ impl Game {
         // the last floor's prop blocks, which nothing of this build may see)
         self.sunken = None;
         self.prop_blocks.clear();
+        self.prop_block_tiles.clear();
         // its vaults with it: their passages' ceilings are the solids'
         self.plan_vaults();
         // provisional solids so anything placed during the prop pass collides
@@ -626,13 +627,15 @@ impl Game {
         // mouths), and what still crosses a passage tile leaves a body
         // its width of way
         let mut passages: std::collections::HashSet<(i32, i32)> = std::collections::HashSet::new();
-        for z in 0..self.h {
-            for x in 0..self.w {
-                let wall = |qx: i32, qz: i32| !open(self, qx, qz);
-                if (wall(x + 1, z) && wall(x - 1, z) && open(self, x, z + 1) && open(self, x, z - 1))
-                    || (wall(x, z + 1) && wall(x, z - 1) && open(self, x + 1, z) && open(self, x - 1, z))
-                {
-                    passages.insert((x, z));
+        if !self.prop_blocks.is_empty() {
+            for z in 0..self.h {
+                for x in 0..self.w {
+                    let wall = |qx: i32, qz: i32| !open(self, qx, qz);
+                    if (wall(x + 1, z) && wall(x - 1, z) && open(self, x, z + 1) && open(self, x, z - 1))
+                        || (wall(x, z + 1) && wall(x, z - 1) && open(self, x + 1, z) && open(self, x - 1, z))
+                    {
+                        passages.insert((x, z));
+                    }
                 }
             }
         }
@@ -691,17 +694,42 @@ impl Game {
             }
         }
         self.prop_blocks = blocks;
+        // the blocks bucketed by the tiles they touch, for the queries
+        self.prop_block_tiles.clear();
+        self.prop_block_tiles.resize_with((self.w * self.h).max(0) as usize, Vec::new);
+        let mut grid = std::mem::take(&mut self.prop_block_tiles);
+        for (i, b) in self.prop_blocks.iter().enumerate() {
+            for tz in self.tz(b[1])..=self.tz(b[3]) {
+                for tx in self.tx(b[0])..=self.tx(b[2]) {
+                    if self.in_grid(tx, tz) {
+                        grid[self.t_idx(tx, tz)].push(i as u32);
+                    }
+                }
+            }
+        }
+        self.prop_block_tiles = grid;
     }
 
     /// A circle (x, z, r) standing in the band y0..y1 touches a prop that
     /// stops the body (a thing below the band — a cabinet down in a sunken
     /// bay, under a body on the floor above — does not)
     pub fn hits_prop_block(&self, x: f64, z: f64, r: f64, y0: f64, y1: f64) -> bool {
-        self.prop_blocks.iter().any(|b| {
-            b[4] < y1 && b[5] > y0 && {
-                let (cx, cz) = (x.clamp(b[0], b[2]), z.clamp(b[1], b[3]));
-                (x - cx).dpowi(2) + (z - cz).dpowi(2) < r * r
-            }
+        if self.prop_blocks.is_empty() {
+            return false;
+        }
+        let (x0, x1) = (self.tx(x - r), self.tx(x + r));
+        let (z0, z1) = (self.tz(z - r), self.tz(z + r));
+        (z0..=z1).any(|tz| {
+            (x0..=x1).any(|tx| {
+                self.in_grid(tx, tz)
+                    && self.prop_block_tiles[self.t_idx(tx, tz)].iter().any(|&i| {
+                        let b = &self.prop_blocks[i as usize];
+                        b[4] < y1 && b[5] > y0 && {
+                            let (cx, cz) = (x.clamp(b[0], b[2]), z.clamp(b[1], b[3]));
+                            (x - cx).dpowi(2) + (z - cz).dpowi(2) < r * r
+                        }
+                    })
+            })
         })
     }
 }
