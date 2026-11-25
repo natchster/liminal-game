@@ -291,7 +291,7 @@ impl Game {
     /// across the other, bolted through; returns how deep it is
     fn sheets(&self, g: &Obj, span: f64, top: f64) -> f64 {
         let stud_m = stud_mat();
-        let zinc = lambert!({ color: 0x55534e });
+        let zinc = crate::visuals::textures::painted_steel_tint(0x55534e, 7);
         let sheet = part("Barricade__plywood", 1.22, 2.44, 0.018);
         let stud = part("Barricade__stud", 2.44, 0.089, 0.038);
         let bolt = prop_part_as_modelled("Barricade__boltHead");
@@ -404,10 +404,11 @@ impl Game {
     /// end, filing cabinets (one on its back at the foot), boxes in the
     /// gaps, chairs upside down on top; returns how deep it is
     fn office_pile(&mut self, g: &Obj, span: f64, top: f64) -> f64 {
-        let paint = lambert!({ color: choice(&[0x7d7a70u32, 0x6b6f66, 0x8a8273]) });
-        let laminate = lambert!({ color: 0x9a8e74 });
-        let steel = lambert!({ color: 0x6a6a66 });
-        let shell = lambert!({ color: choice(&[0x3c4250u32, 0x5a4a3a, 0x6e6a60]) });
+        // (the choices stay: their colours are the enamel coats' tints now)
+        let paint = crate::visuals::textures::painted_steel_tint(choice(&[0x7d7a70u32, 0x6b6f66, 0x8a8273]), 6);
+        let laminate = board_mat();
+        let steel = crate::visuals::textures::painted_steel_tint(0x6a6a66, 6);
+        let shell = crate::visuals::textures::painted_steel_tint(choice(&[0x3c4250u32, 0x5a4a3a, 0x6e6a60]), 8);
         let desk = part("Barricade__desk", 1.52, 0.72, 0.76);
         let desk_top = part("Barricade__deskTop", 1.54, 0.04, 0.78);
         let frame = part("Barricade__chairFrame", 0.45, 0.8, 0.46);
@@ -483,8 +484,8 @@ impl Game {
     /// unit, boxes at the foot; returns how deep it is
     fn storage_pile(&mut self, g: &Obj, span: f64, top: f64) -> f64 {
         let pine = pallet_mat();
-        let steel = lambert!({ color: 0x6e6e6a });
-        let chip = lambert!({ color: 0x9c8a68 });
+        let steel = crate::visuals::textures::painted_steel_tint(0x6e6e6a, 6);
+        let chip = board_mat();
         let pallet = part("Barricade__pallet", 1.219, 0.137, 1.016);
         let shelf = part("Barricade__shelving", 0.91, 1.83, 0.46);
         let deck = part("Barricade__shelfDeck", 0.87, 0.016, 0.42);
@@ -534,7 +535,7 @@ impl Game {
     fn home_pile(&mut self, g: &Obj, span: f64, top: f64) -> f64 {
         let ticking = mattress_mat();
         let primer = crate::core_props::doors::interior_paint(0);
-        let veneer = lambert!({ color: 0x6b4a30 });
+        let veneer = board_mat();
         let stud_m = stud_mat();
         let mattress = part("Barricade__mattress", 0.97, 0.2, 1.91);
         // (the interior door, the asset pipeline's: `core_props::doors`,
@@ -679,7 +680,7 @@ fn pallet_mat() -> Mat {
 
 /// Mattress ticking: a yellowed off-white damask, quilted, with two or
 /// three old stains, each a pale field inside a darker, uneven tide line
-fn mattress_mat() -> Mat {
+pub(crate) fn mattress_mat() -> Mat {
     let tex = canvas_tex_opt(256, 512, false, |ctx, w, h| {
         ctx.set_fill_style("#bdb39c");
         ctx.fill_rect(0, 0, w, h);

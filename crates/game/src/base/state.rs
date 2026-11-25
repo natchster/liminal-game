@@ -179,7 +179,9 @@ impl SharedMats {
         SharedMats {
             dark: lambert!({ color: 0x0b0b0e }),
             wood: lambert!({ color: 0x4c3b22 }),
-            metal: lambert!({ color: 0x3a3f45 }),
+            // painted steel: the lockers, the lamp rods, the cages wear
+            // one shared enamel (`visuals::textures::painted_steel`)
+            metal: crate::visuals::textures::painted_steel(0x3d4249),
             chrome: lambert!({ color: 0x9fa7b0, emissive: 0x101418 }),
             rust: lambert!({ color: 0x6a3f22 }),
             plastic_yellow: lambert!({ color: 0xd9b03a, emissive: 0x2a1f08 }),
@@ -187,7 +189,9 @@ impl SharedMats {
             plastic_pink: lambert!({ color: 0xd9a3b3 }),
             plastic_red: lambert!({ color: 0xa02020 }),
             plastic_white: lambert!({ color: 0xe8e2d4 }),
-            cardboard: lambert!({ color: 0x9a774a }),
+            // corrugated kraft: the boxes wear the board's ribs and the
+            // grime of their floors (`visuals::textures::corrugated_kraft`)
+            cardboard: crate::visuals::textures::corrugated_kraft(),
             paper: lambert!({ color: 0xe8ddc0 }),
             glass: lambert!({ color: 0x2a3438, emissive: 0x0a0e10, transparent: true, opacity: 0.55 }),
         }

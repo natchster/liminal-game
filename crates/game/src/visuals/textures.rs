@@ -2020,3 +2020,150 @@ impl Default for Textures {
         Textures::new()
     }
 }
+
+// The canvas of painted-steel enamel, shared by the rooms' metal
+// furniture (the tour's plain detector found the cabinets, the lockers
+// and the payphone one flat colour, every floor): near-white so a
+// material's colour tints the coat, the brush fine, soft blotches of the
+// roller's laps, scratches through to bare metal, the rim rubbed and the
+// grime of the floor at the foot. Painted once, shared by every coat
+thread_local! {
+    static STEEL: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
+}
+
+// Every painted-steel material made so far, by its tint and sheen: one
+// canvas, one material a tint, so the meshes that share a coat also
+// share their batches
+thread_local! {
+    static STEEL_MATS: std::cell::RefCell<std::collections::HashMap<(u32, u32, u32), Mat>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// Painted-steel enamel as a Lambert material, `color` the coat's tint
+pub fn painted_steel(color: u32) -> Mat {
+    let key = (color, 0u32, 0u32);
+    STEEL_MATS.with(|m| {
+        if let Some(got) = m.borrow().get(&key) {
+            return got.clone();
+        }
+        let tex = STEEL.with(|c| c.get_or_init(steel_canvas_paint).clone());
+        let m4 = lambert!({ map: &tex, color: color });
+        m.borrow_mut().insert(key, m4.clone());
+        m4
+    })
+}
+
+/// The same painted steel as a Phong material, for the things whose coat
+/// catches the light (an exit door's skin, a lamp's housing)
+pub fn painted_steel_phong(color: u32, specular: u32, shininess: u32) -> Mat {
+    let key = (color, specular, shininess);
+    STEEL_MATS.with(|m| {
+        if let Some(got) = m.borrow().get(&key) {
+            return got.clone();
+        }
+        let tex = STEEL.with(|c| c.get_or_init(steel_canvas_paint).clone());
+        let m4 = phong!({ map: &tex, color: color, specular: specular, shininess: shininess });
+        m.borrow_mut().insert(key, m4.clone());
+        m4
+    })
+}
+
+/// The one painting of the shared steel canvas (see `painted_steel`)
+fn steel_canvas_paint() -> Tex {
+    canvas_tex_opt(128, 128, false, |ctx, w, h| {
+        ctx.set_fill_style("#f0f0ee");
+        ctx.fill_rect(0, 0, w, h);
+        for _ in 0..110 {
+            let x = rnd() * w;
+            ctx.set_stroke_style(format!("rgba(0,0,0,{:.2})", 0.03 + rnd() * 0.06).as_str());
+            ctx.set_line_width(0.5);
+            ctx.begin_path();
+            ctx.move_to(x, 0.0);
+            ctx.line_to(x + rand2(-2.0, 2.0), h);
+            ctx.stroke();
+        }
+        for _ in 0..9 {
+            let (x, y) = (rnd() * w, rnd() * h);
+            let r = 20.0 + rnd() * 40.0;
+            ctx.set_fill_style(format!("rgba(0,0,0,{:.2})", 0.04 + rnd() * 0.05).as_str());
+            ctx.begin_path();
+            ctx.ellipse(x, y, r, r * (0.6 + rnd() * 0.4), 0.0, 0.0, PI * 2.0);
+            ctx.fill();
+        }
+        for _ in 0..11 {
+            let (x, y) = (rnd() * w, h * (0.3 + rnd() * 0.65));
+            let (dx, dy) = (rand2(-14.0, 14.0), rand2(-5.0, 5.0));
+            ctx.set_stroke_style("rgba(255,255,255,0.75)");
+            ctx.set_line_width(0.6 + rnd() * 0.8);
+            ctx.begin_path();
+            ctx.move_to(x - dx, y - dy);
+            ctx.line_to(x + dx, y + dy);
+            ctx.stroke();
+        }
+        ctx.set_fill_style("rgba(255,255,255,0.09)");
+        ctx.fill_rect(0, 0, w, 5.0);
+        for _ in 0..80 {
+            let (x, y) = (rnd() * w, h - rnd() * rnd() * h * 0.6);
+            let r = 2.0 + rnd() * 8.0;
+            ctx.set_fill_style(format!("rgba(20,18,12,{:.2})", 0.06 + rnd() * 0.12).as_str());
+            ctx.begin_path();
+            ctx.ellipse(x, y, r, r * 0.5, 0.0, 0.0, PI * 2.0);
+            ctx.fill();
+        }
+    })
+}
+
+/// [`painted_steel`] with the coat's colour as a tint hex, for the places
+/// that chose among colours on the level's stream (the choice stays: only
+/// its coat is painted now)
+pub fn painted_steel_tint(hex: u32, _scratches: usize) -> Mat {
+    painted_steel(hex)
+}
+
+/// Corrugated kraft board for the boxes (the tour's plain detector found
+/// the cardboard stacks one flat colour, and they stand in every room):
+/// the paper's mottle, the flute's fine ribs, a scuffed tide of grime at
+/// the foot and the ghost of a torn tape's glue
+pub fn corrugated_kraft() -> Mat {
+    let tex = canvas_tex_opt(128, 128, false, |ctx, w, h| {
+        ctx.set_fill_style("#9a774a");
+        ctx.fill_rect(0, 0, w, h);
+        // the paper's mottle
+        for _ in 0..900 {
+            let (x, y) = (rnd() * w, rnd() * h);
+            ctx.set_fill_style(if rnd() < 0.5 { "rgba(210,180,130,0.05)" } else { "rgba(90,60,30,0.06)" });
+            ctx.fill_rect(x, y, 1.0 + rnd() * 2.0, 1.0 + rnd() * 2.0);
+        }
+        // the flute's ribs, faint vertical bands
+        for x in (0..w as usize).step_by(3) {
+            ctx.set_fill_style(format!("rgba(80,54,28,{:.2})", 0.03 + rnd() * 0.04).as_str());
+            ctx.fill_rect(x as f64, 0.0, 1.0, h);
+        }
+        // the ghost of tape's glue, a paler band and its edge
+        let y0 = h * (0.2 + rnd() * 0.5);
+        ctx.set_fill_style("rgba(220,196,150,0.16)");
+        ctx.fill_rect(0.0, y0, w, h * 0.1);
+        ctx.set_stroke_style("rgba(70,46,24,0.25)");
+        ctx.set_line_width(1.0);
+        ctx.begin_path();
+        ctx.move_to(0.0, y0);
+        ctx.line_to(w, y0 + rand2(-3.0, 3.0));
+        ctx.stroke();
+        // scuffs and dents, lighter where the board is crushed
+        for _ in 0..10 {
+            let (x, y) = (rnd() * w, rnd() * h);
+            let r = 6.0 + rnd() * 16.0;
+            ctx.set_fill_style("rgba(196,164,116,0.12)");
+            ctx.begin_path();
+            ctx.ellipse(x, y, r, r * 0.4, rnd() * PI, 0.0, PI * 2.0);
+            ctx.fill();
+        }
+        // the grime tide at the foot
+        let g = ctx.create_linear_gradient(0.0, h, 0.0, h * 0.72);
+        g.add_color_stop(0.0, "rgba(40,30,16,0.34)");
+        g.add_color_stop(1.0, "rgba(40,30,16,0.0)");
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0, h * 0.72, w, h * 0.28);
+    });
+    lambert!({ map: &tex })
+}

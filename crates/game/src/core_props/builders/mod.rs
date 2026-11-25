@@ -4,7 +4,7 @@
 use crate::base::records::Drawer;
 use crate::core_props::{Built, PropsCtx};
 use crate::prelude::*;
-use crate::visuals::textures::{HandOpts, handwritten_tex};
+use crate::visuals::textures::{HandOpts, handwritten_tex, painted_steel};
 use std::collections::HashMap;
 
 mod books;
@@ -37,15 +37,57 @@ fn hand(color: &str, thickness: f64, jitter: f64, wobble: f64, w: f64, h: f64) -
     HandOpts { color: color.into(), thickness, jitter, wobble, w, h, ..Default::default() }
 }
 
+/// The cabinets' coat: the office's grey-blue enamel, the metal under it
+/// a dull steel
+pub(crate) fn cabinet_body_mat() -> Mat {
+    painted_steel(0x454b52)
+}
+
+/// A drawer front of the same coat, worn where hands go: a smudge of the
+/// bare metal round the pull's height
+fn cabinet_front_mat() -> Mat {
+    let tex = canvas_tex_opt(128, 64, false, |ctx, w, h| {
+        ctx.set_fill_style("#585d63");
+        ctx.fill_rect(0, 0, w, h);
+        for _ in 0..70 {
+            let x = rnd() * w;
+            ctx.set_stroke_style(format!("rgba(0,0,0,{:.2})", 0.03 + rnd() * 0.06).as_str());
+            ctx.set_line_width(0.5);
+            ctx.begin_path();
+            ctx.move_to(x, 0.0);
+            ctx.line_to(x + rand2(-2.0, 2.0), h);
+            ctx.stroke();
+        }
+        // the smudge of hands, a soft horizontal band at the pull's height
+        let g = ctx.create_linear_gradient(0.0, 0.0, 0.0, h);
+        g.add_color_stop(0.0, "rgba(158,161,164,0.02)");
+        g.add_color_stop(0.45, "rgba(158,161,164,0.38)");
+        g.add_color_stop(1.0, "rgba(20,18,12,0.28)");
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0, 0, w, h);
+        // scratches low on the front
+        for _ in 0..7 {
+            let (x, y) = (rnd() * w, h * (0.4 + rnd() * 0.55));
+            ctx.set_stroke_style("rgba(150,153,156,0.85)");
+            ctx.set_line_width(0.6 + rnd() * 0.6);
+            ctx.begin_path();
+            ctx.move_to(x, y);
+            ctx.line_to(x + rand2(-12.0, 12.0), y + rand2(-3.0, 3.0));
+            ctx.stroke();
+        }
+    });
+    lambert!({ map: &tex })
+}
+
 /// Three drawers that slide out on use (`drawers`)
 pub fn build_filing_cabinet(g: &mut Game, cx: &mut PropsCtx) -> Built {
     let _ = cx;
     let fg = group();
-    let body = mesh(pg("Props__cabinet_body", box_geo!(0.6, 1.4, 0.55)), &g.mats.metal);
+    let body = mesh(pg("Props__cabinet_body", box_geo!(0.6, 1.4, 0.55)), cabinet_body_mat());
     body.position().y = 0.7;
     fg.add(&body);
     // top surface with slight lip
-    let top = mesh(pg("Props__cabinet_top", box_geo!(0.62, 0.02, 0.57)), lambert!({ color: 0x484d54 }));
+    let top = mesh(pg("Props__cabinet_top", box_geo!(0.62, 0.02, 0.57)), cabinet_body_mat());
     top.position().y = 1.41;
     fg.add(&top);
     // feet
@@ -74,18 +116,20 @@ pub fn build_filing_cabinet(g: &mut Game, cx: &mut PropsCtx) -> Built {
     }
     // three drawers, each is a full open-topped box group that slides out on use
     let mut drawers = vec![];
-    let drawer_inside_mat = lambert!({ color: 0x2a2d31 });
-    let drawer_body_mat = lambert!({ color: 0x484d54 });
+    // (the boxes seen when a drawer slides out: a paler coat, the wear of
+    // hanging files scraped round their rims)
+    let drawer_inside_mat = painted_steel(0x23262b);
+    let drawer_body_mat = painted_steel(0x43484f);
     for i in 0..3 {
         let drawer_group = group();
         // put group at drawer's front-flush position (front panel at local z=0.29)
         drawer_group.position().set(0, 0.28 + i as f64 * 0.45, 0);
         // FRONT PANEL (visible when closed)
-        let front = mesh(pg("Props__cabinet_drawerFront", box_geo!(0.55, 0.34, 0.03)), lambert!({ color: 0x585d63, emissive: 0x0b0d10 }));
+        let front = mesh(pg("Props__cabinet_drawerFront", box_geo!(0.55, 0.34, 0.03)), cabinet_front_mat());
         front.position().set(0, 0, 0.29);
         drawer_group.add(&front);
         // recessed handle plate on front
-        let handle_plate = mesh(pg("Props__cabinet_pullPlate", box_geo!(0.2, 0.08, 0.02)), lambert!({ color: 0x3a3f45 }));
+        let handle_plate = mesh(pg("Props__cabinet_pullPlate", box_geo!(0.2, 0.08, 0.02)), cabinet_body_mat());
         handle_plate.position().set(0, 0, 0.311);
         drawer_group.add(&handle_plate);
         let handle = mesh(pg("Props__cabinet_pull", box_geo!(0.14, 0.02, 0.05)), &g.mats.chrome);
@@ -204,8 +248,9 @@ pub fn build_cardboard_stack(g: &mut Game, cx: &mut PropsCtx) -> Built {
         let tape_side = mesh(box_geo!(0.05, 0.005, sz + 0.01), lambert!({ color: 0xa08560 }));
         tape_side.position().y = 0.163;
         bx.add(&tape_side);
-        // dropped flap on top corner
-        let flap = mesh(pg("Props__cardboard_flap", box_geo!(sz * 0.48, 0.005, sz * 0.48)), lambert!({ color: 0x8b6a42 }));
+        // dropped flap on top corner (the board's inner face: the flute
+        // open, paler than the outside)
+        let flap = mesh(pg("Props__cardboard_flap", box_geo!(sz * 0.48, 0.005, sz * 0.48)), kraft_inner());
         flap.position().set(sz * 0.26, 0.16, -sz * 0.26);
         flap.rotation().z = rand2(-0.15, 0.15);
         bx.add(&flap);
@@ -1394,4 +1439,45 @@ fn mirror_blob(ctx: &mut Canvas, x: f64, y: f64, r: f64, k: f64, turn: f64, stop
     ctx.arc(0, 0, r, 0, 7);
     ctx.fill();
     ctx.restore();
+}
+
+// The inner face of corrugated board, as a torn flap shows it: the flute
+// open in rows between two liners (painted once, shared by every flap)
+thread_local! {
+    static KRAFT_INNER: std::cell::OnceCell<Mat> = const { std::cell::OnceCell::new() };
+}
+
+fn kraft_inner() -> Mat {
+    KRAFT_INNER.with(|c| {
+        c.get_or_init(|| {
+            let tex = canvas_tex_opt(128, 128, false, |ctx, w, h| {
+                ctx.set_fill_style("#b08a5c");
+                ctx.fill_rect(0, 0, w, h);
+                // the flute's rows
+                let mut y = 4.0;
+                while y < h {
+                    ctx.set_stroke_style("rgba(120,86,50,0.5)");
+                    ctx.set_line_width(2.2);
+                    ctx.begin_path();
+                    ctx.move_to(0.0, y);
+                    ctx.bezier_curve_to(w * 0.33, y - 2.0, w * 0.66, y + 2.0, w, y);
+                    ctx.stroke();
+                    ctx.set_stroke_style("rgba(196,160,110,0.4)");
+                    ctx.set_line_width(0.8);
+                    ctx.begin_path();
+                    ctx.move_to(0.0, y + 1.4);
+                    ctx.bezier_curve_to(w * 0.33, y - 0.6, w * 0.66, y + 3.4, w, y + 1.4);
+                    ctx.stroke();
+                    y += 7.0;
+                }
+                // the torn edge, ragged
+                for x in (0..w as usize).step_by(2) {
+                    ctx.set_fill_style("rgba(150,116,72,0.4)");
+                    ctx.fill_rect(x as f64, 0.0, 1.5, 2.0 + rnd() * 5.0);
+                }
+            });
+            lambert!({ map: &tex })
+        })
+        .clone()
+    })
 }

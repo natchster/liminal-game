@@ -715,7 +715,10 @@ impl Game {
             let geo = crate::assets::props::prop_part_as_modelled(body).unwrap_or_else(|| panic!("no prop part {body}"));
             let mat = match kind {
                 // spun aluminium, dulled
-                Lamp::HighBay => phong!({ color: 0x8e8f8c, specular: 0x5a5a58, shininess: 30 }),
+                // (spun aluminium dulled: the brush of its coat, the grime
+                // of its rim — the tour's plain detector found the housings
+                // one flat colour)
+                Lamp::HighBay => crate::visuals::textures::painted_steel_phong(0x8e8f8c, 0x5a5a58, 30),
                 // cast aluminium painted grey, and its guard
                 _ => lambert!({ color: 0x55574f }),
             };

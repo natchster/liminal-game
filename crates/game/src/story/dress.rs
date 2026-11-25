@@ -8,6 +8,7 @@
 //! textures are painted on the native stream (`canvas_tex_opt`).
 use super::{Camp, MarkKind, PlanMark, StoryPlan};
 use crate::base::records::Pickup;
+use crate::placers::kit::canvas_tex_opt;
 use crate::prelude::*;
 
 /// How lit her camp's tile is at least while her lamp burns (the light map)
@@ -31,16 +32,15 @@ impl Game {
         let flip = if r.next() < 0.5 { 1.0 } else { -1.0 };
 
         // the bedroll: a thin mattress with a blanket thrown over its foot
-        let roll_mat = lambert!({ color: 0x3a4334 });
-        let roll = mesh(pg("Store__bunk_mattress", box_geo!(0.72, 0.08, 1.9)), &roll_mat);
+        let roll = mesh(pg("Store__bunk_mattress", box_geo!(0.72, 0.08, 1.9)), crate::core_props::barricade::mattress_mat());
         roll.rotation().y = PI / 2.0;
         roll.position().set(0, 0.04, 0.48);
         camp.add(&roll);
-        let blanket = mesh(box_geo!(0.66, 0.05, 1.05), lambert!({ color: 0x5a4632 }));
+        let blanket = mesh(box_geo!(0.66, 0.05, 1.05), blanket_mat());
         blanket.rotation().y = PI / 2.0 + r.range(-0.08, 0.08);
         blanket.position().set(-0.38 * flip, 0.105, 0.5);
         camp.add(&blanket);
-        let pillow = mesh(pg("Store__bed_pillow", box_geo!(0.46, 0.1, 0.32)), lambert!({ color: 0xa69e8e }));
+        let pillow = mesh(pg("Store__bed_pillow", box_geo!(0.46, 0.1, 0.32)), crate::core_props::barricade::mattress_mat());
         pillow.rotation().y = PI / 2.0 + r.range(-0.15, 0.15);
         pillow.position().set(0.68 * flip, 0.13, 0.46);
         camp.add(&pillow);
@@ -191,7 +191,7 @@ impl Game {
 
     /// A pack like the ones people leave: upright body, straps, handle, pocket.
     fn camp_pack(&self) -> Obj {
-        let body_mat = lambert!({ color: 0x2a3240 });
+        let body_mat = pack_mat();
         let strap_mat = lambert!({ color: 0x181410 });
         let bp = group();
         let body = mesh(pg("Backpacks__body", box_geo!(0.28, 0.36, 0.16)), &body_mat);
@@ -756,4 +756,87 @@ fn tally_mat(days: usize) -> Mat {
         }
     });
     basic_mat!({ map: tex, transparent: true, depthWrite: false, opacity: 0.8 })
+}
+
+/// Her blanket: a rough wool weave, a herringbone of two browns with the
+/// nap worn pale along its middle (the tour's plain detector found the
+/// camp's bedding one flat colour)
+fn blanket_mat() -> Mat {
+    let tex = canvas_tex_opt(256, 256, false, |ctx, w, h| {
+        ctx.set_fill_style("#5a4632");
+        ctx.fill_rect(0, 0, w, h);
+        // the herringbone: columns of short slanting strokes, alternating
+        let cols = 16;
+        let cw = w / cols as f64;
+        for c in 0..cols {
+            let x0 = c as f64 * cw;
+            let dir = if c % 2 == 0 { 1.0 } else { -1.0 };
+            ctx.set_stroke_style("rgba(72,54,36,0.55)");
+            ctx.set_line_width(1.6);
+            let mut y = -cw;
+            while y < h + cw {
+                ctx.begin_path();
+                ctx.move_to(x0, y);
+                ctx.line_to(x0 + cw, y + cw * dir);
+                ctx.stroke();
+                y += cw * 0.5;
+            }
+            ctx.set_stroke_style("rgba(122,98,70,0.5)");
+            ctx.set_line_width(1.2);
+            let mut y2 = -cw + cw * 0.25;
+            while y2 < h + cw {
+                ctx.begin_path();
+                ctx.move_to(x0, y2);
+                ctx.line_to(x0 + cw, y2 + cw * dir);
+                ctx.stroke();
+                y2 += cw * 0.5;
+            }
+        }
+        // the nap worn pale where a body lay
+        let g = ctx.create_linear_gradient(0.0, 0.0, w, 0.0);
+        g.add_color_stop(0.0, "rgba(196,178,150,0.0)");
+        g.add_color_stop(0.5, "rgba(196,178,150,0.28)");
+        g.add_color_stop(1.0, "rgba(196,178,150,0.0)");
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0, 0, w, h);
+        // a few coarse hairs and crumbs of the floor
+        for _ in 0..26 {
+            let (x, y) = (rnd() * w, rnd() * h);
+            ctx.set_stroke_style(format!("rgba(30,24,16,{:.2})", 0.2 + rnd() * 0.3).as_str());
+            ctx.set_line_width(0.5);
+            ctx.begin_path();
+            ctx.move_to(x, y);
+            ctx.line_to(x + rand2(-6.0, 6.0), y + rand2(-6.0, 6.0));
+            ctx.stroke();
+        }
+    });
+    lambert!({ map: &tex })
+}
+
+/// Her pack's cloth: a tight weave, two blues, the seams' shadow and the
+/// grime of where it was set down (the tour's plain detector found the
+/// camp's small things one flat colour)
+fn pack_mat() -> Mat {
+    let tex = canvas_tex_opt(128, 128, false, |ctx, w, h| {
+        ctx.set_fill_style("#2a3240");
+        ctx.fill_rect(0, 0, w, h);
+        for y in 0..(h as usize) {
+            for x in 0..(w as usize) {
+                if (x + y) % 4 < 2 {
+                    ctx.set_fill_style("rgba(56,70,92,0.5)");
+                } else {
+                    ctx.set_fill_style("rgba(24,30,40,0.5)");
+                }
+                ctx.fill_rect(x as f64, y as f64, 1.0, 1.0);
+            }
+        }
+        // the weave's sheen worn off in a diagonal, where the straps rubbed
+        ctx.set_stroke_style("rgba(16,14,10,0.35)");
+        ctx.set_line_width(9.0);
+        ctx.begin_path();
+        ctx.move_to(0.0, h * 0.7);
+        ctx.line_to(w, h * 0.3);
+        ctx.stroke();
+    });
+    lambert!({ map: &tex })
 }

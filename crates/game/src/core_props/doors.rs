@@ -42,6 +42,8 @@ thread_local! {
     static ENAMEL: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
     static ENAMEL_PULL: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
     static SIGN: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
+    static THERMO: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
+    static SPRAY: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
 }
 
 /// Red oak, plain sliced, under a clear lacquer gone amber
@@ -358,16 +360,18 @@ fn frame_paint() -> Mat {
 }
 /// White thermoplastic, a little yellowed
 fn sign_housing() -> Mat {
-    phong!({ color: 0xc8c1b1, specular: 0x222222, shininess: 16 })
+    // (thermoplastic, a little yellowed: a fine moulded grain, the wipe of
+    // a cloth kept off its front, the grime at its foot)
+    phong!({ color: 0xffffff, map: &thermo_tex(), specular: 0x222222, shininess: 16 })
 }
 fn satin_chrome() -> Mat {
-    phong!({ color: 0xa9a9a5, specular: 0x8c8c88, shininess: 46 })
+    phong!({ color: 0xffffff, map: &hairline_tex(), specular: 0x8c8c88, shininess: 46 })
 }
 fn stainless() -> Mat {
     phong!({ color: 0xffffff, map: &hairline_tex(), specular: 0x5c5c58, shininess: 34 })
 }
 fn sprayed_aluminium() -> Mat {
-    phong!({ color: 0x9b9a96, specular: 0x3c3c3a, shininess: 24 })
+    phong!({ color: 0xffffff, map: &spray_tex(), specular: 0x3c3c3a, shininess: 24 })
 }
 
 /// The exit door in its frame on the wall at `dg`'s origin: its leaf, its
@@ -945,4 +949,57 @@ pub fn interior_leaf_loose() -> Geo {
     let g = part("InteriorDoor__leaf").duplicate();
     g.translate(0.0, -I_Y0, -(I_Z0 + I_T / 2.0));
     g
+}
+
+/// Moulded thermoplastic, a little yellowed: a fine grain, and the grime
+/// the housings of the exit signs take
+fn thermo_tex() -> Tex {
+    THERMO.with(|c| {
+        c.get_or_init(|| {
+            canvas_tex_opt(128, 128, false, |ctx, w, h| {
+                ctx.set_fill_style("#c8c1b1");
+                ctx.fill_rect(0, 0, w, h);
+                for _ in 0..700 {
+                    let (x, y) = (rnd() * w, rnd() * h);
+                    ctx.set_fill_style(if rnd() < 0.5 { "rgba(255,250,240,0.08)" } else { "rgba(96,88,70,0.08)" });
+                    ctx.fill_rect(x, y, 1.0, 1.0);
+                }
+                // the years' yellowing, deeper at the edges
+                let g = ctx.create_linear_gradient(0.0, 0.0, 0.0, h);
+                g.add_color_stop(0.0, "rgba(150,120,60,0.10)");
+                g.add_color_stop(0.5, "rgba(150,120,60,0.0)");
+                g.add_color_stop(1.0, "rgba(150,120,60,0.14)");
+                ctx.set_fill_style(&g);
+                ctx.fill_rect(0, 0, w, h);
+            })
+        })
+        .clone()
+    })
+}
+
+/// Sprayed aluminium's orange peel: soft mottle and a speckle of the gun's
+/// passes
+fn spray_tex() -> Tex {
+    SPRAY.with(|c| {
+        c.get_or_init(|| {
+            canvas_tex_opt(128, 128, false, |ctx, w, h| {
+                ctx.set_fill_style("#9b9a96");
+                ctx.fill_rect(0, 0, w, h);
+                for _ in 0..26 {
+                    let (x, y) = (rnd() * w, rnd() * h);
+                    let r = 4.0 + rnd() * 9.0;
+                    ctx.set_fill_style(format!("rgba(70,68,64,{:.2})", 0.05 + rnd() * 0.06).as_str());
+                    ctx.begin_path();
+                    ctx.ellipse(x, y, r, r * (0.7 + rnd() * 0.5), 0.0, 0.0, PI * 2.0);
+                    ctx.fill();
+                }
+                for _ in 0..500 {
+                    let (x, y) = (rnd() * w, rnd() * h);
+                    ctx.set_fill_style(if rnd() < 0.5 { "rgba(230,228,222,0.06)" } else { "rgba(60,58,54,0.08)" });
+                    ctx.fill_rect(x, y, 1.0, 1.0);
+                }
+            })
+        })
+        .clone()
+    })
 }

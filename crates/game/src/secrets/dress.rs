@@ -413,9 +413,46 @@ impl Game {
 }
 
 impl Game {
-    /// A ceiling tile's face, as the fallen ones are (mineral fibre, aged)
+    /// A ceiling tile's face, as the fallen ones are (mineral fibre, aged:
+    /// the fissured face of a suspended-ceiling tile, its grid's T-bar
+    /// shadow along one edge, water stains come and gone)
     fn secret_tile_mat(&self) -> Mat {
-        lambert!({ color: 0xbab29e })
+        let tex = canvas_tex_opt(128, 128, false, |ctx, w, h| {
+            ctx.set_fill_style("#bab29e");
+            ctx.fill_rect(0, 0, w, h);
+            // the fissured fibre: fine random cracks and pores
+            for _ in 0..150 {
+                let (x, y) = (rnd() * w, rnd() * h);
+                ctx.set_stroke_style(format!("rgba(120,108,86,{:.2})", 0.15 + rnd() * 0.25).as_str());
+                ctx.set_line_width(0.5);
+                ctx.begin_path();
+                ctx.move_to(x, y);
+                ctx.line_to(x + rand2(-4.0, 4.0), y + rand2(-4.0, 4.0));
+                ctx.stroke();
+            }
+            for _ in 0..400 {
+                let (x, y) = (rnd() * w, rnd() * h);
+                ctx.set_fill_style(format!("rgba(96,84,64,{:.2})", 0.1 + rnd() * 0.18).as_str());
+                ctx.fill_rect(x, y, 1.0, 1.0);
+            }
+            // a water stain's tide line
+            for _ in 0..2 {
+                let (x, y) = (rnd() * w, rnd() * h);
+                let r = 12.0 + rnd() * 22.0;
+                ctx.set_stroke_style("rgba(148,120,80,0.35)");
+                ctx.set_line_width(1.5);
+                ctx.begin_path();
+                ctx.ellipse(x, y, r, r * 0.7, 0.0, 0.0, PI * 2.0);
+                ctx.stroke();
+            }
+            // the T-bar's shadow along the top edge, where it sat in its grid
+            let g = ctx.create_linear_gradient(0.0, 0.0, 0.0, h * 0.14);
+            g.add_color_stop(0.0, "rgba(30,28,24,0.5)");
+            g.add_color_stop(1.0, "rgba(30,28,24,0.0)");
+            ctx.set_fill_style(&g);
+            ctx.fill_rect(0, 0, w, h * 0.14);
+        });
+        lambert!({ map: &tex })
     }
 
     /// The hole in the wall (after the first SCP-1162): reach in and your

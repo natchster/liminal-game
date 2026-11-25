@@ -743,7 +743,7 @@ impl Game {
         let bx = mesh(pg("Props__payphone_housing", box_geo!(0.46, 0.70, 0.22)), &body_mat);
         pgp.add(&bx);
         // top cornice / hood
-        let hood = mesh(pg("Props__payphone_hood", box_geo!(0.48, 0.05, 0.24)), lambert!({ color: 0x3a3f45 }));
+        let hood = mesh(pg("Props__payphone_hood", box_geo!(0.48, 0.05, 0.24)), cabinet_body_mat());
         hood.position().set(0, 0.375, 0.01);
         pgp.add(&hood);
         // dark inner recessed panel
@@ -814,7 +814,7 @@ impl Game {
         screen.position().set(0.02, 0.18, 0.122);
         pgp.add(&screen);
         // ---- handset cradle (left side) ----
-        let cradle = mesh(pg("Props__payphone_cradle", box_geo!(0.10, 0.04, 0.06)), lambert!({ color: 0x3a3f45 }));
+        let cradle = mesh(pg("Props__payphone_cradle", box_geo!(0.10, 0.04, 0.06)), cabinet_body_mat());
         cradle.position().set(-0.18, 0.14, 0.12);
         pgp.add(&cradle);
         let cradle2 = cradle.duplicate();
