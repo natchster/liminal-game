@@ -27,7 +27,7 @@ use crate::entities::creature::*;
 use crate::entities::motion::Mind;
 use crate::entities::motion::anim::{Anim, Drive, Pick};
 use crate::entities::motion::retarget::{Gains, set_global, turn_global};
-use crate::entities::{EntVoice, with_skin};
+use crate::entities::{EntVoice, with_hair, with_skin};
 use crate::prelude::*;
 
 pub const DATA: KindData = KindData {
@@ -107,10 +107,11 @@ pub fn material(slot: &str) -> Mat {
                     with_skin(m, 5.0, 0.6, 0.0, 0.3)
                 }
                 "hair" => {
-                    // greasy: a little sheen along the locks, broken up
+                    // greasy: a little sheen along the locks, broken up;
+                    // the strands are strands now, not rope (the census)
                     let m = phong!({ color: 0xffffff, vertexColors: true, specular: 0x1c1b18, shininess: 18 });
                     m.m().side = DoubleSide;
-                    with_skin(m, 9.0, 0.9, 0.6, 0.25)
+                    with_hair(m, 26.0, 1.5, 0.6, 0.25)
                 }
                 "nail" => phong!({ color: 0xffffff, vertexColors: true, specular: 0x24221c, shininess: 28 }),
                 _ => {

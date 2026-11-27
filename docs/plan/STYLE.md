@@ -124,7 +124,17 @@ delays and heights. Every recipe smoke-tested (`audio_smoke` walks the
 surfaces) and loudness-held (`listen`'s 20). The footsteps were already
 per-surface and rich (the heel click, the squelch, the glaze ring, the
 grating on its stringers); the drawers already clank |
-| R9 | | **The entities' surfaces**: the creatures' skins take pore and crease detail at the census distances, the eyes' wetness; the far figure reads |
+| R9 | (this commit) | **The entities' surfaces**: the creatures' skins take pore and crease detail at the census distances, the eyes' wetness; the far figure reads. Done: the census's finding — the Hound's hair
+read as rope-like strands, not hair — answered with a hair bump of its
+own (`hair_detail_tex`: long wavering grooves one to a strand, pale
+ridges beside them, locks clumped in broader bands, flyaway hairs
+crossing the grain, matted places pinched into felt), `with_hair` laying
+it as the skin's patch lays its own. The eye's verdict at two metres:
+"reads as strands rather than rope or cloth... the pale highlights
+segmented rather than a single continuous band". The skin's pores,
+creases and breaking sheen, and the eyes' wet specular dots, were
+already E14's; the far figure reads by its silhouette. Two goldens
+accepted with the reason, no look anchor moved |
 | R10 | | **The tests' own time**: the suites profiled, the slowest made fast (the check's whole run shorter) |
 | R11 | | **The shared relief**: a bump from the maps' luminance in the one shader, wear-adjacent, bench-gated, the light unchanged |
 | R12 | | **The modelled detail where it counts**: the asset pipeline's passes for what the eye rests on near (the census's worst readers) |

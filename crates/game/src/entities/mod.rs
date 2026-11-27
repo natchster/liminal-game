@@ -89,6 +89,92 @@ fn wrap_draw(ctx: &mut Canvas, w: f64, h: f64, mut f: impl FnMut(&mut Canvas)) {
 // bump read along three axes (triplanar) from a tiling height map at each
 // vertex's rest-pose position, so the detail stays on the skin while a
 // skinned body bends. Used by every creature skin.
+// Hair without strands is rope: long wavering grooves, one to a strand,
+// clumped in locks with a few flyaways crossing, as a bump read the same
+// way the skin's is (the census's finding on the Hound: its hair read as
+// rope-like strands, not hair)
+crate::lazy_static_tex!(hair_detail_tex, {
+    let t = canvas_tex(256, 256, |ctx, w, h| {
+        ctx.set_fill_style("#808080");
+        ctx.fill_rect(0, 0, w, h);
+        // the strands: long, wavering, running down the hair's way
+        for i in 0..190 {
+            let x = i as f64 * w / 190.0 + (rnd() - 0.5) * 2.0;
+            let dark = 0.22 + rnd() * 0.3;
+            let wid = 0.6 + rnd() * 0.9;
+            let mut y = -10.0;
+            let mut dx = (rnd() - 0.5) * 3.0;
+            ctx.set_line_width(wid);
+            ctx.set_stroke_style(format!("rgba(0,0,0,{dark})").as_str());
+            wrap_draw(ctx, w, h, |ctx: &mut Canvas| {
+                ctx.begin_path();
+                ctx.move_to(x, y);
+                while y < h + 10.0 {
+                    let step = 14.0;
+                    dx += (rnd() - 0.5) * 2.6;
+                    dx *= 0.94;
+                    y += step;
+                    ctx.quadratic_curve_to(x + dx * 0.5, y - step * 0.5, x + dx, y);
+                }
+                ctx.stroke();
+            });
+            // the strand's ridge, pale, beside its groove
+            if rnd() < 0.8 {
+                ctx.set_line_width(wid * 1.2);
+                ctx.set_stroke_style(format!("rgba(255,255,255,{})", dark * 0.55).as_str());
+                wrap_draw(ctx, w, h, |ctx: &mut Canvas| {
+                    ctx.begin_path();
+                    ctx.move_to(x + 1.2, -10.0);
+                    ctx.line_to(x + 1.2 + dx, h + 10.0);
+                    ctx.stroke();
+                });
+            }
+        }
+        // the locks: broader bands of shadow where strands clump
+        for _ in 0..14 {
+            let x = rnd() * w;
+            let wd = 4.0 + rnd() * 10.0;
+            let gr = ctx.create_linear_gradient(x - wd, 0.0, x + wd, 0.0);
+            gr.add_color_stop(0.0, "rgba(0,0,0,0)");
+            gr.add_color_stop(0.5, format!("rgba(0,0,0,{})", 0.1 + rnd() * 0.12).as_str());
+            gr.add_color_stop(1.0, "rgba(0,0,0,0)");
+            ctx.set_fill_style(&gr);
+            ctx.fill_rect(x - wd, 0.0, wd * 2.0, h);
+        }
+        // flyaways: single hairs crossing the grain, catching the light
+        for _ in 0..26 {
+            let (x, y) = (rnd() * w, rnd() * h);
+            let a = rnd() * 7.0;
+            let l = 10.0 + rnd() * 26.0;
+            ctx.set_line_width(0.5);
+            ctx.set_stroke_style("rgba(255,255,255,0.28)");
+            wrap_draw(ctx, w, h, |ctx: &mut Canvas| {
+                ctx.begin_path();
+                ctx.move_to(x, y);
+                ctx.quadratic_curve_to(x + a.dcos() * l / 2.0, y + a.dsin() * l / 2.0 + 4.0, x + a.dcos() * l, y + a.dsin() * l);
+                ctx.stroke();
+            });
+        }
+        // matted places: where the strands have pinched into a felt
+        for _ in 0..5 {
+            let (x, y, r) = (rnd() * w, rnd() * h, 8.0 + rnd() * 16.0);
+            let gr = ctx.create_radial_gradient(x, y, 0.0, x, y, r);
+            gr.add_color_stop(0.0, "rgba(0,0,0,0.18)");
+            gr.add_color_stop(1.0, "rgba(0,0,0,0)");
+            ctx.set_fill_style(&gr);
+            ctx.begin_path();
+            ctx.arc(x, y, r, 0.0, 7.0);
+            ctx.fill();
+        }
+    });
+    t.t().color_space = ColorSpace::NoColorSpace; // heights, not colours
+    t
+});
+
+// Skin detail without UVs: pores, fine creases, veins and soft lumps, as a
+// bump read along three axes (triplanar) from a tiling height map at each
+// vertex's rest-pose position, so the detail stays on the skin while a
+// skinned body bends. Used by every creature skin.
 crate::lazy_static_tex!(skin_detail_tex, {
     let t = canvas_tex(256, 256, |ctx, w, h| {
         ctx.set_fill_style("#808080");
@@ -176,6 +262,20 @@ pub fn with_skin_detail(mat: Mat, scale: f64, strength: f64) -> Mat {
 /// dry (dust, not sweat: a sheen over all of it read as a doll's vinyl).
 pub fn with_skin(mat: Mat, scale: f64, strength: f64, shine: f64, cavity: f64) -> Mat {
     let tex = skin_detail_tex();
+    {
+        let mut m = mat.m();
+        m.bump_map = Some(tex.clone());
+        m.bump_scale = strength;
+        m.patch = Patch::SkinDetail { map: tex, scale, strength, shine, cavity, rest_space: true };
+        m.version += 1;
+    }
+    mat
+}
+
+/// Hair detail instead of skin detail: the same patch, the hair's own
+/// heights (strands, locks, flyaways — see `hair_detail_tex`)
+pub fn with_hair(mat: Mat, scale: f64, strength: f64, shine: f64, cavity: f64) -> Mat {
+    let tex = hair_detail_tex();
     {
         let mut m = mat.m();
         m.bump_map = Some(tex.clone());
