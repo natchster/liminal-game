@@ -2167,3 +2167,54 @@ pub fn corrugated_kraft() -> Mat {
     });
     lambert!({ map: &tex })
 }
+
+/// Plain work wood, shared (`SharedMats::wood`): a tight straight grain,
+/// figure streaks and the saw's sheen, dark enough to sit under the
+/// furniture it holds up (the tour's plain detector found the shared wood
+/// one flat colour)
+pub fn work_wood() -> Mat {
+    let tex = canvas_tex_opt(128, 128, false, |ctx, w, h| {
+        ctx.set_fill_style("#4c3b22");
+        ctx.fill_rect(0, 0, w, h);
+        // the grain: tight streaks, wandering a little
+        for _ in 0..26 {
+            let y = rnd() * h;
+            ctx.set_stroke_style(format!("rgba(28,20,10,{:.2})", 0.12 + rnd() * 0.18).as_str());
+            ctx.set_line_width(0.5 + rnd() * 0.8);
+            ctx.begin_path();
+            ctx.move_to(0.0, y);
+            let mut x = 0.0;
+            while x < w {
+                x += 16.0;
+                ctx.line_to(x, y + (x * 0.01 + y).dsin() * 1.2);
+            }
+            ctx.stroke();
+        }
+        // figure: broader bands of denser grain
+        for _ in 0..5 {
+            let y = rnd() * h;
+            let g = ctx.create_linear_gradient(0.0, y - 3.0, 0.0, y + 3.0);
+            g.add_color_stop(0.0, "rgba(0,0,0,0)");
+            g.add_color_stop(0.5, "rgba(96,74,44,0.14)");
+            g.add_color_stop(1.0, "rgba(0,0,0,0)");
+            ctx.set_fill_style(&g);
+            ctx.fill_rect(0.0, y - 3.0, w, 6.0);
+        }
+        // the saw's sheen, faint cross arcs
+        for x in (0..w as usize).step_by(28) {
+            ctx.set_stroke_style("rgba(140,116,80,0.1)");
+            ctx.set_line_width(0.6);
+            ctx.begin_path();
+            ctx.arc(x as f64 + 14.0, -8.0, h * 1.2, 0.5, 1.3);
+            ctx.stroke();
+        }
+        // the grime of hands along the middle
+        let g = ctx.create_linear_gradient(0.0, 0.0, 0.0, h);
+        g.add_color_stop(0.0, "rgba(16,12,8,0.22)");
+        g.add_color_stop(0.5, "rgba(16,12,8,0.0)");
+        g.add_color_stop(1.0, "rgba(16,12,8,0.22)");
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0, 0, w, h);
+    });
+    lambert!({ map: &tex })
+}

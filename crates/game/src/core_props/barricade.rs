@@ -622,31 +622,82 @@ fn part(name: &str, w: f64, h: f64, d: f64) -> Geo {
 /// A 1x6 board: rough-sawn pine, greyed, its grain along it
 fn board_mat() -> Mat {
     let tex = canvas_tex_opt(512, 32, false, |ctx, w, h| {
-        ctx.set_fill_style("#a08a68");
-        ctx.fill_rect(0, 0, w, h);
-        for _ in 0..24 {
-            let y0 = rnd() * h;
-            ctx.set_stroke_style(format!("rgba(90,70,45,{:.2})", 0.12 + rnd() * 0.2).as_str());
-            ctx.set_line_width(0.5 + rnd());
-            ctx.begin_path();
-            ctx.move_to(0, y0);
-            let mut x = 0.0;
-            while x < w {
-                x += 20.0;
-                ctx.line_to(x, y0 + (x * 0.012 + y0).dsin() * 1.5);
+        // per-plank: a board every 32 px of height is its own tint, its own
+        // figure and knots (no two alike, as the photographs read)
+        let planks = (h as usize / 32).max(1);
+        for p in 0..planks {
+            let y0 = p as f64 * h / planks as f64;
+            let y1 = (p + 1) as f64 * h / planks as f64;
+            let ph = y1 - y0;
+            let tint = 0.86 + rnd() * 0.28;
+            ctx.set_fill_style(format!("#{:02x}{:02x}{:02x}", (160.0 * tint) as u8, (138.0 * tint) as u8, (104.0 * tint) as u8).as_str());
+            ctx.fill_rect(0, y0, w, ph);
+            // the seam: a dark line and the dirt in it
+            ctx.set_fill_style("rgba(40,32,20,0.5)");
+            ctx.fill_rect(0, y1 - 1.0, w, 1.0);
+            // the figure: long streaks of denser grain, wandering
+            for _ in 0..10 {
+                let yy = y0 + rnd() * ph;
+                ctx.set_stroke_style(format!("rgba(90,70,45,{:.2})", 0.1 + rnd() * 0.2).as_str());
+                ctx.set_line_width(0.5 + rnd());
+                ctx.begin_path();
+                ctx.move_to(0, yy);
+                let mut x = 0.0;
+                while x < w {
+                    x += 20.0;
+                    ctx.line_to(x, yy + (x * 0.012 + yy).dsin() * 1.5);
+                }
+                ctx.stroke();
             }
-            ctx.stroke();
+            // raised grain: the soft earlywood washed out, fine alternating
+            for x in (0..w as usize).step_by(3) {
+                if rnd() < 0.4 {
+                    ctx.set_fill_style(format!("rgba(215,200,175,{:.2})", 0.05 + rnd() * 0.07).as_str());
+                    ctx.fill_rect(x as f64, y0 + 2.0, 1.5, ph - 4.0);
+                }
+            }
+            // a knot or two: rings of figure round a dark centre
+            if rnd() < 0.7 {
+                let kx = 30.0 + rnd() * (w - 60.0);
+                let ky = y0 + ph * (0.3 + rnd() * 0.4);
+                for r in 1..5 {
+                    ctx.set_stroke_style(format!("rgba(70,52,32,{:.2})", 0.3 - r as f64 * 0.05).as_str());
+                    ctx.set_line_width(1.2);
+                    ctx.begin_path();
+                    ctx.ellipse(kx, ky, r as f64 * 2.4, r as f64 * 1.5, 0.0, 0.0, 7.0);
+                    ctx.stroke();
+                }
+                ctx.set_fill_style("rgba(30,22,14,0.75)");
+                ctx.begin_path();
+                ctx.ellipse(kx, ky, 1.8, 1.4, 0.0, 0.0, 7.0);
+                ctx.fill();
+            }
+            // the saw's marks: faint arcs across, on some planks
+            if rnd() < 0.3 {
+                for x in (0..w as usize).step_by(24) {
+                    ctx.set_stroke_style("rgba(120,100,72,0.14)");
+                    ctx.set_line_width(0.7);
+                    ctx.begin_path();
+                    ctx.arc(x as f64 + 12.0, y0 - 4.0, ph * 1.4, 0.4, 1.2);
+                    ctx.stroke();
+                }
+            }
         }
         for _ in 0..40 {
             ctx.set_fill_style(format!("rgba(60,55,48,{:.2})", 0.05 + rnd() * 0.12).as_str());
             ctx.fill_rect(rnd() * w, 0, 2.0 + rnd() * 20.0, h);
         }
-        // nail heads near each end
-        ctx.set_fill_style("rgba(40,36,32,0.8)");
+        // nail heads near each end, a shadowed ring round them
         for x in [10.0, w - 12.0] {
             for y in [h * 0.3, h * 0.7] {
+                ctx.set_stroke_style("rgba(50,40,26,0.35)");
+                ctx.set_line_width(1.0);
                 ctx.begin_path();
-                ctx.arc(x, y, 1.6, 0, 7);
+                ctx.arc(x, y, 3.0, 0.0, 7.0);
+                ctx.stroke();
+                ctx.set_fill_style("rgba(40,36,32,0.8)");
+                ctx.begin_path();
+                ctx.arc(x, y, 1.6, 0.0, 7.0);
                 ctx.fill();
             }
         }

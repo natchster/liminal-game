@@ -72,7 +72,16 @@ verdict on a lit view: "a genuinely poured surface... the new detail
 remaining low-contrast enough that it enriches rather than brightens";
 18 goldens accepted with the reason, no look anchor moved (median
 colourfulness -0.27, the light held) |
-| R3 | | **Wood as it grew**: the boards, plywood and veneers take figure and knots, raised filler and the saw's marks, per-plank variation |
+| R3 | (this commit) | **Wood as it grew**: the boards, plywood and veneers take figure and knots, raised filler and the saw's marks, per-plank variation.
+Done: the boards take per-plank tints, knots with their ringed figure,
+the raised grain of the earlywood washed out, the saw's arcs, the seam's
+dirt and nail heads ringed with their shadow (`barricade`'s `board_mat`,
+one canvas a barricade so no two piles' boards match); the shared work
+wood a tight grain with the saw's sheen (`work_wood`, one material, the
+draws held). The levels' dumps unchanged, no golden covers the wood (the
+eye's read on a barricade at the game's light: the seams, tints and
+nails read, the figure lives where the light catches it), and no
+artifact |
 | R4 | | **Metal beyond its paint**: the enamel's sheen varies with the thing under it (an anisotropic hint on brushed parts, orange-peel on sprayed, the dull run of a spun housing), the chrome's smudges |
 | R5 | | **Review and bench**: the code review of R1–R4 and the bench held to its budgets (a stable frame rate) |
 | R6 | | **Water and reflection**: the pool's water and the tanks' take a Fresnel sheen, moving normals and the lamps' reflections; wet floors glaze |

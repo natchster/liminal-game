@@ -178,7 +178,9 @@ impl SharedMats {
     pub fn new() -> SharedMats {
         SharedMats {
             dark: lambert!({ color: 0x0b0b0e }),
-            wood: lambert!({ color: 0x4c3b22 }),
+            // work wood: a tight grain and the saw's sheen
+            // (`visuals::textures::work_wood`)
+            wood: crate::visuals::textures::work_wood(),
             // painted steel: the lockers, the lamp rods, the cages wear
             // one shared enamel (`visuals::textures::painted_steel`)
             metal: crate::visuals::textures::painted_steel(0x3d4249),
