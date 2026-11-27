@@ -257,3 +257,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-11-24, on top of bf3d7d3: frames: 4242_L13_empty. Reason: the bays' floors and flights carry light now (what can be walked is lit where it starts, the Building's own rule): a bay sits in this view, its sunken floor and stair one step above the hall's dark
 
 - 2026-11-25, on top of 576c602: frames: 4242_L7_storage_hall, 4242_L7_living_quarters, 7_L6_spawn, 7_L6_empty, 7_L6_storage_hall, 4242_L13_living_quarters. Reason: the rooms' metal furniture and cardboard wear paint and board now (P9: one shared painted-steel canvas tinted per coat, the cabinets' drawer fronts smudged where hands go, corrugated kraft on every box, the exit doors' skins and the high-bays' housings) - the prop surfaces in these views changed and nothing else
+
+- 2026-11-27, on top of 927693d: frames: 18 shots. Reason: the concrete took what the reference batch holds (R2): a second scale of broad mottling, power-trowel passes as bands, aggregate glints where the fines washed out - the floors and walls in these views changed, and nothing else

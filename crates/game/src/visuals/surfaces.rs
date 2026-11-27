@@ -252,8 +252,27 @@ pub fn concrete(rng: Rng, g: i32) -> Tex {
                 if rng() < 0.5 { "rgba(0,0,0,0.07)" } else { "rgba(255,255,255,0.05)" },
             );
         }
+        // the second scale of mottle, metres across
+        for _ in 0..4 {
+            let (x, y) = (r1(rng, w), r1(rng, h));
+            let r = r2(rng, 150.0, 240.0);
+            let gr = ctx.create_radial_gradient(x, y, 0.0, x, y, r);
+            let c = if rng() < 0.5 { "rgba(0,0,0,0.055)" } else { "rgba(255,255,255,0.045)" };
+            gr.add_color_stop(0.0, c);
+            gr.add_color_stop(1.0, "rgba(0,0,0,0)");
+            ctx.set_fill_style(&gr);
+            ctx.begin_path();
+            ctx.arc(x, y, r, 0.0, 7.0);
+            ctx.fill();
+        }
         speckle(rng, ctx, w, h, 9000, [30, 30, 28], 0.05, 0.16, 0.6, 1.8);
         speckle(rng, ctx, w, h, 2500, [210, 205, 195], 0.04, 0.12, 0.6, 1.4);
+        // aggregate glints where the fines washed out
+        for _ in 0..110 {
+            let (x, y) = (r1(rng, w), r1(rng, h));
+            ctx.set_fill_style(format!("rgba(222,226,220,{:.2})", 0.16 + rng() * 0.22).as_str());
+            ctx.fill_rect(x, y, 1.0, 1.0);
+        }
         // air pockets (bug holes)
         for _ in 0..160 {
             let r = r2(rng, 0.8, 2.4);
@@ -394,7 +413,38 @@ pub fn floor_concrete(rng: Rng, g: i32) -> Tex {
                 if rng() < 0.55 { "rgba(0,0,0,0.07)" } else { "rgba(255,255,255,0.05)" },
             );
         }
+        // the second scale of mottle: broad low-contrast patches, metres
+        // across (what reads as damp ground in a photograph)
+        for _ in 0..5 {
+            let (x, y) = (r1(rng, w), r1(rng, h));
+            let r = r2(rng, 150.0, 260.0);
+            let gr = ctx.create_radial_gradient(x, y, 0.0, x, y, r);
+            let c = if rng() < 0.5 { "rgba(0,0,0,0.05)" } else { "rgba(255,255,255,0.04)" };
+            gr.add_color_stop(0.0, c);
+            gr.add_color_stop(1.0, "rgba(0,0,0,0)");
+            ctx.set_fill_style(&gr);
+            ctx.begin_path();
+            ctx.arc(x, y, r, 0.0, 7.0);
+            ctx.fill();
+        }
         speckle(rng, ctx, w, h, 12000, [25, 25, 22], 0.04, 0.14, 0.6, 1.6);
+        // aggregate glints: the mica and quartz where the fines washed out
+        for _ in 0..140 {
+            let (x, y) = (r1(rng, w), r1(rng, h));
+            ctx.set_fill_style(format!("rgba(225,228,222,{:.2})", 0.18 + rng() * 0.25).as_str());
+            ctx.fill_rect(x, y, 1.0, 1.0);
+        }
+        // power-trowel passes: broad bands across the floor, not only swirls
+        for _ in 0..10 {
+            let y = r1(rng, h);
+            let gr = ctx.create_linear_gradient(0.0, y, 0.0, y + 60.0);
+            let c = if rng() < 0.5 { "rgba(255,255,255,0.045)" } else { "rgba(0,0,0,0.05)" };
+            gr.add_color_stop(0.0, "rgba(0,0,0,0)");
+            gr.add_color_stop(0.5, c);
+            gr.add_color_stop(1.0, "rgba(0,0,0,0)");
+            ctx.set_fill_style(&gr);
+            ctx.fill_rect(0.0, y, w, 60.0);
+        }
         // power-trowel swirls
         ctx.set_stroke_style("rgba(255,255,255,0.035)");
         ctx.set_line_width(1);

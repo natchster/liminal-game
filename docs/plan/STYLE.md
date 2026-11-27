@@ -36,3 +36,51 @@ Read from the code (`ui/hud.rs`, `ui/draw.rs`, `visuals/scene_fx.rs`, `entities/
 | N1 | `d73a01a` | The film grain taken out: its layer, canvas and refresh (and its 144,000 draws a refresh from the frame stream), the *Film grain* setting (a store that has it still loads), the anchor's two fields (a save that has them still continues). `update_grain` is `update_overlays`: the aberration layer's eased opacity and the sanity filter's classes, now every frame (they were swapped only on the grain's refreshes). The light: each frame's mean luminance the same within 0.0001 (seed 4242, levels 2, 5, 7: 0.0146, 0.0769, 0.0665 before; 0.0146, 0.0769, 0.0664 after), the neighbouring pixels' mean difference down 4% (level 2, dark), 29% (5) and 35% (7). `the_screen_lays_no_noise` (`tests/hud.rs`): at the lowest nerve the overlays draw nothing and two frames at rest are the same, pixel for pixel |
 | N2 | `eb41d48` | The camera's colour faults taken out. The aberration layer's red and cyan blotches (a lens's fringes) are gone, and the light they took is laid evenly (`NERVE_DIM`, a black fill at 0.016 × the layer's opacity, painted as `nerve`: the notebook's test reads a `fill` as a list's dim): at the lowest nerve over the HUD test's flat stand-in the mean luma 0.26051 with them, 0.26070 without (0.07% lighter; at 0.020 it was 0.4% darker), and the three points where they were and the middle alike, (105, 93, 51), where they were (97, 91, 51), (104, 91, 51), (106, 85, 48). The nerve's hue drift below 20% (hue-rotate swinging by up to 80° about a bias of up to 90°, on the vignette layer) and the static's saturation and contrast punch are gone with their tables (`sanity_hue_by_weather`, `static_chrom_by_weather`, `static_chromatic_t`): they coloured only the vignette's inset glows (a chime's flash, the electric surge's tint), which keep their colour now. Nothing of it drew a number: the frame stream is as N1 left it. `--screen nerve` (your nerve at 5, the overlay eased in): seed 4242 level 5's frame, mean luminance 0.0419 with the blotches (built with them put back), 0.0420 without; the cyan cast on the left wall and the pink on the right gone. `the_nerves_overlay_keeps_its_light_and_lays_no_colour` (fails on the parent: the cast) |
 | N3 | `b35a662` | The review. **Blind** (`visual-review`; a fresh reviewer given only the pairs and the question "Which of the two looks more like a photograph of a real place, abandoned, and less like a picture made by a camera or a screen?", not `STYLE.md`, which now names the grain): the goldens at 480×300 and full-nerve crops at the screen's own pixels hardly differ by the pairs' measure (no pixel moved by 12 levels: the grain at full nerve was 0.08), so the pairs were seed 4242's levels 5, 7 and 11 at the lowest nerve (`--screen nerve`, the parent of N1 built with only that screen added, against N2) and levels 5 and 7 cropped at full nerve: the new preferred 5 of 5, both orders agreeing ("sensor-style noise… a property of the camera or screen rather than of the surfaces"; at full nerve "a milder grain… still reads as camera noise"). At the lowest nerve the neighbouring pixels' mean difference fell 55–70% (4.17 → 1.41, 3.56 → 1.08, 2.73 → 1.22), the mean luma held (51.94 → 51.92, 45.68 → 45.64, 29.62 → 29.46 of 255), and the linear luminance fell 1.6–2.7% (strong noise's bright specks carry more light than its dark ones take: the grain had lifted it). Seen on both sides, so older: a near-black skirting band, a doorway's black sliver, the pool's water flat with no reflection. **Code** (a fresh `code-reviewer` on `d73a01a` and `eb41d48`): no bug; the every-frame class swap, the saves and anchors with old fields, the settings rows by id, the layer names and the goldens' untouched by N2 held. Fixed: eight stale lines (`SAVES.md`'s settings keys, `VISUAL_PLAYTEST.md`'s look render, the game loop's diagram, `CLAUDE.md`'s example of what a draw shifts, the `visual-playtest` and `visual-review` skills, the loudness reason's true peaks, `update_entity_pressure`'s doc); `the_screen_lays_no_noise` compared two frames between the grain's repaints (it would have passed with the grain back: now eight in a row, the draws counted over the layers' painting too); nothing ran the hue drift's code at a low nerve (`tests/entities_smoke.rs` now holds the vignette unfiltered on every frame, its nerve at 12 from frame 1500) |
+
+## The photoreal brief (2026-11-25): the surfaces of a real abandoned place
+
+Issue #14's second half. The noise and the camera's faults are out (N1–N3);
+the place is still, in the reviewers' words, "a picture made by a camera or
+a screen" wherever a surface is one colour, one sheen, one scale. The
+program: every material the eye rests on — concrete, wood, metal, water,
+cloth, skin, the landscape outside the windows — gets the detail a
+photograph of the real thing holds, from batches of references kept as
+found, in the engine's own idiom (canvas textures painted from streams of
+their own, photographs where the pipeline already takes them, the wear
+shader's per-use detail), and the soundscape and the entities follow the
+same law. The light never changes but by the place's own lighting.
+
+The cadence, held by the plan itself: every milestone is tested before it
+is called done, the `.app` rebuilt and pushed; every five, a code review
+and the bench (the game stays inside its budgets, a stable frame rate);
+every ten, the tests' own running time is looked at and cut; at the end,
+the full playtest, judged.
+
+## The photoreal milestones
+
+| # | Commit | What |
+|---|---|---|
+| R1 | (this commit) | **The reference batches**: photographs of the real things, CC0 or licensed for sale, kept as found (`docs/research/photoreal-references.md`): concrete (poured, shotcrete, terrazzo), painted and rusted steel, wood (boards, plywood, veneer), water (pools, tanks, damp), cloth and paper, creature-adjacent skin and hair, the night outside a window — each family with its sources linked and what a photograph holds that a flat colour does not |
+| R2 | (this commit) | **Concrete as it pours**: the rooms' concrete surfaces (the bays' sides, the vaults', the floors' mottle) take the reference batch's pores, trowel passes, aggregate sparkle and formwork tie-holes — painted, on the canvas streams, no draw of a level moved. Done: the
+concrete floors and walls take the second scale of mottling (broad
+low-contrast patches, metres across), power-trowel passes as bands
+across the floor, and aggregate glints where the fines washed out
+(`visuals::surfaces`, both concrete canvases); the bays' sides already
+wear the formwork photograph, its seams and tie-holes in it. The levels'
+dumps unchanged (the canvases paint on their own streams); the eye's
+verdict on a lit view: "a genuinely poured surface... the new detail
+remaining low-contrast enough that it enriches rather than brightens";
+18 goldens accepted with the reason, no look anchor moved (median
+colourfulness -0.27, the light held) |
+| R3 | | **Wood as it grew**: the boards, plywood and veneers take figure and knots, raised filler and the saw's marks, per-plank variation |
+| R4 | | **Metal beyond its paint**: the enamel's sheen varies with the thing under it (an anisotropic hint on brushed parts, orange-peel on sprayed, the dull run of a spun housing), the chrome's smudges |
+| R5 | | **Review and bench**: the code review of R1–R4 and the bench held to its budgets (a stable frame rate) |
+| R6 | | **Water and reflection**: the pool's water and the tanks' take a Fresnel sheen, moving normals and the lamps' reflections; wet floors glaze |
+| R7 | | **The landscape outside**: the windows' field in fog and the way in's night take the layers a photograph holds (depth in the fog, the streetlamp's halo, the wet road) |
+| R8 | | **The rooms' own voices**: the soundscape's surfaces — footsteps by what is underfoot, the prop impacts, each place's reverb — synthesized richer, no new assets |
+| R9 | | **The entities' surfaces**: the creatures' skins take pore and crease detail at the census distances, the eyes' wetness; the far figure reads |
+| R10 | | **The tests' own time**: the suites profiled, the slowest made fast (the check's whole run shorter) |
+| R11 | | **The shared relief**: a bump from the maps' luminance in the one shader, wear-adjacent, bench-gated, the light unchanged |
+| R12 | | **The modelled detail where it counts**: the asset pipeline's passes for what the eye rests on near (the census's worst readers) |
+| R13 | | **The full playtest**: every family of floor toured and judged, the blind reviews of the program's pairs |
+| R14 | | **The judgement**: the ledger and the grades (`QUALITY.md`, `STYLE.md`) updated with the evidence; the program closed or its remainder queued |

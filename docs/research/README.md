@@ -9,6 +9,15 @@ people and the tools found playing it: the playtest session script
 ([`playtests/`](playtests/TEMPLATE.md), the visual playtest's in
 [`playtests/visual/`](playtests/visual/README.md)).
 
+## The photoreal references
+
+The reference batch for the photoreal program
+([`photoreal-references.md`](photoreal-references.md), 2026-11-25): what
+each material family of the game looks like in photographs of the real
+thing, where the photographs can be had free, and what detail each
+family holds that a flat colour does not — concrete, painted and rusted
+steel, wood, water, cloth, skin, the night outside the windows.
+
 ## The creatures
 
 Five research notes gathered on 2026-10-28 for the creatures' redesign
