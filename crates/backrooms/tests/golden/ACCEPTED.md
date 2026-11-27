@@ -259,3 +259,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-11-25, on top of 576c602: frames: 4242_L7_storage_hall, 4242_L7_living_quarters, 7_L6_spawn, 7_L6_empty, 7_L6_storage_hall, 4242_L13_living_quarters. Reason: the rooms' metal furniture and cardboard wear paint and board now (P9: one shared painted-steel canvas tinted per coat, the cabinets' drawer fronts smudged where hands go, corrugated kraft on every box, the exit doors' skins and the high-bays' housings) - the prop surfaces in these views changed and nothing else
 
 - 2026-11-27, on top of 927693d: frames: 18 shots. Reason: the concrete took what the reference batch holds (R2): a second scale of broad mottling, power-trowel passes as bands, aggregate glints where the fines washed out - the floors and walls in these views changed, and nothing else
+
+- 2026-11-27, on top of 98d9b87: frames: 19 shots. Reason: R5's review softened the concrete's new passes (soft ellipses for the metre-scale mottle, plain bands for the trowel) and its painting moved into the build, off the frames' path - the floors in these views changed a little again, the glass frames' ground with them
