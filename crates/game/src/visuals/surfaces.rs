@@ -20,7 +20,7 @@
 //!
 //! grime: 0 clean · 1 aged · 2 dirty · 3 ruined
 
-use crate::placers::kit::{canvas_tex, canvas_tex_opt_now};
+use crate::placers::kit::canvas_tex;
 use engine::prelude::*;
 use std::cell::RefCell;
 use std::collections::HashMap;

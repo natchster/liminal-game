@@ -670,7 +670,16 @@ impl Game {
         if !tank_water.is_empty() {
             let geo = plane_geo!(1.0, 1.0);
             geo.rotate_x(-std::f64::consts::FRAC_PI_2);
-            self.add_instanced(&geo, &crate::world::pits::water_mat(), &tank_water, &|m: &Mat4| *m);
+            let mat = crate::world::pits::water_mat();
+            // (the ripples drift on the clock — the shared texture's offset
+            // alone, no draw of any stream, wrap repeating)
+            if let Some(tex) = mat.r().map.clone() {
+                self.animate(move |_, _, t| {
+                    tex.t().offset.x = (t * 0.008).rem_euclid(1.0);
+                    tex.t().offset.y = (t * 0.005).rem_euclid(1.0);
+                });
+            }
+            self.add_instanced(&geo, &mat, &tank_water, &|m: &Mat4| *m);
         }
         // the Works' rail: yellow top rail and toe board, steel posts and mid rail
         let yellow = lambert!({ color: 0x8c7a34 });

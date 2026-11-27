@@ -545,6 +545,51 @@ impl Game {
         // the depth under the water: a dark teal backing plane 3 cm down
         let pool_tint_mat = basic_mat!({ color: 0x1f3d45, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false });
         let pool_tint = mesh(plane_geo!(pool_width * 0.98, pool_depth * 0.98), pool_tint_mat);
+        // caustics on the bottom, over the tiles: the surface's ripples
+        // focusing the light into nets (the reference batch), additive and
+        // faint, drifting on the clock with the waves above
+        let caustics_mat = basic_mat!({
+            map: &crate::visuals::textures::caustics_tex(),
+            transparent: true,
+            opacity: 0.30,
+            blending: AdditiveBlending,
+            depthWrite: false
+        });
+        if let Some(tex) = caustics_mat.r().map.as_ref() {
+            tex.t().repeat = Vec2::new(2.0, 2.0);
+        }
+        let caustics = mesh(plane_geo!(pool_width * 0.98, pool_depth * 0.98), &caustics_mat);
+        caustics.rotation().x = -PI / 2.0;
+        caustics.set_pos(pcx, water_y - 0.05, pcz);
+        self.world.add(&caustics);
+        if let Some(tex) = caustics_mat.r().map.clone() {
+            self.animate(move |_, _, t| {
+                tex.t().offset.x = (t * 0.013).rem_euclid(1.0);
+                tex.t().offset.y = (t * 0.009).rem_euclid(1.0);
+            });
+        }
+        // the second layer, another scale and speed, crossing the first:
+        // what keeps a scrolling pattern from reading as a sheet
+        let caustics2_mat = basic_mat!({
+            map: &crate::visuals::textures::caustics_tex(),
+            transparent: true,
+            opacity: 0.18,
+            blending: AdditiveBlending,
+            depthWrite: false
+        });
+        if let Some(tex) = caustics2_mat.r().map.clone() {
+            tex.t().repeat = Vec2::new(3.7, 2.9);
+            tex.t().offset.x = 0.31;
+            tex.t().offset.y = 0.17;
+            self.animate(move |_, _, t| {
+                tex.t().offset.x = (0.31 - t * 0.011).rem_euclid(1.0);
+                tex.t().offset.y = (0.17 + t * 0.017).rem_euclid(1.0);
+            });
+        }
+        let caustics2 = mesh(plane_geo!(pool_width * 0.98, pool_depth * 0.98), &caustics2_mat);
+        caustics2.rotation().x = -PI / 2.0;
+        caustics2.set_pos(pcx, water_y - 0.045, pcz);
+        self.world.add(&caustics2);
         pool_tint.rotation().x = -PI / 2.0;
         pool_tint.set_pos(pcx, water_y - 0.03, pcz);
         self.world.add(&pool_tint);

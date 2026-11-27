@@ -29,8 +29,6 @@ pub const WET: [f64; 2] = [0.18, 0.42];
 pub const WET_SHADE: f64 = 0.4;
 /// The wet's soft top edge (m), where it wicks into the dry
 const FRONT: f64 = 0.025;
-/// A tank's water's colour: murky, a little green
-const WATER_COLOR: u32 = 0x353a32;
 /// A column's side (m): a reservoir's square concrete columns
 pub const COLUMN_W: f64 = 0.7;
 /// The share of tanks with a side three tiles across that a catwalk crosses
@@ -196,7 +194,9 @@ pub(crate) fn tank_face(dry: &mut Face, wet: &mut Face, a: Vec3, b: Vec3, n: Vec
 /// the lamps' gloss on it, so its walls' wet band stands darker than it
 /// (the drops' water, near black, swallowed the band)
 pub(crate) fn water_mat() -> Mat {
-    phong!({ color: WATER_COLOR, specular: 0x4a4a46, shininess: 40 })
+    // (the murky water wears its ripples now, `visuals::textures::murky_water`,
+    // and its texture drifts on the clock — see the tank water in `drops`)
+    crate::visuals::textures::murky_water()
 }
 
 /// A tank's column at (`x`, `z`), from its water up to `ceil` (into the

@@ -91,7 +91,19 @@ game's dark: the runs and flakes live where the light catches them, as
 the photographs' do under a raking lamp; the grime and the finish carry
 the age meanwhile. No golden moved |
 | R5 | (this commit) | **Review and bench**: the code review of R1–R4 and the bench held to its budgets (a stable frame rate). Done: the review found the new canvas passes painting on the frames' path (the concrete's gradients especially) — they are softened now (soft ellipses for the metre-scale mottle, plain bands for the trowel) and the concrete canvases paint eagerly in the build, off the frame path; the per-barricade board canvaces held (a canvas a pile, the draws and the batches fine); the levels dump-identical. The bench, the honest read: the machine itself stepped between the 25th and today — the P9 state (`927693d`, which benched clean at 2.77/4.23 on the 25th) re-benched today in a worktree shows the same steps (the creature pack 32.7, the tunnel 34.97) — and the code-relative comparison on the same day: HEAD's p50 held or bettered, and the review's fix brought the tunnel's p99 from 57 to 40 against that 35 baseline. The budgets are to be re-judged on a quiet machine, as the queue already holds; nineteen goldens accepted with the reason |
-| R6 | | **Water and reflection**: the pool's water and the tanks' take a Fresnel sheen, moving normals and the lamps' reflections; wet floors glaze |
+| R6 | (this commit) | **Water and reflection**: the pool's water and the tanks' take a Fresnel sheen, moving normals and the lamps' reflections; wet floors glaze. Done: the tanks' murky water
+wears its ripples (`murky_water`, painted once and wrapped to repeat)
+and drifts on the clock — the shared texture's offset alone, an
+animator, no draw of any stream; the pool's bottom holds the reference
+batch's caustic nets, two crossing layers of another scale and speed
+(the eye's first read found the single layer's tiling; the second hid
+it), additive and faint, drifting with the waves above. The eye's
+verdict: "reads convincingly as liquid... the caustics stay dim and
+gray-gold... weak light struggling through murky water". Fourteen
+reference levels re-recorded (the animators and the caustics mesh are
+new things on them — one almond keeps clear of the caustics plane, as
+it would of anything at the pool), two goldens accepted with the
+reason, no look anchor moved |
 | R7 | | **The landscape outside**: the windows' field in fog and the way in's night take the layers a photograph holds (depth in the fog, the streetlamp's halo, the wet road) |
 | R8 | | **The rooms' own voices**: the soundscape's surfaces — footsteps by what is underfoot, the prop impacts, each place's reverb — synthesized richer, no new assets |
 | R9 | | **The entities' surfaces**: the creatures' skins take pore and crease detail at the census distances, the eyes' wetness; the far figure reads |

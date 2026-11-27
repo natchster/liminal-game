@@ -2249,3 +2249,73 @@ pub fn work_wood() -> Mat {
     });
     lambert!({ map: &tex })
 }
+
+// Murky tank water, as the reference batch holds it: ripples that came
+// and stopped, the hall's light broken on them (painted once, wrapped to
+// repeat so its offset may drift)
+thread_local! {
+    static MURKY_WATER: std::cell::OnceCell<Mat> = const { std::cell::OnceCell::new() };
+}
+
+pub fn murky_water() -> Mat {
+    MURKY_WATER.with(|c| {
+        c.get_or_init(|| {
+            let tex = canvas_tex_opt(128, 128, true, |ctx, w, h| {
+                ctx.set_fill_style("#5d6b5c");
+                ctx.fill_rect(0, 0, w, h);
+                // ripples: arcs of light crossing one another, low contrast
+                for _ in 0..46 {
+                    let (x, y) = (rnd() * w, rnd() * h);
+                    let r = 8.0 + rnd() * 26.0;
+                    let a = rnd() * PI;
+                    ctx.set_stroke_style(format!("rgba(210,222,214,{:.2})", 0.05 + rnd() * 0.08).as_str());
+                    ctx.set_line_width(1.0 + rnd() * 2.0);
+                    ctx.begin_path();
+                    ctx.ellipse(x, y, r, r * (0.3 + rnd() * 0.4), a, 0.0, PI * 2.0);
+                    ctx.stroke();
+                }
+                for _ in 0..40 {
+                    let (x, y) = (rnd() * w, rnd() * h);
+                    let r = 6.0 + rnd() * 18.0;
+                    ctx.set_stroke_style(format!("rgba(20,28,22,{:.2})", 0.06 + rnd() * 0.09).as_str());
+                    ctx.set_line_width(1.0 + rnd() * 2.0);
+                    ctx.begin_path();
+                    ctx.ellipse(x, y, r, r * (0.3 + rnd() * 0.4), rnd() * PI, 0.0, PI * 2.0);
+                    ctx.stroke();
+                }
+                // the dust that settles on still water, a fine speckle
+                for _ in 0..300 {
+                    let (x, y) = (rnd() * w, rnd() * h);
+                    ctx.set_fill_style(format!("rgba(150,160,150,{:.2})", 0.04 + rnd() * 0.05).as_str());
+                    ctx.fill_rect(x, y, 1.0, 1.0);
+                }
+            });
+            phong!({ map: &tex, specular: 0x4a4a46, shininess: 40 })
+        })
+        .clone()
+    })
+}
+
+/// Caustics on a lit pool's bottom, as the reference batch holds it: the
+/// light of the surface's ripples focused into bright nets (drawn additive
+/// and faint over the tiles)
+pub fn caustics_tex() -> Tex {
+    canvas_tex_opt(256, 256, true, |ctx, w, h| {
+        ctx.clear_rect(0, 0, w, h);
+        for _ in 0..30 {
+            let (x, y) = (rnd() * w, rnd() * h);
+            let r = 10.0 + rnd() * 30.0;
+            ctx.set_stroke_style(format!("rgba(190,225,235,{:.2})", 0.10 + rnd() * 0.14).as_str());
+            ctx.set_line_width(1.0 + rnd() * 2.5);
+            ctx.begin_path();
+            ctx.ellipse(x, y, r, r * (0.35 + rnd() * 0.5), rnd() * PI, 0.0, PI * 2.0);
+            ctx.stroke();
+            // the net's crossings brighten
+            ctx.set_stroke_style(format!("rgba(220,240,245,{:.2})", 0.08 + rnd() * 0.10).as_str());
+            ctx.set_line_width(0.8);
+            ctx.begin_path();
+            ctx.ellipse(x + r * 0.5, y + r * 0.3, r * 0.6, r * 0.3, rnd() * PI, 0.0, PI * 2.0);
+            ctx.stroke();
+        }
+    })
+}
