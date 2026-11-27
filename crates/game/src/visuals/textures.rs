@@ -2110,6 +2110,37 @@ fn steel_canvas_paint() -> Tex {
             ctx.ellipse(x, y, r, r * 0.5, 0.0, 0.0, PI * 2.0);
             ctx.fill();
         }
+        // rust runs down-hill from the fastenings (the photographs: they
+        // begin at a bolt, not anywhere)
+        for _ in 0..7 {
+            let x = rnd() * w;
+            let y = h * (0.15 + rnd() * 0.5);
+            let len = 8.0 + rnd() * 46.0;
+            let gr = ctx.create_linear_gradient(0.0, y, 0.0, y + len);
+            gr.add_color_stop(0.0, "rgba(120,62,22,0.34)");
+            gr.add_color_stop(1.0, "rgba(120,62,22,0)");
+            ctx.set_fill_style(&gr);
+            ctx.fill_rect(x - 1.0, y, 2.0, len);
+            // the fastening it runs from
+            ctx.set_fill_style("rgba(52,44,34,0.8)");
+            ctx.begin_path();
+            ctx.arc(x, y, 1.3, 0.0, 7.0);
+            ctx.fill();
+        }
+        // the coat peels at the low edges: bright flakes with a dark rim
+        for _ in 0..5 {
+            let x = rnd() * w;
+            let y = h - rnd() * h * 0.18;
+            let r = 2.0 + rnd() * 4.0;
+            ctx.set_fill_style("rgba(30,26,20,0.5)");
+            ctx.begin_path();
+            ctx.ellipse(x, y, r + 1.0, r * 0.7 + 0.7, rnd() * PI, 0.0, 7.0);
+            ctx.fill();
+            ctx.set_fill_style("rgba(236,238,236,0.75)");
+            ctx.begin_path();
+            ctx.ellipse(x, y, r, r * 0.7, 0.0, 0.0, 7.0);
+            ctx.fill();
+        }
     })
 }
 

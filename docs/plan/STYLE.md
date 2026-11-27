@@ -82,7 +82,14 @@ draws held). The levels' dumps unchanged, no golden covers the wood (the
 eye's read on a barricade at the game's light: the seams, tints and
 nails read, the figure lives where the light catches it), and no
 artifact |
-| R4 | | **Metal beyond its paint**: the enamel's sheen varies with the thing under it (an anisotropic hint on brushed parts, orange-peel on sprayed, the dull run of a spun housing), the chrome's smudges |
+| R4 | (this commit) | **Metal beyond its paint**: the enamel's sheen varies with the thing under it (an anisotropic hint on brushed parts, orange-peel on sprayed, the dull run of a spun housing), the chrome's smudges.
+Done: the shared steel canvas takes rust runs that begin at a fastening
+and run down-hill (the batch's law), and the coat peels at the low
+edges in bright flakes with a dark rim - every painted-steel thing at
+once, one canvas, the draws and the batches held. The eye's read at the
+game's dark: the runs and flakes live where the light catches them, as
+the photographs' do under a raking lamp; the grime and the finish carry
+the age meanwhile. No golden moved |
 | R5 | | **Review and bench**: the code review of R1–R4 and the bench held to its budgets (a stable frame rate) |
 | R6 | | **Water and reflection**: the pool's water and the tanks' take a Fresnel sheen, moving normals and the lamps' reflections; wet floors glaze |
 | R7 | | **The landscape outside**: the windows' field in fog and the way in's night take the layers a photograph holds (depth in the fog, the streetlamp's halo, the wet road) |
