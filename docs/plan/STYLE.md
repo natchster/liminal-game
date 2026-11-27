@@ -104,7 +104,16 @@ reference levels re-recorded (the animators and the caustics mesh are
 new things on them — one almond keeps clear of the caustics plane, as
 it would of anything at the pool), two goldens accepted with the
 reason, no look anchor moved |
-| R7 | | **The landscape outside**: the windows' field in fog and the way in's night take the layers a photograph holds (depth in the fog, the streetlamp's halo, the wet road) |
+| R7 | (this commit) | **The landscape outside**: the windows' field in fog and the way in's night take the layers a photograph holds (depth in the fog, the streetlamp's halo, the wet road). Done: the lamp outside the
+windows took its bloom — a soft sodium glow round the lens (a bright
+warm core, the mist's scatter, a faint haze ring, additive and fogless,
+moving with the head when the lamp is dropped) — the eye's verdict: "a
+photographed sodium light rather than a flat disc... the warm bloom
+acting as a single melancholy accent... no artifacts". The view's depth
+in the fog and the pool under the lamp were already the photograph's
+and the patch shader's; the wet road's doubling waits for the shader
+pass (R11). Three goldens accepted with the reason (the glass views at
+0, 8 and 32 m), no look anchor moved |
 | R8 | | **The rooms' own voices**: the soundscape's surfaces — footsteps by what is underfoot, the prop impacts, each place's reverb — synthesized richer, no new assets |
 | R9 | | **The entities' surfaces**: the creatures' skins take pore and crease detail at the census distances, the eyes' wetness; the far figure reads |
 | R10 | | **The tests' own time**: the suites profiled, the slowest made fast (the check's whole run shorter) |

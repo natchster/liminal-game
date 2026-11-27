@@ -2319,3 +2319,26 @@ pub fn caustics_tex() -> Tex {
         }
     })
 }
+
+/// The bloom of a sodium lamp's lens, as a photograph holds it: a bright
+/// warm core, the mist's scatter fading out, a faint ring where the haze
+/// catches it (additive sprite)
+pub fn sodium_bloom() -> Tex {
+    canvas_tex_opt(128, 128, false, |ctx, w, h| {
+        let (cx, cy) = (w / 2.0, h / 2.0);
+        let g = ctx.create_radial_gradient(cx, cy, 0.0, cx, cy, w / 2.0);
+        g.add_color_stop(0.0, "rgba(255,214,140,0.95)");
+        g.add_color_stop(0.18, "rgba(255,170,80,0.55)");
+        g.add_color_stop(0.45, "rgba(255,140,50,0.22)");
+        g.add_color_stop(0.75, "rgba(255,120,40,0.07)");
+        g.add_color_stop(1.0, "rgba(255,120,40,0)");
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0.0, 0.0, w, h);
+        // the haze's faint ring
+        ctx.set_stroke_style("rgba(255,150,60,0.10)");
+        ctx.set_line_width(6.0);
+        ctx.begin_path();
+        ctx.arc(cx, cy, w * 0.36, 0.0, PI * 2.0);
+        ctx.stroke();
+    })
+}

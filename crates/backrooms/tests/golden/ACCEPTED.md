@@ -263,3 +263,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-11-27, on top of 98d9b87: frames: 19 shots. Reason: R5's review softened the concrete's new passes (soft ellipses for the metre-scale mottle, plain bands for the trowel) and its painting moved into the build, off the frames' path - the floors in these views changed a little again, the glass frames' ground with them
 
 - 2026-11-27, on top of 93f614a: frames: 4242_L7_spawn, 4242_L13_living_quarters. Reason: the water took what the reference batch holds (R6): drifting murky ripples on the tanks, and on the pool's bottom two crossing layers of caustic nets drifting with the waves above - the water in these views changed and nothing else
+
+- 2026-11-27, on top of 440dbd5: frames: glass_32m, glass_8m, glass_0m. Reason: the streetlamp outside took its bloom (R7, the reference batch): a soft sodium glow round the lens, the mist's scatter and a faint haze ring, additive and fogless - the lamp in these views changed and nothing else

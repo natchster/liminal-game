@@ -142,6 +142,23 @@ pub fn finish(g: &mut Game, i: usize) {
             lamp_g.add(&mesh(geo, m));
         }
     }
+    // the lens's bloom, as a photograph holds it (the reference batch): a
+    // soft sodium glow round the head, the mist's scatter — additive, no
+    // fog, moving with the head when the lamp is dropped
+    {
+        let head = lamp_head_local(w);
+        let bloom = lit(sprite_mat!({
+            map: &crate::visuals::textures::sodium_bloom(),
+            transparent: true,
+            blending: AdditiveBlending,
+            depthWrite: false,
+            fog: false
+        }));
+        let s = sprite(&bloom);
+        s.position().set(head.x, head.y, head.z);
+        s.scale().set(2.4, 2.4, 1.0);
+        lamp_g.add(&s);
+    }
     w.root.add(&lamp_g);
     let lamp_obj = lamp_g.clone();
     // ---- the glass: the view's light behind it
