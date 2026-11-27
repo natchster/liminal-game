@@ -688,12 +688,34 @@ impl Game {
         if self.in_grid(tx, tz) && self.drop_tiles.get(self.t_idx(tx, tz)).is_some_and(|&d| d != 0) {
             return "grating";
         }
+        // (in the pool's water: a body stands in it, and every step
+        // splashes — the surface's own recipe, FACILITY F9's pool)
+        if let Some(p) = &self.pool_bounds
+            && px > p.min_x
+            && px < p.max_x
+            && pz > p.min_z
+            && pz < p.max_z
+            && self.floor_y_at(px, pz) < 0.0
+        {
+            return "water";
+        }
         let z = self.zone_at_world(px, pz).and_then(|zi| self.zone_fields(zi));
         let kind = z.as_ref().map_or("carpet", |z| z.floor_mat);
-        if kind == "carpet" {
-            let info = self.region_at(self.tx(px), self.tz(pz));
-            let wet = (info.grime >= 2 || (info.flags & RF_MOSS) != 0) || self.weather_key() == "wet";
-            return if wet { "wetcarpet" } else { "carpet" };
+        // (a grimy or mossy floor, or wet weather, is wet underfoot
+        // whatever it is made of — a thin splash over the step)
+        let info = self.region_at(self.tx(px), self.tz(pz));
+        let wet = info.grime >= 2 || (info.flags & RF_MOSS) != 0 || self.weather_key() == "wet";
+        match kind {
+            "carpet" => return if wet { "wetcarpet" } else { "carpet" },
+            "concrete" | "tile" | "office" => {
+                return match kind {
+                    "concrete" if wet => "wetconcrete",
+                    "tile" if wet => "wettile",
+                    "office" if wet => "wetoffice",
+                    k => k,
+                };
+            }
+            _ => {}
         }
         match kind {
             // the Building's photographed floors: the Well's decks and the

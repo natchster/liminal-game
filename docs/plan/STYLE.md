@@ -114,7 +114,16 @@ in the fog and the pool under the lamp were already the photograph's
 and the patch shader's; the wet road's doubling waits for the shader
 pass (R11). Three goldens accepted with the reason (the glass views at
 0, 8 and 32 m), no look anchor moved |
-| R8 | | **The rooms' own voices**: the soundscape's surfaces — footsteps by what is underfoot, the prop impacts, each place's reverb — synthesized richer, no new assets |
+| R8 | (this commit) | **The rooms' own voices**: the soundscape's surfaces — footsteps by what is underfoot, the prop impacts, each place's reverb — synthesized richer, no new assets. Done: the floor underfoot is wet
+whatever it is made of — a grimy or mossy floor, or wet weather, now
+steps as wet concrete, wet tile or wet office (a thin splash bandpass
+over the step, the heel dulled, the glaze duller) as carpet always had
+wet of its own; and standing in the pool's water steps as water: the
+slap, the water flattened, and three droplets falling back at random
+delays and heights. Every recipe smoke-tested (`audio_smoke` walks the
+surfaces) and loudness-held (`listen`'s 20). The footsteps were already
+per-surface and rich (the heel click, the squelch, the glaze ring, the
+grating on its stringers); the drawers already clank |
 | R9 | | **The entities' surfaces**: the creatures' skins take pore and crease detail at the census distances, the eyes' wetness; the far figure reads |
 | R10 | | **The tests' own time**: the suites profiled, the slowest made fast (the check's whole run shorter) |
 | R11 | | **The shared relief**: a bump from the maps' luminance in the one shader, wear-adjacent, bench-gated, the light unchanged |

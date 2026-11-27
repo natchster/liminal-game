@@ -101,7 +101,8 @@ pub fn reverb_preset(name: &str) -> Option<&'static ReverbPreset> {
 }
 
 /// Surface → footstep recipe
-pub const FOOTSTEP_SURFACES: [&str; 7] = ["carpet", "wetcarpet", "concrete", "tile", "office", "stair", "grating"];
+pub const FOOTSTEP_SURFACES: [&str; 12] =
+    ["carpet", "wetcarpet", "concrete", "wetconcrete", "tile", "wettile", "office", "wetoffice", "water", "stair", "grating", "stone"];
 
 /// `Soundscape::new` options.
 #[derive(Clone, Default)]
@@ -1296,6 +1297,33 @@ impl Soundscape {
             "office" => {
                 self.burst(dest, t, 0.06, "lowpass", 900.0, 0.6, 0.1 * w, None, 0.002);
                 self.tone(dest, t, 0.05, 95.0, 0.04 * w, "sine", Some(60.0), 0.003);
+            }
+            "wetoffice" => {
+                self.burst(dest, t, 0.06, "lowpass", 900.0, 0.6, 0.1 * w, None, 0.002);
+                self.burst(dest, t + 0.015, 0.1, "bandpass", self.rand(1400.0, 2100.0), 2.6, 0.05 * w, Some(700.0), 0.02); // the splash
+                self.tone(dest, t, 0.05, 95.0, 0.04 * w, "sine", Some(60.0), 0.003);
+            }
+            "wetconcrete" => {
+                self.burst(dest, t, 0.035, "highpass", 1500.0, 0.6, 0.1 * w, None, 0.002); // a duller heel
+                self.burst(dest, t + 0.012, 0.11, "bandpass", self.rand(2400.0, 3600.0), 1.2, 0.05 * w, None, 0.002);
+                self.burst(dest, t + 0.018, 0.14, "bandpass", self.rand(1000.0, 1600.0), 2.2, 0.07 * w, Some(500.0), 0.02); // the water flattened
+                self.tone(dest, t, 0.06, 105.0, 0.06 * w, "sine", Some(65.0), 0.003);
+            }
+            "wettile" => {
+                self.burst(dest, t, 0.03, "highpass", 2000.0, 0.7, 0.12 * w, None, 0.002);
+                self.burst(dest, t + 0.02, 0.16, "bandpass", self.rand(1100.0, 1800.0), 2.4, 0.08 * w, Some(600.0), 0.02); // the splash
+                self.tone(dest, t, 0.09, self.rand(1500.0, 1900.0), 0.01 * w, "sine", None, 0.003); // a duller glaze
+                self.tone(dest, t, 0.05, 125.0, 0.05 * w, "sine", Some(75.0), 0.003);
+            }
+            "water" => {
+                // a step standing in it: the slap, and the droplets thrown
+                self.burst(dest, t, 0.08, "lowpass", 700.0, 0.8, 0.16 * w, None, 0.002);
+                self.burst(dest, t + 0.01, 0.12, "bandpass", self.rand(900.0, 1500.0), 2.0, 0.1 * w, Some(400.0), 0.015);
+                for k in 0..3 {
+                    let dt = 0.06 + k as f64 * self.rand(0.03, 0.05);
+                    self.tone(dest, t + dt, 0.05, self.rand(1900.0, 3200.0), 0.012 * w, "sine", None, 0.004); // the droplets fall back
+                }
+                self.tone(dest, t, 0.07, 85.0, 0.05 * w, "sine", Some(55.0), 0.003);
             }
             "concrete" => {
                 self.burst(dest, t, 0.035, "highpass", 1800.0, 0.7, 0.14 * w, None, 0.002); // heel click
