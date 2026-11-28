@@ -211,3 +211,70 @@ re-recorded. A fresh code review: its nine findings fixed (the record, her
 marks and the signs, the lines, the booths' faces, the room's depth, the
 leaf's push capped at 15 cm a frame, the bench recorded, the tower's seams,
 a scratch test).
+
+## The third pass (2026-11-28): the floors differ
+
+**Why.** The developer: "It should not be just dull walk on first levels
+before the Lobby. Use pillars, lore and research to make more varied,
+immersive and graphically rich experience."
+
+**The analysis.** What is the same today, read from the code
+(`world/building_dress.rs`):
+
+1. Every number the dressing answers to is one number for a place, the
+   same on every floor of it: `LIT_SHARE` 0.035 of the Well's windows lit
+   (of about 19,400 windows, 640 lit, seed 4242); a line of washing to
+   every `TILES_PER_LINE` 178 tiles of floor (about 4 a floor), its cloths
+   2–6 whatever the floor; the residents' marks fixed shares of the
+   gallery doors (red `v < 0.12`, taped `v < 0.22`, of about 93 doors);
+   the Stair Halls a chain to every 47 tiles (16 a floor) and exactly 9
+   unreachable flights; the Works `r.next() < 0.06` of its ceiling
+   fittings lit, exactly 3 gantries, two pipes to a walk's face. Two
+   floors of a place differ only in where things landed, never in how the
+   place is: the descent reads as three places, not as nine floors.
+2. The canon carries states no floor ever shows. "People lived here once,
+   and a few still do, behind doors they never open" (`LORE.md`), yet the
+   same share of windows is lit and the same washing hangs on every floor.
+   The cleaners "weld doors shut and pour foam concrete over whole
+   floors", but "the storeys they poured are high over the first floor,
+   above every gallery you can see": the pour is canon that is never
+   visible at all. The Works is "floors of dead machinery the size of a
+   town"; its machines are boxes (`building_architecture`'s mass runs).
+3. The pillars the sameness leans against: monotony is the rooms' rule and
+   the Building is its stated exception (`LORE.md`, *Premise*: "the
+   descent begins in its three places, each unlike the others, and comes
+   down into the sameness of the rooms") — but within a place there is no
+   variety to earn. Pillar 1 holds the line the changes must not cross:
+   "most of the level is nothing", and clutter belongs below. And
+   `MILESTONES.md` 15's person-found fault, "the void drawn as a flat grey
+   backdrop", is the emptiness itself unread: looking down the well reads
+   as a screen's fill, not as a hundred metres of fog.
+4. The research agrees on the motif (`SOURCES.md` section 10):
+   megastructures are repetition with variation — the same modules, a
+   different state of them (Level 188's lit and dark windows; the
+   Samosbor's poured floors and welded doors; SCP-5778's signs and lamps
+   for nobody); landmarks, not signs, are what a way is found by
+   (Oueijan); dead ends pay (already G3).
+
+**The aim.** Each floor of the Building carries a *condition* of its own —
+what the residents left lit, what the cleaners did, what the Works holds —
+drawn from a stream of its own so no draw of the build or of the dressing
+moves; one landmark a floor you can see from the walk; and the void that
+reads as depth. Nothing that crosses pillar 1: the floors stay empty, the
+variation is in state and distance, not in things added underfoot.
+
+| # | Milestone | Done when |
+|---|---|---|
+| V1 | **A floor's condition**: the Well's lit windows (a floor where more of the block is still home, and floors nearly dark), its lines of washing and their cloths, the cleaners' red and taped shares; the Stair Halls' chains and unreachable flights; the Works' lit fittings and gantries — each drawn per floor from `CONDITION_SALT`, gated on draws the passes already make where a count would move another pass, and counted only inside the pass that is a place's last | `tests/building_conditions.rs`: the same seed the same floor; each condition spread over 48 floors and inside its band; every band of the way, the knock, the assembly and the figure held; reference levels, goldens and look anchors re-recorded with reasons |
+| V2 | **The cleaners' poured storey**: here and there on the Well's faces, a storey above the walks or far below one filled with pale foam concrete, its surface a dried froth, a door's worth of it or a whole run; no lit window, nothing of the dressing, no figure's perch in it; `LORE.md`'s "above every gallery you can see" let down to the truth (a `lore-keeper` round) | a census (poured on a share of floors, 1–2 a floor, never at a walk's own storey nor where a lit window stands); frames from the same cameras before and after; a blind review; the goldens that move accepted with the reason |
+| V3 | **The Works' topworks**: each machine housing its own head, from the condition's stream — tanks and a ribbed stack, a flanged dome, a ladder to a platform, a stencil number — instanced, on the housings' tops, solid nowhere, the figure's perches kept clear | the census (every housing one kind, drawn from the floor's own condition); a blind review against the bare boxes; the bench recorded and within budget |
+| V4 | **The void reads deep**: the drop below the walks given depth — sheets of haze at heights down to the fog's floor, the way the assembly's fog is laid, so looking down crosses them and the far faces sink behind them | frames from the same cameras before and after; a blind review; the bench within budget |
+| V5 | **Evidence and the ledger**: `LORE.md`, `MEGASTRUCTURE.md`'s design, `QUALITY.md`, `content.json`, the queue | the full check, the bench and the drift sweep pass; the bundle rebuilt |
+
+Each milestone ends with its gates (`cargo xtask check --fast`, the full
+check where it touches generation or rendering), its evidence, its own
+commit and push, and the tests it adds cheap (the census builds 48 floors,
+not 2,000: the floors already built by `tests/building_floors.rs` are not
+built again). After V2 and V3 the visual playtest tours the floors they
+touched, and each look change is judged blind. The bundle is rebuilt at
+V5; every commit is pushed as it lands.
