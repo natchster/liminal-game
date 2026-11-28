@@ -85,6 +85,13 @@ in.
      ramps and catwalks over shafts, signs and lamps for nobody, a ceiling
      lost in the dark; its door is a small one, and behind it is yellow
      (SCP-4370, SCP-5778).
+
+   Each floor of a place carries a *condition* of its own, drawn from its
+   seed: how much of the block is still lit from inside and how much
+   washing is left out, how far the cleaners got with their marks, what
+   the Works still has burning. The three places are three kinds of
+   building; the condition is what makes the descent through them nine
+   floors and not three, without a thing added underfoot.
 3. **The look of the Building.** Concrete and paint in the light map, its
    surfaces photographs of Soviet-era places (`visuals::photo`, all CC0:
    a panel block's facade and its windows, whitewashed and formwork

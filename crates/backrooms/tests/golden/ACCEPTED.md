@@ -269,3 +269,7 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-11-27, on top of d4b313b: frames: hound_death, death_fall. Reason: the Hound's hair is strands now (R9, the census's rope finding): a strand-level bump - wavering grooves a strand, clumped in locks with pale ridges, flyaways and matted patches - where the skin canvas's blobs were; the hair in these views changed and nothing else
 
 - 2026-11-28, on top of afcabdd: frames: 4242_L7_storage_hall. Reason: Level-local painted-steel materials change batching only; the storage-hall frame and error map were reviewed, with no visible or local artifact
+
+- 2026-11-28, on top of 896bccf: frames: way_in_mid, 4242_L1_spawn, 4242_L1_well, 4242_L3_spawn, 4242_L3_works. Reason: V1, a floor's condition: seed 4242's Well carries its own share of lit windows, washing and the cleaners' marks, and its Works its own lit fittings, gantries and pipes (way_in_mid looks onto level 1 behind the title)
+
+- 2026-11-28, on top of 896bccf: look anchors: 4242_L3_works. Reason: V1: the Works' own share of lit fittings (a darker floor by condition)

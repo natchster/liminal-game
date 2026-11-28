@@ -1,0 +1,136 @@
+//! A floor of the Building carries a condition of its own
+//! (`game::world::building_dress::Condition`, `docs/plan/MEGASTRUCTURE.md`
+//! the third pass, V1): what the residents left (lit windows, washing), what
+//! the cleaners did (the red and taped shares), what the Works holds (lit
+//! fittings, gantries, pipes) and the Stair Halls' chains and flights —
+//! drawn once from a stream of its own, so no draw of the dressing's stream
+//! moves for it, and a floor's condition is a function of its seed alone.
+//! The gates: the condition is deterministic and spread across floors, the
+//! floor draws it (lit windows, marks, flights), and nothing it touches left
+//! its band (the knock, the figure's places).
+//!
+//!   cargo test --release -p backrooms --test building_conditions -- --nocapture
+mod common;
+
+use game::Game;
+use game::base::rng::seed_for_level;
+use game::world::building_dress::Condition;
+use game::world::knock::Mark;
+
+/// The floors the drawn artefacts are measured on
+const SEEDS: [u32; 4] = [4242, 77, 1999, 7];
+
+fn floor(seed: u32, level: i32) -> Game {
+    game::base::rng::seed_native((u64::from(seed) << 8) | level as u64);
+    let mut g = common::new_game();
+    g.run_seed = seed;
+    g.init_level(level);
+    g
+}
+
+fn cond_for(seed: u32, level: i32) -> Condition {
+    Condition::of(seed_for_level(seed, level))
+}
+
+#[test]
+fn a_condition_is_a_function_of_its_floor() {
+    for level in 1..=3 {
+        for seed in [4242u32, 77, 1999, 7, 1, 2, 3, 4, 5] {
+            let a = cond_for(seed, level);
+            let b = cond_for(seed, level);
+            assert_eq!(format!("{a:?}"), format!("{b:?}"), "seed {seed} level {level}: the same floor, the same condition");
+            // every field inside the band it was drawn from
+            assert!((0.012..0.06).contains(&a.lit), "seed {seed} L{level}: lit {}", a.lit);
+            assert!((0.25..1.0).contains(&a.laundry), "seed {seed} L{level}: laundry {}", a.laundry);
+            assert!((0.04..0.22).contains(&a.red), "seed {seed} L{level}: red {}", a.red);
+            assert!((0.10..0.28).contains(&a.taped), "seed {seed} L{level}: taped {}", a.taped);
+            assert!((0.4..1.6).contains(&a.chains), "seed {seed} L{level}: chains {}", a.chains);
+            assert!((8..=12).contains(&a.flights), "seed {seed} L{level}: flights {}", a.flights);
+            assert!((0.0..0.14).contains(&a.fitting), "seed {seed} L{level}: fitting {}", a.fitting);
+            assert!((2..=4).contains(&a.gantries), "seed {seed} L{level}: gantries {}", a.gantries);
+            assert!((0.35..0.65).contains(&a.pipes), "seed {seed} L{level}: pipes {}", a.pipes);
+        }
+    }
+}
+
+#[test]
+fn the_condition_spreads_across_floors() {
+    // over 48 floors of each place: a floor nearly dark and a floor where
+    // more of the block is home; washing taken in and washing left; the
+    // cleaners hardly round a floor and round half its doors; the Halls bare
+    // of chains and hung with them; the Works' ceiling lit and dark
+    let all: Vec<Condition> = (1..=16).flat_map(|seed| (1..=3).map(move |level| cond_for(seed, level))).collect();
+    let spread = |name: &str, v: Vec<f64>, lo: f64, hi: f64| {
+        let (min, max) = v.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(*x), b.max(*x)));
+        assert!(min < lo, "{name}: its least {min:.3} is not low enough ({lo})");
+        assert!(max > hi, "{name}: its most {max:.3} is not high enough ({hi})");
+    };
+    spread("the Well's lit windows", all.iter().map(|c| c.lit).collect(), 0.02, 0.05);
+    spread("the Well's washing", all.iter().map(|c| c.laundry).collect(), 0.33, 0.9);
+    spread("the Well's red doors", all.iter().map(|c| c.red).collect(), 0.07, 0.19);
+    spread("the Well's taped doors", all.iter().map(|c| c.taped).collect(), 0.13, 0.25);
+    spread("the Halls' chains", all.iter().map(|c| c.chains).collect(), 0.55, 1.45);
+    let flights: Vec<i32> = all.iter().map(|c| c.flights).collect();
+    assert!(*flights.iter().min().unwrap() <= 8, "flights: its least {:?}", flights.iter().min());
+    assert!(*flights.iter().max().unwrap() >= 12, "flights: its most {:?}", flights.iter().max());
+    spread("the Works' lit fittings", all.iter().map(|c| c.fitting).collect(), 0.03, 0.11);
+    let gantries: Vec<i32> = all.iter().map(|c| c.gantries).collect();
+    assert!(*gantries.iter().min().unwrap() <= 2, "gantries: its least {:?}", gantries.iter().min());
+    assert!(*gantries.iter().max().unwrap() >= 4, "gantries: its most {:?}", gantries.iter().max());
+    spread("the Works' pipes", all.iter().map(|c| c.pipes).collect(), 0.4, 0.6);
+    let mut seen = std::collections::HashSet::new();
+    for c in &all {
+        seen.insert(format!("{:?}", c.lit));
+    }
+    assert!(seen.len() > 40, "the conditions are {} distinct values of 48", seen.len());
+}
+
+#[test]
+fn the_floor_draws_its_condition() {
+    for seed in SEEDS {
+        // the Well: the share of its windows lit is its condition's, and the
+        // cleaners' marks fall to their shares
+        let g = floor(seed, 1);
+        let c = cond_for(seed, 1);
+        let (n, lit) =
+            g.facade.iter().flat_map(|col| &col.openings).fold((0usize, 0usize), |(n, l), o| (n + 1, l + usize::from(o.lit.is_some())));
+        let share = lit as f64 / n as f64;
+        assert!(n > 5000, "seed {seed}: the Well's windows ({n})");
+        assert!(
+            (c.lit * 0.5..=c.lit * 1.5).contains(&share),
+            "seed {seed}: {lit} of {n} windows lit ({share:.4}), the condition's share {:.4}",
+            c.lit
+        );
+        let doors = g.knocks.doors.len();
+        let red = g.knocks.doors.iter().filter(|d| d.mark == Mark::Red).count();
+        let taped = g.knocks.doors.iter().filter(|d| d.mark == Mark::Taped).count();
+        assert!(doors > 40, "seed {seed}: the Well's gallery doors ({doors})");
+        assert!(
+            (0.5..=1.8).contains(&(red as f64 / (doors as f64 * c.red))),
+            "seed {seed}: {red} red of {doors} doors, the condition's share {:.3}",
+            c.red
+        );
+        assert!(
+            (0.5..=1.8).contains(&(taped as f64 / (doors as f64 * c.taped))),
+            "seed {seed}: {taped} taped of {doors} doors, the condition's share {:.3}",
+            c.taped
+        );
+        assert!(red + taped < doors, "seed {seed}: most doors stay ordinary");
+        // the same floor again: the same lit windows, the same marks
+        let g2 = floor(seed, 1);
+        let lit2 = g2.facade.iter().flat_map(|col| &col.openings).filter(|o| o.lit.is_some()).count();
+        assert_eq!(lit, lit2, "seed {seed}: the same floor, the same lit windows");
+        assert_eq!(g2.knocks.doors.iter().filter(|d| d.mark == Mark::Red).count(), red, "seed {seed}: the same floor, the same marks");
+        // the Stair Halls: its flights are the figure's places, as many as
+        // the condition asked (up to what the void can hold)
+        let g = floor(seed, 2);
+        let c = cond_for(seed, 2);
+        let perches = g.figure_perches.len() as i32;
+        assert!(
+            ((c.flights - 3).max(4)..=c.flights).contains(&perches),
+            "seed {seed}: {perches} places for the figure, the condition's flights {}",
+            c.flights
+        );
+        println!("seed {seed}: the Well {lit} of {n} lit, {red} red {taped} taped of {doors}; the Halls {perches} flights");
+    }
+}

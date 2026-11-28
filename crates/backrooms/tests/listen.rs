@@ -834,14 +834,16 @@ fn a_knock_is_answered_and_a_wrong_door_knocks_back() {
 /// the band's bed in 10 ms) and the thing pushed out, 6 dB or more over it.
 /// Over the whole mix the hum's lines still outweigh them (2–5 dB): that is
 /// not where they are heard. On the Well of seed 4242 (an answering door
-/// 3.9 m from a cell's lamp, a red door 3.1 m), 77 and 1999 (both doors
+/// 3.9 m from a cell's lamp, a red door 3.1 m), 17 and 1999 (both doors
 /// under the lamp of the cell beside them, 0.4 m; on 1999 a note slid under
-/// the door). With the answer's sounds at gain 0, this fails.
+/// the door). With the answer's sounds at gain 0, this fails. (Seed 17 for
+/// 77 since V1: a floor's own shares of the cleaners' marks moved which
+/// doors answer, and 77's answering doors all stand away from the lamps.)
 #[test]
 fn a_knock_is_heard_beside_a_lamp() {
     use game::world::knock::Mark;
     // (every floor heard before any is judged)
-    let heard: Vec<(u32, Knocked)> = [4242u32, 77, 1999]
+    let heard: Vec<(u32, Knocked)> = [4242u32, 17, 1999]
         .into_iter()
         .map(|seed| {
             let k = knock_and_listen(seed, &format!("knock_lamp_{seed}_L1"), |g| {

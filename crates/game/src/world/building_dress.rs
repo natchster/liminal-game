@@ -7,6 +7,10 @@
 //! walk as the building it was cut from (`dress_ground`), so they draw as
 //! they did before rooms, and leave out what would stand in a room's
 //! doorway or over the top of the building it hangs on (`off_face`).
+//! Each floor also carries a condition of its own (`Condition`,
+//! `CONDITION_SALT`): how much the residents left (lit windows, washing),
+//! what the cleaners did (the marks' shares), what the Works holds — so two
+//! floors of a place differ in state and not only in where things landed.
 //!
 //! * Every cell: its front wall and doorway, the hermetic door swung open
 //!   inside, its wheel on either face, a plate with its number, the lamp in
@@ -52,17 +56,71 @@ pub const DRESS_SALT: u64 = 0xB01D_0D2E_55ED_0001;
 /// The rooms off the walks' own stream (`dress_rooms`): dressed last, from
 /// a stream of their own, so the rest of the dressing draws as before
 pub const ROOMS_SALT: u64 = 0xB01D_0D2E_55ED_0002;
+/// The salt of the stream a floor's condition draws from: what the
+/// residents left, what the cleaners did, what the Works holds. Drawn once
+/// before the dressing's own draws begin, it gates thresholds the passes
+/// already draw (and counts only inside the pass that is a place's last),
+/// so no draw of `DRESS_SALT` moves for it — two floors of a place differ
+/// in state, not only in where things landed (`docs/plan/MEGASTRUCTURE.md`,
+/// the third pass)
+pub const CONDITION_SALT: u64 = 0xB01D_0D2E_55ED_0003;
 /// How many storeys of galleries are drawn above and below a walk (the fog
 /// takes the rest)
 const STACK: i32 = 9;
-/// The share of windows lit
-const LIT_SHARE: f64 = 0.035;
 /// Tiles of the floor to each chain hung in the Stair Halls and to each line
 /// of washing across the Well (34 and 9 on the floors of 40 tiles a side
 /// they were first hung on; the floors are 28 a side since G1, and as thick
-/// with them as before)
+/// with them as before). The share of windows lit, the share of a floor's
+/// chains and lines, and the rest of what a floor holds are its condition's
+/// (`Condition`)
 const TILES_PER_CHAIN: i32 = 47;
 const TILES_PER_LINE: i32 = 178;
+
+/// A floor's condition (`CONDITION_SALT`): the shares and counts the
+/// dressing answers to, per floor. What each place reads of it is its own;
+/// the rest is drawn all the same, so a floor's condition is a function of
+/// its seed alone (`seed_for_level`).
+#[derive(Clone, Copy, Debug)]
+pub struct Condition {
+    /// the share of the Well's windows lit (LIT_SHARE was one number for
+    /// every floor): a floor where more of the block is still home, and
+    /// floors nearly dark
+    pub lit: f64,
+    /// how much washing the Well's residents left: the share of the place's
+    /// own lines that hang, and of the cloths on each
+    pub laundry: f64,
+    /// the share of the Well's gallery doors the cleaners marked red, and
+    /// the share taped round beyond that
+    pub red: f64,
+    pub taped: f64,
+    /// chains hung in the Stair Halls, as a share of the place's own count,
+    /// and its flights that cross the void
+    pub chains: f64,
+    pub flights: i32,
+    /// the share of the Works' ceiling fittings still lit, its gantries,
+    /// and the share of its walks' faces that carry pipes
+    pub fitting: f64,
+    pub gantries: i32,
+    pub pipes: f64,
+}
+
+impl Condition {
+    /// The condition of the floor `seed` is (`seed_for_level(run, level)`)
+    pub fn of(seed: u32) -> Condition {
+        let mut r = SplitMix64::new(seed, CONDITION_SALT);
+        Condition {
+            lit: r.range(0.012, 0.06),
+            laundry: r.range(0.25, 1.0),
+            red: r.range(0.04, 0.22),
+            taped: r.range(0.10, 0.28),
+            chains: r.range(0.4, 1.6),
+            flights: r.range(8.0, 13.0) as i32,
+            fitting: r.range(0.0, 0.14),
+            gantries: r.range(2.0, 5.0) as i32,
+            pipes: r.range(0.35, 0.65),
+        }
+    }
+}
 
 /// The storey painted by a walk at height 0, place by place (the Building
 /// counts its storeys in the thousands, and they count down as you go down)
@@ -151,20 +209,21 @@ impl Game {
     /// Dress a floor of the Building (after its architecture and lamps)
     pub(crate) fn dress_building(&mut self, plan: &BuildingPlan) {
         let mut r = SplitMix64::new(self.current_seed, DRESS_SALT);
+        let cond = Condition::of(self.current_seed);
         let mut parts = Parts::default();
         // what stands on a face where a window would be (`world::facade`)
         let mut held: Vec<Held> = vec![];
         self.dress_cells(plan, &mut parts, &mut r);
         if plan.style == Style::Well {
-            held.extend(self.dress_galleries(plan, &mut parts, &mut r));
-            self.dress_laundry(plan, &mut parts, &mut r);
+            held.extend(self.dress_galleries(plan, &mut parts, &mut r, &cond));
+            self.dress_laundry(plan, &mut parts, &mut r, &cond);
         }
-        let lit = self.dress_windows(plan, &mut r);
+        let lit = self.dress_windows(plan, &mut r, &cond);
         held.extend(self.dress_numbers(plan, &mut r));
         self.dress_speakers(plan, &mut parts, &mut r);
         match plan.style {
-            Style::Halls => self.dress_halls(plan, &mut parts, &mut r),
-            Style::Works => self.dress_works(plan, &mut parts, &mut r),
+            Style::Halls => self.dress_halls(plan, &mut parts, &mut r, &cond),
+            Style::Works => self.dress_works(plan, &mut parts, &mut r, &cond),
             Style::Well => self.dress_lift(plan, &mut parts),
         }
         self.dress_rooms(plan, &mut parts);
@@ -569,7 +628,7 @@ impl Game {
     /// block by every walk, and the galleries of the storeys above and below
     /// it, one over another, up and down the face
     /// (what it hangs on each face, a window's place taken: `world::facade`)
-    fn dress_galleries(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64) -> Vec<Held> {
+    fn dress_galleries(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64, cond: &Condition) -> Vec<Held> {
         let mut held = vec![];
         let unit = self.unit_box_geo.clone();
         let deck_mat = self.arch_mat("floor:deck:2");
@@ -625,8 +684,10 @@ impl Game {
                     let _ = self.place_by_layout("hermetic_door", "gallery", at.x, at.z);
                     self.hermetic_door(parts, at, yaw, &mats, false);
                     let mark = match v {
-                        // the cleaners' mark: painted red across it
-                        v if v < 0.12 => {
+                        // the cleaners' mark: painted red across it (a
+                        // floor's share of its own: the cleaners had been
+                        // round this one)
+                        v if v < cond.red => {
                             for k in [-1.0, 1.0] {
                                 // (painted on the leaf's face)
                                 let c = self.face_point(mx, mz, d ^ 1, 0.0, doors::GALLERY_LEAF_FRONT + 0.001, h + 1.05);
@@ -639,8 +700,9 @@ impl Game {
                             }
                             Mark::Red
                         }
-                        // taped round, from inside out
-                        v if v < 0.22 => {
+                        // taped round, from inside out (a share of its own
+                        // beyond the red)
+                        v if v < cond.red + cond.taped => {
                             // (along the leaf's edges, on its face)
                             let e = doors::H_LW / 2.0 - 0.035;
                             for (lx, ly, sx, sy) in [(0.0, 2.08 - 0.035, doors::H_LW, 0.07), (-e, 1.05, 0.07, 2.06), (e, 1.05, 0.07, 2.06)]
@@ -809,8 +871,12 @@ impl Game {
         parts.put(bulb, boxm(Vec3::new(at.x, at.y + h - 0.12, at.z), 0.0, Vec3::new(0.34, 0.1, 0.34)));
     }
 
-    /// Washing on lines across the well, between two faces of the block
-    fn dress_laundry(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64) {
+    /// Washing on lines across the well, between two faces of the block: a
+    /// floor's condition says how much washing the residents left
+    /// (`Condition`): the share of the place's own lines that hang, and of
+    /// the cloths on each, both gated on draws each already makes (the
+    /// line's storey, a cloth's turn), so no draw of the stream moves for it
+    fn dress_laundry(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64, cond: &Condition) {
         let line_geo = cyl_geo!(0.008, 0.008, 1.0, 4);
         let line = parts.part(&line_geo, &self.mats.metal);
         let cloths = [
@@ -846,7 +912,12 @@ impl Game {
             // (the line 2.35 m over a storey's line: on the panel over a
             // window's head, 2.26; at 2.15 it was tied in the air before the
             // glass, `world::facade`)
-            let y = ((r.next() * 10.0 - 4.0).round()) * STOREY + 2.5;
+            let yraw = r.next() * 10.0 - 4.0;
+            let y = yraw.round() * STOREY + 2.5;
+            // (a line kept is the one whose storey's fraction falls inside
+            // the floor's share of its washing: the draw is the same either
+            // way, so the passes after this draw as they always did)
+            let hung = (yraw - yraw.floor()) < cond.laundry;
             // tied to a face at either end: where one stops under it (a
             // booth), the line is left out and its draws kept
             let d = if along_x { 0 } else { 2 };
@@ -856,7 +927,7 @@ impl Game {
             let len = a.distance_to(&b);
             let mid = Vec3::new((a.x + b.x) / 2.0, y - 0.15, (a.z + b.z) / 2.0);
             let q = Quat::from_axis_angle(&Vec3::new(dz as f64, 0.0, -dx as f64), PI / 2.0);
-            if tied {
+            if tied && hung {
                 parts.put(line, Mat4::compose(&mid, &q, &Vec3::new(1.0, len, 1.0)));
             }
             let n = 2 + (r.next() * 5.0) as usize;
@@ -866,7 +937,10 @@ impl Game {
                 let yaw = if along_x { 0.0 } else { PI / 2.0 };
                 let m = cloth[(r.next() * cloth.len() as f64) as usize % cloth.len()];
                 let turn = r.range(-0.1, 0.1);
-                if tied {
+                // (a cloth kept is the one whose turn falls inside the same
+                // share: the draw is the same either way, and a line half
+                // empty reads as taken in)
+                if tied && hung && turn.abs() < 0.1 * cond.laundry {
                     parts.put(m, boxm(p, yaw + turn, Vec3::new(1.0, 1.0, 1.0)));
                 }
             }
@@ -879,7 +953,7 @@ impl Game {
     /// a few, drawn as the photographed lit windows laid on the panels were
     /// (every draw as it was, so what is dressed after stays where it was);
     /// the windows themselves, and the door's tower's, are `world::facade`'s
-    fn dress_windows(&mut self, plan: &BuildingPlan, r: &mut SplitMix64) -> BTreeMap<(i32, i32, usize, i32), usize> {
+    fn dress_windows(&mut self, plan: &BuildingPlan, r: &mut SplitMix64, cond: &Condition) -> BTreeMap<(i32, i32, usize, i32), usize> {
         let mut lit = BTreeMap::new();
         if plan.style != Style::Well {
             return lit;
@@ -902,7 +976,7 @@ impl Game {
                         if out.walkable() && (y - out.h0 as f64).abs() < 2.0 {
                             continue;
                         }
-                        if r.next() > LIT_SHARE {
+                        if r.next() > cond.lit {
                             continue;
                         }
                         // the tint (a lamp's warm, a cold one, a television's
@@ -1029,8 +1103,11 @@ impl Game {
         }
     }
 
-    /// The Stair Halls: chains out of the dark, flights nobody can reach
-    fn dress_halls(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64) {
+    /// The Stair Halls: chains out of the dark, flights nobody can reach —
+    /// a floor's share of the place's own chains, and its own count of
+    /// flights (`Condition`; both counts stay inside this pass, the last to
+    /// draw from the dressing's stream)
+    fn dress_halls(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64, cond: &Condition) {
         let iron = lambert!({ color: 0x2e2c29 });
         let chain_geo = cyl_geo!(0.05, 0.05, 1.0, 5);
         let chain = parts.part(&chain_geo, &iron);
@@ -1043,7 +1120,7 @@ impl Game {
         if voids.is_empty() {
             return;
         }
-        for _ in 0..self.w * self.h / TILES_PER_CHAIN {
+        for _ in 0..((self.w * self.h) as f64 / TILES_PER_CHAIN as f64 * cond.chains) as i32 {
             let (x, z) = voids[(r.next() * voids.len() as f64) as usize % voids.len()];
             let (cx, cz) = (self.wx(x) + r.range(-1.5, 1.5), self.wz(z) + r.range(-1.5, 1.5));
             let bottom = r.range(-12.0, 24.0);
@@ -1058,7 +1135,7 @@ impl Game {
         let step = parts.part(&unit, &stone);
         let mut made = 0;
         for _ in 0..300 {
-            if made >= 9 {
+            if made >= cond.flights {
                 break;
             }
             let (x, z) = voids[(r.next() * voids.len() as f64) as usize % voids.len()];
@@ -1116,7 +1193,7 @@ impl Game {
         self.ground.iter().filter(|g| g.walkable()).map(|g| g.h0.max(g.h1) as f64).fold(0.0, f64::max) + 20.0
     }
 
-    fn dress_works(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64) {
+    fn dress_works(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64, cond: &Condition) {
         let ceil = self.works_ceiling();
         let (w, h) = (self.w as f64 * CELL, self.h as f64 * CELL);
         // ribbed precast slabs: one mesh, so its map repeats by the slab's own size
@@ -1143,17 +1220,18 @@ impl Game {
         while z < self.h - 2 {
             let mut x = 2;
             while x < self.w - 2 {
-                let lit = r.next() < 0.06;
+                let lit = r.next() < cond.fitting;
                 let p = Vec3::new(self.wx(x), ceil - 0.15, self.wz(z));
                 parts.put(if lit { fit_lit } else { fit_dead }, boxm(p, 0.0, Vec3::new(2.4, 0.18, 0.5)));
                 x += 4;
             }
             z += 4;
         }
-        // gantries under the ceiling, across the whole floor
+        // gantries under the ceiling, across the whole floor (a floor's own
+        // count of them: `Condition`)
         let steel = lambert!({ color: 0x5c5a4e });
         let beam = parts.part(&unit, &steel);
-        for k in 0..3 {
+        for k in 0..cond.gantries {
             let zz = self.wz((self.h as f64 * (0.25 + 0.25 * k as f64)) as i32) + r.range(-3.0, 3.0);
             parts.put(beam, boxm(Vec3::new(0.0, ceil - 4.0, zz), 0.0, Vec3::new(w, 1.1, 0.7)));
             parts.put(beam, boxm(Vec3::new(0.0, ceil - 4.0, zz + 6.0), 0.0, Vec3::new(w, 1.1, 0.7)));
@@ -1177,7 +1255,7 @@ impl Game {
         for zz in 0..self.h {
             for xx in 0..self.w {
                 let g = self.dress_ground(plan, xx, zz);
-                if !g.walkable() || r.next() > 0.5 {
+                if !g.walkable() || r.next() > cond.pipes {
                     continue;
                 }
                 // (none along a flight: level at one end's height, they ran
