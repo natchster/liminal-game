@@ -210,6 +210,9 @@ pub fn think(g: &mut Game, ei: usize, dt: f64) {
         if is_seen && !was && moved > 1.0 {
             c.ease.insert("moved_unseen", 0.0);
             g.creature_tell(ei, 0.0);
+            // not furniture after all: the first-sight sting belongs here,
+            // never to merely looking at one of the sheeted shapes
+            g.entity_sighted(ei, d);
         }
     }
     // a long stare, held while it is after you: what it learns from

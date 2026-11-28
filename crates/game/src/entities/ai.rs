@@ -326,7 +326,7 @@ impl Game {
                     any_hunt = true;
                 }
                 let los = !out_there && d < 26.0 && self.e_los(pos.x, pos.z, self.player.pos.x, self.player.pos.z);
-                if los && d < 22.0 && !self.director.sighted.contains(&kind) {
+                if kind != "watcher" && los && d < 22.0 && !self.director.sighted.contains(&kind) {
                     let mut to_e = v3(pos.x - self.player.pos.x, 0.0, pos.z - self.player.pos.z);
                     to_e.normalize();
                     let visible = d < 8.0 || self.player.flashlight_on || self.e_region_light_at(self.tx(pos.x), self.tz(pos.z)) > 0.25;

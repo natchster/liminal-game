@@ -19,6 +19,7 @@
 use engine::dmath::DMath;
 use game::Game;
 use game::entities::director::Phase;
+use game::prelude::CELL;
 use game::world::assembly::{CREST, QUIET, Stage, WARNING};
 
 #[derive(Default, Debug)]
@@ -132,7 +133,7 @@ fn steer(g: &mut Game, turn_t: &mut f64, frame: usize) {
     g.player.battery = g.player.battery.max(50.0);
 }
 
-fn play_level(seed: u32, level: i32, secs: f64) -> Log {
+fn floor(seed: u32, level: i32) -> Game {
     // the per-frame stream seeded too, so a run is the same each time
     // (`PACING_NATIVE` shifts it, to see the spread)
     let shift: u64 = std::env::var("PACING_NATIVE").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
@@ -142,6 +143,11 @@ fn play_level(seed: u32, level: i32, secs: f64) -> Log {
     g.launch_flags = format!("seed={seed}&level={level}&nosound");
     g.boot();
     g.start_new_game();
+    g
+}
+
+fn play_level(seed: u32, level: i32, secs: f64) -> Log {
+    let mut g = floor(seed, level);
     let mut log = Log::default();
     let (mut phase, mut since) = (g.director.phase, 0.0);
     let mut turn_t = 0.0;
@@ -225,6 +231,58 @@ fn play_level(seed: u32, level: i32, secs: f64) -> Log {
         println!("  director: {:?}", g.director.log.iter().rev().take(10).collect::<Vec<_>>());
     }
     log
+}
+
+fn one_frame(g: &mut Game) {
+    g.now_ms += 1000.0 / 60.0;
+    g.fixed_step_dt = 1.0 / 60.0;
+    g.frame(1.0 / 60.0);
+    g.fixed_step_dt = 0.0;
+}
+
+#[test]
+fn a_called_build_up_fits_the_way_left_and_varies_its_signs() {
+    let mut g = floor(4242, 6);
+    g.player.pos = g.story.camp.as_ref().expect("her camp").at;
+    let exit_seconds = (g.way_to_the_door().len() - 1) as f64 * CELL / 3.6;
+    assert!(exit_seconds > 31.0, "the fixture needs a route longer than the capped build-up");
+    g.director_wake();
+    g.director.t = 0.0;
+    one_frame(&mut g);
+    assert_eq!(g.director.phase, Phase::Build);
+    assert!(g.director.build_len <= 20.0, "the door was {exit_seconds:.0} s away, the build-up is {:.1} s", g.director.build_len);
+    assert!(!g.director.empty, "a build-up she called cannot end in nothing");
+    let Some(si) = g.director.stalker else { panic!("nobody was sent") };
+    if g.director.log.iter().any(|(_, w)| *w == "brought nearer") {
+        let p = g.entities[si].pos();
+        let tile = (g.tx(p.x), g.tz(p.z));
+        let steps = g.player_field.as_ref().and_then(|f| f.get(g.t_idx(tile.0, tile.1)).copied()).unwrap_or(-1);
+        assert!((6..=8).contains(&steps), "the called stalker was put {steps} tiles away");
+        assert!(!g.los(g.player.pos.x, g.player.pos.z, p.x, p.z), "it was put in sight");
+    }
+
+    let si =
+        g.entities.iter().position(|e| matches!(e.kind.as_str(), "hound" | "smiler" | "reader")).expect("a creature with its own sound");
+    let kind = g.entities[si].kind.clone();
+    let signature = match kind.as_str() {
+        "hound" => "cue:sniff",
+        "smiler" => "cue:teeth",
+        "reader" => "cue:paper",
+        _ => unreachable!(),
+    };
+    g.director.stalker = Some(si);
+    for _ in 0..4 {
+        let pp = g.player.pos;
+        g.entities[si].g.set_pos(pp.x, 0.0, pp.z - 24.0);
+        g.entities[si].state = "wander".into();
+        g.director.cue_t = 0.0;
+        g.director.t = 10.0;
+        g.update_director(1.0 / 60.0);
+    }
+    let cues: Vec<&str> = g.director.log.iter().filter_map(|(_, w)| w.strip_prefix("cue:").map(|_| *w)).collect();
+    assert!(cues.contains(&"cue:steps"), "no footstep cue: {cues:?}");
+    assert!(cues.contains(&signature), "no {kind} cue: {cues:?}");
+    assert!(!cues.windows(3).any(|w| w.iter().all(|c| *c == w[0])), "three identical signs in a row: {cues:?}");
 }
 
 #[test]

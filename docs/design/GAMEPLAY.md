@@ -58,7 +58,9 @@ The verbs this gives a level, in place of "follow the arrow":
    Reading the trail is a skill; it is never explained.
 2. **Choose the detour.** Her camp is off the straight way. It holds supplies
    and the page. Taking the page wakes the place: her lamp gutters out and the
-   calm is cut short. You choose when the dread starts.
+   calm is cut short. The build-up she calls fits the way left to the door,
+   so a short walk out cannot simply skip its consequence. You choose when
+   the dread starts.
 3. **Find the door by the place.** The exit has a green light that carries
    down corridors and a sound of its own (the sign's buzz, air moving under
    the door). Crying out for help still works and still costs.

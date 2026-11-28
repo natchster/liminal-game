@@ -214,7 +214,8 @@ shares the rule and the credit.*
   where furniture under sheets stands, and at a glance it is furniture. Each
   time you look back, it stands differently.
 - **Its sound.** None (the canon). Close to it the hum dips and your ears
-  ring.
+  ring. Looking at a sheet plays no first-sight sting; that waits until you
+  look back and see it nearer than you left it.
 - **The rule you learn.** *Keep it in sight.* It moves only while it is out
   of your sight: out of your view (lenient, as Containment Breach's is: in
   your view, about the screen, it is seen), not lit (the light where it
@@ -289,13 +290,15 @@ stop for candy thrown down (both public domain): a compulsion you can use.*
   left to right, left to right. It looks up when it sees you.
 - **Its sound.** A whisper, fast and continuous, reading under its breath;
   a sheet snapped flat.
-- **The rule you learn.** *Give it paper.* It sees you at middle range (12
-  m, and only where you are lit or moving) and comes at 4.8 m/s. **Any sheet
-  of paper on the floor within 4 m of it stops it**: it must pick it up and
-  read it to the end (3 s). Drop a sheet behind you and walk on. It reads
-  the sheets you drop (and keeps them: a trail of them through its halls
-  does not last) and the piles lying about (the top sheet, once each); it
-  never touches her folded sheets nor the flat ones (they are the same on
+- **The rule you learn.** *Give it paper.* It acquires you at middle range
+  (12 m, and only where you are lit or moving) and comes at 4.8 m/s. Once it
+  has seen you, merely going dark and standing still in its view does not
+  erase you: break its view for 6 s to lose its track, or give it paper.
+  **Any sheet of paper on the floor within 4 m of it stops it**: it must pick
+  it up and read it to the end (3 s). Drop a sheet behind you and walk on.
+  It reads the sheets you drop (and keeps them: a trail of them through its
+  halls does not last) and the piles lying about (the top sheet, once each);
+  it never touches her folded sheets nor the flat ones (they are the same on
   every visit; `paper_near` reads only `paper_markers` and `papers`).
 - **Modes.** Roam (reading as it walks) → Alert (it looks up: the whisper
   stops) → Hunt (it snaps the sheet flat; its quick soft steps behind you
@@ -495,6 +498,15 @@ first moved, out of your sight, to 30–45 m (it had been sent from 190 m
 and never arrived); sent away after a close call, every kind withdraws as
 soon as it no longer has you (a chase stays its own until its rule loses
 you), and one sent away, finishing its chase, starts no new peak.
+A build-up the player calls (her page, or a false trail's end) fits the way
+left to the door: its last push begins in at most 20 s, scaled down toward
+8 s when the way is short, and a stalker more than 24 m off is first brought
+to an out-of-sight place 24–32 m away. Its warnings, perception, strike
+grace and relief are unchanged. Ordinary build-ups keep their old timers,
+and 30% still end in nothing. Distant signs alternate footsteps with the
+creature's own sound—the Hound's sniff, the Smiler's teeth, the Reader's
+paper—rather than repeating one sign until it means nothing.
+
 **The ecology** (`Game::ecology`) decides who is on a level, by depth
 and by the places in it:
 

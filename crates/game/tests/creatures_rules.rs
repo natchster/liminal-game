@@ -493,6 +493,18 @@ fn the_watcher_moves_only_unseen() {
 }
 
 #[test]
+fn the_watcher_sting_waits_until_you_see_it_has_moved() {
+    let (mut g, ei) = watcher_room(0.6, 10);
+    watch(&mut g, ei, 0.2);
+    assert!(!g.director.sighted.contains(&"watcher".to_string()), "a sheet was identified as the creature");
+    assert!(!g.director.log.iter().any(|(_, w)| *w == "sting"), "looking at furniture played the sting");
+    look_away(&mut g, ei, 2.0);
+    watch(&mut g, ei, 0.2);
+    assert!(g.director.sighted.contains(&"watcher".to_string()), "seeing it nearer did not reveal it");
+    assert!(g.director.log.iter().any(|(_, w)| *w == "sting"), "the reveal had no sting");
+}
+
+#[test]
 fn in_the_dark_only_your_lamp_or_nearness_holds_it() {
     // dark, your lamp off, 16 m off: you look at it, and it comes all the same
     let (mut g, ei) = watcher_room(0.08, 6);
@@ -857,6 +869,30 @@ fn the_reader_sees_you_only_lit_or_moving() {
     g.player.flashlight_on = true;
     stand(&mut g, ei, 3.0);
     assert!(modes(&g, ei).contains(&Mode::Alert), "it did not see you by your lamp: {:?}", modes(&g, ei));
+}
+
+#[test]
+fn once_the_reader_has_seen_you_freezing_in_the_open_does_not_hide_you() {
+    let (mut g, ei) = reader_room(0.05, 5);
+    g.player.flashlight_on = true;
+    stand(&mut g, ei, 1.2);
+    assert_eq!(mode(&g, ei), Mode::Alert, "it never acquired you: {:?}", modes(&g, ei));
+    g.player.flashlight_on = false;
+    stand(&mut g, ei, 3.0);
+    assert_eq!(mode(&g, ei), Mode::Hunt, "standing still in its view erased you: {:?}", modes(&g, ei));
+}
+
+#[test]
+fn the_reader_does_not_refresh_its_track_while_withdrawing() {
+    let (mut g, ei) = reader_room(0.05, 5);
+    g.player.flashlight_on = true;
+    stand(&mut g, ei, 1.2);
+    assert_eq!(mode(&g, ei), Mode::Alert);
+    let now = g.perf_t;
+    g.creature_mut(ei).unwrap().brain.set(Mode::Withdraw, "the test sends it away", now);
+    g.player.flashlight_on = false;
+    stand(&mut g, ei, 12.0);
+    assert!(!matches!(mode(&g, ei), Mode::Alert | Mode::Hunt), "withdrawal refreshed the track: {:?}", modes(&g, ei));
 }
 
 #[test]

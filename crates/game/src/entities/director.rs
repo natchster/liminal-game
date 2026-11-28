@@ -126,6 +126,12 @@ pub const EMPTY_QUIET: f64 = 6.0;
 /// is sent (out of your sight), to this far from you along the way, m.
 pub const FAR_SEND: f64 = 60.0;
 pub const SEND_FROM: (f64, f64) = (30.0, 45.0);
+/// A build-up the player called gets this much warning before the last push,
+/// and starts no nearer than this (out of sight), so a short way to the door
+/// does not skip its consequence.
+const CALLED_FAR_SEND: f64 = 24.0;
+const CALLED_SEND_FROM: (f64, f64) = (24.0, 32.0);
+const CALLED_WALK_SPEED: f64 = 3.6;
 
 /// The first quiet on the first floor while her camp is there to find, s
 pub const FIRST_FLOOR_CALM: (f64, f64) = (110.0, 150.0);
@@ -486,16 +492,16 @@ impl Game {
         e.set_fl("stalk", false);
     }
 
-    /// When creature `si` is further than `FAR_SEND` m from you along the
+    /// When creature `si` is further than `far_send` m from you along the
     /// level, it is moved, out of your sight, to the open tile nearest it
-    /// that is `SEND_FROM` m from you along the way → its new straight
+    /// that is within `send_from` of you along the way → its new straight
     /// distance, or None when it was near enough (or nowhere fitted).
-    fn bring_nearer(&mut self, si: usize) -> Option<f64> {
+    fn bring_nearer(&mut self, si: usize, far_send: f64, send_from: (f64, f64)) -> Option<f64> {
         let pf = self.player_field.clone()?;
         let p = self.entities[si].pos();
         let (tx, tz) = self.e_nav_tile_at(p.x, p.z);
         let steps = pf.get(self.t_idx(tx, tz)).copied().unwrap_or(-1);
-        if steps >= 0 && steps as f64 * CELL <= FAR_SEND {
+        if steps >= 0 && steps as f64 * CELL <= far_send {
             return None;
         }
         let pp = self.player.pos;
@@ -503,7 +509,7 @@ impl Game {
         for z in 1..self.h - 1 {
             for x in 1..self.w - 1 {
                 let k = pf.get(self.t_idx(x, z)).copied().unwrap_or(-1);
-                if k < 0 || !(SEND_FROM.0..SEND_FROM.1).contains(&(k as f64 * CELL)) || self.is_wall_tile(x, z) {
+                if k < 0 || !(send_from.0..send_from.1).contains(&(k as f64 * CELL)) || self.is_wall_tile(x, z) {
                     continue;
                 }
                 let (wx, wz) = (self.wx(x), self.wz(z));
@@ -530,6 +536,7 @@ impl Game {
 
     fn enter_build(&mut self) {
         self.director_note("build");
+        let called = self.director.called;
         let pp = self.player.pos;
         // the nearest of the ones that hunt (the Watcher now and then), and
         // not the one sent last time when another can go
@@ -553,7 +560,15 @@ impl Game {
         let pick = pick.map(|(i, dd, _)| (i, dd));
         // sent from far off, it would not arrive in time: out of your sight it
         // is brought within reach first (its signs still come from where it is)
-        let pick = pick.map(|(si, dd)| (si, self.bring_nearer(si).unwrap_or(dd)));
+        let pick = pick.map(|(si, dd)| {
+            if called {
+                (si, self.bring_nearer(si, CALLED_FAR_SEND, CALLED_SEND_FROM).unwrap_or(dd))
+            } else {
+                (si, self.bring_nearer(si, FAR_SEND, SEND_FROM).unwrap_or(dd))
+            }
+        });
+        let exit_seconds =
+            called.then(|| self.way_to_the_door()).filter(|way| way.len() > 1).map(|way| (way.len() - 1) as f64 * CELL / CALLED_WALK_SPEED);
         let d = &mut self.director;
         let Some((si, dist)) = pick else {
             // nothing to send: stay quiet a little longer
@@ -562,12 +577,16 @@ impl Game {
         };
         d.phase = Phase::Build;
         // some build-ups end in nothing (never one her page or a trail called)
-        d.empty = !d.called && rnd() < EMPTY_SHARE;
+        d.empty = !called && rnd() < EMPTY_SHARE;
         d.called = false;
         d.cues = 0;
         d.quiet_t = 0.0;
-        // time to arrive, and a while to prowl once it has
+        // time to arrive, and a while to prowl once it has; a called build-up
+        // reaches its last push while there is still time to answer it
         d.t = clamp(dist / 3.4, 10.0, 60.0) + rand2(25.0, 40.0);
+        if let Some(seconds) = exit_seconds {
+            d.t = d.t.min((seconds * 0.65).clamp(8.0, 20.0));
+        }
         d.build_len = d.t;
         d.final_push = false;
         d.stalker = Some(si);
@@ -654,6 +673,25 @@ impl Game {
         }
     }
 
+    /// The creature's own sign, rather than another run of footsteps.
+    fn signature_cue(&mut self, si: usize) {
+        match self.entities[si].kind.as_str() {
+            "hound" => {
+                self.director_note("cue:sniff");
+                crate::entities::hound::call(self, si, "listen");
+            }
+            "smiler" => {
+                self.director_note("cue:teeth");
+                crate::entities::smiler::call(self, si, "click");
+            }
+            "reader" => {
+                self.director_note("cue:paper");
+                crate::entities::reader::call(self, si, "rustle");
+            }
+            _ => {}
+        }
+    }
+
     /// A sign that something is coming, from where it really is: steps far
     /// off, then the lights near it failing, then nothing at all.
     fn presence_cue(&mut self, si: usize, ds: f64) {
@@ -676,20 +714,26 @@ impl Game {
             return;
         }
         if ds > 20.0 {
-            self.director_note("cue:steps");
-            let n = irand(3, 5) as i32;
-            self.entity_steps(si, n, 0.9);
-            // steps far off: your asides may answer the first of a run, once
-            // they have stopped (a word over them would hide where they are)
-            let gait = match self.entities[si].kind.as_str() {
-                "hound" => 0.17,
-                "reader" => 0.52,
-                _ => 0.78,
-            };
-            self.aside_later((n as f64 * gait + 0.4) * 1000.0, crate::audio::asides::Use::Startle, "creature_steps");
+            if self.director.cues.is_multiple_of(2) {
+                self.signature_cue(si);
+            } else {
+                self.director_note("cue:steps");
+                let n = irand(3, 5) as i32;
+                self.entity_steps(si, n, 0.9);
+                // steps far off: your asides may answer the first of a run, once
+                // they have stopped (a word over them would hide where they are)
+                let gait = match self.entities[si].kind.as_str() {
+                    "hound" => 0.17,
+                    "reader" => 0.52,
+                    _ => 0.78,
+                };
+                self.aside_later((n as f64 * gait + 0.4) * 1000.0, crate::audio::asides::Use::Startle, "creature_steps");
+            }
         } else if ds > 9.0 {
             self.flicker_near(sp.x, sp.z);
-            if rnd() < 0.6 {
+            if self.director.cues.is_multiple_of(2) {
+                self.signature_cue(si);
+            } else if rnd() < 0.6 {
                 self.director_note("cue:lights+steps");
                 self.entity_steps(si, 2, 0.6);
             } else {

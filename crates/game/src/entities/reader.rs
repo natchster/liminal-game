@@ -4,8 +4,10 @@
 //! to its face, reading under its breath. *Give it paper.*
 //!
 //! - **Senses.** Sight only, over the page: 12 m, in its view, and only
-//!   where you are lit or moving (still in the dark you are nothing to it,
-//!   even close; it feels you if it walks into you). It has no ears.
+//!   where you are lit or moving to acquire you (still in the dark you are
+//!   nothing to it until then; it feels you if it walks into you). Once it
+//!   has seen you, standing still in its view is not enough to hide: break
+//!   its view for 6 s, or give it paper. It has no ears.
 //! - **The compulsion** (`paper_near`). Any sheet of paper on the floor
 //!   within 4 m of it, where it can see it, stops it whatever it is doing:
 //!   it goes to it, stoops, picks it up and reads it to the end (3 s), blind
@@ -77,6 +79,10 @@ const STALK_NEAR: f64 = 9.0;
 const HINT_EVERY: f64 = 5.0;
 /// It feels you this close, whatever it sees, m.
 const TOUCH: f64 = 0.8;
+/// Once it has seen you, breaking its view for this long loses the track.
+/// Standing still in the open is not breaking it; darkness only hides someone
+/// it has not already acquired.
+const TRACK_MEMORY: f64 = 6.0;
 const WHISPER_REACH: f64 = 10.0;
 const SNAP_REACH: f64 = 18.0;
 /// Coming, its quick soft steps behind you carry this far, m (a tell).
@@ -297,30 +303,42 @@ pub fn think(g: &mut Game, ei: usize, dt: f64) {
         }
         return;
     }
-    // ---- its eyes: over the page, only what is lit or moves; and touch
+    // ---- its eyes: over the page, only what is lit or moves; and touch.
+    // Once acquired, a player who merely freezes in the open stays on its
+    // track. Breaking its view is what hides you, and paper still stops it.
     let lit = p.lamp || p.you_lit > LIT;
     let reading = mode == Mode::Read;
     let seen = !reading && p.line && p.in_view && p.dist < range && (lit || moving);
     let touched = p.dist < TOUCH;
+    let known = g.creature(ei).unwrap().brain.mem.seen.is_some();
+    let lost_at = g.creature(ei).unwrap().get("lost_at");
+    let tracking = known && !reading && p.line && p.in_view && p.dist < range && now - lost_at <= TRACK_MEMORY;
     let feed = if mode == Mode::Withdraw {
         0.0
     } else if touched {
         DATA.sight_gain * 2.0
     } else if seen {
         DATA.sight_gain * (1.0 - p.dist / range).max(0.3)
+    } else if tracking {
+        DATA.sight_gain * 0.2
     } else {
         0.0
     };
     {
         let c = g.creature_mut(ei).unwrap();
-        if feed > 0.0 {
+        if mode != Mode::Withdraw && (seen || touched) {
             c.brain.mem.seen = Some((pp.x, pp.z, now));
+            c.ease.insert("lost_at", now);
+        } else if mode != Mode::Withdraw && tracking {
+            c.ease.insert("lost_at", now);
+        }
+        if feed > 0.0 {
             c.brain.feed(feed, dt, 1.0);
         } else {
             c.brain.drain(DATA.forget, dt);
         }
     }
-    let sensing = feed > 0.0;
+    let sensing = seen || touched;
     let aw = g.creature(ei).unwrap().brain.mem.awareness;
     let last_seen = g.creature(ei).unwrap().brain.mem.seen.map(|(x, z, _)| (x, z));
 
