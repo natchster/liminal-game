@@ -2031,41 +2031,19 @@ thread_local! {
     static STEEL: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
 }
 
-// Every painted-steel material made so far, by its tint and sheen: one
-// canvas, one material a tint, so the meshes that share a coat also
-// share their batches
-thread_local! {
-    static STEEL_MATS: std::cell::RefCell<std::collections::HashMap<(u32, u32, u32), Mat>> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
-}
-
-/// Painted-steel enamel as a Lambert material, `color` the coat's tint
+/// Painted-steel enamel as a Lambert material, `color` the coat's tint.
+/// The canvas is shared; the material is fresh, so a level's settle cannot
+/// change what the next level wears.
 pub fn painted_steel(color: u32) -> Mat {
-    let key = (color, 0u32, 0u32);
-    STEEL_MATS.with(|m| {
-        if let Some(got) = m.borrow().get(&key) {
-            return got.clone();
-        }
-        let tex = STEEL.with(|c| c.get_or_init(steel_canvas_paint).clone());
-        let m4 = lambert!({ map: &tex, color: color });
-        m.borrow_mut().insert(key, m4.clone());
-        m4
-    })
+    let tex = STEEL.with(|c| c.get_or_init(steel_canvas_paint).clone());
+    lambert!({ map: &tex, color: color })
 }
 
 /// The same painted steel as a Phong material, for the things whose coat
 /// catches the light (an exit door's skin, a lamp's housing)
 pub fn painted_steel_phong(color: u32, specular: u32, shininess: u32) -> Mat {
-    let key = (color, specular, shininess);
-    STEEL_MATS.with(|m| {
-        if let Some(got) = m.borrow().get(&key) {
-            return got.clone();
-        }
-        let tex = STEEL.with(|c| c.get_or_init(steel_canvas_paint).clone());
-        let m4 = phong!({ map: &tex, color: color, specular: specular, shininess: shininess });
-        m.borrow_mut().insert(key, m4.clone());
-        m4
-    })
+    let tex = STEEL.with(|c| c.get_or_init(steel_canvas_paint).clone());
+    phong!({ map: &tex, color: color, specular: specular, shininess: shininess })
 }
 
 /// The one painting of the shared steel canvas (see `painted_steel`)

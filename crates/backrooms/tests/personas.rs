@@ -125,6 +125,29 @@ impl Grid {
     }
 }
 
+impl Grid {
+    /// The farthest of the next few waypoints a body can walk to straight.
+    /// Looking ahead without this check cuts across a blocked corner and
+    /// holds the bot against it while the path itself remains valid.
+    fn aim(&self, g: &Game, from: (f64, f64), path: &[(i32, i32)]) -> Option<(f64, f64)> {
+        let mut best = path.get(1).map(|&c| self.center(c));
+        for &c in path.iter().take(5).skip(1) {
+            let q = self.center(c);
+            let (dx, dz) = (q.0 - from.0, q.1 - from.1);
+            let n = ((dx * dx + dz * dz).sqrt() / 0.2).ceil().max(1.0) as i32;
+            let clear = (1..=n).all(|k| {
+                let t = k as f64 / n as f64;
+                !g.circle_hits_wall(from.0 + dx * t, from.1 + dz * t, PLAYER_R + 0.05)
+            });
+            if !clear {
+                break;
+            }
+            best = Some(q);
+        }
+        best
+    }
+}
+
 fn press(g: &mut Game, code: &str, down: bool) {
     if down {
         g.keys.insert(code.to_string());
@@ -240,8 +263,7 @@ fn play(persona: Persona, seed: u32, level: i32) -> Run {
             settled = true;
         }
         // steer toward a point a metre down the path
-        if let Some(&c) = path.get(4.min(path.len().saturating_sub(1))) {
-            let (cx, cz) = grid.center(c);
+        if let Some((cx, cz)) = grid.aim(&g, (px, pz), &path) {
             let (dx, dz) = (cx - px, cz - pz);
             if dx * dx + dz * dz > 1e-6 {
                 g.player.yaw = (-dx).datan2(-dz);

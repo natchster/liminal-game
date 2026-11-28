@@ -732,7 +732,9 @@ impl Game {
         }
         // the hanger rods and stems
         let geo = self.unit_box_geo.clone();
-        let mat = self.mats.metal.clone();
+        // fresh each level: a shared material would carry the previous
+        // floor's settled wear onto these rods
+        let mat = crate::visuals::textures::painted_steel(0x3d4249);
         self.add_instanced(&geo, &mat, &rods, &|&(x, z, y0, y1, w): &(f64, f64, f64, f64, f64)| {
             Mat4::compose(&Vec3::new(x, (y0 + y1) / 2.0, z), &Quat::IDENTITY, &Vec3::new(w, y1 - y0, w))
         });

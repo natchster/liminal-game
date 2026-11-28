@@ -267,3 +267,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-11-27, on top of 440dbd5: frames: glass_32m, glass_8m, glass_0m. Reason: the streetlamp outside took its bloom (R7, the reference batch): a soft sodium glow round the lens, the mist's scatter and a faint haze ring, additive and fogless - the lamp in these views changed and nothing else
 
 - 2026-11-27, on top of d4b313b: frames: hound_death, death_fall. Reason: the Hound's hair is strands now (R9, the census's rope finding): a strand-level bump - wavering grooves a strand, clumped in locks with pale ridges, flyaways and matted patches - where the skin canvas's blobs were; the hair in these views changed and nothing else
+
+- 2026-11-28, on top of afcabdd: frames: 4242_L7_storage_hall. Reason: Level-local painted-steel materials change batching only; the storage-hall frame and error map were reviewed, with no visible or local artifact
