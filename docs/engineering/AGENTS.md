@@ -29,7 +29,7 @@ when it is current, so an edit never waits on cargo's build lock).
 |---|---|
 | before an edit | refuses an edit outside this repository (`CLAUDE.md`, invariant 4) and a hand edit of recorded reference data (fixtures, reference levels, goldens; in a worktree inside the checkout, measured from that worktree): those change only through REGEN, rerecord or `--accept`; and, while the session works from GitHub words that are not all maintainers' (the trust tool's task marker), an edit of the protected paths ([`TRUST.md`](TRUST.md)) |
 | after an edit | notes an edited code file in the session's ledger, in the checkout holding it; rustfmt on the edited `.rs` file; a file it cannot parse is reported back |
-| on stop | `cargo xtask check --fast` in each checkout (the main one or a worktree) where this session's own edits are uncommitted and the code has not passed as it stands; a failure sends the agent back with its `ERROR` lines, its own files apart from others' (at most three times in a row) |
+| on stop | `cargo xtask check --fast` in each checkout (the main one or a worktree) where this session's own edits are uncommitted and the code has not passed as it stands; a failure sends the agent back with its `ERROR` lines, its own files apart from others' (at most three times in a row). Sweeps `target/scratch/` of what is a week old, and a stop that passes names what else lies under `target/` that neither cargo nor the tools put there (`cargo xtask clean`, `CLAUDE.md`, *The target folder*) |
 | after compaction | recent commits, uncommitted files and the roadmap's progress re-injected |
 
 Several sessions work at once, in one checkout or in worktrees of their
@@ -55,6 +55,13 @@ identity's form, `CLAUDE.md`, *Commits*) and `git push` without a prompt,
 in every checkout and worktree (a worktree checks out committed files
 only, never a gitignored `settings.local.json`); a force push (`--force`,
 `-f`, a `+refspec`) still asks.
+
+The hooks keep their state under `target/` (`target/xtask/hook/`), which a
+bare `cargo clean` would take whole, the tools' folders with it
+(`target/voice/`, `target/texture-sources/`). `cargo xtask clean` is the
+way: it lists what neither cargo nor the tools put there (a worktree a
+session parked under `target/`, scratch folders) with its size, and
+`--write` removes it, a worktree through `git worktree remove`.
 
 ## Rules
 

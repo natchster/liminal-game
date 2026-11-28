@@ -95,9 +95,27 @@
     three times in a row. A session with no uncommitted edits of its own is
     never stopped by others' work; one that has some is checked with all
     that lies beside them, and told which files are not its own. One check
-    runs at a time in a checkout (`docs/engineering/AGENTS.md`, *Hooks*);
+    runs at a time in a checkout (`docs/engineering/AGENTS.md`, *Hooks*).
+    The stop also sweeps `target/scratch/` of what is a week old, and a stop
+    that passes names what else lies under `target/` that neither cargo nor
+    the tools put there (`CLAUDE.md`, *The target folder*);
   * after compaction: recent commits, uncommitted files and the roadmap's
     progress table are re-injected (`CLAUDE.md` itself is re-read anyway).
+* **The target folder.** `target/` holds what cargo and the game's tools
+  write, and nothing else: three worktrees with a `target/` of their own and
+  a season of scratch folders once held 30 GB beside the build's 60.
+  Whatever a session makes to look at goes under `target/scratch/<name>/`
+  and is removed when done (the stop hook sweeps what is a week old); a
+  worktree goes in `.claude/worktrees/`, not under `target/`, and is removed
+  once its branch is merged. `cargo xtask clean` lists what else lies there
+  with its size, and `--write` removes it (a registered worktree with `git
+  worktree remove`, which refuses one with uncommitted work; a repository of
+  its own is left and named); `xtask/src/clean.rs` holds the folders the
+  tools write, and a test fails on a `target/` folder the repository names
+  that it does not know. A bare `cargo clean` takes the tools' folders with
+  the build (`target/xtask/hook/`, `target/voice/`,
+  `target/texture-sources/`): thin a profile (`cargo clean --release`,
+  `--profile dev`), never the whole.
 * **Layering.** `engine` never depends on `game`; `game` never touches the
   window, Metal or CoreAudio devices directly; the executable glues them.
   This keeps the whole game runnable headless, which is what the tests do.

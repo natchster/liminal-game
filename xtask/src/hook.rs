@@ -14,7 +14,10 @@
 //!   session's own edits are uncommitted and the code has not passed as it
 //!   stands, and blocks the stop with the `ERROR` lines when it fails — at
 //!   most `MAX_BLOCKS` times in a row, then lets the stop through with a
-//!   warning so a stuck session can still hand back.
+//!   warning so a stuck session can still hand back. What `target/scratch/`
+//!   holds untouched for a week is swept, and a stop that passes names what
+//!   else lies under `target/` that neither cargo nor the tools put there
+//!   (`clean`: said, not removed).
 //! - `session` (SessionStart after compaction): re-injects where the work
 //!   stands — recent commits, uncommitted files, the roadmap's progress table.
 //!
@@ -510,8 +513,10 @@ fn judge(
     Ok(Some(text))
 }
 
-/// Ledgers and counters of sessions that ended long ago.
+/// Ledgers and counters of sessions that ended long ago, and the scratch
+/// they left under `target/scratch/` (`clean::SCRATCH_DAYS`).
 fn sweep(checkout: &Path) {
+    crate::clean::sweep_scratch(&checkout.join("target"));
     let Ok(entries) = std::fs::read_dir(hook_dir(checkout).join("sessions")) else { return };
     for e in entries.flatten() {
         let age = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
@@ -542,6 +547,21 @@ fn stop(input: &Value) -> Result<(), String> {
     let blocks_file = hook_dir(&here).join(format!("sessions/{}.blocks", session.as_deref().unwrap_or("by-hand")));
     if failures.is_empty() {
         let _ = std::fs::remove_file(&blocks_file);
+        // what neither cargo nor the tools put under target/ (CLAUDE.md, The
+        // target folder): said on the way out, removed only by `clean`
+        let target = here.join("target");
+        let strays: Vec<String> =
+            crate::clean::strays(&target).iter().filter_map(|p| p.strip_prefix(&target).ok()).map(|p| p.display().to_string()).collect();
+        if !strays.is_empty() {
+            println!(
+                "{}",
+                json!({ "systemMessage": format!(
+                    "target/ holds what neither cargo nor the game's tools made: {}. `cargo xtask clean` lists them with their size; \
+                     `--write` removes them (CLAUDE.md, The target folder).",
+                    some_of(&strays)
+                ) })
+            );
+        }
         return Ok(());
     }
     let _ = std::fs::create_dir_all(hook_dir(&here).join("sessions"));

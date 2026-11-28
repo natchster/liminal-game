@@ -5,6 +5,7 @@
 //! cargo xtask bundle --debug    debug build (faster to compile, slower to run)
 //! cargo xtask bundle --run      … and open the app
 //! cargo xtask check [--fast]    the quality gate: fmt, clippy, tests (terse report)
+//! cargo xtask clean [--write]   what neither cargo nor the tools left under target/ (listed; removed with --write)
 //! cargo xtask hook <event>      the Claude Code hooks (.claude/settings.json)
 //! cargo xtask shots             golden frames and look statistics
 //! cargo xtask range [--look]    the generator's expressive range against its baseline
@@ -28,6 +29,7 @@ mod bodies;
 mod bundle;
 mod calibrate;
 mod check;
+mod clean;
 mod cutscene;
 mod drift;
 mod heatmap;
@@ -47,6 +49,8 @@ const USAGE: &str = "usage: cargo xtask <task>
   check [--fast] [--only STEP,…] [--skip STEP,…]
                              fmt, clippy, tests and shots with a terse report;
                              logs in target/xtask/check/
+  clean [--write]            what neither cargo nor the tools left under target/:
+                             scratch folders, a worktree; listed with its size
   shots [--list] [--accept NAME,…|all --reason \"…\"] [--accept-look NAME,…|all --reason \"…\"]
                              render the golden shot list, compare frames (ꟻLIP)
                              and look statistics with crates/backrooms/tests/golden/
@@ -99,6 +103,7 @@ fn main() -> ExitCode {
     let result = match args.first().map(String::as_str) {
         Some("bundle") => bundle::bundle(rest),
         Some("check") => check::check(rest),
+        Some("clean") => clean::clean(rest),
         Some("hook") => hook::hook(rest),
         Some("shots") => shots::shots(rest),
         Some("range") => range::range(rest),

@@ -80,6 +80,7 @@ folders, and every `docs/…` path the repository names exists.
 ```sh
 cargo xtask check --fast       # fmt, clippy, the quick tests — run before you say you are done
 cargo xtask check              # everything (several minutes, release build)
+cargo xtask clean [--write]    # what neither cargo nor the tools left under target/ (a worktree, scratch): listed; --write removes it
 cargo xtask shots              # golden frames + look statistics (part of the check)
 cargo xtask range --look       # the generator's expressive range vs its baseline (full check)
 cargo xtask ab prepare --before DIR --after DIR   # blind pairs (both orders); then `ab score`
@@ -185,6 +186,20 @@ stop runs `cargo xtask check --fast` when code *you* edited is uncommitted, in
 whichever worktree you edited it (a failure sends you back with its `ERROR`
 lines, yours apart from other sessions'; with no edits of your own, their work
 never stops you; a change you made only through the shell is yours to check). See `docs/engineering/DEVELOPMENT.md`.
+
+## The target folder
+
+`target/` holds what cargo and the game's tools write, and nothing else. A
+bare `cargo clean` would take the tools' folders with the build
+(`target/xtask/hook/`, `target/voice/`, `target/texture-sources/`): thin a
+profile (`cargo clean --release`, `--profile dev`), never the whole.
+Whatever you make to look at — frames, logs, diffs, A/B pairs — goes under
+`target/scratch/<name>/` and is removed when done (a stop sweeps what is a
+week old). No worktree of your own under `target/`: it goes in
+`.claude/worktrees/`, with a `target/` of its own, and is removed
+(`git worktree remove`) once its branch is merged. Anything else there
+`cargo xtask clean` lists with its size, `--write` removes, and a stop that
+passes names.
 
 ## Definition of done
 
