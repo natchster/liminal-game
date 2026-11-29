@@ -72,15 +72,34 @@ fn audit(seed: u32, level: i32) -> Audit {
     }
 }
 
+/// The `(seed, level)` jobs run on a few threads, a chunk of them each: as
+/// many floors held at once as there are threads, not one a job (72 built
+/// levels at once was the suite's peak of memory; the chunks are as fast,
+/// and the results come back in the jobs' order)
+fn chunks<T: Send>(jobs: Vec<(u32, i32)>, each: impl Fn(u32, i32) -> T + Sync) -> Vec<T> {
+    let n = jobs.len();
+    let workers = std::thread::available_parallelism().map_or(4, |c| c.get()).clamp(1, 8);
+    let per = n.div_ceil(workers);
+    std::thread::scope(|sc| {
+        let mut hs = vec![];
+        for w in 0..workers {
+            let (jobs, each) = (&jobs, &each);
+            let (lo, hi) = ((w * per).min(n), ((w + 1) * per).min(n));
+            hs.push(
+                std::thread::Builder::new()
+                    .stack_size(64 << 20)
+                    .spawn_scoped(sc, move || jobs[lo..hi].iter().map(|&(s, l)| each(s, l)).collect::<Vec<_>>())
+                    .unwrap(),
+            );
+        }
+        hs.into_iter().flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    })
+}
+
 /// Every floor of levels 1-3 of `SEEDS`, built side by side
 fn audits() -> Vec<Audit> {
-    std::thread::scope(|sc| {
-        let hs: Vec<_> = SEEDS
-            .flat_map(|seed| (1..=3).map(move |level| (seed, level)))
-            .map(|(seed, level)| std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(sc, move || audit(seed, level)).unwrap())
-            .collect();
-        hs.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    })
+    let jobs: Vec<(u32, i32)> = SEEDS.flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
+    chunks(jobs, audit)
 }
 
 fn median(mut v: Vec<f64>) -> f64 {
@@ -163,13 +182,8 @@ fn the_way_and_what_is_off_it() {
 /// room only the way passes), and holds something
 #[test]
 fn the_rooms_off_the_walks() {
-    let floors: Vec<(i32, usize, Vec<String>)> = std::thread::scope(|sc| {
-        let hs: Vec<_> = SEEDS
-            .flat_map(|seed| (1..=3).map(move |level| (seed, level)))
-            .map(|(seed, level)| std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(sc, move || rooms_of(seed, level)).unwrap())
-            .collect();
-        hs.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    });
+    let jobs: Vec<(u32, i32)> = SEEDS.flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
+    let floors: Vec<(i32, usize, Vec<String>)> = chunks(jobs, rooms_of);
     let mut wrong = vec![];
     for level in 1..=3 {
         let mut c: Vec<usize> = floors.iter().filter(|f| f.0 == level).map(|f| f.1).collect();
@@ -242,13 +256,8 @@ fn rooms_of(seed: u32, level: i32) -> (i32, usize, Vec<String>) {
 /// through the doorway (`ROOM_DOOR` wide) unhindered
 #[test]
 fn a_rooms_front_stops_a_body_beside_its_doorway() {
-    let found: Vec<(usize, Vec<String>)> = std::thread::scope(|sc| {
-        let hs: Vec<_> = (1..=8u32)
-            .flat_map(|seed| (1..=3).map(move |level| (seed, level)))
-            .map(|(seed, level)| std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(sc, move || fronts_of(seed, level)).unwrap())
-            .collect();
-        hs.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    });
+    let jobs: Vec<(u32, i32)> = (1..=8u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
+    let found: Vec<(usize, Vec<String>)> = chunks(jobs, fronts_of);
     let rooms: usize = found.iter().map(|f| f.0).sum();
     assert!(rooms >= 8, "rooms enough to try ({rooms})");
     let wrong: Vec<String> = found.into_iter().flat_map(|f| f.1).collect();
@@ -303,15 +312,8 @@ fn fronts_of(seed: u32, level: i32) -> (usize, Vec<String>) {
 /// before its doorway (it had the same, and read lit from nowhere)
 #[test]
 fn the_lamps_stand_apart_and_the_rooms_are_darker_than_their_walks() {
-    let found: Vec<(usize, Vec<String>)> = std::thread::scope(|sc| {
-        let hs: Vec<_> = (1..=8u32)
-            .flat_map(|seed| (1..=3).map(move |level| (seed, level)))
-            .map(|(seed, level)| {
-                std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(sc, move || lamps_and_rooms(seed, level)).unwrap()
-            })
-            .collect();
-        hs.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    });
+    let jobs: Vec<(u32, i32)> = (1..=8u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
+    let found: Vec<(usize, Vec<String>)> = chunks(jobs, lamps_and_rooms);
     let rooms: usize = found.iter().map(|f| f.0).sum();
     assert!(rooms >= 8, "rooms enough to try ({rooms})");
     let wrong: Vec<String> = found.into_iter().flat_map(|f| f.1).collect();

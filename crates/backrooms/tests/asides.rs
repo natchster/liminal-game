@@ -23,7 +23,14 @@ fn start(seed: u32, level: i32) -> (Game, AudioContext) {
     let mut g = Game::new_bare();
     common::register_placers(&mut g.placers);
     g.launch_flags = format!("seed={seed}&level={level}");
-    let ac = AudioContext::new_offline(48000.0);
+    // (a quarter of 48 kHz: these tests read what the asides say — the
+    // director's choices, the memory, the log — never the sound of them,
+    // and the graph is a quarter of the DSP at a quarter of the samples.
+    // The clock runs at the same seconds, the nodes live the same lives,
+    // and the engine resamples the 48 kHz buffers into it. `listen`,
+    // `ambient`, `loudness` and `audio_smoke` render at 48 kHz: they are
+    // the audio's gates)
+    let ac = AudioContext::new_offline(12000.0);
     g.audio_init_with(ac.clone());
     g.boot();
     g.start_new_game();
@@ -46,7 +53,10 @@ fn play(g: &mut Game, ac: &AudioContext, secs: f64, walk: bool) {
         g.fixed_step_dt = DT;
         g.frame(DT);
         g.fixed_step_dt = 0.0;
-        ac.render_offline(800);
+        // (the graph rendered a step's worth, at the context's own rate:
+        // this file's contexts run at a quarter of 48 kHz — see `start` —
+        // so a quarter of the samples)
+        ac.render_offline((DT * ac.sample_rate()).round() as usize);
     }
     g.keys.clear();
 }

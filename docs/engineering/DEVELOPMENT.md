@@ -276,7 +276,15 @@ Levels must be a pure function of `(run_seed, level)`:
   17 minutes to about 3). A test that plays many floors runs them side by
   side on threads of its own (`beatable`'s runs, `usable`'s floors,
   `glass`'s floors and trials), each floor and trial seeding its per-frame
-  stream so it plays the same on any thread. The pool asks every binary
+  stream so it plays the same on any thread — a few threads, a chunk of
+  the jobs each (`building_floors`'s `chunks`): one thread a job held 72
+  built levels at once, the suite's peak of memory (9 GB) for no speed
+  (8 threads and 72 jobs run it in half the time, at 2.5 GB). A test that
+  plays a level with sound but never listens to it (the asides) renders
+  the graph at a quarter of 48 kHz — a quarter of the DSP, the same
+  seconds on the clock, the engine resampling the 48 kHz buffers into it;
+  the audio's own gates (`listen`, `ambient`, `loudness`, `audio_smoke`)
+  render at 48 kHz. The pool asks every binary
   for its tests at once (a binary just built is checked by the system at
   its first launch, about 0.8 s each, and there are 90), and keeps the
   times of the tests there are, so a test split or renamed leaves no time
