@@ -298,7 +298,12 @@ Levels must be a pure function of `(run_seed, level)`:
   (`world_levels` `a_floor_painted_on_demand_has_the_pixels_of_one_painted_at_once`,
   each floor on a fresh thread, alone: two threads drawing at once
   rasterize differently), and the placers' fingerprints read theirs
-  through the same path. So a painter owns what it paints with
+  through the same path. The pixels still differ from one Mac to another
+  (the fonts, their smoothing: text canvases), so the fingerprints'
+  file names the machine it was recorded on (`# machine`), and off that
+  machine the comparison is advisory, as the goldens' is
+  (`xtask shots`): the gate is the recording machine's run, and the
+  hosted runners of the check say so instead of failing. So a painter owns what it paints with
   (`'static`: a `move` closure); a draw that is only lent paints at once
   (`canvas_tex_opt_now`). The fast suite's test work fell from about
   3,700 to about 1,000 s (four floor-building tests alone: 25 → 3.7 s,

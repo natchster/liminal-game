@@ -14,7 +14,7 @@ mod common;
 use engine::dmath::DMath;
 use game::Game;
 use game::base::config::PLAYER_R;
-use game::debug::doors::{DOOR_ASSETS, door_reach};
+use game::debug::doors::{DOOR_ASSETS, door_reach, door_reach_of};
 use game::debug::things;
 use game::world::assembly::{LEAF_PUSH, OPEN, leaf_hits};
 use game::world::cell_knock::GAVE_OPEN;
@@ -49,7 +49,16 @@ fn every_door_of(seed: u32, level: i32) {
             for ci in 0..g.cell_doors.len() {
                 g.set_cell_door(ci, open);
             }
-            bad.extend(found(&g).into_iter().map(|l| format!("{how}: {l}")));
+            // (only the leaves moved: the floor's other doors are as they
+            // were, and their findings with them, so these passes ask after
+            // the leaves alone — a third of the work of the first)
+            let parts = things::parts(&g);
+            let leaves: Vec<game::debug::doors::Door> = g.doors_here().into_iter().filter(|d| d.name.starts_with("cell leaf")).collect();
+            bad.extend(
+                door_reach_of(&g, &parts, g.camera.camera().fov.to_radians(), 640, 400, &leaves)
+                    .into_iter()
+                    .map(|(c, f)| format!("{how}: {} ({} {:.3} m: {}) at {}", f.label, f.kind, f.size, f.mesh, c.shots_at())),
+            );
         }
     }
     println!("s{seed} L{level}: {doors} doors, {} cells", g.cell_doors.len());

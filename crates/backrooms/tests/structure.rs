@@ -253,9 +253,11 @@ fn docs_point_at_files_that_exist() {
             let p = e.path();
             let name = p.file_name().unwrap().to_string_lossy().to_string();
             if p.is_dir() {
-                // build output, and the voice tools' Python environments
-                // (third-party code, ignored by git: tools/voice/*/.venv)
-                if !["target", ".git", "dist", ".venv", "__pycache__"].contains(&name.as_str()) {
+                // build output, the voice tools' Python environments
+                // (third-party code, ignored by git: tools/voice/*/.venv) and
+                // the agent worktrees (a checkout may have none, one or
+                // several: a doc may name the folder, never what is in it)
+                if !["target", ".git", "dist", ".venv", "__pycache__", "worktrees"].contains(&name.as_str()) {
                     all.push(format!("{}/", rel(&p)));
                     stack.push(p);
                 }
@@ -287,6 +289,7 @@ fn docs_point_at_files_that_exist() {
             if !pathlike
                 || t.starts_with("target/")
                 || t.starts_with("../")
+                || t.starts_with(".claude/worktrees/")
                 || t.starts_with('.') && !t.starts_with(".claude")
                 || t.len() < 4
             {

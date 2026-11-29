@@ -341,7 +341,7 @@ fn prints() -> Prints {
     let mut list: Vec<(&'static str, PlacerFn)> = vec![];
     placers::register_all(&mut list);
     list.sort_by_key(|(n, _)| *n);
-    let mut out = Prints { text: String::from("# placer\tlevel\tplaced\tused\n"), native: vec![], history: vec![] };
+    let mut out = Prints { text: format!("# placer\tlevel\tplaced\tused\n# machine\t{}\n", machine()), native: vec![], history: vec![] };
     for (name, f) in list {
         let mut found = 0;
         for k in 0..TRIES {
@@ -402,6 +402,23 @@ fn changed_placers(got: &str, want: &str) -> (Vec<String>, Vec<String>, Vec<Stri
     (changed, gn.difference(&wn).cloned().collect(), wn.difference(&gn).cloned().collect())
 }
 
+/// The Mac model and macOS version the prints are compared on: a print
+/// holds the pixels of painted canvases, and text renders differently from
+/// one machine to another (the fonts, their smoothing), so off the machine
+/// that recorded them the comparison is advisory, as the goldens' is
+/// (`xtask shots`): run the gate on the recording machine, or re-record.
+fn machine() -> String {
+    let out = |cmd: &str, args: &[&str]| {
+        std::process::Command::new(cmd).args(args).output().map_or_default(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+    };
+    format!("{} macOS {}", out("sysctl", &["-n", "hw.model"]), out("sw_vers", &["-productVersion"]))
+}
+
+/// The machine named in a recording's header, if it names one
+fn recorded_machine(text: &str) -> Option<String> {
+    text.lines().find_map(|l| l.strip_prefix("# machine\t").map(str::to_string))
+}
+
 #[test]
 fn every_placer_makes_what_it_made() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fingerprints.tsv");
@@ -432,6 +449,16 @@ fn every_placer_makes_what_it_made() {
         println!("recording tests/fixtures/fingerprints.tsv:\n{summary}");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, &got.text).unwrap();
+        return;
+    }
+    // (the prints hold painted pixels, and text renders differently from
+    // one machine to another: off the recording machine the comparison is
+    // advisory, as the goldens' is; the native and history checks above
+    // are logic, and hold everywhere)
+    if let Some(on) = recorded_machine(&want).filter(|m| m != &machine()) {
+        if !(changed.is_empty() && added.is_empty() && gone.is_empty()) {
+            println!("note: fingerprints were recorded on {on}; this is {}, so differences are advisory: {}", machine(), summary);
+        }
         return;
     }
     assert!(

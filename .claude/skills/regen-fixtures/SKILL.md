@@ -19,7 +19,8 @@ change that was **meant** to change what the data records.
    - level generation: `cargo test --release -p game --test archgen --test world_queries --test world_build -- --ignored rerecord`;
    - reference levels: `cargo test --release -p backrooms --test reference_levels -- --ignored rerecord`;
    - what each placer makes (its fingerprints): `REGEN=place_a,place_b cargo test --release -p placers --test fingerprints`
-     records only those (it names the placers that changed, and refuses others); `REGEN=1` records any;
+     records only those (it names the placers that changed, and refuses others); `REGEN=1` records any; the
+     file names the machine it was recorded on, and off that machine the comparison is advisory, as the goldens';
    - core props: `cargo test --release -p game --test core_props_head -- --ignored rerecord`,
      and their second half: `cargo test --release -p game --test core_props_tail -- --ignored rerecord`;
    - the Stairwell's doors (its recording is the old game's otherwise):

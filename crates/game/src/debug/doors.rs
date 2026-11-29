@@ -94,8 +94,15 @@ impl Game {
 /// finding's mesh) and the camera it was found from. `fov` in radians;
 /// `w`, `h` the frame's size (the near plane's shape)
 pub fn door_reach(g: &Game, parts: &[Part], fov: f64, w: usize, h: usize) -> Vec<(Cam, Finding)> {
+    door_reach_of(g, parts, fov, w, h, &g.doors_here())
+}
+
+/// [`door_reach`] over these doors alone: a test that moves only some of
+/// them (a cell's leaf, three ways it stands) asks after those only, and
+/// the rest are as they were
+pub fn door_reach_of(g: &Game, parts: &[Part], fov: f64, w: usize, h: usize, doors: &[Door]) -> Vec<(Cam, Finding)> {
     let mut out = vec![];
-    for door in g.doors_here() {
+    for door in doors {
         // the parts in reach of a body stood round it
         let near: Vec<&Part> = parts
             .iter()
