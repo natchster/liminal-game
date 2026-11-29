@@ -291,10 +291,13 @@ lit where they start, her paper (`docs/design/MEGASTRUCTURE.md`).
 - **The Works** (level 3). Floors of dead machinery the size of houses,
   terraces stepping down past shafts, ramps and steel rails painted yellow,
   pipes along the housings, gantries under a ceiling so far up its lamps
-  look like stars, most of them out. Its way down is a small wooden door
-  in the machine wall at the foot of its tower, the yellow of the rooms
-  round it and a warm light over it, and it is warm behind it: the yellow
-  rooms, showing through. It is the only place they do.
+  look like stars, most of them out. Every housing its own dead head —
+  tanks, a ribbed stack, a flanged dome, a platform with its ladder, a
+  number stencilled high on its face — and some stripped bare. Its way
+  down is a small wooden door in the machine wall at the foot of its
+  tower, the yellow of the rooms round it and a warm light over it, and
+  it is warm behind it: the yellow rooms, showing through. It is the only
+  place they do.
 
 What every floor of the Building has:
 

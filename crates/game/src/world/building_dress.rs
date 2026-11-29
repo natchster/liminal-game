@@ -104,6 +104,24 @@ pub struct Condition {
     pub pipes: f64,
 }
 
+/// The salt of the stream the Works' machine topworks draw from
+pub const TOPWORK_SALT: u64 = 0xB01D_0D2E_55ED_0005;
+
+/// What one housing of the Works' dead machinery wears on its top
+/// (`works_topworks`): the Works' machines are boxes otherwise, and its
+/// floor a yard of them
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Topwork {
+    /// tanks along the housing, and the pipe between them
+    Tanks,
+    /// one ribbed stack at its end
+    Stack,
+    /// a flanged dome head
+    Dome,
+    /// a platform on legs, and a ladder up its end face
+    Platform,
+}
+
 impl Condition {
     /// The condition of the floor `seed` is (`seed_for_level(run, level)`)
     pub fn of(seed: u32) -> Condition {
@@ -1281,6 +1299,165 @@ impl Game {
             }
         }
         self.works_pipes(plan, parts, &runs);
+        self.works_topworks(plan, parts);
+    }
+
+    /// The Works' machine topworks (`dress_works`): every housing of the
+    /// dead machinery its own head, chosen from a stream of its own
+    /// (`TOPWORK_SALT`: no draw of the dressing's stream moves for it) —
+    /// tanks and the pipe between them, a ribbed stack, a flanged dome, a
+    /// platform on legs with a ladder up the housing's end, and a stencil
+    /// number on its face (SCP-5778's signs for nobody). Stood on the
+    /// housing's top, clear of the tile centres (the figure's places) and
+    /// only on the tiles it never stands at, solid nowhere. Each is kept in
+    /// `works_topworks` for the census
+    fn works_topworks(&mut self, plan: &BuildingPlan, parts: &mut Parts) {
+        let mut r = SplitMix64::new(self.current_seed, TOPWORK_SALT);
+        // how many of the floor's housings still wear their head (the rest
+        // stripped plain before the place died: a floor's own share)
+        let share = r.range(0.6, 1.0);
+        let unit = self.unit_box_geo.clone();
+        let paint = phong!({ color: 0x565a50, specular: 0x222220, shininess: 22 });
+        let iron = lambert!({ color: 0x474a41 });
+        let rust = lambert!({ color: 0x6e5b47 });
+        let tank = parts.part(&cyl_geo!(1.0, 1.0, 1.0, 12), &paint);
+        let small = parts.part(&cyl_geo!(1.0, 1.0, 1.0, 10), &paint);
+        let band = parts.part(&torus_geo!(1.0, 0.05, 8, 5), &rust);
+        let box_ = parts.part(&unit, &iron);
+        // the machine housings: runs of mass that stop short of the dark
+        // (the rest of the building rises out of sight)
+        self.works_topworks.clear();
+        for z in 0..self.h {
+            let mut x = 0;
+            while x < self.w {
+                let g0 = self.dress_ground(plan, x, z);
+                if g0.kind != GROUND_MASS || (g0.h1 as f64) >= MASS_TOP as f64 - 1.0 || plan.rooms.iter().any(|rm| rm.tile == (x, z)) {
+                    x += 1;
+                    continue;
+                }
+                let (x0, top) = (x, g0.h1 as f64);
+                while x < self.w {
+                    let g = self.dress_ground(plan, x, z);
+                    if g.kind != GROUND_MASS
+                        || (g.h1 as f64) >= MASS_TOP as f64 - 1.0
+                        || g.h0 != g0.h0
+                        || plan.rooms.iter().any(|rm| rm.tile == (x, z))
+                    {
+                        break;
+                    }
+                    x += 1;
+                }
+                let n = x - x0;
+                // a stripped housing wears nothing (a floor's own share of
+                // them do)
+                if r.next() >= share {
+                    continue;
+                }
+                // the one tile of the run the figure never stands at
+                // (`gather_figure_perches` stands it at the centres of every
+                // other tile), and the side of that tile to build on
+                let Some(at) = (0..n).map(|k| x0 + k).find(|&tx| (tx + z) % 2 == 1) else {
+                    continue;
+                };
+                let cx = self.wx(at);
+                let cz = self.wz(z) + if r.next() < 0.5 { 1.35 } else { -1.35 };
+                let kind = match r.next() {
+                    v if v < 0.3 => {
+                        // tanks along the run, and the pipe between them
+                        let k = 1 + (n as f64 * 0.4) as usize;
+                        let rad = r.range(0.6, 0.95);
+                        let th = r.range(1.8, 2.9);
+                        for i in 0..k {
+                            let tx = self.wx(x0) + (i as f64 + 0.5) * (n as f64 * CELL / k as f64) - n as f64 * CELL / 2.0;
+                            parts.put(tank, Mat4::compose(&Vec3::new(tx, top + th / 2.0, cz), &Quat::IDENTITY, &Vec3::new(rad, th, rad)));
+                            parts.put(band, Mat4::compose(&Vec3::new(tx, top + th - 0.12, cz), &Quat::IDENTITY, &Vec3::new(rad, rad, rad)));
+                        }
+                        parts.put(
+                            box_,
+                            boxm(Vec3::new(self.wx(x0 + n / 2), top + th + 0.3, cz), 0.0, Vec3::new(n as f64 * CELL * 0.55, 0.1, 0.1)),
+                        );
+                        Topwork::Tanks
+                    }
+                    v if v < 0.55 => {
+                        // one ribbed stack at the run's end
+                        let sx = self.wx(x0) - CELL / 2.0 + 1.3;
+                        let rad = r.range(0.42, 0.6);
+                        let sh = r.range(4.5, 7.0);
+                        parts.put(tank, Mat4::compose(&Vec3::new(sx, top + sh / 2.0, cz), &Quat::IDENTITY, &Vec3::new(rad, sh, rad)));
+                        for i in 0..=(sh / 0.7) as usize {
+                            let y = top + 0.35 + i as f64 * 0.7;
+                            parts.put(
+                                band,
+                                Mat4::compose(
+                                    &Vec3::new(sx, y, cz),
+                                    &Quat::from_axis_angle(&Vec3::new(1.0, 0.0, 0.0), PI / 2.0),
+                                    &Vec3::new(rad, rad, rad),
+                                ),
+                            );
+                        }
+                        Topwork::Stack
+                    }
+                    v if v < 0.8 => {
+                        // a flanged dome head, mid-run
+                        let rad = r.range(0.9, 1.15);
+                        parts.put(tank, Mat4::compose(&Vec3::new(cx, top + 0.25, cz), &Quat::IDENTITY, &Vec3::new(rad, 0.5, rad)));
+                        parts.put(
+                            small,
+                            Mat4::compose(&Vec3::new(cx, top + 0.85, cz), &Quat::IDENTITY, &Vec3::new(rad * 0.75, 0.9, rad * 0.75)),
+                        );
+                        parts.put(
+                            band,
+                            Mat4::compose(&Vec3::new(cx, top + 1.35, cz), &Quat::IDENTITY, &Vec3::new(rad * 0.3, rad * 0.3, rad * 0.3)),
+                        );
+                        Topwork::Dome
+                    }
+                    _ => {
+                        // a platform on legs over the run's end, and a
+                        // ladder up its end face
+                        let (px, pz) = (self.wx(x + 1) - 1.9, cz);
+                        parts.put(box_, boxm(Vec3::new(px, top + 2.25, pz), 0.0, Vec3::new(2.2, 0.13, 1.4)));
+                        for (lx, lz) in [(-0.95, -0.55), (0.95, -0.55), (-0.95, 0.55), (0.95, 0.55)] {
+                            parts.put(box_, boxm(Vec3::new(px + lx, top + 1.12, pz + lz), 0.0, Vec3::new(0.08, 2.25, 0.08)));
+                        }
+                        let fx = self.wx(x + 1) - CELL / 2.0 - 0.1;
+                        for sgn in [-1.0, 1.0] {
+                            parts.put(box_, boxm(Vec3::new(fx, top + 1.45, pz + sgn * 0.55), 0.0, Vec3::new(0.06, 2.9, 0.06)));
+                        }
+                        for i in 0..8 {
+                            parts.put(box_, boxm(Vec3::new(fx, top + 0.3 + i as f64 * 0.35, pz), 0.0, Vec3::new(0.05, 0.05, 1.1)));
+                        }
+                        Topwork::Platform
+                    }
+                };
+                self.works_topworks.push(((x0, z), kind));
+                // a stencil number on the face toward a walk, high on it
+                let d = (0..4).find(|&d| {
+                    let (nx, nz) = (x0 + DIRS[d][0], z + DIRS[d][1]);
+                    self.in_grid(nx, nz) && self.dress_ground(plan, nx, nz).walkable() && (self.floor_y_of(nx, nz) - top).abs() < 9.0
+                });
+                if let Some(d) = d {
+                    let num = 100 + (x0 * 37 + z * 11) as u32 % 900;
+                    let tex = text_tex(
+                        &format!("M-{num}"),
+                        &TextTexOpts {
+                            w: 256.0,
+                            h: 128.0,
+                            font: "bold 96px Helvetica, Arial, sans-serif".into(),
+                            color: "#8f8a78".into(),
+                            glow: 0.0,
+                            rot: 0.0,
+                        },
+                    );
+                    let m = mesh(plane_geo!(1.2, 0.6), lambert!({ map: tex, transparent: true, opacity: 0.8 }));
+                    let (mx, mz) = (x0 + DIRS[d][0], z + DIRS[d][1]);
+                    let h0 = self.dress_ground(plan, x0, z).h0 as f64;
+                    m.position().copy(&self.face_point(mx, mz, d ^ 1, 0.0, 0.01, h0 + 4.6));
+                    m.rotation().y = yaw_to(d ^ 1);
+                    m.user().static_prop = true;
+                    self.world.add(&m);
+                }
+            }
+        }
     }
 
     /// The Works' pipes (`dress_works`): each of `runs` (a walk's tile, the

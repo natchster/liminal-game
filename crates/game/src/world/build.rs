@@ -243,6 +243,7 @@ impl Game {
         // the Building's per-floor things (a floor of the rooms has none)
         self.cell_doors.clear();
         self.facade.clear();
+        self.works_topworks.clear();
         self.fog_layers.clear();
         self.building_speakers.clear();
         self.far_figure = None;

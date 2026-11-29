@@ -86,6 +86,30 @@ fn the_condition_spreads_across_floors() {
 }
 
 #[test]
+fn the_works_machines_wear_their_own_heads() {
+    // over 16 Works: most housings wear a head (a floor's own share, the
+    // rest stripped plain), all four kinds across the floors, each on a
+    // housing (mass) tile, and the same floor the same topworks (the heads
+    // are built clear of the tile centres the figure stands at; that the
+    // figure's places hold is `tests/building_floors.rs`'s band)
+    use game::world::building_dress::Topwork;
+    let _ = Topwork::Platform;
+    let mut kinds = [0usize; 4];
+    for seed in 1..=16u32 {
+        let g = floor(seed, 3);
+        assert!(!g.works_topworks.is_empty(), "seed {seed}: the Works' machines wear their heads");
+        for &((x, z), k) in &g.works_topworks {
+            assert!(g.is_wall_tile(x, z), "seed {seed}: ({x}, {z}) is a machine housing");
+            kinds[k as usize] += 1;
+        }
+        let g2 = floor(seed, 3);
+        assert_eq!(g2.works_topworks, g.works_topworks, "seed {seed}: the same floor, the same heads");
+    }
+    assert!(kinds.iter().all(|&k| k > 3), "all four kinds across 16 floors: {kinds:?}");
+    println!("the Works' heads over 16 floors: tanks {}, stacks {}, domes {}, platforms {}", kinds[0], kinds[1], kinds[2], kinds[3]);
+}
+
+#[test]
 fn the_floor_draws_its_condition() {
     for seed in SEEDS {
         // the Well: the share of its windows lit is its condition's, and the

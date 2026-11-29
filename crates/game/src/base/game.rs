@@ -251,6 +251,10 @@ pub struct Game {
     /// The faces of the Building with their windows (`world::facade`): this
     /// floor's, as drawn
     pub facade: Vec<crate::world::facade::Column>,
+    /// The Works' machine housings that wear their own head
+    /// (`world::building_dress::works_topworks`): each run's first tile and
+    /// what it wears
+    pub works_topworks: Vec<((i32, i32), crate::world::building_dress::Topwork)>,
     pub pool_bounds: Option<PoolBounds>,
     /// The floor's drops and what each of its tiles is of them
     /// (`world::drops`: 0 none, a pit's, a catwalk's)
@@ -887,6 +891,7 @@ impl Game {
             noticing: Default::default(),
             wall_writing: vec![],
             knocks: Default::default(),
+            works_topworks: vec![],
             layout: None,
             solids: None,
             angled: vec![],

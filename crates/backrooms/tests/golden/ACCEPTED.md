@@ -273,3 +273,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-11-28, on top of 896bccf: frames: way_in_mid, 4242_L1_spawn, 4242_L1_well, 4242_L3_spawn, 4242_L3_works. Reason: V1, a floor's condition: seed 4242's Well carries its own share of lit windows, washing and the cleaners' marks, and its Works its own lit fittings, gantries and pipes (way_in_mid looks onto level 1 behind the title)
 
 - 2026-11-28, on top of 896bccf: look anchors: 4242_L3_works. Reason: V1: the Works' own share of lit fittings (a darker floor by condition)
+
+- 2026-11-29, on top of 8755f0f: frames: 4242_L3_spawn, 4242_L3_works. Reason: V3, the Works' topworks: seed 4242's machines wear their own heads (tanks, a stack, a dome, a platform, a stencil number), seen as silhouettes above the housings from the walks
