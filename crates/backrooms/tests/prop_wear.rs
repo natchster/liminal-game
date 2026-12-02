@@ -87,6 +87,58 @@ fn a_levels_wear_does_not_depend_on_the_level_before() {
     assert!(failures.is_empty(), "a level wears differently after the level before:\n  {}", failures.join("\n  "));
 }
 
+/// The settle leaves the same look on the materials themselves (not only
+/// the per-mesh wear above): a level's palette of material looks — the
+/// kind, the map, the colour, the wear and the wear by use — is the same
+/// built fresh as reached from the level before. Before the painted-steel
+/// canvas was shared without its materials (R9b, `ba98e45`), the enamel a
+/// prop settled on one level was the look every later level wore on it.
+#[test]
+fn a_levels_materials_look_the_same_whatever_was_built_before() {
+    let looks = |g: &Game| -> Vec<String> {
+        let mut out = vec![];
+        g.world.traverse(&mut |o: &Obj| {
+            if !o.is_mesh() {
+                return;
+            }
+            for m in o.mats() {
+                let r = m.r();
+                let key = format!(
+                    "kind {} map {} col#{:06x} wear {:.2} use {:.2}",
+                    r.kind as u8,
+                    r.map.is_some(),
+                    r.color.get_hex(),
+                    r.wear,
+                    r.wear_use
+                );
+                if !out.contains(&key) {
+                    out.push(key);
+                }
+            }
+        });
+        out.sort();
+        out
+    };
+    let mut failures = vec![];
+    for (seed, before, level) in [(77, 4, 5), (77, 5, 6), (77, 6, 7), (4242, 1, 2), (4242, 2, 3)] {
+        let fresh = looks(&run(seed, level, &[]));
+        let after = looks(&run(seed, before, &[level]));
+        assert!(fresh.len() > 20, "run {seed} L{level}: the level's materials ({} looks)", fresh.len());
+        let only_fresh: Vec<&String> = fresh.iter().filter(|s| !after.contains(s)).collect();
+        let only_after: Vec<&String> = after.iter().filter(|s| !fresh.contains(s)).collect();
+        if !only_fresh.is_empty() || !only_after.is_empty() {
+            failures.push(format!(
+                "run {seed} L{level} after L{before}: {} looks only fresh, {} only after; first:\n    fresh: {:?}\n    after: {:?}",
+                only_fresh.len(),
+                only_after.len(),
+                only_fresh.iter().take(3).collect::<Vec<_>>(),
+                only_after.iter().take(3).collect::<Vec<_>>()
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "a level's materials look different after the level before:\n  {}", failures.join("\n  "));
+}
+
 /// A thing's low wear (the floor's grime at its foot, the mop's tide line,
 /// the scuffs) is measured from the floor under it: on the Building's
 /// floors, whose storeys stand 3 m apart, a prop on another storey than the

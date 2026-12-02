@@ -289,3 +289,77 @@ V5; every commit is pushed as it lands.
 | V2b | (reverted) | **The cleaners' poured door, tried twice and not kept.** A share of the Well's gallery doors (0.03–0.16, drawn per floor) filled level with foam concrete — the frame stays, the doorway a stepped fill of three depths that settled below the lintel and ran over the threshold, a 512-pixel crust-and-pits froth, a `Mark::Poured` that never answers a knock (all the knock tests held). Two blind rounds against the plain doors (`cargo xtask ab`, a fresh `glm-vision` reviewer, both orders, four doors on seeds 4242, 77, 1999 and 7, `tests/review/verdicts.jsonl`): round 1, the single flat slab — after 1, before 2, tie 1 ("a flat, obviously tiled texture… a hard rectangular boundary"); round 2, the stepped fill — after 1, before 3 ("a speckled rectangle with no handle, hardware, or frame depth"). The pour *replaces* the door, and the door — its leaf, its wheel, the lamp's pool over it — is what reads as real; a pour that wins wants the asset pipeline's modelled surface (`PROPS.md`'s way), not boxes. Reverted whole; the verdicts kept as the record |
 | V3 | (this commit) | **The Works' topworks** (`world::building_dress::works_topworks`, drawn from `TOPWORK_SALT`: no draw of the dressing's stream moves). Every machine housing that still wears one (a floor's own share, 0.6–1.0; the rest stripped plain before the place died) its own head: tanks along the run and the pipe between them, one ribbed stack at its end, a flanged dome, a platform on legs with a ladder up the housing's end — instanced boxes, cylinders and torus bands in painted steel and rust — and a stencil number (M-100 to M-999) high on the face toward a walk (SCP-5778's signs for nobody). Stood on the housing's top, off the tile centres the figure stands at and on the run's odd-parity tile only, solid nowhere, never over a room. Over 16 floors, 508 heads — 133 tanks, 131 stacks, 124 domes, 120 platforms — and the same floor the same heads. The figure's places, the way and what is off it, the assembly, the facade and the reference levels all hold (the dressing's own stream untouched; `tests/building_conditions.rs` `the_works_machines_wear_their_own_heads`). Blind, against the bare boxes (`cargo xtask ab`, a fresh `glm-vision` reviewer, both orders, three frames that show them: a walk across the floor on seed 7, one on 4242, and the spawn golden): **after 1, before 0, tie 2** — the reviewer's words: "added tanks and conduit runs above the wall read as functional industrial equipment"; "A's empty voids betray an unfinished game level"; never the bare boxes preferred. The Works' goldens accepted with the reason (`4242_L3_spawn`, `4242_L3_works`); 74 shots match. The bench recorded, within budget, no step (the Works' triangles 93.75k on 4242 and 103.3k on 7, from ~52k; its builds and frames as they were) |
 | V5 | (this commit) | **Evidence and the ledger.** `QUALITY.md` (the Building row's evidence and open questions; a History entry for the pass), `content.json` (`building/condition`: its checks and notes), `LORE.md` (the Works' housings wear their own dead heads, some stripped bare — what is there, never why), the plan's own rows. The full check passes, the bench within budget with no step, the drift sweep run, the bundle rebuilt. V4 (the void reads deep) stays open in the table above: the pass's time went to V2's two tries, and the void's depth wants its own round |
+
+## The fourth pass (2026-12-02): the Building's own air
+
+**Why.** The brief: "more variety, more mechanics, better visual and sound
+design" on the first levels — the Building's floors and what a player
+meets on them.
+
+**The analysis.** Read from the code and `QUALITY.md`'s open questions:
+
+1. **Sound.** The Building's floors take the "normal" weather's whole
+   ambient pool for their signature sounds (`pick_signatures` uses
+   `biased_ambient`), so a signature on the Well can be steps, a laugh, a
+   scream or a piano — against "nothing walks there" (`LORE.md`; found by
+   the `lore-keeper` on the asides, A5). The hush exists only while the
+   fog is up (`update_director`: `hush = if assembly.up() { 0.55 }`), so
+   the siren arrives unannounced, where the rooms' peak is preceded by a
+   hush and `PILLARS.md` 3 says "the director's hush thins and softens the
+   ambience before a peak". The chains the Stair Halls hang, the Well's
+   washing and its hung lift cage are drawn and never heard.
+2. **Mechanics.** The lamp posts of the Stair Halls and the Works stop
+   nothing (`MILESTONES.md` 15, decided by review B). A resident's door's
+   hatch is drawn only while it is open, so what opens is never seen shut.
+   A battery on seed 2645350805's Works lies where nobody reaches. Two
+   flight tiles side by side have their treads out of step (4242's
+   arrival flight).
+3. **Visual.** V4 (the void reads deep) is open from the third pass; the
+   cells' benches are flat dark blocks; beside a Well room's front the
+   facade's joint shows as a dark band with ragged pale edges; the
+   metalwork and the close-range photographs (`MILESTONES.md` 16–17) wait.
+4. **Variety.** The third pass gave each floor a *condition*, but what the
+   player meets — the rooms off the walks, the cells, the dead ends'
+   endings, the speakers' idle — is still one shape on every floor.
+
+**The rules each change serves** (quoted from `PILLARS.md`): every sound
+comes from somewhere and silence is a warning (3); what can be walked
+looks walkable and rules are learned, not told (4); real materials, then
+one thing wrong (2); what is far off is *seen and heard* far off, and most
+of the level is nothing (1). Nothing crosses pillar 1: no thing is added
+underfoot; the variation is in state, sound and distance.
+
+| # | Milestone | Done when |
+|---|---|---|
+| X1 | **The Building's own signature pool**: levels 1–3 draw their 3–4 recurring signatures from a pool of the place's own — a far metal groan, a drip far below the void, the boom of a door somewhere in the block, wind over the void's mouth, a cooling panel's tick — never the rooms' steps, laughter, screams, radios, pianos or dial tones, which say people are near | a test that every signature on the Building's floors comes from its pool and none of the rooms' life-adjacent ones does; listen WAVs; a `lore-keeper` round |
+| X2 | **The hush before the siren**: in the last seconds of a calm the ambience thins and softens as the rooms' hush does, so the silence is a warning the siren answers | an assembly test (the hush rises before the siren, the ambience falls with it); `the_hush_quiets_the_ambience` extended to the Building; a listen WAV |
+| X3 | **The chains of the Stair Halls heard**: each chain the dressing hangs is a sound anchor; a chain shifts now and then — links creaking under tension, settling — never on the per-frame stream | a placement test (an anchor at every chain); a listen test (heard from the walk in its band); determinism held |
+| X4 | **The Well's washing sounds**: a cloth's flap, a pulley's creak, from the line, its cadence gated on the floor's condition (more washing left, more sound) | placement + listen tests; the condition's share gates it |
+| X5 | **The hung lift cage's cables**: the Well's cage creaks on its cables as it hangs (nothing reaches it; the cage only shifts), and is silent while the fog stands over it | placement + listen tests; silent under the fog |
+| X6 | *Maintenance*: the pass's sound anchors share one helper; the bench recorded; the new tests timed and the slowest cut | the bench within budget; the check no slower |
+| X7 | **The lamp posts stop a body** (`MILESTONES.md` 15): the Stair Halls' and Works' posts' boxes into the solids, the lamps and light where they are | the reference levels re-recorded for the solids alone; the level sweep; the tour again on levels 2 and 3 |
+| X8 | **The hatch drawn at rest**: a resident's door's hatch drawn shut at rest, so what opens is seen to open | a test that every answering door's leaf carries a closed hatch; frames from the knock demo |
+| X9 | **The knock's raps read on any draw** (`MILESTONES.md` 22): the raps' attack shaped above the reverb's early energy, measured over many `IR_SALT` draws | the listen test holds on every salt; a person's ears |
+| X10 | **Nothing lies where nobody reaches**: the seed 2645350805 Works battery and its kind refused at placement (the floor's reach, not the eye's) | the audit over the failing seeds; the placement test extended |
+| X11 | **The treads in step**: neighbouring flight tiles share one flight's step rhythm | a test over floors that side-by-side stair tiles' treads align; a golden if a view moves |
+| X12 | *Maintenance*: code review of X7–X11; the bench recorded; the tests timed | as X6 |
+| X13 | **The void reads deep** (V4 of the third pass): sheets of haze at heights down to the fog's floor, the way the assembly's fog is laid, so looking down crosses them and far faces sink behind them | frames from the same cameras before and after; a blind review; the bench within budget |
+| X14 | **The cells' benches made real**: a poured-concrete slab on brackets, worn as the rooms' furniture is, no longer a flat dark block | a blind round against the old block; the bench recorded |
+| X15 | **The Well room's joint mended**: where a room's poured front meets the facade's panels, a clean formwork seam, not a dark ragged band | frames from the record's cameras; a blind round |
+| X16 | **The photographed metalwork** (`MILESTONES.md` 16): a painted-steel picture from a CC0 photograph, worn at a rail's and a pipe's scale (peeling patches, rust blooms at joints and feet), world-mapped on the Works' rails, posts, pipes, flanges and the lamp posts | the tour's plain flags fall; a blind review; the bench within budget |
+| X17 | **The close-range detail** (`MILESTONES.md` 17): `photo::detail_for` for the Building's kinds — first the rooms' concrete detail mapped onto them, else a CC0 photograph through `build.py detail` | a blind review at reachable corners |
+| X18 | *Maintenance*: code review of X13–X17 (`building_dress.rs` split if it nears the size cap); the bench recorded; the tests timed | as X6 |
+| X19 | **The chains and the washing sway**: a slow deterministic sway (an animator of the dressing's, its phase from the dressing's stream), the chains and cloths answering the same air their sounds do | the same floor built twice the same; frame pairs; the bench within budget |
+| X20 | **The cells' own state**: a floor's condition extends to its cells — a bench worn pale at its edge, a cell's salt cones where the run's plan puts salt, an older lamp — from the condition's stream | a census test; no draw of the dressing's stream moves |
+| X21 | **The rooms off the walks vary**: what a room's place left varies by the floor's condition (the chair pushed back or gone, the desk's papers, a niche swept or strewn), within each place's canon | a census; frames; the rooms' tests hold |
+| X22 | **The dead ends pay with a view**: on the Well some walks that go nowhere end at the parapet over the well itself, the drop all the way down — a cache or the view, never both owed | the generator's audit bands hold; frames from the ends; a blind round |
+| X23 | **The speakers' idle carrier**: a faint hum from the nearest loudspeaker — the things the siren will come from, there all along | a placement + listen test; silent once the siren sounds |
+| X24 | *Maintenance*: code review of X19–X23; the bench recorded; the tests timed | as X6 |
+| X25 | **Evidence and the ledger**: `LORE.md` from the code, `QUALITY.md`, `content.json`, the design doc's *The work* pointer, the queue | the full check, the bench and the drift sweep pass; the bundle rebuilt |
+
+Each milestone ends with its gates (`cargo xtask check --fast`, the full
+check where it touches generation, rendering or audio), its evidence, its
+own commit and push. What moves a look is judged blind (`cargo xtask ab`);
+what sounds is rendered to a WAV and, where the rules say so, left for a
+person's ears. The bundle is rebuilt at X25; every commit is pushed as it
+lands.

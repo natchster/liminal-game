@@ -194,21 +194,37 @@ fn save(name: &str, pcm: &[f32], marks: &[f64]) {
 
 #[test]
 fn a_level_opens_quietly() {
-    for (seed, level) in [(4242u32, 6), (77, 8), (9001, 11)] {
-        let mut r = start(seed, level);
-        play(&mut r, 90.0, hold_creatures);
-        let w = windows(&r.pcm);
-        let bed = median(&w[40..]);
-        let first = w[..20].iter().copied().fold(0.0, f64::max);
-        let later = w[40..].iter().copied().fold(0.0, f64::max);
+    // (the three floors are independent — their streams seeded per run —
+    // so they play side by side: the suite's own time, not its coverage)
+    let runs: Vec<(u32, i32)> = vec![(4242, 6), (77, 8), (9001, 11)];
+    let out: Vec<(u32, i32, Vec<f64>, f64, f64, f64, f64)> = std::thread::scope(|sc| {
+        let joins: Vec<_> = runs
+            .iter()
+            .map(|&(seed, level)| {
+                sc.spawn(move || {
+                    let mut r = start(seed, level);
+                    play(&mut r, 90.0, hold_creatures);
+                    let w = windows(&r.pcm);
+                    let bed = median(&w[40..]);
+                    let first = w[..20].iter().copied().fold(0.0, f64::max);
+                    let later = w[40..].iter().copied().fold(0.0, f64::max);
+                    let ev = event_energy(&w[40..], bed);
+                    save(&format!("open_{seed}_L{level}"), &r.pcm, &[1.0]);
+                    (seed, level, w, bed, first, later, ev)
+                })
+            })
+            .collect();
+        joins.into_iter().map(|j| j.join().expect("a floor's run")).collect()
+    });
+    for (seed, level, w, bed, first, later, ev) in out {
         println!(
             "seed {seed} L{level}: bed {:.1} dB, loudest in the first second {:.1} dB, loudest after {:.1} dB, events {:.4}/s",
             db(bed),
             db(first),
             db(later),
-            event_energy(&w[40..], bed)
+            ev
         );
-        save(&format!("open_{seed}_L{level}"), &r.pcm, &[1.0]);
+        let _ = w.len();
         assert!(first < bed * 2.0, "seed {seed} L{level}: the first second piles up ({:.1} dB over the bed)", db(first / bed));
         assert!(later > bed * 2.0, "seed {seed} L{level}: in a minute and a half nothing stands out of the bed");
     }
@@ -218,44 +234,61 @@ fn a_level_opens_quietly() {
 /// that something happened somewhere, not a level that never makes a sound.
 #[test]
 fn signatures_are_heard() {
-    let mut heard = vec![];
-    // (six floors: three were a sample the claim held on by luck)
-    for (seed, level) in [(4242u32, 6), (77, 8), (9001, 11), (1999, 10), (31337, 8), (7, 7)] {
-        // (the per-frame stream seeded for each run: the tests run side by
-        // side, and a shared stream made the signatures' times depend on
-        // what the others drew)
-        seed_native(0x115E_0000 ^ u64::from(seed) ^ ((level as u64) << 32));
-        let mut r = start(seed, level);
-        let mut times = vec![];
-        let mut last = String::new();
-        let mut t = 0.0;
-        play(&mut r, 150.0, |g| {
-            hold_creatures(g);
-            t += 1.0 / 60.0;
-            if let Some(e) = g.ambient_log.last() {
-                let key = format!("{}@{}", e.tag, e.at);
-                if key != last {
-                    last = key;
-                    if e.tag.starts_with("sig-") {
-                        // whether nothing stands between you and where it sounded
-                        let name = e.tag.trim_start_matches("sig-");
-                        let p = g.player.pos;
-                        let clear = g.amb_signatures.iter().find(|s| s.name == name).is_some_and(|s| g.los(p.x, p.z, s.at.x, s.at.z));
-                        times.push((t, e.tag.clone(), e.dist.unwrap_or(0.0), clear));
+    // (the six floors play side by side — their per-frame streams are
+    // seeded per run, each in its own thread, so the runs are independent:
+    // the suite's own time, none of its coverage)
+    let runs: Vec<(u32, i32)> = vec![(4242, 6), (77, 8), (9001, 11), (1999, 10), (31337, 8), (7, 7)];
+    let floors: Vec<Vec<(f64, bool)>> = std::thread::scope(|sc| {
+        let joins: Vec<_> = runs
+            .iter()
+            .map(|&(seed, level)| {
+                sc.spawn(move || {
+                    // (the per-frame stream seeded for each run: the tests run
+                    // side by side, and a shared stream made the signatures'
+                    // times depend on what the others drew)
+                    seed_native(0x115E_0000 ^ u64::from(seed) ^ ((level as u64) << 32));
+                    let mut r = start(seed, level);
+                    let mut times = vec![];
+                    let mut last = String::new();
+                    let mut t = 0.0;
+                    play(&mut r, 150.0, |g| {
+                        hold_creatures(g);
+                        t += 1.0 / 60.0;
+                        if let Some(e) = g.ambient_log.last() {
+                            let key = format!("{}@{}", e.tag, e.at);
+                            if key != last {
+                                last = key;
+                                if e.tag.starts_with("sig-") {
+                                    // whether nothing stands between you and where it sounded
+                                    let name = e.tag.trim_start_matches("sig-");
+                                    let p = g.player.pos;
+                                    let clear =
+                                        g.amb_signatures.iter().find(|s| s.name == name).is_some_and(|s| g.los(p.x, p.z, s.at.x, s.at.z));
+                                    times.push((t, e.tag.clone(), e.dist.unwrap_or(0.0), clear));
+                                }
+                            }
+                        }
+                    });
+                    let w = windows(&r.pcm);
+                    let bed = median(&w[40..]);
+                    let mut out = vec![];
+                    for (at, tag, dist, clear) in &times {
+                        let a = (at / 0.05) as usize;
+                        let peak = w[a.min(w.len() - 1)..(a + 40).min(w.len())].iter().copied().fold(0.0, f64::max);
+                        out.push((peak / bed, *clear));
+                        let how = if *clear { "in the open" } else { "through walls" };
+                        println!("seed {seed} L{level}: {tag} at {at:.1}s, {dist:.0} m off, {how}: +{:.1} dB over the bed", db(peak / bed));
                     }
-                }
-            }
-        });
-        let w = windows(&r.pcm);
-        let bed = median(&w[40..]);
-        for (at, tag, dist, clear) in &times {
-            let a = (at / 0.05) as usize;
-            let peak = w[a.min(w.len() - 1)..(a + 40).min(w.len())].iter().copied().fold(0.0, f64::max);
-            let how = if *clear { "in the open" } else { "through walls" };
-            println!("seed {seed} L{level}: {tag} at {at:.1}s, {dist:.0} m off, {how}: +{:.1} dB over the bed", db(peak / bed));
-            heard.push((peak / bed, *clear));
-        }
-        save(&format!("signatures_{seed}_L{level}"), &r.pcm, &times.iter().map(|x| x.0).collect::<Vec<_>>());
+                    save(&format!("signatures_{seed}_L{level}"), &r.pcm, &times.iter().map(|x| x.0).collect::<Vec<_>>());
+                    out
+                })
+            })
+            .collect();
+        joins.into_iter().map(|j| j.join().expect("a floor's run")).collect()
+    });
+    let mut heard = vec![];
+    for out in floors {
+        heard.extend(out);
     }
     // Each lands some 6–14 dB over the bed at its distance, and walls muffle
     // it (`audio::ambient::sig_carry`): most of those with nothing in the way

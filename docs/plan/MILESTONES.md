@@ -192,6 +192,41 @@ corridor's wall stopped nothing) and the ways' mouths are kept clear
 now; `dist/Backrooms.app` is built from the head. What is left wants a
 person: the blind reviews, people's playtest, the bench.
 
+The Building's fourth pass (`docs/plan/MEGASTRUCTURE.md`, *The fourth
+pass: the Building's own air*), gathered on 2026-12-02: the first levels'
+variety, mechanics, visual and sound design — the place's own signature
+sounds, the hush before the siren, what is drawn made heard and what is
+decided made solid. After every fifth milestone the code is organised,
+the bench run and the tests made quicker.
+
+| # | Milestone |
+|---|---|
+| X1 | The Building's own signature pool |
+| X2 | The hush before the siren |
+| X3 | The chains of the Stair Halls heard |
+| X4 | The Well's washing sounds |
+| X5 | The hung lift cage's cables |
+| X6 | Maintenance: anchors, bench, tests |
+| X7 | The lamp posts stop a body (15) |
+| X8 | The hatch drawn at rest |
+| X9 | The knock's raps read on any draw (22) |
+| X10 | Nothing lies where nobody reaches |
+| X11 | The treads in step |
+| X12 | Maintenance: review, bench, tests |
+| X13 | The void reads deep (V4) |
+| X14 | The cells' benches made real |
+| X15 | The Well room's joint mended |
+| X16 | The photographed metalwork (16) |
+| X17 | The close-range detail (17) |
+| X18 | Maintenance: review, bench, tests |
+| X19 | The chains and the washing sway |
+| X20 | The cells' own state |
+| X21 | The rooms off the walks vary |
+| X22 | The dead ends pay with a view |
+| X23 | The speakers' idle carrier |
+| X24 | Maintenance: review, bench, tests |
+| X25 | Evidence and the ledger |
+
 ## Done
 
 | # | Commit | Notes |
