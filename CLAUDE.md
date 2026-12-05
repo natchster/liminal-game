@@ -225,7 +225,8 @@ changing git config:
 git -c user.name="Pavel Krivoruchko" -c user.email="pavel@lilium.me" commit …
 ```
 
-End the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+A commit is the maintainer's alone: the message names no co-author and
+carries no `Co-Authored-By` trailer (the owner's instruction, 2026-12-05).
 
 ## Skills and reviewers
 
