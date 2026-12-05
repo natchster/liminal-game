@@ -132,6 +132,22 @@ have the last word, and their verdicts calibrate the reviewers.
 | `placement-critic` | frames of one asset where the game put it (`cargo xtask asset sheet`), `docs/design/STYLE.md` | for each, why could this be here?, as a player would say it, or no reason, or the game's; how sure. Never a rule: compared with the asset's brief, the differences decide its placement rules |
 | `code-reviewer` | a diff, `CLAUDE.md`, `docs/engineering/DEVELOPMENT.md` | layering, determinism and module-size gaps; no style preferences |
 
+## MiniMax Code
+
+`.minimax/` is the same tooling in MiniMax Code's formats, beside `.claude/`
+and generated from it: `.minimax/skills/<name>/SKILL.md`
+(`.minimax/sync-skills.py` copies each skill and rewrites the few steps that
+name Claude Code's agents; `--check` says when a copy is stale),
+`.minimax/agents/<name>/agent.md` (the reviewers;
+`.minimax/install-agents.sh` copies them into the MiniMax Code data
+directory's `agents` folder, once a machine, since MiniMax Code has no
+project agents) and `.minimax/hooks.json` (the two edit hooks, through
+`.minimax/hooks/minimax-hook.sh`, running the same `cargo xtask hook
+pre-edit` and `post-edit`). MiniMax Code stops a hook after 10 seconds: the
+stop check and the after-compaction re-injection are not ported, and a
+session runs `cargo xtask check --fast` itself. Project hooks act only once
+the user enables them in Settings.
+
 ## How they grow with the game
 
 - **A new system gets its skill** when it is built, written from what was

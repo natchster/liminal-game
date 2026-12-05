@@ -64,8 +64,9 @@ The game is written by coding agents (Claude Code), and the harness they work
 in is part of the project and grows with it: a skill for each kind of content,
 hooks and rules that hold the game's invariants, read-only reviewers that each
 judge one kind of evidence, and gates that every change passes
-([`docs/engineering/AGENTS.md`](docs/engineering/AGENTS.md)). `CLAUDE.md` is
-the map an agent reads first.
+([`docs/engineering/AGENTS.md`](docs/engineering/AGENTS.md)). `.minimax/` holds
+the same skills, reviewers and hooks in MiniMax Code's formats, generated
+from `.claude/`. `CLAUDE.md` is the map an agent reads first.
 
 ### The game loop
 

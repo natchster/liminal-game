@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "edit|write",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "backrooms-edit-guard",
+            "command": "sh \"${MINIMAX_HOOKS_DIR:-${MINIMAX_PROJECT_DIR}/.minimax}/hooks/minimax-hook.sh\" pre-edit",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "edit|write",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "backrooms-edit-format",
+            "command": "sh \"${MINIMAX_HOOKS_DIR:-${MINIMAX_PROJECT_DIR}/.minimax}/hooks/minimax-hook.sh\" post-edit",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
