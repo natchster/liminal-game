@@ -36,6 +36,10 @@ struct Options {
     showcase_walk: bool,
     /// `--death`: with `--showcase`, it kills you 15 frames before the shot
     death: bool,
+    /// `--lamp`: the flashlight is on at full beam: for the whole
+    /// `--screenshot` run, and at every camera of the tools (`--shots-at`,
+    /// `--prop-census`, `--far-figure`, `--tour`)
+    lamp: bool,
     /// `--screen pause|leave|settings|brightness|controls|replay-settings|recording|recording-refused|recording-stopped|recording-paused|replays|replay|replay-bar|title|dead|ending|notebook|notebook-typed`:
     /// with `--play`, that list or card goes up 45 frames before the shot (`Game::debug_screen`)
     screen: Option<String>,
@@ -171,6 +175,7 @@ fn parse_args() -> Options {
         showcase_walk: false,
         screen: None,
         death: false,
+        lamp: false,
         views: false,
         views_at: vec![],
         prop_census: None,
@@ -242,6 +247,7 @@ fn parse_args() -> Options {
             "--seed" => o.seed = next(&mut i).parse().ok(),
             "--play" => o.play = true,
             "--death" => o.death = true,
+            "--lamp" => o.lamp = true,
             "--screen" => o.screen = Some(next(&mut i)),
             "--showcase" => {
                 let v = next(&mut i);
@@ -365,6 +371,9 @@ fn parse_args() -> Options {
                 );
                 println!(
                     "          [--fresh]     headless modes: ignore the saved settings and progress, fixed per-frame randomness (reproducible shots)"
+                );
+                println!(
+                    "          [--lamp]      headless modes: the flashlight on at full beam (the whole --screenshot run; every camera of --shots-at, --prop-census, --far-figure, --tour)"
                 );
                 println!(
                     "          [--tour DIR --seed S --levels 1,2 [--tour-budget N] [--tour-area x0,z0,x1,z1] [--tour-all] [--tour-plant hole|fight|darkfight|inside|flat|nearface|ring] [--tour-at \"NAME:x,y,z,yaw,pitch;…\"]]   the visual playtest's renders and detectors (DIR/L<n>/views.tsv, findings.tsv, sheets)"
@@ -1160,10 +1169,17 @@ fn screenshot(o: &Options, path: &str) {
         g.state = "playing".into();
         g.hide_overlay();
     }
+    if o.lamp {
+        g.lamp_on_now();
+    }
     let target = r.offscreen_target(w, h);
     let t0 = Instant::now();
     for i in 0..o.frames {
         g.now_ms = base_ms + (i as f64) * 1000.0 / 60.0;
+        // (the lamp is held on for the whole run, however long: its battery does not run down)
+        if o.lamp {
+            g.player.battery = game::prelude::BAT_MAX;
+        }
         if let Some((kind, dist)) = &o.showcase {
             if g.state == "playing" && (!o.showcase_walk || i == 0) {
                 g.showcase_entity(kind, *dist);
@@ -1533,7 +1549,12 @@ fn level_check(o: &Options, dir: &str) {
                     g.player.yaw = *yaw;
                     g.player.pitch = *pitch;
                     // seen as a player sees it in the dark: by the lamp
-                    g.player.flashlight_on = g.region_light_at(g.tx(*x), g.tz(*z)) < 0.3;
+                    // (`--lamp`: at every camera, at full beam)
+                    if o.lamp {
+                        g.lamp_on_now();
+                    } else {
+                        g.player.flashlight_on = g.region_light_at(g.tx(*x), g.tz(*z)) < 0.3;
+                    }
                     g.player.battery = game::prelude::BAT_MAX;
                     // the lamps' pooled light as it settles there (as the tour: a
                     // finding of the tour is seen again in its own light); a
@@ -1595,6 +1616,10 @@ fn level_check(o: &Options, dir: &str) {
                     g.player.pos = eye;
                     g.player.yaw = c[3];
                     g.player.pitch = c[4];
+                    // (`--lamp`: the figure as your lamp would find it)
+                    if o.lamp {
+                        g.lamp_on_now();
+                    }
                     g.prop_cull.t = 0.0;
                     g.fixed_step_dt = 1.0 / 60.0;
                     g.frame(1.0 / 60.0);

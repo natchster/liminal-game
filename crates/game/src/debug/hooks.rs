@@ -918,6 +918,15 @@ impl Game {
         }
     }
 
+    /// The lamp in hand, on at full beam at once (the headless tools'
+    /// `--lamp`): play eases it on over a quarter of a second, and a tool's
+    /// camera takes a single step, which would leave it a fifth lit.
+    pub fn lamp_on_now(&mut self) {
+        self.player.flashlight_on = true;
+        self.player.battery = BAT_MAX;
+        self.flashlight.set_intensity(LAMP_INTENSITY);
+    }
+
     /// Headless `--screen NAME`: put a list up over the level as it is (the
     /// pause list, the question before leaving, Settings with the
     /// brightness line chosen, Controls, or the title)

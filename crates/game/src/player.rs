@@ -920,7 +920,7 @@ impl Game {
             }
         }
         // smooth flashlight intensity (brighter so it cuts through the dark sections)
-        let target_int = if self.player.flashlight_on { 14.0 } else { 0.0 };
+        let target_int = if self.player.flashlight_on { LAMP_INTENSITY } else { 0.0 };
         let fi = self.flashlight.intensity();
         self.flashlight.set_intensity(fi + (target_int - fi) * (dt * 12.0).min(1.0));
         // eye height (crouch); hiding (the Showroom) lowers the eye further

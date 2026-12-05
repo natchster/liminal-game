@@ -151,7 +151,7 @@ pub fn tour(o: &Options, dir: &str) {
             let n_of = |k: &str| here.iter().filter(|f| f.kind == k).count();
             let (clip, body, plain) = (n_of("clip"), n_of("body"), here.len() - n_of("clip") - n_of("body"));
             let want = exact || is_eye(v) || clip + body > 0;
-            let (seen, look, a, gaps, flicker, turned) = render_view(&mut g, &mut r, &t, (w, h), v, want);
+            let (seen, look, a, gaps, flicker, turned) = render_view(&mut g, &mut r, &t, (w, h), v, want, o.lamp);
             found.extend(here.into_iter().map(|f| (v.name.clone(), f)));
             if exact {
                 // to flip between by eye: the bare render and the two turns
@@ -226,13 +226,14 @@ pub fn tour(o: &Options, dir: &str) {
         std::fs::write(
             format!("{ldir}/meta.tsv"),
             format!(
-                "seed\t{}\nlevel\t{l}\nviews\t{}\neyes\t{}\nlooked\t{looked}\nof\t{all}\nbudget\t{}\narea\t{:?}\nsize\t{w}x{h}\nflag_px\t{}\n",
+                "seed\t{}\nlevel\t{l}\nviews\t{}\neyes\t{}\nlooked\t{looked}\nof\t{all}\nbudget\t{}\narea\t{:?}\nsize\t{w}x{h}\nflag_px\t{}\nlamp\t{}\n",
                 seed,
                 views.len(),
                 views.iter().filter(|v| is_eye(v)).count(),
                 o.tour_budget,
                 o.tour_area,
-                sight::FLAG_PX
+                sight::FLAG_PX,
+                o.lamp
             ),
         )
         .expect("write meta.tsv");
@@ -363,13 +364,19 @@ fn render_view(
     (w, h): (usize, usize),
     v: &View,
     want_look: bool,
+    lamp: bool,
 ) -> (Seen, Option<Vec<u8>>, Vec<u8>, Vec<bool>, Vec<bool>, (Vec<u8>, Vec<u8>)) {
     // the body where the view stands, one step of play, then the eye exactly
     g.player.pos = Vec3::new(v.x, g.floor_y_at(v.x, v.z) + game::prelude::EYE, v.z);
     g.player.yaw = v.yaw;
     g.player.pitch = v.pitch;
-    // seen as a player sees it in the dark: by the lamp (as the census)
-    g.player.flashlight_on = g.region_light_at(g.tx(v.x), g.tz(v.z)) < 0.3;
+    // seen as a player sees it in the dark: by the lamp (as the census);
+    // `--lamp`: at every view, at full beam
+    if lamp {
+        g.lamp_on_now();
+    } else {
+        g.player.flashlight_on = g.region_light_at(g.tx(v.x), g.tz(v.z)) < 0.3;
+    }
     g.player.battery = game::prelude::BAT_MAX;
     // the lamps' pooled light as it settles there, not a second of fading
     // in after the camera jumped (`--shots-at` does the same)

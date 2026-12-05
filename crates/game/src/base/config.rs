@@ -14,6 +14,9 @@ pub const SAN_MAX: f64 = 100.0;
 pub const SAN_REGEN: f64 = 3.0;
 pub const BAT_MAX: f64 = 100.0;
 pub const BAT_DRAIN: f64 = 4.0; // battery %/sec while flashlight is on
+/// The flashlight's beam at full power. Play eases it on over a quarter of
+/// a second; a headless tool's `--lamp` snaps it (`Game::lamp_on_now`).
+pub const LAMP_INTENSITY: f64 = 14.0;
 pub const POOLED_LIGHTS: usize = 18;
 pub const KILL_DIST: f64 = 1.05;
 pub const DUST_COUNT: usize = 90;
