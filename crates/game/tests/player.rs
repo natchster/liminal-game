@@ -282,9 +282,12 @@ fn flashlight_drains_the_battery() {
     assert!(r.g.player.flashlight_on);
     frames(&mut r, 120);
     assert!((r.g.player.battery - (BAT_MAX - BAT_DRAIN * 2.0)).abs() < 0.2, "battery {}", r.g.player.battery);
-    assert!((r.g.flashlight.intensity() - 14.0).abs() < 0.01);
-    // the rig follows the camera
-    assert_eq!(r.g.flashlight.pos(), r.g.camera.pos());
+    assert!((r.g.flashlight.intensity() - LAMP_INTENSITY).abs() < 0.01);
+    // the lamp is in a hand: to the right of the eye and below it
+    let (cp, lp) = (r.g.camera.pos(), r.g.flashlight.pos());
+    let (rx, rz) = (r.g.player.yaw.dcos(), -r.g.player.yaw.dsin());
+    assert!((lp.x - cp.x - rx * HAND_RIGHT).abs() < 1e-6 && (lp.z - cp.z - rz * HAND_RIGHT).abs() < 1e-6);
+    assert!((lp.y - (cp.y - HAND_DOWN)).abs() < 1e-3);
     release(&mut r.g, "KeyF");
     press(&mut r.g, "KeyF");
     assert!(!r.g.player.flashlight_on);
@@ -304,6 +307,107 @@ fn flashlight_drains_the_battery() {
     r.g.toggle_flashlight();
     assert!(!r.g.player.flashlight_on);
     assert_eq!(r.g.msg_text, "BATTERY DEAD");
+}
+
+// ------------------------------------------------------------ the lamp in a hand
+#[test]
+fn the_hand_follows_the_eye_with_a_lag() {
+    let mut r = rig(23, 5);
+    frames(&mut r, 30);
+    assert_eq!(r.g.player.hand.yaw, r.g.player.yaw, "at rest the hand is with the eye");
+    assert_eq!(r.g.player.hand.pitch, r.g.player.pitch);
+    // a steady turn (10 px a frame, 0.022 rad): the hand trails it
+    for _ in 0..30 {
+        r.g.mouse_move(10.0, 0.0);
+        frame(&mut r, DT);
+    }
+    let lag = (r.g.player.yaw - r.g.player.hand.yaw).abs();
+    assert!(lag > 0.05 && lag < 0.2, "the hand trails a steady turn by {lag} rad");
+    // and is with the eye again within a second of standing still
+    frames(&mut r, 60);
+    let left = r.g.player.yaw - r.g.player.hand.yaw;
+    assert!(left.abs() < 1e-3, "still {left} rad behind a second on");
+}
+
+#[test]
+fn the_hand_is_there_at_once_when_the_eye_jumps() {
+    let mut r = rig(24, 5);
+    frames(&mut r, 10);
+    // a turn is followed, a sixth of the way each frame
+    r.g.player.yaw += 0.1;
+    frame(&mut r, DT);
+    let followed = r.g.player.hand.yaw - (r.g.player.yaw - 0.1);
+    assert!((followed - 0.1 * (DT / HAND_LAG)).abs() < 1e-12, "followed {followed} of a 0.1 rad turn in one frame");
+    // a tool's camera, a cut, a floor's start: the eye jumps, and the hand is there
+    r.g.player.yaw += 0.6;
+    frame(&mut r, DT);
+    assert_eq!(r.g.player.hand.yaw, r.g.player.yaw, "a jump of the eye is not a turn");
+    r.g.player.yaw += 0.1;
+    r.g.player.pos.z += 5.0;
+    frame(&mut r, DT);
+    assert_eq!(r.g.player.hand.yaw, r.g.player.yaw, "nor is the eye put somewhere else");
+    // (a tool's eye never has anything to follow)
+    r.g.player.yaw += 0.1;
+    r.g.tool_eye = true;
+    frame(&mut r, DT);
+    r.g.tool_eye = false;
+    assert_eq!(r.g.player.hand.yaw, r.g.player.yaw);
+}
+
+#[test]
+fn the_beam_meets_the_view_where_the_hand_aims() {
+    let mut r = rig(25, 5);
+    press(&mut r.g, "KeyF");
+    frames(&mut r, 30);
+    let g = &r.g;
+    let cp = g.camera.pos();
+    let f = g.player.fwd();
+    let aim = Vec3::new(cp.x + f.x * HAND_REACH, cp.y, cp.z + f.z * HAND_REACH);
+    let t = g.flashlight_target.pos();
+    assert!(
+        (t.x - aim.x).abs() < 1e-9 && (t.y - aim.y).abs() < 1e-9 && (t.z - aim.z).abs() < 1e-9,
+        "the beam's middle meets the view's middle {HAND_REACH} m ahead"
+    );
+    // the lamp is below and to the right of the eye, and its beam goes from there to that point
+    let h = g.player.hand;
+    let (rx, rz) = (g.player.yaw.dcos(), -g.player.yaw.dsin());
+    assert!((h.at.x - cp.x - rx * HAND_RIGHT).abs() < 1e-6 && (h.at.z - cp.z - rz * HAND_RIGHT).abs() < 1e-6);
+    assert!((h.at.y - (cp.y - HAND_DOWN)).abs() < 1e-3);
+    assert!((h.dir.x * h.dir.x + h.dir.y * h.dir.y + h.dir.z * h.dir.z - 1.0).abs() < 1e-12, "a unit vector");
+    assert!(g.lamp_on(aim.x, aim.y, aim.z) > 0.999999, "dead centre at the aim");
+    // five degrees to the side: well inside; thirty: at the beam's edge
+    let off = |tan: f64| g.lamp_on(aim.x + rx * HAND_REACH * tan, aim.y, aim.z + rz * HAND_REACH * tan);
+    assert!(off(0.0875) > LAMP_ON_COS);
+    assert!(off(0.5774) < 0.88);
+}
+
+#[test]
+fn what_perceives_the_lamp_follows_the_hand() {
+    let mut r = rig(26, 5);
+    face_south(&mut r.g);
+    let (px, pz) = (r.g.player.pos.x, r.g.player.pos.z);
+    let ei = r.g.add_entity("smiler", r.g.tx(px), r.g.tz(pz + 6.0), 0);
+    r.g.entities[ei].g.set_pos(px, 0.0, pz + 6.0);
+    r.g.player.flashlight_on = true;
+    frames(&mut r, 30);
+    let p = r.g.perceive(ei);
+    assert!(p.line && p.watched && p.lamp_on_it, "the lamp is on what you look at: {p:?}");
+    r.g.player.flashlight_on = false;
+    assert!(!r.g.perceive(ei).lamp_on_it, "no lamp, nothing on it");
+    r.g.player.flashlight_on = true;
+    // a fast turn back to it: the eye is on it at once, the hand is still a beat behind
+    r.g.player.yaw += 0.8;
+    frames(&mut r, 30);
+    for _ in 0..4 {
+        r.g.player.yaw -= 0.2;
+        frame(&mut r, DT);
+    }
+    let p = r.g.perceive(ei);
+    assert!(p.watched, "the eye is on it");
+    assert!(!p.lamp_on_it, "the lamp is not: the hand is still {} rad behind", r.g.player.yaw - r.g.player.hand.yaw);
+    // and it follows within the second
+    frames(&mut r, 60);
+    assert!(r.g.perceive(ei).lamp_on_it);
 }
 
 #[test]

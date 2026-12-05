@@ -17,6 +17,23 @@ pub const BAT_DRAIN: f64 = 4.0; // battery %/sec while flashlight is on
 /// The flashlight's beam at full power. Play eases it on over a quarter of
 /// a second; a headless tool's `--lamp` snaps it (`Game::lamp_on_now`).
 pub const LAMP_INTENSITY: f64 = 14.0;
+/// The hand that holds the lamp: how far to the right of the eye it hangs
+/// and how far below it; how far ahead its beam's middle meets the view's
+/// middle; how long it takes to follow a turn; and what jump of the eye
+/// (a tool's camera, a floor's start, a cut) it is at once.
+pub const HAND_RIGHT: f64 = 0.28;
+pub const HAND_DOWN: f64 = 0.22;
+pub const HAND_REACH: f64 = 6.0;
+pub const HAND_LAG: f64 = 0.1;
+pub const HAND_SNAP_TURN: f64 = 0.25;
+pub const HAND_SNAP_MOVE: f64 = 0.6;
+/// The height on a body that the lamp is taken to be aimed at, when
+/// something asks whether your light is on it
+pub const LAMP_AIM_Y: f64 = 0.9;
+/// How squarely the beam must fall on a thing for the lamp to count as on
+/// it: the cosine of 21°, the inner cone where the beam is at full strength
+/// (its edge is at 32.7°: the spot's angle, `PI / 5.5`, less its penumbra)
+pub const LAMP_ON_COS: f64 = 0.93;
 pub const POOLED_LIGHTS: usize = 18;
 pub const KILL_DIST: f64 = 1.05;
 pub const DUST_COUNT: usize = 90;

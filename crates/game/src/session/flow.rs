@@ -255,6 +255,8 @@ impl Game {
                 break;
             }
         }
+        // the hand that holds the lamp is where the eye is
+        self.hand_snap();
         // your asides: the floor's arrival waits for your first steps
         let place = self.arrival_subject();
         self.asides_arrive(place);

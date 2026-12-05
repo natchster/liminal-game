@@ -125,7 +125,7 @@ pub fn seen(g: &Game, ei: usize) -> bool {
     if toward < VIEW {
         return false;
     }
-    let lamp = g.player.flashlight_on && toward > 0.9 && d < 18.0;
+    let lamp = g.player.flashlight_on && g.lamp_on(pos.x, pos.y + LAMP_AIM_Y, pos.z) > LAMP_ON_COS && d < 18.0;
     // (learned: the panels over it have failed, its place is dark a while)
     let dark = g.creature(ei).is_some_and(|c| c.get("dark_until") > g.perf_t);
     lamp || d < CLOSE || (!dark && g.e_region_light_at(g.tx(pos.x), g.tz(pos.z)) > LIT)

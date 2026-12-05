@@ -400,18 +400,17 @@ impl Game {
         }
         self.animate(move |g, _dt, _t| {
             let lamp = g.player.flashlight_on;
-            let c = g.camera.pos();
-            let f = g.player.fwd();
+            let h = &g.player.hand;
             for m in g.story.trail.iter().filter(|m| m.kind == MarkKind::Tape) {
                 let Some(o) = &m.g else { continue };
                 let mut k = 0.0;
                 if lamp {
                     let p = o.pos();
-                    let (dx, dy, dz) = (p.x - c.x, p.y - c.y, p.z - c.z);
+                    let (dx, dy, dz) = (p.x - h.at.x, p.y - h.at.y, p.z - h.at.z);
                     let d = (dx * dx + dy * dy + dz * dz).sqrt().max(1e-6);
                     let facing = -(dx * m.normal.0 + dz * m.normal.1) / d;
-                    let centred = (dx * f.x + dy * f.y + dz * f.z) / d;
-                    if d < 20.0 && facing > 0.2 && centred > 0.96 && g.los(c.x, c.z, p.x + m.normal.0 * 0.2, p.z + m.normal.1 * 0.2) {
+                    let centred = (dx * h.dir.x + dy * h.dir.y + dz * h.dir.z) / d;
+                    if d < 20.0 && facing > 0.2 && centred > 0.96 && g.los(h.at.x, h.at.z, p.x + m.normal.0 * 0.2, p.z + m.normal.1 * 0.2) {
                         k = facing.min(1.0) * ((centred - 0.96) / 0.04).min(1.0) * (1.0 - d / 20.0).max(0.0).dpowf(0.6);
                     }
                 }

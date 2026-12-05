@@ -294,7 +294,8 @@ impl Game {
         let f = self.player.fwd();
         let toward = -(f.x * dx + f.z * dz);
         let watched = line && dist < 26.0 && toward > 0.9;
-        let lamp_on_it = self.player.flashlight_on && line && dist < 18.0 && toward > 0.95;
+        // (the lamp's own pose, not your eyes': the hand hangs below and right of them, and a beat behind)
+        let lamp_on_it = self.player.flashlight_on && line && dist < 18.0 && self.lamp_on(pos.x, pos.y + LAMP_AIM_Y, pos.z) > LAMP_ON_COS;
         // sight: in its view, a line, within its range (further when you are lit)
         let lit = you_lit > 0.35 || self.player.flashlight_on;
         let range = if lit { kd.sight_lit } else { kd.sight };

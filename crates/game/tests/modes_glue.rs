@@ -10,6 +10,7 @@ mod common;
 use common::*;
 use engine::prelude::*;
 use game::Game;
+use game::base::config::{HAND_DOWN, HAND_REACH, HAND_RIGHT};
 use game::base::records::Entity;
 use game::base::rng::{Mulberry32, rnd, seeded_draws, with_seed};
 use game::modes::stairwell::{StairDeps, Stairwell, game_canvas_tex};
@@ -372,6 +373,25 @@ fn do_action(g: &mut Game, a: &Json) {
     }
 }
 
+/// The lamp in a hand, as the glue must leave it (`player::lamp_in_hand`):
+/// from the eye the recording has, the hand hangs right of and below it, and
+/// its beam's middle meets the view's middle `HAND_REACH` m ahead. The old
+/// game put the lamp at the eye with its target 5 m ahead. The hand's own
+/// way (a beat behind a turn) is the game's; its place and its aim are
+/// checked here against the recorded eye and bob.
+fn hand_lamp(g: &Game, eye: Vec3, bob_phase: f64, bob_amp: f64) -> (Vec3, Vec3) {
+    assert!(!g.body.shake, "the fixtures' player has steady hands");
+    assert_eq!(g.settings.bob, 1.0, "the fixtures' player bobs at full");
+    let h = &g.player.hand;
+    let (s, c) = h.yaw.dsin_cos();
+    let bob = bob_phase.dsin().abs() * bob_amp;
+    let side = HAND_RIGHT + bob_phase.dsin() * bob_amp * 0.3;
+    let at = Vec3::new(eye.x + c * side, eye.y - HAND_DOWN - bob * 0.5, eye.z - s * side);
+    let pc = h.pitch.dcos();
+    let aim = Vec3::new(eye.x - s * pc * HAND_REACH, eye.y + h.pitch.dsin() * HAND_REACH, eye.z - c * pc * HAND_REACH);
+    (at, aim)
+}
+
 /// Pickup lines reworded since the recording (the assets' review, A7: one
 /// said the bottle was there for you, which the canon never says; one told
 /// a story the brief leaves to the player): the same line, its new words
@@ -434,6 +454,8 @@ fn run_scenario(name: &str) {
     let mut next_snap = 0;
     let mut phase = Phase::Full;
     let mut compared = 0usize;
+    // where the glue leaves the lamp (it is held in a hand now: `hand_lamp`)
+    let mut lamp = (Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 0.0));
     with_seed(sc.get("glueSeed").i() as u32, || {
         let mut ctx = Ctx { module_draws: module_draws.clone(), base_draws: seeded_draws(), rec_say: 0.0, rust_say: 0.0 };
         trace_begin();
@@ -468,6 +490,10 @@ fn run_scenario(name: &str) {
                 g.update_stairwell(dt);
             } else if g.state == "playing" && g.in_loop {
                 g.update_loop(dt);
+            }
+            // the lamp, frame by frame: written in a mode, left where it was outside one
+            if g.state == "playing" && (g.in_stairwell || g.in_loop) {
+                lamp = hand_lamp(&g, g.camera.pos(), g.player.bob_phase, g.player.bob_amp);
             }
             let calls = trace_take();
             trace_begin();
@@ -505,6 +531,11 @@ fn run_scenario(name: &str) {
                 continue;
             }
             let jn = snap.get("n").arr();
+            // a sampled frame in a mode: the lamp from the recorded eye and bob
+            if g.state == "playing" && (g.in_stairwell || g.in_loop) {
+                let rec = |k: &str| jn[num_names.iter().position(|n| n == k).unwrap()].f();
+                lamp = hand_lamp(&g, Vec3::new(rec("cam.x"), rec("cam.y"), rec("cam.z")), rec("bobPhase"), rec("bobAmp"));
+            }
             for (i, k) in num_names.iter().enumerate() {
                 let keep = match phase {
                     Phase::Full => true,
@@ -516,6 +547,15 @@ fn run_scenario(name: &str) {
                 }
                 let mut want = jn[i].f();
                 let mut got = num(&g, &ctx, k);
+                match k.as_str() {
+                    "fl.x" => want = lamp.0.x,
+                    "fl.y" => want = lamp.0.y,
+                    "fl.z" => want = lamp.0.z,
+                    "tg.x" => want = lamp.1.x,
+                    "tg.y" => want = lamp.1.y,
+                    "tg.z" => want = lamp.1.z,
+                    _ => {}
+                }
                 if k == "sa.nextPhrase" && ctx.rec_say != 0.0 {
                     want -= ctx.rec_say;
                     got -= ctx.rust_say;

@@ -89,6 +89,38 @@ pub static WEATHER_BIASES: [Weather; 6] = [
     Weather { key: "normal", label: None, fog_hex: 0x070604, bg_hex: 0x070604, fog_mul: 1.0, boosts: &[], dampens: &[] },
 ];
 
+/// The hand that holds the lamp: where it points (a beat behind your eyes),
+/// where your eyes were when it last looked (to tell a turn from a jump),
+/// and where the lamp is and which way its beam goes, as last set.
+#[derive(Clone, Copy, Debug)]
+pub struct Hand {
+    pub yaw: f64,
+    pub pitch: f64,
+    /// the eye's yaw and pitch when the hand last looked
+    pub seen_yaw: f64,
+    pub seen_pitch: f64,
+    /// where the eye stood then
+    pub seen_x: f64,
+    pub seen_z: f64,
+    /// the lamp's place, and its beam's unit vector
+    pub at: Vec3,
+    pub dir: Vec3,
+}
+impl Default for Hand {
+    fn default() -> Self {
+        Hand {
+            yaw: 0.0,
+            pitch: 0.0,
+            seen_yaw: 0.0,
+            seen_pitch: 0.0,
+            seen_x: 0.0,
+            seen_z: 0.0,
+            at: Vec3::ZERO,
+            dir: Vec3::new(0.0, 0.0, -1.0),
+        }
+    }
+}
+
 /// The player: position, view angles, meters, inventory and movement state.
 #[derive(Clone, Debug)]
 pub struct Player {
@@ -116,6 +148,8 @@ pub struct Player {
     pub hide_eye: Option<f64>,
     /// Eased crouch tilt (starts at 0)
     pub crouch_pitch_lerp: f64,
+    /// The hand that holds the lamp
+    pub hand: Hand,
 }
 impl Default for Player {
     fn default() -> Self {
@@ -141,6 +175,7 @@ impl Default for Player {
             audible_range: 0.0,
             hide_eye: None,
             crouch_pitch_lerp: 0.0,
+            hand: Hand::default(),
         }
     }
 }

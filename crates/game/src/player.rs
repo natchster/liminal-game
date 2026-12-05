@@ -765,6 +765,81 @@ impl Game {
         }
     }
 
+    /// The hand that holds the lamp follows your eyes: a beat behind a turn,
+    /// there at once when the eye jumps (a tool's camera, a floor's start, a
+    /// cut). The hand hangs to the right of and below the eye, and its
+    /// beam's middle meets the view's middle `HAND_REACH` m ahead. Sets the
+    /// lamp and its target, and keeps the lamp's place and way
+    /// (`player.hand`) for whatever the light reaches. No draw.
+    pub fn lamp_in_hand(&mut self, dt: f64, snap: bool) {
+        let cp = self.camera.pos();
+        let (yaw, pitch) = (self.player.yaw, self.player.pitch);
+        // the head's bob this step (as the camera's), and the hand's own swing
+        let bob = self.player.bob_phase.dsin().abs() * self.player.bob_amp * self.settings.bob;
+        let swing = self.player.bob_phase.dsin() * self.player.bob_amp * 0.3 * self.settings.bob;
+        // hands that shake (a third sweet: `secrets::keeps`): the beam
+        // trembles, a hand's few hertz on the game's clock, no draws
+        let (tx, ty) = if self.body.shake {
+            let t = self.perf_t;
+            (0.035 * ((t * 7.1).dsin() + 0.6 * (t * 11.3).dsin()), 0.03 * ((t * 8.3).dsin() + 0.5 * (t * 13.7).dcos()))
+        } else {
+            (0.0, 0.0)
+        };
+        let h = &mut self.player.hand;
+        let jumped = snap
+            || (yaw - h.seen_yaw).abs() > HAND_SNAP_TURN
+            || (pitch - h.seen_pitch).abs() > HAND_SNAP_TURN
+            || hypot2(cp.x - h.seen_x, cp.z - h.seen_z) > HAND_SNAP_MOVE;
+        h.seen_yaw = yaw;
+        h.seen_pitch = pitch;
+        h.seen_x = cp.x;
+        h.seen_z = cp.z;
+        let k = if jumped { 1.0 } else { (dt / HAND_LAG).min(1.0) };
+        h.yaw += (yaw - h.yaw) * k;
+        h.pitch += (pitch - h.pitch) * k;
+        let (hs, hc) = h.yaw.dsin_cos();
+        // the hand rides the step: half the head's bob, a little of its own swing
+        let side = HAND_RIGHT + swing;
+        let at = Vec3::new(cp.x + hc * side, cp.y - HAND_DOWN - bob * 0.5, cp.z - hs * side);
+        let pc = h.pitch.dcos();
+        let (fx, fy, fz) = (-hs * pc, h.pitch.dsin(), -hc * pc);
+        let aim = Vec3::new(cp.x + fx * HAND_REACH - fz * tx, cp.y + fy * HAND_REACH + ty, cp.z + fz * HAND_REACH + fx * tx);
+        let (dx, dy, dz) = (aim.x - at.x, aim.y - at.y, aim.z - at.z);
+        let d = (dx * dx + dy * dy + dz * dz).sqrt().max(1e-9);
+        h.at = at;
+        h.dir = Vec3::new(dx / d, dy / d, dz / d);
+        self.flashlight.position().copy(&at);
+        self.flashlight_target.position().set(aim.x, aim.y, aim.z);
+    }
+
+    /// The hand is where the eye is: nothing to follow (a floor's start, a
+    /// mode's door, a tool's camera).
+    pub fn hand_snap(&mut self) {
+        let (yaw, pitch) = (self.player.yaw, self.player.pitch);
+        let (x, z) = (self.player.pos.x, self.player.pos.z);
+        let h = &mut self.player.hand;
+        h.yaw = yaw;
+        h.pitch = pitch;
+        h.seen_yaw = yaw;
+        h.seen_pitch = pitch;
+        h.seen_x = x;
+        h.seen_z = z;
+    }
+
+    /// How squarely the lamp's beam falls on a point: the cosine of the angle
+    /// between the beam's way and the way from the hand to it (1 at the
+    /// beam's middle, 0 at its edge and beyond). The lamp's own pose, not
+    /// your eyes': the hand hangs below and right of them, and a beat behind.
+    pub fn lamp_on(&self, x: f64, y: f64, z: f64) -> f64 {
+        let h = &self.player.hand;
+        let (dx, dy, dz) = (x - h.at.x, y - h.at.y, z - h.at.z);
+        let d = (dx * dx + dy * dy + dz * dz).sqrt();
+        if d < 1e-6 {
+            return 1.0;
+        }
+        (dx * h.dir.x + dy * h.dir.y + dz * h.dir.z) / d
+    }
+
     pub fn update_player(&mut self, dt: f64) {
         let wk = self.weather_key();
         use crate::session::input::Act;
@@ -1037,24 +1112,9 @@ impl Game {
             cam.camera().fov = lerp(fov, target_fov, dt * 5.0); // the renderer derives the projection matrix from it
         }
         self.player_light.position().set(self.player.pos.x, 2.15, self.player.pos.z);
-        // flashlight rig follows camera
-        let cp = cam.pos();
-        self.flashlight.position().copy(&cp);
-        let fwd = self.player.fwd();
-        let pitch_cos = self.player.pitch.dcos();
-        // hands that shake (a third sweet: `secrets::keeps`): the beam
-        // trembles, a hand's few hertz on the game's clock, no draws
-        let (tx, ty) = if self.body.shake {
-            let t = self.perf_t;
-            (0.035 * ((t * 7.1).dsin() + 0.6 * (t * 11.3).dsin()), 0.03 * ((t * 8.3).dsin() + 0.5 * (t * 13.7).dcos()))
-        } else {
-            (0.0, 0.0)
-        };
-        self.flashlight_target.position().set(
-            cp.x + fwd.x * pitch_cos * 5.0 - fwd.z * tx,
-            cp.y + self.player.pitch.dsin() * 5.0 + ty,
-            cp.z + fwd.z * pitch_cos * 5.0 + fwd.x * tx,
-        );
+        // the lamp is in a hand, not in your eye (a tool's eye: nothing to follow)
+        let tool_eye = self.tool_eye;
+        self.lamp_in_hand(dt, tool_eye);
 
         // (a tool's eye takes nothing and falls into nothing: `tool_eye`)
         if !self.tool_eye {

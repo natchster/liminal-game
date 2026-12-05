@@ -130,7 +130,7 @@ pub fn sees_its_face(g: &Game, ei: usize) -> bool {
     if toward < VIEW || !g.e_los(pp.x, pp.z, pos.x, pos.z) {
         return false;
     }
-    let lamp = g.player.flashlight_on && toward > 0.9 && d < 18.0;
+    let lamp = g.player.flashlight_on && g.lamp_on(pos.x, pos.y + LAMP_AIM_Y, pos.z) > LAMP_ON_COS && d < 18.0;
     lamp || d < NEAR || g.e_region_light_at(g.tx(pos.x), g.tz(pos.z)) > LIT
 }
 

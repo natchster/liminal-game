@@ -308,6 +308,7 @@ impl Game {
         self.stair_audio.next_phrase = 2.5;
         self.stair_audio.next_knock = 45.0;
         self.stair_audio.step_acc = 0.0;
+        self.hand_snap();
         self.state = "playing".into();
         self.ui.fade.set_opacity(0.0);
         self.modes_msg("THE DOOR LOCKS BEHIND YOU. SOMEONE IS CRYING, FAR BELOW.", 4.0);
@@ -334,6 +335,7 @@ impl Game {
         }
         self.stair_near_exit = false;
         self.ui.prompt.set_text("");
+        self.hand_snap();
     }
 
     /// The door at the bottom: on to the next level
@@ -459,10 +461,7 @@ impl Game {
         }
         let fi = if self.player.flashlight_on { 3.2 * self.beam_battery_scale(0.5) } else { 0.0 };
         self.flashlight.set_intensity(fi);
-        self.flashlight.position().copy(&cp);
-        let fwd = self.player.fwd();
-        let pc = self.player.pitch.dcos();
-        self.flashlight_target.position().set(cp.x + fwd.x * pc * 5.0, cp.y + self.player.pitch.dsin() * 5.0, cp.z + fwd.z * pc * 5.0);
+        self.lamp_in_hand(dt, false);
         self.player_light.position().copy(&cp);
         // the dark wears on you; the lamp keeps it off
         if !self.player.flashlight_on {
@@ -712,6 +711,7 @@ impl Game {
         }
         self.loop_audio.step_acc = 0.0;
         self.loop_audio.touch_t = 0.0;
+        self.hand_snap();
         self.update_loop(0.0); // camera, lamps and fog before the first frame
         tr("renderer.compile", &[]);
         self.want_warm_up = true; // shader warm-up: the app compiles the scene after this frame
@@ -750,6 +750,7 @@ impl Game {
         self.ui.body.remove_class("in-loop");
         self.loop_near_exit = false;
         self.ui.prompt.set_text("");
+        self.hand_snap();
     }
 
     /// The door in room 1 at lap 0: out, to the next level
@@ -829,10 +830,8 @@ impl Game {
         let fi = if self.player.flashlight_on { 3.2 * self.beam_battery_scale(0.5) } else { 0.0 };
         self.flashlight.set_intensity(fi);
         let cp = self.camera.pos();
-        self.flashlight.position().copy(&cp);
         let fwd = self.player.fwd();
-        let pc = self.player.pitch.dcos();
-        self.flashlight_target.position().set(cp.x + fwd.x * pc * 5.0, cp.y + self.player.pitch.dsin() * 5.0, cp.z + fwd.z * pc * 5.0);
+        self.lamp_in_hand(dt, false);
         self.player_light.position().copy(&cp);
         // the nearest lamps take the pooled lights; the drift sets fog and sky
         let e = out.env;

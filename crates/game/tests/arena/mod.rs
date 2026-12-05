@@ -200,6 +200,7 @@ pub fn step_facing(g: &mut Game, dt: f64, toward: Option<(f64, f64)>, gait: Gait
     if let Some((x, z)) = face {
         look_at(g, x, z);
     }
+    hold_lamp(g, dt);
     g.perf_t += dt;
     g.now_ms += dt * 1000.0;
     g.update_entities(dt, g.perf_t);
@@ -208,6 +209,17 @@ pub fn step_facing(g: &mut Game, dt: f64, toward: Option<(f64, f64)>, gait: Gait
 /// You look at (x, z) (the yaw that faces it).
 pub fn look_at(g: &mut Game, x: f64, z: f64) {
     g.player.yaw = (-(x - g.player.pos.x)).datan2(-(z - g.player.pos.z));
+    hold_lamp(g, 0.0);
+}
+
+/// The lamp in the hand as the frame loop would have it: the eye where the
+/// player stands, and the hand there at once (`player::lamp_in_hand`). The
+/// arena moves the player by hand and runs no `update_player`, so nothing
+/// else would put the hand where the beam falls.
+pub fn hold_lamp(g: &mut Game, dt: f64) {
+    g.camera.set_pos(g.player.pos.x, EYE, g.player.pos.z);
+    g.hand_snap();
+    g.lamp_in_hand(dt, true);
 }
 
 /// The mode of creature `ei`.

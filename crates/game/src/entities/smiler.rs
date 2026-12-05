@@ -561,17 +561,16 @@ pub fn eyeshine(g: &mut Game, ei: usize) {
     let Some(c) = g.creature(ei) else { return };
     let rig = c.body.clone();
     let lamp = g.player.flashlight_on;
-    let cam = g.camera.pos();
-    let f = g.player.fwd();
+    let h = &g.player.hand;
     let has_head = rig.ix("head").is_some();
     for name in ["eye.L", "eye.R"] {
         let Some(m) = rig.meshes.get(name) else { continue };
         let mut k = 0.0;
         if lamp && has_head {
             let p = m.world_position();
-            let (dx, dy, dz) = (p.x - cam.x, p.y - cam.y, p.z - cam.z);
+            let (dx, dy, dz) = (p.x - h.at.x, p.y - h.at.y, p.z - h.at.z);
             let d = (dx * dx + dy * dy + dz * dz).sqrt().max(1e-6);
-            let in_beam = ((f.x * dx + f.y * dy + f.z * dz) / d - 0.86) / 0.11;
+            let in_beam = ((h.dir.x * dx + h.dir.y * dy + h.dir.z * dz) / d - 0.86) / 0.11;
             // how squarely it faces you: its head's forward against the way to you
             let yaw = rig.root.rotation().y;
             let facing = -(yaw.dsin() * dx + yaw.dcos() * dz) / (dx * dx + dz * dz).sqrt().max(1e-6);
