@@ -77,3 +77,46 @@ and 18 cm long, about three times a D cell each way. Both float and spin.
 | A3 | (this commit) | The pipeline: `docs/design/ASSETS.md` (what earns a place, the dossier, the order, the placement rules' format), the skill `make-asset`, the `placement-critic` (a player's "why could this be here?" from frames alone), `cargo xtask asset new | check | refs | write | rules | sheet` and the dossier's templates (`assets/src/props/TEMPLATE/`), `crates/game/assets/placement.json` (no asset yet); the session script asks people the question too (`PLAYTEST.md`) |
 | A4-A6 | (this commit) | Almond water and the battery through the pipeline (their dossiers, `assets/src/props/`): a plain 500 ml PET bottle and an alkaline D cell at their real sizes (`game/almond_water_and_battery.py`, ten parts; the four old fitted ones gone), one builder each for the seven places that made them (`core_props::pickups`: the bottle sealed, half or low, standing or on its side; the cell's printed film, an old one's crystals), still where they lie (no bob or turn), nothing glowing. Placement rules the game reads (`world::placement_rules`, after the floor settles, on a stream of its own, no draw moved), held by `what_the_rules_place_keeps_its_rules`. "Why could this be here?" asked twice (`placement-critic`): surfaces obvious; the floor's no-reason frames 4 → 2 (water) and 11 → 5 (battery) after the rules it gave: at the wall's foot, no lone pillar, 6 m apart, a bottle on the floor lying, a battery on the floor only in the dark or the halls walked with torches. A blind review against the old |
 | A7 | (this commit) | The review of A1-A6 by two fresh reviewers. The lore-keeper's: every almond water sealed and full (an opened one broke the yellow one's tell and what is said on picking one up: the half and low states gone; the yellowish one put away built by the same builder), the cell's make HALDEN (HOLLIS is a snack maker), its caution a handbook's and its lot code no date, the machine's painted cells and her camp's caps made to match, the two pickup lines that told the player a story gone, `LORE.md` written from the rules (*Survival*; no teapot). The code-reviewer's: a thing set on a surface rests on the thing's own level top, flat under it (`rest_on`; it floated on a box's top over flaps, vases and chair backs), held by rays in the test; one pass for any asset marked `by = "rules"` (its stream from its name, `count`'s most kept, `on = "wall"` and levels before 4 refused); the Loop's pickups instances of the builders' parts; a pickup's state from both coordinates whole; her camp's pickups kept clear of and apart from; the bundle held to its sources (`the_bundle_is_its_sources`); the water drawn inside its own bottle only (a shared origin, not a render order); the cost measured in turn against A6 and `5946106` (`../engineering/PERF.md`: none to speak of; no run recorded while the machine is not quiet) |
+
+## Every mark names its cause (2026-12-05)
+
+**Why.** "the wall stains as overlapping outlined ellipses (on every floor:
+the most artificial thing on the sheets)"
+([`../research/assets-census.md`](../research/assets-census.md)); "the stains
+of sharp-edged, overlapping translucent ellipses read as drawn"
+([`2026-11-16-assets.md`](../research/playtests/visual/2026-11-16-assets.md));
+the census's class is "Hard-edged decals. Stains, mould, rust streaks, chalk,
+peeled paint and water streaks as polygons and ellipses with hard edges"
+([`../research/props-census.md`](../research/props-census.md)), and the
+floor's are "perfect ellipses" ([`QUALITY.md`](QUALITY.md)). The notes
+already hold the recipes: on carpet "a dark patch with a soft ragged edge and
+a darker rim where the dirt wicked out", on a hard floor "a dark film with a
+sharp lobed edge, a damp margin and a sheen"
+([`what_a_floors_weather_leaves.md`](../research/props-remodelling/what_a_floors_weather_leaves.md));
+paint "lets go where damp comes through the wall"; rust "darkest round the
+fixing where the rust is made, then orange-brown runs, wider and paler"; a
+leak's tongue "rims tide-lined as each wetting dried"; mould "in trails where
+the damp ran"
+([`wall_marks_and_wear.md`](../research/props-remodelling/wall_marks_and_wear.md));
+the wall's memory of a thing taken away is "the wall behind it cleaner and
+less faded than round it, a ghost of dust and soot along its edges (thickest
+along its top…)"
+([`things_on_a_wall_and_one_box.md`](../research/props-remodelling/things_on_a_wall_and_one_box.md)).
+The game has that last prop, and the census graded it "clean and even, with
+no dust line along the top"
+([`review1.md`](../research/props-census/review1.md)).
+
+**The rule.** Every mark placer names a cause (a drip point, a tide line, a
+hand, a footpath, a thing taken away), a direction, and the surface's
+response; the painter draws the edge that surface asks for. No mark is a
+plain ellipse. Its risk is being fixed as a list and drifting back, which the
+lint prevents.
+
+| # | Step | Done when |
+|---|---|---|
+| I15 | **The rule and the lint**: the rule written into `../design/ASSETS.md`; a lint beside the material lint — a decal's alpha must fall off softly at its edge, and a stain's outline must not be an ellipse or a polygon | the lint's known answers: it fails on today's stain textures and passes on the new ones |
+| I16 | **The ghosts**: the wall's memory of a thing taken away, true to the notes — the dust line thickest along the top, the edges uneven | each from its census camera, judged blind against its old self |
+| I17 | **The floor stains**: carpet's soft ragged patch with its darker rim; a hard floor's film with a sharp lobed edge, damp margin and sheen | the same; the lint passes |
+| I18 | **The wall stains** (`MILESTONES.md` 24's first item) | the same; the lint passes |
+| I19 | **What else the census found broken in what stays** (the rest of `MILESTONES.md` 24): a bookshelf floating half way up a wall, an emergency light on the floor, a coffee spill's octagon edge, gauges on bare wallpaper, a pipe leaking from nothing, a crib's end and a pinwheel standing on nothing, a skateboard's wheels on its top, a tap with no basin, a chalk arrow lettered like the game's own text, the brown lumps clinging to the cardboard boxes' corners, the census camera framing the wrong thing | each reproduced from its census camera, fixed, judged blind against its old self |
+| I20 | **Evidence and the ledger**: `QUALITY.md`, `content.json`, the placers' notes | the full check passes |

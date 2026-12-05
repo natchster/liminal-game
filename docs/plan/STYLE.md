@@ -141,3 +141,35 @@ accepted with the reason, no look anchor moved |
 | R12 | | **The modelled detail where it counts**: the asset pipeline's passes for what the eye rests on near (the census's worst readers) |
 | R13 | | **The full playtest**: every family of floor toured and judged, the blind reviews of the program's pairs |
 | R14 | | **The judgement**: the ledger and the grades (`QUALITY.md`, `STYLE.md`) updated with the evidence; the program closed or its remainder queued |
+
+## The player's body (2026-12-05): the lamp in a hand
+
+**Why.** The flashlight is the one light that follows the player (the stated
+exception to "light belongs to places", `../design/STYLE.md`), and it sits
+exactly at the eye: `player.rs` puts it at the camera every frame. The
+research is against that. "Under a flashlight held at the eye, relief casts
+almost no visible shadow"; "Our flashlight sits at the camera… Relief shows
+only as N·L darkening at grazing angles"; "Relief disappears under a coaxial
+flashlight… Judge every creature in-engine under the flashlight"
+([`../research/modelling.md`](../research/modelling.md)). The visual playtest
+measured the near field three times: "The flashlight at 35 cm from pale tile
+or concrete washes the frame to a flat white disc, its texture gone"
+([`2026-11-16-assets.md`](../research/playtests/visual/2026-11-16-assets.md);
+again in [`2026-11-17-doors.md`](../research/playtests/visual/2026-11-17-doors.md)
+and [`2026-11-17-utility-halls.md`](../research/playtests/visual/2026-11-17-utility-halls.md)).
+The lamp is as strong as a ceiling panel's spotlight (14.0).
+
+**What is known.** The engine casts no shadows
+([`what_a_floors_weather_leaves.md`](../research/props-remodelling/what_a_floors_weather_leaves.md)),
+so the gain is in shading and in the near field, not in cast shadows. Eyeshine
+wants the light "roughly coaxial with the viewer"
+([`../research/modelling.md`](../research/modelling.md)), which a hand-held
+lamp still is beyond a couple of metres; it is checked at 8 m. The breath and
+the body's own sounds are the other half of the body, in
+[`VOICES.md`](VOICES.md).
+
+| # | Step | Done when |
+|---|---|---|
+| I1 | **The lamp in a hand**: held about 0.28 m right and 0.22 m below the eye, aimed so the beam's centre meets the view centre at about 6 m; the hand lags the eye by about 0.1 s and sways with the step, both from the game's clock and the player's input, so a replay holds (the hand's state is part of the floor's anchor) | a test of the hand's pose (its offset, its aim's convergence at 6 m, its lag, at rest and walking); a bot recording with the lamp on replays exactly; creature frames at 2, 4 and 8 m and a wall at 35 cm before and after; a blind review, both orders; the creature goldens re-accepted with the reason; frames in lit places unchanged |
+| I2 | **The near field**: the lamp eased down when the first thing in its beam is nearer than about 0.8 m | a wall at 35 cm keeps its texture (frames before and after from the same cameras); the blind review of I1's pairs repeated on them; the goldens it moves re-accepted with the reason |
+| I5 | **Evidence and the ledger** (with [`VOICES.md`](VOICES.md)): the review's verdict, `QUALITY.md`, `content.json`, the design doc's word for the lamp | the full check passes; the bench within budget |

@@ -227,6 +227,55 @@ the bench run and the tests made quicker.
 | X24 | Maintenance: review, bench, tests |
 | X25 | Evidence and the ledger |
 
+The run as it stands (2026-12-05): since the 23rd the facility run and the
+creatures session's work were merged on `main`; the props' painted steel and
+kraft (P9), the photoreal program's R1–R9b (the surfaces, the soundscape, the
+entities) and the Building's third pass (V0–V5, each floor carrying a
+condition of its own) landed; the hosted CI is green and the suite a third
+quicker (`08f01cf`); the fourth pass's plan is written (`eb88562`). What is
+left of those still wants a person — the blind reviews, people's playtest,
+the bench on a quiet machine.
+
+The five from the research reading (2026-12-05): what the notes hold that is
+neither built nor queued. Every Markdown file under `docs/research/` was read
+(143 files, 23,316 lines) and what it showed was weighed against the code and
+this queue: the look has been worked hard and what is left of it is mostly
+queued already; the weakest grade in the scorecard is people (Playtesting,
+D); and four leads in the notes are neither built nor queued — the player's
+own body under the lamp, the Building's door lamps and void, trust in a tell,
+and marks with a cause. Each is cut into steps below. Each step is its own
+commit with its tests, its evidence and its push; every fifth commit, a
+review of the code's quality, the game's performance (`cargo xtask bench`)
+and the tests' own time, whose findings are made better in the review's own
+commit. The brief and the gates of each step are in the topic's plan, named
+in the table.
+
+| # | Step | Its plan |
+|---|---|---|
+| I1 | **The lamp in a hand**: the flashlight leaves the eye — held about 0.28 m right and 0.22 m below it, aimed to meet the view centre at about 6 m, the hand lagging the eye by about 0.1 s and swaying with the step, from the game's clock and input so a replay holds | `STYLE.md` |
+| I2 | **The near field**: the lamp eased down when the first thing in its beam is nearer than about 0.8 m, so pale tile at 35 cm is no longer a flat white disc | `STYLE.md` |
+| I3 | **The breath follows the director**: the breath layer's gain driven by the director's tension as well as stamina, held while you hold your breath, let out in the relief | `VOICES.md` |
+| I4 | **The body speaks**: `startle` and `aftermath` as breath (a catch, a swallow, a long exhale) rather than words, until a person has listened; "What's that siren for?" the first line to go | `VOICES.md` |
+| I5 | **The body: evidence and the ledger** | `STYLE.md`, `VOICES.md` |
+| I6 | **The door lamps' light**: what each door lamp puts into the light map shaped as a hooded bulkhead throws it — out and down the walk, the wall behind and above the fitting unlit | `MEGASTRUCTURE.md` |
+| I7 | **The door lamp's fitting**: a lens, a cage and a source you can see, so that from 2–3 m it is a lamp and not a white block | `MEGASTRUCTURE.md` |
+| I8 | **The void reads deep** (X13): sheets of haze down to the fog's floor, and the clear colour darker than the stone in every Building frame | `MEGASTRUCTURE.md` |
+| I9 | **The pale mint rectangles**: frames and glass with depth, or gone | `MEGASTRUCTURE.md` |
+| I10 | **The light: evidence and the ledger** | `MEGASTRUCTURE.md` |
+| I11 | **The lie's memory and gate**: the cue you have answered correctly most often, subverted once a run, never before the fifth floor of the rooms, never on the floor after a death | `ENTITIES.md` |
+| I12 | **The first subverted cue**: the Hound's sniff, then quiet, then the Smiler's click from the other side; the strike gate untouched | `ENTITIES.md` |
+| I13 | **The other cues**: the corner's hum, the pane's tick, the knock's rhythm at the cell, the siren's all-clear | `ENTITIES.md` |
+| I14 | **The lie: evidence and the ledger**: one a run in the pacing log; the playtest's "Did anything feel unfair?" | `ENTITIES.md` |
+| I15 | **Every mark names its cause**: the rule for mark placers (a cause, a direction, the surface's response) and a lint beside the material lint, with its known answers | `ASSETS.md` |
+| I16 | **The ghosts**: the wall's memory of a thing taken away, true to the notes — the dust line thickest along the top, the edges uneven | `ASSETS.md` |
+| I17 | **The floor stains** | `ASSETS.md` |
+| I18 | **The wall stains** (24's first item) | `ASSETS.md` |
+| I19 | **What else the census found broken in what stays** (the rest of 24), each from its census camera, judged blind against its old self | `ASSETS.md` |
+| I20 | **The marks: evidence and the ledger** | `ASSETS.md` |
+| I21 | **The session kit**: a runner's page for the five-strangers round, the records ready, F9 from the title, verify, frames | `TOOLING_ROADMAP.md` 4.6 |
+| I22 | **The measures from a recording**: time to the first of her marks, time to the door on levels 1–3, turn-backs and where, the tension trace read for small swings | `TOOLING_ROADMAP.md` 4.6 |
+| I23 | **The five sessions** (people) and what they show: aids only where the recordings show people lost; the Playtesting row | `TOOLING_ROADMAP.md` 4.6, `QUALITY.md` |
+
 ## Done
 
 | # | Commit | Notes |

@@ -502,6 +502,27 @@ overstates it by 33–41 points ("Reliability without Validity"), and a judge
 can be consistent without being right. A reviewer gets to block changes only
 above an agreed kappa.
 
+**4.6 Five strangers (2026-12-05).** The scorecard's weakest row is
+Playtesting, D: "No human has played this build since the tension pass"; the
+Voices, Cutscenes and Building rows say the same in other words. The script
+exists ([`../research/PLAYTEST.md`](../research/PLAYTEST.md): brief, twenty
+minutes of silent observation, debrief, the ↑/↓ tension trace) and so does
+the kit (F9, `--replay-verify`, `--replay-frames`, `cargo xtask heatmap`).
+What is missing is the round itself, and a way to read a recording for the
+four things the research says matter: time to the first of her marks; time to
+the door on levels 1–3; turn-backs, and where; and the tension trace read for
+small swings rather than peaks, because the one study that measured this
+found that "Enjoyment followed small-scale fluctuations along an inverted U"
+([`../research/creature-ai-and-fear.md`](../research/creature-ai-and-fear.md)).
+Aids are added only where the recordings show people lost
+([`../research/wayfinding-and-secrets.md`](../research/wayfinding-and-secrets.md)).
+
+| # | Step | Done when |
+|---|---|---|
+| I21 | **The session kit**: a runner's page (what to say, what to press, what to keep), the records ready under `../research/playtests/`, F9 from the title, the verify and frames commands | the page is followed once end to end on a bot recording |
+| I22 | **The measures from a recording**: a tool that reads a recording and prints the four measures and the tension trace's small swings | its tests on bot recordings (known answers); a run on a bot's floor |
+| I23 | **The five sessions** (people; five evenings) and what they show: the records, the heatmaps, the aids only where people were lost, the Playtesting row of [`QUALITY.md`](QUALITY.md) | five records in `../research/playtests/`; the row moves off D when the first round's findings are fixed |
+
 ## Phase 5 — continuous drift control
 
 **5.1 CI.**

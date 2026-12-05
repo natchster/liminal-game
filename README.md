@@ -8,6 +8,13 @@ practice, both as software (a game that repeats exactly, is tested and
 playtested on every change, and grows without breaking) and as design (the
 research every creature, place and sound rests on).
 
+[![check](https://github.com/natchster/liminal-game/actions/workflows/check.yml/badge.svg)](https://github.com/natchster/liminal-game/actions/workflows/check.yml)
+· [Liminal license 1.0](LICENSE) · macOS on Apple Silicon · Rust 1.100
+
+[The game](#the-game) · [The harness](#the-harness) ·
+[Research and materials](#research-and-materials) ·
+[All the docs](docs/README.md)
+
 ## The game
 
 You came after her: to the walkway of a tunnel in Seoul that she measured
@@ -37,17 +44,14 @@ page of her notebook at each. Follow her down.
 
 <table>
   <tr>
-    <td><img src="docs/design/screenshots/the-well.jpg" alt="The Well: concrete galleries and windows around a void"></td>
-    <td><img src="docs/design/screenshots/the-stair-halls.jpg" alt="The Stair Halls: a stone passage under a tower of lit windows, an exit at its end"></td>
+    <td align="center"><a href="docs/design/screenshots/the-well.jpg"><img src="docs/design/screenshots/the-well.jpg" alt="The Well: concrete galleries and windows around a void" width="400"></a><br><sub><b>The Well</b> · level 1 · galleries and windows round a void</sub></td>
+    <td align="center"><a href="docs/design/screenshots/the-stair-halls.jpg"><img src="docs/design/screenshots/the-stair-halls.jpg" alt="The Stair Halls: a stone passage under a tower of lit windows, an exit at its end" width="400"></a><br><sub><b>The Stair Halls</b> · level 2 · the way to the door</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/design/screenshots/the-rooms.jpg" alt="Yellow rooms under fluorescent tiles, something on all fours at the end of the hall"></td>
-    <td><img src="docs/design/screenshots/the-pillar-hall.jpg" alt="A hall of concrete pillars, a thin figure standing far down it"></td>
+    <td align="center"><a href="docs/design/screenshots/the-rooms.jpg"><img src="docs/design/screenshots/the-rooms.jpg" alt="Yellow rooms under fluorescent tiles, something on all fours at the end of the hall" width="400"></a><br><sub><b>The rooms</b> · level 6 · something on all fours, 8 m off</sub></td>
+    <td align="center"><a href="docs/design/screenshots/the-pillar-hall.jpg"><img src="docs/design/screenshots/the-pillar-hall.jpg" alt="A hall of concrete pillars, a thin figure standing far down it" width="400"></a><br><sub><b>A pillar hall</b> · level 5 · a thin figure, 10 m off</sub></td>
   </tr>
 </table>
-
-*Above, two of the Building's floors: the Well and the Stair Halls. Below,
-the rooms inside its walls, and what walks them, seen from afar.*
 
 To play, on an Apple Silicon Mac with Rust installed: `cargo run --release`.
 The requirements, the app bundle and every command-line option are in
@@ -63,66 +67,52 @@ judge one kind of evidence, and gates that every change passes
 ([`docs/engineering/AGENTS.md`](docs/engineering/AGENTS.md)). `CLAUDE.md` is
 the map an agent reads first.
 
-**The game loop.** A floor is a pure function of the run's seed and its
-number; every frame then moves the world in one fixed order, on the game's
-own clock, so a session can be recorded and replayed exactly. Above the
-creatures, the directors decide what the place does next
+### The game loop
+
+A floor is a pure function of the run's seed and its number; every frame then
+moves the world in one fixed order, on the game's own clock, so a session can
+be recorded and replayed exactly. Above the creatures, the directors decide
+what the place does next
 ([`docs/engineering/ARCHITECTURE.md`](docs/engineering/ARCHITECTURE.md)).
 
-![The game loop: a floor is built from its seed, then each frame takes the input, moves the world, lets the directors decide and presents light and sound; the pacing director cycles calm, build, peak and relax](docs/engineering/diagrams/game-loop.svg)
+<p align="center"><a href="docs/engineering/diagrams/game-loop.svg"><img src="docs/engineering/diagrams/game-loop.svg" alt="The game loop: a floor is built from its seed, then each frame takes the input, moves the world, lets the directors decide and presents light and sound; the pacing director cycles calm, build, peak and relax" width="1200"></a></p>
 
-**The pipelines.** Assets are built from sources in the repository, changes
-are made under hooks and checked on every stop, and playtests by bots, by a
-visual tour, by recordings and by people find what the gates cannot. What any
-of them finds becomes a check
+### The pipelines
+
+Assets are built from sources in the repository, changes are made under hooks
+and checked on every stop, and playtests by bots, by a visual tour, by
+recordings and by people find what the gates cannot. What any of them finds
+becomes a check
 ([`docs/engineering/DEVELOPMENT.md`](docs/engineering/DEVELOPMENT.md),
 [`docs/engineering/VISUAL_PLAYTEST.md`](docs/engineering/VISUAL_PLAYTEST.md),
 [`docs/engineering/TRUST.md`](docs/engineering/TRUST.md)).
 
-![The pipelines: assets, changes and playtests feed one set of gates, and what any of them finds becomes a check](docs/engineering/diagrams/pipelines.svg)
+<p align="center"><a href="docs/engineering/diagrams/pipelines.svg"><img src="docs/engineering/diagrams/pipelines.svg" alt="The pipelines: assets, changes and playtests feed one set of gates, and what any of them finds becomes a check" width="1200"></a></p>
 
 ## Research and materials
 
 Every decision in the design quotes the research it rests on, and every
 source is linked ([`docs/research/SOURCES.md`](docs/research/SOURCES.md), the
-notes in [`docs/research/`](docs/research/README.md)). The core themes:
+notes in [`docs/research/`](docs/research/README.md)).
 
-**Good game design**
+### Good game design
 
-- **Fear and pacing.** AI directors and the cycle of build-up, peak and
-  relief; creature AI that is frightening and fair (tells before a strike,
-  a counter for every threat): [`creature-ai-and-fear.md`](docs/research/creature-ai-and-fear.md),
-  [`docs/design/ENTITIES.md`](docs/design/ENTITIES.md).
-- **Rule-monsters and folklore.** Why the SCP Foundation's rules frighten,
-  the Backrooms' entities and the Samosbor, creepypasta and folklore, and how
-  a thing is pictured so it frightens: [`scp.md`](docs/research/scp.md),
-  [`backrooms-and-samosbor.md`](docs/research/backrooms-and-samosbor.md),
-  [`folklore-and-imaging.md`](docs/research/folklore-and-imaging.md).
-- **Liminal places.** Emptiness, monotony, the familiar made wrong; levels
-  generated with a purpose for every area, route marks and things put away:
-  [`docs/design/PILLARS.md`](docs/design/PILLARS.md),
-  [`wayfinding-and-secrets.md`](docs/research/wayfinding-and-secrets.md).
-- **Real things, slightly wrong.** Props, vending machines and windows made
-  from real ones, then made uncanny: [`props-census.md`](docs/research/props-census.md),
-  [`vending-machines.md`](docs/research/vending-machines.md),
-  [`window-horror.md`](docs/research/window-horror.md).
-- **A voice under the breath.** Barks chosen like Valve's dynamic dialog,
-  never said twice: [`inner-voice.md`](docs/research/inner-voice.md).
+| Theme | What it rests on |
+|---|---|
+| Fear and pacing | AI directors and the cycle of build-up, peak and relief; creature AI that is frightening and fair (tells before a strike, a counter for every threat): [`creature-ai-and-fear.md`](docs/research/creature-ai-and-fear.md), [`docs/design/ENTITIES.md`](docs/design/ENTITIES.md) |
+| Rule-monsters and folklore | Why the SCP Foundation's rules frighten, the Backrooms' entities and the Samosbor, creepypasta and folklore, and how a thing is pictured so it frightens: [`scp.md`](docs/research/scp.md), [`backrooms-and-samosbor.md`](docs/research/backrooms-and-samosbor.md), [`folklore-and-imaging.md`](docs/research/folklore-and-imaging.md) |
+| Liminal places | Emptiness, monotony, the familiar made wrong; levels generated with a purpose for every area, route marks and things put away: [`docs/design/PILLARS.md`](docs/design/PILLARS.md), [`wayfinding-and-secrets.md`](docs/research/wayfinding-and-secrets.md) |
+| Real things, slightly wrong | Props, vending machines and windows made from real ones, then made uncanny: [`props-census.md`](docs/research/props-census.md), [`vending-machines.md`](docs/research/vending-machines.md), [`window-horror.md`](docs/research/window-horror.md) |
+| A voice under the breath | Barks chosen like Valve's dynamic dialog, never said twice: [`inner-voice.md`](docs/research/inner-voice.md) |
 
-**Good software creation**
+### Good software creation
 
-- **The same game twice.** Deterministic levels and frames, correctly
-  rounded math, replays and saves as one format: [`replays.md`](docs/research/replays.md),
-  [`docs/engineering/REPLAYS.md`](docs/engineering/REPLAYS.md).
-- **Testing what cannot be asserted.** Golden frames, blind A/B reviews,
-  reviewers calibrated on known answers, a visual tour of every edge, and
-  people's playtests: [`visual-qa.md`](docs/research/visual-qa.md),
-  [`docs/research/PLAYTEST.md`](docs/research/PLAYTEST.md).
-- **Agents that can be trusted.** Whose words an agent acts on in a public
-  repository, and the gates that hold it: [`agent-trust.md`](docs/research/agent-trust.md),
-  [`docs/engineering/TRUST.md`](docs/engineering/TRUST.md).
-- **Performance with a budget.** Every speed-up measured against a recorded
-  history: [`docs/engineering/PERF.md`](docs/engineering/PERF.md).
+| Theme | What it rests on |
+|---|---|
+| The same game twice | Deterministic levels and frames, correctly rounded math, replays and saves as one format: [`replays.md`](docs/research/replays.md), [`docs/engineering/REPLAYS.md`](docs/engineering/REPLAYS.md) |
+| Testing what cannot be asserted | Golden frames, blind A/B reviews, reviewers calibrated on known answers, a visual tour of every edge, and people's playtests: [`visual-qa.md`](docs/research/visual-qa.md), [`docs/research/PLAYTEST.md`](docs/research/PLAYTEST.md) |
+| Agents that can be trusted | Whose words an agent acts on in a public repository, and the gates that hold it: [`agent-trust.md`](docs/research/agent-trust.md), [`docs/engineering/TRUST.md`](docs/engineering/TRUST.md) |
+| Performance with a budget | Every speed-up measured against a recorded history: [`docs/engineering/PERF.md`](docs/engineering/PERF.md) |
 
 The docs are sorted by kind (the game, the research, the plan, the code):
 [`docs/README.md`](docs/README.md).

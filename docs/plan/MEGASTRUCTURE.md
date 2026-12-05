@@ -363,3 +363,34 @@ own commit and push. What moves a look is judged blind (`cargo xtask ab`);
 what sounds is rendered to a WAV and, where the rules say so, left for a
 person's ears. The bundle is rebuilt at X25; every commit is pushed as it
 lands.
+
+## The Building's light made honest (2026-12-05)
+
+**Why.** The Building's visual playtest left five items "for a person"; four
+are light, and they are on the first three levels of the game
+([`2026-11-13-building-1-3.md`](../research/playtests/visual/2026-11-13-building-1-3.md)):
+"The walls under the door lamps wash out to near-white (a mean of 0.53–0.88
+of white where the Well's band is 0.06–0.17)"; "The door lamp a featureless
+white block from 2–3 m; the hood's top edge a near-white sliver"; "The void…
+is drawn as a flat, even cool grey (the clear colour), lighter than the
+stone, the masses' feet cut against it"; "The pale mint rectangles on the
+Stair Halls' far walls (lit windows?), without frames or glass" (the
+scorecard reads them as "a vertical dashed column of flat, bright, pale-mint
+squares … read as a guide line", [`QUALITY.md`](QUALITY.md)). The rule they
+break is `../design/STYLE.md`: "worn materials under weak fluorescent light…
+and real darkness between the lit parts". The lead the research gives: a
+lamp that throws its light where a hooded bulkhead would, so the walk is lit
+and the wall behind the fitting is not.
+
+**What is known.** `MILESTONES.md` 15 (X7) decides that the lamp posts stop a
+body while "the lamp and its light stay where they are": the two are kept
+apart. The void's depth is X13 of the fourth pass, which V5 left open; it is
+done here as I8, with one invariant added.
+
+| # | Step | Done when |
+|---|---|---|
+| I6 | **The door lamps' light**: what each door lamp puts into the light map is shaped as a hooded bulkhead throws it — out and down the walk, with the wall behind and above the fitting unlit; light-map data, not a shader read | the record's camera `s7 L1_0612_at` before and after (`--shots-at`), the wall's mean under a lamp inside the Well's band (0.06–0.17 of white); `cargo xtask shots` bands hold; a blind review; the goldens it moves accepted with `--accept-look` and the reason |
+| I7 | **The door lamp's fitting**: a lens, a cage and a source you can see, so that from 2–3 m it is a lamp and not a white block | the record's camera `s4242 L1_1074_right` before and after; a blind review; the goldens accepted with the reason |
+| I8 | **The void reads deep** (X13): sheets of haze at heights down to the fog's floor, the way the assembly's fog is laid, so looking down crosses them and far faces sink behind them; and one invariant: the clear colour is darker than the stone in every Building frame | the record's camera `s4242 L2_0263_up` before and after; a test that no Building frame's void is lighter than the stone beside it; a blind review; the bench within budget |
+| I9 | **The pale mint rectangles**: frames and glass with depth, or gone; as they stand they are the one thing on the Stair Halls that reads as a signpost | the record's camera `s7 L2_1077_right` before and after; a blind review |
+| I10 | **Evidence and the ledger**: `QUALITY.md`, `content.json`, `LORE.md` where the windows are named, the fourth pass's table (X13 done) | the full check passes; the bench within budget |
