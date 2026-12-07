@@ -352,6 +352,49 @@ fn the_hand_is_there_at_once_when_the_eye_jumps() {
     frame(&mut r, DT);
     r.g.tool_eye = false;
     assert_eq!(r.g.player.hand.yaw, r.g.player.yaw);
+    // the lamp's place and way are the hand's too: an eye put somewhere else, and the hand snapped
+    frames(&mut r, 30);
+    let cp = r.g.camera.pos();
+    r.g.camera.set_pos(cp.x + 1.0, cp.y, cp.z + 0.5);
+    r.g.player.yaw += 0.5;
+    r.g.hand_snap();
+    let h = r.g.player.hand;
+    let (rx, rz) = (h.yaw.dcos(), -h.yaw.dsin());
+    assert!(
+        (h.at.x - (cp.x + 1.0) - rx * HAND_RIGHT).abs() < 1e-6 && (h.at.z - (cp.z + 0.5) - rz * HAND_RIGHT).abs() < 1e-6,
+        "the lamp is where the snapped hand is"
+    );
+    assert!((h.at.y - (cp.y - HAND_DOWN)).abs() < 1e-3);
+    let f = r.g.player.fwd();
+    assert!(
+        r.g.lamp_on(cp.x + 1.0 + f.x * HAND_REACH, cp.y, cp.z + 0.5 + f.z * HAND_REACH) > 0.999999,
+        "and its beam meets that eye's middle"
+    );
+}
+
+#[test]
+fn the_hand_sways_with_the_step() {
+    let mut r = rig(27, 5);
+    face_south(&mut r.g);
+    press(&mut r.g, "KeyW");
+    let (mut lo, mut hi) = (f64::MAX, f64::MIN);
+    for _ in 0..120 {
+        frame(&mut r, DT);
+        let g = &r.g;
+        let p = &g.player;
+        let cp = g.camera.pos();
+        let h = p.hand;
+        let bob = p.bob_phase.dsin().abs() * p.bob_amp * g.settings.bob;
+        let swing = p.bob_phase.dsin() * p.bob_amp * 0.3 * g.settings.bob;
+        let (rx, rz) = (h.yaw.dcos(), -h.yaw.dsin());
+        // the hand rides the step: half the head's bob, a little of its own swing
+        let side = (h.at.x - cp.x) * rx + (h.at.z - cp.z) * rz;
+        assert!((side - (HAND_RIGHT + swing)).abs() < 1e-6, "side {side}, swing {swing}");
+        assert!((h.at.y - (cp.y - HAND_DOWN - bob * 0.5)).abs() < 1e-6, "height {} bob {bob}", h.at.y - cp.y);
+        lo = lo.min(side);
+        hi = hi.max(side);
+    }
+    assert!(hi - lo > 0.01, "the hand swings with the step: {lo}..{hi}");
 }
 
 #[test]
@@ -408,6 +451,25 @@ fn what_perceives_the_lamp_follows_the_hand() {
     // and it follows within the second
     frames(&mut r, 60);
     assert!(r.g.perceive(ei).lamp_on_it);
+    // near: the beam's middle is on an upright face, and over a low one
+    let face = r.g.entities[ei].face_y;
+    let eye = r.g.camera.pos().y;
+    r.g.entities[ei].g.set_pos(px, 0.0, pz + 1.5);
+    frames(&mut r, 30);
+    assert!(r.g.perceive(ei).lamp_on_it, "1.5 m: on its face ({face:.2} m up)");
+    r.g.entities[ei].g.set_pos(px, 0.0, pz + 0.5);
+    frames(&mut r, 30);
+    assert!(!r.g.perceive(ei).lamp_on_it, "0.5 m: the hand's offset has taken the beam off its face");
+    let hi = r.g.add_entity("hound", r.g.tx(px), r.g.tz(pz + 1.0), 0);
+    r.g.entities[hi].g.set_pos(px, 0.0, pz + 1.0);
+    frames(&mut r, 30);
+    let hface = r.g.entities[hi].face_y;
+    assert!(!r.g.perceive(hi).lamp_on_it, "a hound at 1 m ({hface:.2} m up): the beam passes over it");
+    // (the faces: a Smiler's at 1.92 m, a hound's at 0.61 m, the eye at 1.62 m)
+    assert!(
+        (face - 1.92).abs() < 0.01 && (hface - 0.61).abs() < 0.01 && (eye - 1.62).abs() < 0.01,
+        "heights moved: {face}, {hface}, {eye}"
+    );
 }
 
 #[test]

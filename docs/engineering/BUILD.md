@@ -89,7 +89,7 @@ Rendered offscreen, never from the screen.
 | `--scale 2` | Render at this backing scale (2 = Retina) |
 | `--screen NAME` | With `--play`: put a list or card up 45 frames before the shot (`pause`, `leave`, `settings`, `brightness`, `controls`, `recording`, `replays`, `dead`, `notebook`, `cutscene`, the way in's `tunnel`, `tunnel-door`, `tunnel-open`, …; `CLAUDE.md` lists them all) |
 | `--showcase smiler[:dist[:walk]] [--death]` | Keep a creature (`smiler`, `hound`, `watcher`, …) in front of the camera at that distance, or place it there once and let it go about (`walk`); `--death` lets it kill you just before the shot. A floor of the rooms (level 4 on): nothing walks the Building |
-| `--lamp` | The flashlight on at full beam: for the whole `--screenshot` run (its battery does not run down), and at every camera of `--shots-at`, `--prop-census`, `--far-figure` and `--tour`, which otherwise light a view by it only where it is dark |
+| `--lamp` | The flashlight on at full beam: with `--play`, for the whole `--screenshot` run (its battery does not run down); and at every camera of `--shots-at`, `--prop-census`, `--far-figure`, `--knock-demo`, `--vending-demo` and `--tour`, which otherwise light a view by it only where it is dark. A plain `--screenshot` without `--play` refuses it: the lamp is held in a hand, and only play has a player to hold it |
 
 ### Levels
 

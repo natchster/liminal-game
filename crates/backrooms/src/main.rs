@@ -1169,6 +1169,11 @@ fn screenshot(o: &Options, path: &str) {
         g.state = "playing".into();
         g.hide_overlay();
     }
+    // (the lamp is in a hand: the title has none, and a tool's cameras below place their own)
+    let tool_cameras = o.prop_census.is_some() || !o.shots_at.is_empty() || o.far_figure || o.knock_demo || o.vending_demo.is_some();
+    if o.lamp && !o.play && !tool_cameras {
+        return bad("--lamp needs --play: the lamp is held in a hand, and only play has a player to hold it");
+    }
     if o.lamp {
         g.lamp_on_now();
     }
@@ -1568,6 +1573,8 @@ fn level_check(o: &Options, dir: &str) {
                     g.camera.rotation().x = *pitch;
                     g.camera.rotation().y = *yaw;
                     g.camera.rotation().z = 0.0;
+                    // (the hand that holds the lamp goes where this eye is, lowered or not)
+                    g.lamp_in_hand(0.0, true);
                     // (no toast: the census camera walks over pickups)
                     g.msg_t = 0.0;
                     g.ui.msg.set_opacity(0.0);
@@ -1628,6 +1635,7 @@ fn level_check(o: &Options, dir: &str) {
                     g.camera.rotation().x = c[4];
                     g.camera.rotation().y = c[3];
                     g.camera.rotation().z = 0.0;
+                    g.lamp_in_hand(0.0, true); // (the hand where this eye is)
                     g.hold_far_figure(eye, *back);
                     // (no level card nor toast over it)
                     g.level_card = None;
@@ -1674,6 +1682,7 @@ fn level_check(o: &Options, dir: &str) {
                         g.camera.rotation().x = c[4];
                         g.camera.rotation().y = c[3];
                         g.camera.rotation().z = 0.0;
+                        g.lamp_in_hand(0.0, true); // (the hand where this eye is)
                         // (no level card nor toast over it)
                         g.level_card = None;
                         g.msg_t = 0.0;

@@ -824,6 +824,12 @@ impl Game {
         h.seen_pitch = pitch;
         h.seen_x = x;
         h.seen_z = z;
+        // and the lamp's place and way with it: nothing of the hand is left from before
+        self.lamp_in_hand(0.0, true);
+        // (what the hand has seen stays the player's own place, as it was: a
+        // mode's first camera is judged against that, and the hand's lag with it)
+        self.player.hand.seen_x = x;
+        self.player.hand.seen_z = z;
     }
 
     /// How squarely the lamp's beam falls on a point: the cosine of the angle

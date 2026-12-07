@@ -378,7 +378,8 @@ fn do_action(g: &mut Game, a: &Json) {
 /// its beam's middle meets the view's middle `HAND_REACH` m ahead. The old
 /// game put the lamp at the eye with its target 5 m ahead. The hand's own
 /// way (a beat behind a turn) is the game's; its place and its aim are
-/// checked here against the recorded eye and bob.
+/// checked here against the recorded eye and bob. A snap of the hand (a
+/// mode's door) puts the lamp at the hand as well.
 fn hand_lamp(g: &Game, eye: Vec3, bob_phase: f64, bob_amp: f64) -> (Vec3, Vec3) {
     assert!(!g.body.shake, "the fixtures' player has steady hands");
     assert_eq!(g.settings.bob, 1.0, "the fixtures' player bobs at full");
@@ -456,6 +457,7 @@ fn run_scenario(name: &str) {
     let mut compared = 0usize;
     // where the glue leaves the lamp (it is held in a hand now: `hand_lamp`)
     let mut lamp = (Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 0.0, 0.0));
+    let mut was_mode = g.in_stairwell || g.in_loop;
     with_seed(sc.get("glueSeed").i() as u32, || {
         let mut ctx = Ctx { module_draws: module_draws.clone(), base_draws: seeded_draws(), rec_say: 0.0, rust_say: 0.0 };
         trace_begin();
@@ -491,10 +493,16 @@ fn run_scenario(name: &str) {
             } else if g.state == "playing" && g.in_loop {
                 g.update_loop(dt);
             }
-            // the lamp, frame by frame: written in a mode, left where it was outside one
-            if g.state == "playing" && (g.in_stairwell || g.in_loop) {
+            // the lamp, frame by frame: written every frame in a mode, and
+            // wherever the hand is snapped as a mode is entered or left (a
+            // door, a death: `hand_snap` puts the lamp at the hand); left
+            // where it was otherwise
+            let in_mode = g.in_stairwell || g.in_loop;
+            let written = (g.state == "playing" && in_mode) || in_mode != was_mode;
+            if written {
                 lamp = hand_lamp(&g, g.camera.pos(), g.player.bob_phase, g.player.bob_amp);
             }
+            was_mode = in_mode;
             let calls = trace_take();
             trace_begin();
             // the recorded `pick_text` drew once; a stubbed one does not
@@ -531,8 +539,8 @@ fn run_scenario(name: &str) {
                 continue;
             }
             let jn = snap.get("n").arr();
-            // a sampled frame in a mode: the lamp from the recorded eye and bob
-            if g.state == "playing" && (g.in_stairwell || g.in_loop) {
+            // a sampled frame the lamp was written on: from the recorded eye and bob
+            if written {
                 let rec = |k: &str| jn[num_names.iter().position(|n| n == k).unwrap()].f();
                 lamp = hand_lamp(&g, Vec3::new(rec("cam.x"), rec("cam.y"), rec("cam.z")), rec("bobPhase"), rec("bobAmp"));
             }

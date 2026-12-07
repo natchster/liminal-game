@@ -50,9 +50,10 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   flashlight itself. It is held in a hand: 0.28 m right of and 0.22 m
   below the eye, its beam's middle meeting the view's middle 6 m ahead, a
   beat (0.1 s) behind a turn and at once when the eye jumps (a cut, a
-  floor's start), swaying with the step. So the near field is lit from the
-  lower right and not along the eye, and what the beam falls on (a
-  creature's eyes, a body) is judged from the hand's pose.
+  floor's start, a mode's door), swaying with the step. So the near field
+  is lit from the lower right and not along the eye, and what the beam
+  falls on is judged from the hand's pose, at a creature's face (a hound's
+  is low, and up close the beam passes over it).
 - **Each lamp is its kind** (`world::lamps`; `docs/plan/FACILITY.md` F3):
   fluorescent tubes are the rooms' light; the Habitable Zone's tall halls
   hang enclosed mercury high-bays, phosphor-coated and so a cool white; the

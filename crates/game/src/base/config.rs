@@ -27,9 +27,7 @@ pub const HAND_REACH: f64 = 6.0;
 pub const HAND_LAG: f64 = 0.1;
 pub const HAND_SNAP_TURN: f64 = 0.25;
 pub const HAND_SNAP_MOVE: f64 = 0.6;
-/// The height on a body that the lamp is taken to be aimed at, when
-/// something asks whether your light is on it
-pub const LAMP_AIM_Y: f64 = 0.9;
+
 /// How squarely the beam must fall on a thing for the lamp to count as on
 /// it: the cosine of 21°, the inner cone where the beam is at full strength
 /// (its edge is at 32.7°: the spot's angle, `PI / 5.5`, less its penumbra)

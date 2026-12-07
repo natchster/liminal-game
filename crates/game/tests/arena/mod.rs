@@ -7,7 +7,61 @@
 use game::base::numeric::hypot2;
 use game::entities::*;
 use game::prelude::*;
+use std::cell::RefCell;
 use std::rc::Rc;
+
+/// A distance field and everything it was measured from: the grid's size,
+/// its tiles and the tile it starts at.
+struct Field {
+    w: i32,
+    h: i32,
+    /// the starting tile, `usize::MAX` for one outside the grid
+    from: usize,
+    tiles: Vec<u8>,
+    dist: Vec<i32>,
+}
+impl Field {
+    fn empty() -> Self {
+        Field { w: 0, h: 0, from: usize::MAX, tiles: Vec::new(), dist: Vec::new() }
+    }
+}
+const FIELD_SLOTS: usize = 64;
+thread_local! {
+    /// The last fields asked for, one slot per starting tile. A field is a
+    /// pure function of (the tiles, the starting tile), and the arena asks
+    /// for the same ones step after step (the player walking to a corner,
+    /// a creature making for the player): a slot that holds exactly the
+    /// same tiles (compared, not hashed) and the same start is handed back
+    /// again. Nothing here changes what a field is, only how often it is
+    /// measured.
+    static FIELDS: RefCell<Vec<Field>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The distance of every tile from (sx, sz) in steps, -1 where none reaches.
+fn field_from(g: &Game, sx: i32, sz: i32) -> Vec<i32> {
+    let (w, h) = (g.w, g.h);
+    let mut dist = vec![-1i32; (w * h) as usize];
+    if !g.in_grid(sx, sz) || g.is_wall_tile(sx, sz) {
+        return dist;
+    }
+    let mut q = vec![g.t_idx(sx, sz)];
+    dist[q[0]] = 0;
+    let mut qi = 0;
+    while qi < q.len() {
+        let cur = q[qi];
+        let (cx, cz) = ((cur as i32) % w, (cur as i32) / w);
+        let d = dist[cur] + 1;
+        for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let (nx, nz) = (cx + dx, cz + dz);
+            if g.in_grid(nx, nz) && g.tiles[g.t_idx(nx, nz)] == 0 && dist[g.t_idx(nx, nz)] == -1 {
+                dist[g.t_idx(nx, nz)] = d;
+                q.push(g.t_idx(nx, nz));
+            }
+        }
+        qi += 1;
+    }
+    dist
+}
 
 /// Grid versions of the world queries (walls only) and the grid's light.
 pub struct GridNav {
@@ -15,27 +69,24 @@ pub struct GridNav {
 }
 impl EntityNav for GridNav {
     fn bfs(&self, g: &Game, sx: i32, sz: i32) -> Vec<i32> {
-        let (w, h) = (g.w, g.h);
-        let mut dist = vec![-1i32; (w * h) as usize];
-        if !g.in_grid(sx, sz) || g.is_wall_tile(sx, sz) {
+        let from = if g.in_grid(sx, sz) { g.t_idx(sx, sz) } else { usize::MAX };
+        let slot = from % FIELD_SLOTS;
+        let kept = FIELDS.with(|f| {
+            let mut f = f.borrow_mut();
+            if f.len() < FIELD_SLOTS {
+                f.resize_with(FIELD_SLOTS, Field::empty);
+            }
+            let e = &f[slot];
+            if e.w == g.w && e.h == g.h && e.from == from && e.tiles == g.tiles { Some(e.dist.clone()) } else { None }
+        });
+        if let Some(dist) = kept {
             return dist;
         }
-        let mut q = vec![g.t_idx(sx, sz)];
-        dist[q[0]] = 0;
-        let mut qi = 0;
-        while qi < q.len() {
-            let cur = q[qi];
-            let (cx, cz) = ((cur as i32) % w, (cur as i32) / w);
-            let d = dist[cur] + 1;
-            for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                let (nx, nz) = (cx + dx, cz + dz);
-                if g.in_grid(nx, nz) && g.tiles[g.t_idx(nx, nz)] == 0 && dist[g.t_idx(nx, nz)] == -1 {
-                    dist[g.t_idx(nx, nz)] = d;
-                    q.push(g.t_idx(nx, nz));
-                }
-            }
-            qi += 1;
-        }
+        let dist = field_from(g, sx, sz);
+        FIELDS.with(|f| {
+            let mut f = f.borrow_mut();
+            f[slot] = Field { w: g.w, h: g.h, from, tiles: g.tiles.clone(), dist: dist.clone() };
+        });
         dist
     }
     fn los(&self, g: &Game, ax: f64, az: f64, bx: f64, bz: f64) -> bool {
@@ -213,12 +264,11 @@ pub fn look_at(g: &mut Game, x: f64, z: f64) {
 }
 
 /// The lamp in the hand as the frame loop would have it: the eye where the
-/// player stands, and the hand there at once (`player::lamp_in_hand`). The
-/// arena moves the player by hand and runs no `update_player`, so nothing
-/// else would put the hand where the beam falls.
+/// player stands, and the hand there at once (`player::lamp_in_hand`, which
+/// snaps). The arena moves the player by hand and runs no `update_player`,
+/// so nothing else would put the hand where the beam falls.
 pub fn hold_lamp(g: &mut Game, dt: f64) {
     g.camera.set_pos(g.player.pos.x, EYE, g.player.pos.z);
-    g.hand_snap();
     g.lamp_in_hand(dt, true);
 }
 

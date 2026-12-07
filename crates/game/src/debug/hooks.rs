@@ -920,11 +920,14 @@ impl Game {
 
     /// The lamp in hand, on at full beam at once (the headless tools'
     /// `--lamp`): play eases it on over a quarter of a second, and a tool's
-    /// camera takes a single step, which would leave it a fifth lit.
+    /// camera takes a single step, which would leave it a fifth lit. The hand
+    /// is put where the camera is, so a tool that moves its camera after its
+    /// step has the lamp there and not where the step left it.
     pub fn lamp_on_now(&mut self) {
         self.player.flashlight_on = true;
         self.player.battery = BAT_MAX;
         self.flashlight.set_intensity(LAMP_INTENSITY);
+        self.lamp_in_hand(0.0, true);
     }
 
     /// Headless `--screen NAME`: put a list up over the level as it is (the

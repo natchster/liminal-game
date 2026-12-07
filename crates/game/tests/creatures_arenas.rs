@@ -237,6 +237,8 @@ fn trial(kind: &str, setup: Setup, seed: u64) -> Outcome {
     // the paper in your pockets (a pile's worth), and when you last dropped some
     g.player.papers = 8;
     let mut dropped = -10.0;
+    // `ARENA_DEBUG=kind:counter:seed` prints this trial's story (asked once, not every step)
+    let debug = std::env::var("ARENA_DEBUG").is_ok_and(|v| v == format!("{kind}:{counter}:{seed}"));
     while t < LIMIT {
         let goal = tour[leg];
         let h = heard(&g, ei);
@@ -350,7 +352,6 @@ fn trial(kind: &str, setup: Setup, seed: u64) -> Outcome {
         step_facing(&mut g, DT, toward, gait, face);
         g.update_director(DT);
         t += DT;
-        let debug = std::env::var("ARENA_DEBUG").is_ok_and(|v| v == format!("{kind}:{counter}:{seed}"));
         if debug && (t / 2.0).floor() != ((t - DT) / 2.0).floor() {
             let c = g.creature(ei).unwrap();
             println!(

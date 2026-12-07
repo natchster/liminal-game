@@ -394,6 +394,9 @@ fn render_view(
         g.camera.rotation().x = v.pitch + dp;
         g.camera.rotation().y = v.yaw + dy;
         g.camera.rotation().z = 0.0;
+        // the hand that holds the lamp goes where this eye is (a crouch's, a
+        // turned render's), not where the step's standing eye left it
+        g.lamp_in_hand(0.0, true);
     };
     aim(g, 0.0, 0.0);
     // (no toast: the tour walks over pickups)
