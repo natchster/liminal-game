@@ -277,6 +277,18 @@ and the file a minute. It is held to the `replays` budgets below and to
 7 s), the log 0.1 µs a frame, 253 KB a minute in memory, 16 KB a minute
 in the file.
 
+## The audio render
+
+`cargo xtask bench` does not time the sound: the graph is rendered on
+CoreAudio's own thread, off the frame. What is measured instead is the
+listen suite (`cargo test --release -p backrooms --test listen`), which
+renders the game's sounds offline through the same engine, 30 s a case,
+and writes each to `target/listen/`. Its slowest case was profiled by node
+kind at review 2 (2026-12-08): the convolver took 61% of the node time,
+and 59% of its quanta had silence for input. A convolver now sleeps
+through silence, and that case takes a third less time with every WAV
+byte-identical. The finding is in [`../plan/PERF.md`](../plan/PERF.md).
+
 ## The way in
 
 And **the way in** (`backrooms --bench-tunnel`, `docs/design/WAY_IN.md`):

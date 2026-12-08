@@ -43,7 +43,9 @@ fn start(seed: u32, level: i32) -> (Game, AudioContext) {
 /// director's clock then
 fn play(g: &mut Game, ac: &AudioContext, secs: f64, walk: bool) -> Vec<(f64, &'static str)> {
     let mut sounds = vec![];
-    let mut last = String::new();
+    // (the ambient log keeps only the last few sounds, and more than one can
+    // come in a frame: each new one is told by its own tag and time)
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     for _ in 0..(secs / DT).round() as usize {
         for e in g.entities.iter_mut() {
             e.freeze = 1e9;
@@ -61,15 +63,11 @@ fn play(g: &mut Game, ac: &AudioContext, secs: f64, walk: bool) -> Vec<(f64, &'s
         // this file's contexts run at a quarter of 48 kHz — see `start` —
         // so a quarter of the samples)
         ac.render_offline((DT * ac.sample_rate()).round() as usize);
-        // (the ambient log keeps only the last few sounds: a new one is told
-        // by its own time)
-        if let Some(e) = g.ambient_log.last() {
-            let key = format!("{}@{}", e.tag, e.at);
-            if key != last {
-                last = key;
-                if let Some(kind) = e.tag.strip_prefix("sig-").and_then(game::audio::asides::startle_of) {
-                    sounds.push((g.asides.clock, kind));
-                }
+        for e in &g.ambient_log {
+            if seen.insert(format!("{}@{}", e.tag, e.at))
+                && let Some(kind) = e.tag.strip_prefix("sig-").and_then(game::audio::asides::startle_of)
+            {
+                sounds.push((g.asides.clock, kind));
             }
         }
     }
@@ -111,8 +109,21 @@ fn a_sudden_sound_is_answered_once_a_kind_and_the_asides_keep_their_gap() {
                 // with the sound, where a word waited for the sound to end
                 assert_eq!(f[3], "catch", "{seed}/{level}: {w}");
                 // (the stalker's steps far off are not a level's signature:
-                // the body is told of them once they have stopped)
-                if let Some((began, _)) = sounds.iter().rfind(|(t0, k)| *k == f[2] && t0 <= t) {
+                // the director tells the body of them once they have stopped,
+                // and nothing of theirs is in the log. Every other kind is
+                // there, and never a skip: a catch that answers a sound the
+                // log did not keep is a failure, not a check passed in silence)
+                if f[2] == "creature_steps" {
+                    assert!(
+                        sounds.iter().all(|(_, k)| *k != f[2]),
+                        "{seed}/{level}: the stalker's steps are in the ambient log: {sounds:?}"
+                    );
+                    println!("  the {} caught your breath (told once they had stopped)", f[2]);
+                } else {
+                    let (began, _) = sounds
+                        .iter()
+                        .rfind(|(t0, k)| *k == f[2] && t0 <= t)
+                        .unwrap_or_else(|| panic!("{seed}/{level}: {w} answers a sound that was never told: {sounds:?}"));
                     println!("  the {} caught your breath {:.2} s after it began", f[2], t - began);
                     assert!(
                         t - began <= STARTLE_REACT + 0.6 + 2.0 * DT,

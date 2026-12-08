@@ -19,6 +19,9 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+mod convolver;
+use convolver::Conv;
+
 pub const QUANTUM: usize = 128;
 
 // =============================================================== commands
@@ -894,198 +897,6 @@ struct Biquad {
     z: [[f64; 4]; 2],
 }
 
-#[derive(Default)]
-struct Conv {
-    ir: Vec<Vec<f32>>,   // per IR channel, normalized
-    head: Vec<Vec<f32>>, // first HEAD taps (direct)
-    hist: Vec<Vec<f32>>, // input history (per input channel), ring of HEAD
-    hpos: usize,
-    stages: Vec<Vec<Stage>>, // per output channel
-    in_ch: usize,
-}
-const HEAD: usize = 128;
-struct Stage {
-    b: usize,
-    parts: Vec<Vec<rustfft::num_complex::Complex<f32>>>,
-    fdl: Vec<Vec<rustfft::num_complex::Complex<f32>>>,
-    fdl_pos: usize,
-    inbuf: Vec<f32>, // 2B: previous + current block
-    fill: usize,
-    out: Vec<f32>, // B samples of output for the current block
-    out_pos: usize,
-    delay_blocks: usize,
-    fft: Arc<dyn rustfft::Fft<f32>>,
-    ifft: Arc<dyn rustfft::Fft<f32>>,
-}
-impl Stage {
-    fn new(h: &[f32], b: usize, offset: usize, len: usize, planner: &mut rustfft::FftPlanner<f32>) -> Stage {
-        use rustfft::num_complex::Complex;
-        let fft = planner.plan_fft_forward(2 * b);
-        let ifft = planner.plan_fft_inverse(2 * b);
-        let mut parts = vec![];
-        let mut o = offset;
-        while o < offset + len && o < h.len() {
-            let mut v = vec![Complex::new(0.0, 0.0); 2 * b];
-            for k in 0..b {
-                if o + k < h.len() && o + k < offset + len {
-                    v[k] = Complex::new(h[o + k], 0.0);
-                }
-            }
-            fft.process(&mut v);
-            parts.push(v);
-            o += b;
-        }
-        let n = parts.len().max(1);
-        let delay_blocks = offset / b;
-        Stage {
-            b,
-            fdl: vec![vec![Complex::new(0.0, 0.0); 2 * b]; n + delay_blocks],
-            fdl_pos: 0,
-            parts,
-            inbuf: vec![0.0; 2 * b],
-            fill: 0,
-            out: vec![0.0; b],
-            out_pos: 0,
-            delay_blocks,
-            fft,
-            ifft,
-        }
-    }
-    /// push one input sample, return this stage's output sample
-    #[inline]
-    fn tick(&mut self, x: f32) -> f32 {
-        let y = self.out[self.out_pos];
-        self.out_pos += 1;
-        self.inbuf[self.b + self.fill] = x;
-        self.fill += 1;
-        if self.fill == self.b {
-            self.block();
-        }
-        y
-    }
-    fn block(&mut self) {
-        use rustfft::num_complex::Complex;
-        let b = self.b;
-        let n = self.fdl.len();
-        // spectrum of [previous, current]
-        let slot = self.fdl_pos;
-        for i in 0..2 * b {
-            self.fdl[slot][i] = Complex::new(self.inbuf[i], 0.0);
-        }
-        self.fft.process(&mut self.fdl[slot]);
-        // shift input
-        self.inbuf.copy_within(b..2 * b, 0);
-        self.fill = 0;
-        // output for the next block: Σ_p H_p · X_{cur - (delay-1) - p}
-        let mut acc = vec![Complex::new(0.0f32, 0.0); 2 * b];
-        for (p, hp) in self.parts.iter().enumerate() {
-            let back = (self.delay_blocks.saturating_sub(1)) + p;
-            if back >= n {
-                break;
-            }
-            let idx = (slot + n - back) % n;
-            let x = &self.fdl[idx];
-            for i in 0..2 * b {
-                acc[i] += hp[i] * x[i];
-            }
-        }
-        self.ifft.process(&mut acc);
-        let scale = 1.0 / (2 * b) as f32;
-        for i in 0..b {
-            self.out[i] = acc[b + i].re * scale;
-        }
-        self.out_pos = 0;
-        self.fdl_pos = (slot + 1) % n;
-    }
-}
-impl Conv {
-    fn build(&mut self, data: &BufferData, normalize: bool) {
-        let mut ir: Vec<Vec<f32>> = data.channels.clone();
-        if normalize {
-            let (mut power, mut n) = (0.0f64, 0usize);
-            for c in &ir {
-                for &s in c {
-                    power += (s as f64) * (s as f64);
-                }
-                n += c.len();
-            }
-            let mut p = (power / n.max(1) as f64).sqrt();
-            if !p.is_finite() || p < 0.000125 {
-                p = 0.000125;
-            }
-            let scale = (1.0 / p) * 0.00125 * (44100.0 / data.sample_rate.max(1.0));
-            for c in ir.iter_mut() {
-                for s in c.iter_mut() {
-                    *s = (*s as f64 * scale) as f32;
-                }
-            }
-        }
-        let mut planner = rustfft::FftPlanner::<f32>::new();
-        self.head = ir.iter().map(|c| c.iter().take(HEAD).copied().collect()).collect();
-        self.stages = ir
-            .iter()
-            .map(|c| {
-                let mut st = vec![];
-                if c.len() > HEAD {
-                    st.push(Stage::new(c, 128, 128, 2048 - 128, &mut planner));
-                }
-                if c.len() > 2048 {
-                    st.push(Stage::new(c, 2048, 2048, c.len() - 2048, &mut planner));
-                }
-                st
-            })
-            .collect();
-        self.ir = ir;
-        self.hist = vec![vec![0.0; HEAD]; 2];
-        self.hpos = 0;
-    }
-    fn process(&mut self, input: &Buf, out: &mut Buf) {
-        if self.ir.is_empty() {
-            out.clear();
-            return;
-        }
-        let irc = self.ir.len().min(2);
-        out.ch = 2;
-        let mono_in = input.ch == 1 || irc == 1;
-        let m = input.mono();
-        for i in 0..QUANTUM {
-            self.hpos = (self.hpos + 1) % HEAD;
-            let (xl, xr) = if mono_in { (m[i], m[i]) } else { (input.d[0][i], input.d[1][i]) };
-            self.hist[0][self.hpos] = xl;
-            self.hist[1][self.hpos] = xr;
-            for c in 0..2 {
-                let ic = if irc == 1 { 0 } else { c };
-                let h = &self.head[ic];
-                let hist = &self.hist[if mono_in { 0 } else { c }];
-                let mut y = 0.0f32;
-                let mut p = self.hpos;
-                for &hk in h.iter() {
-                    y += hk * hist[p];
-                    p = if p == 0 { HEAD - 1 } else { p - 1 };
-                }
-                let x = if mono_in {
-                    xl
-                } else if c == 0 {
-                    xl
-                } else {
-                    xr
-                };
-                if irc == 1 && c == 1 {
-                    out.d[1][i] = out.d[0][i];
-                    continue;
-                }
-                for st in self.stages[ic].iter_mut() {
-                    y += st.tick(x);
-                }
-                out.d[c][i] = y;
-            }
-        }
-        if irc == 1 {
-            out.d[1] = out.d[0];
-        }
-    }
-}
-
 struct NodeState {
     kind: Kind,
     params: Vec<Param>,
@@ -1231,14 +1042,13 @@ struct Engine {
     ring: Vec<f32>,
     ring_pos: usize,
     master: f32,
-    scratch: Vec<Buf>,
 }
 
 impl Engine {
     fn new(sr: f64, shared: Arc<Shared>) -> Engine {
         let mut nodes = HashMap::new();
         nodes.insert(LISTENER_NODE, NodeState::new(Kind::Destination));
-        Engine { sr, shared, nodes, order: vec![], order_dirty: true, frame: 0, ring: vec![], ring_pos: 0, master: 1.0, scratch: vec![] }
+        Engine { sr, shared, nodes, order: vec![], order_dirty: true, frame: 0, ring: vec![], ring_pos: 0, master: 1.0 }
     }
     fn clone_fresh(&self) -> Engine {
         Engine::new(self.sr, self.shared.clone())
@@ -1502,7 +1312,7 @@ impl Engine {
         for &id in &order {
             // gather inputs
             let mut input = Buf::silent();
-            let mut param_mod: Vec<(u8, [f32; QUANTUM])> = vec![];
+            let mut param_mod: Vec<(u8, [f32; QUANTUM])> = Vec::new();
             {
                 let n = &self.nodes[&id];
                 for &i in &n.inputs {
@@ -1512,6 +1322,7 @@ impl Engine {
                 }
                 for &(i, p) in &n.param_inputs {
                     if let Some(src) = self.nodes.get(&i) {
+                        param_mod.reserve(n.param_inputs.len());
                         param_mod.push((p, src.out.mono()));
                     }
                 }
@@ -1530,7 +1341,6 @@ impl Engine {
         self.ring_pos = 0;
         self.frame += QUANTUM as u64;
         self.shared.frames.store(self.frame, Ordering::Relaxed);
-        let _ = &self.scratch;
     }
 }
 
@@ -1605,12 +1415,22 @@ fn process_node(n: &mut NodeState, input: &Buf, mods: &[(u8, [f32; QUANTUM])], t
             out = input.clone();
         }
         Kind::Gain => {
-            let mut g = [0.0; QUANTUM];
-            param_block(n, P_GAIN, mods, t0, sr, &mut g);
             out.ch = input.ch;
-            for c in 0..input.ch {
-                for i in 0..QUANTUM {
-                    out.d[c][i] = input.d[c][i] * g[i] as f32;
+            if n.params[P_GAIN as usize].idle() && !mods.iter().any(|(pi, _)| *pi == P_GAIN) {
+                // (a gain that holds and is modulated by nothing: one multiply by the same f32)
+                let g = n.params[P_GAIN as usize].value as f32;
+                for c in 0..input.ch {
+                    for i in 0..QUANTUM {
+                        out.d[c][i] = input.d[c][i] * g;
+                    }
+                }
+            } else {
+                let mut g = [0.0; QUANTUM];
+                param_block(n, P_GAIN, mods, t0, sr, &mut g);
+                for c in 0..input.ch {
+                    for i in 0..QUANTUM {
+                        out.d[c][i] = input.d[c][i] * g[i] as f32;
+                    }
                 }
             }
         }
@@ -1631,7 +1451,9 @@ fn process_node(n: &mut NodeState, input: &Buf, mods: &[(u8, [f32; QUANTUM])], t
                 param_block(n, P_DETUNE, mods, t0, sr, &mut dt);
                 let nyq = sr / 2.0;
                 for i in s..e {
-                    let freq = (f[i] * (2f64).powf(dt[i] / 1200.0)).clamp(-nyq, nyq);
+                    // (a detune of zero: 2^0 is 1, and a number times 1 is itself)
+                    let cents = if dt[i] == 0.0 { 1.0 } else { (2f64).powf(dt[i] / 1200.0) };
+                    let freq = (f[i] * cents).clamp(-nyq, nyq);
                     let inc = freq / sr;
                     let ph = n.phase;
                     let v = match n.osc {
@@ -1651,7 +1473,9 @@ fn process_node(n: &mut NodeState, input: &Buf, mods: &[(u8, [f32; QUANTUM])], t
                         OscType::Triangle => 1.0 - 4.0 * ((ph + 0.25) % 1.0 - 0.5).abs(),
                     };
                     out.d[0][i] = v as f32;
-                    n.phase = (ph + inc).rem_euclid(1.0);
+                    // (most samples stay in [0, 1), where the remainder is the number)
+                    let next = ph + inc;
+                    n.phase = if (0.0..1.0).contains(&next) { next } else { next.rem_euclid(1.0) };
                 }
             }
         }
@@ -2097,6 +1921,50 @@ mod speaker_tests {
         assert!(rms(None, false) > 0.1, "a tone with no stop goes on");
         assert!(rms(Some(10.0), false) < 1e-6, "a tone with a stop is cut");
         assert!(rms(None, true) < 1e-6, "a buffer played once is cut");
+    }
+
+    /// The oscillator's two shortcuts (a detune of zero; a phase that stays
+    /// in range) leave every sample what the long way round gives
+    #[test]
+    fn an_oscillator_is_what_its_formula_gives() {
+        for (ty, detune) in [("sine", 0.0), ("sine", 7.0), ("square", 0.0), ("sawtooth", -3.0), ("triangle", 0.0)] {
+            let sr = 48_000.0;
+            let ac = AudioContext::new_offline(sr);
+            let o = ac.create_oscillator();
+            o.set_type(ty);
+            o.frequency().set_value(220.0);
+            o.detune().set_value(detune);
+            o.connect(&ac.destination());
+            o.start(0.0);
+            let out = ac.render_offline(1500);
+            let inc = (220.0 * (2f64).powf(detune / 1200.0)).clamp(-sr / 2.0, sr / 2.0) / sr;
+            let d = inc.abs().max(1e-9);
+            let mut ph = 0.0f64;
+            for n in 0..1500 {
+                let v = match ty {
+                    "sine" => (ph * std::f64::consts::TAU).sin(),
+                    "square" => {
+                        let mut v = if ph < 0.5 { 1.0 } else { -1.0 };
+                        v += poly_blep(ph, d);
+                        v -= poly_blep((ph + 0.5) % 1.0, d);
+                        v
+                    }
+                    "sawtooth" => {
+                        let p2 = (ph + 0.5) % 1.0;
+                        2.0 * p2 - 1.0 - poly_blep(p2, d)
+                    }
+                    _ => 1.0 - 4.0 * ((ph + 0.25) % 1.0 - 0.5).abs(),
+                };
+                assert_eq!(
+                    out[2 * n].to_bits(),
+                    (v as f32).to_bits(),
+                    "{ty} at {detune} cents, sample {n}: {} vs {}",
+                    out[2 * n],
+                    v as f32
+                );
+                ph = (ph + inc).rem_euclid(1.0);
+            }
+        }
     }
 
     /// The silent clock queues nothing, and its thread ends with its context

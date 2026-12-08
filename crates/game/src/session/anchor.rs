@@ -98,6 +98,9 @@ const F64S: &[F64Field] = &[
     ("now_ms", |g| &mut g.now_ms),
     ("level_start_t", |g| &mut g.level_start_t),
     ("eye_h", |g| &mut g.player.eye_h),
+    // the lamp's own eased power: it is still coming up (or going out) as
+    // you take a door, and a replay must begin where play did
+    ("lamp_base", |g| &mut g.lamp_base),
     ("bob_phase", |g| &mut g.player.bob_phase),
     ("bob_amp", |g| &mut g.player.bob_amp),
     ("last_step", |g| &mut g.last_step),

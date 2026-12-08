@@ -313,10 +313,12 @@ per kept state:
 
 Kept after every frame whose index + 1 is a multiple of 60
 (`HASH_EVERY`). The four parts (`Game::state_hash`) say where a replay
-left: the player (position, look, the lamp hand's own way, stamina, sanity, battery, light, crouch), the creatures, the director
-(phase, menace, tension), and the world (level, state, the per-frame
-stream's draws, the clocks). A replay compares each as it passes it and
-stops checking at the first that differs (`Divergence`).
+left: the player (position, look, the lamp hand's own way, the lamp's own
+eased power and its near field, stamina, sanity, battery, light, crouch),
+the creatures, the director (phase, menace, tension), and the world
+(level, state, the per-frame stream's draws, the clocks). A replay
+compares each as it passes it and stops checking at the first that
+differs (`Divergence`).
 
 ### Telemetry (`TELE`)
 

@@ -136,6 +136,42 @@ the Building's first frames 7.5–9.7 ms on L2–3 and 23.8–25.8 on L1, as
 before (no texture read was added: the floor's B is read from the sample
 the shader already takes).
 
+## The audio render's sleeping convolver (review 2, 2026-12-08)
+
+`tests/listen.rs` renders the game's sounds offline, 30 s a case, and
+`the_door_is_heard` is its longest: 18 runs (nine places on three
+floors). Timed by node kind (counters round each node's `process`,
+temporary and since removed), the nodes took 22.9 s of its 32.07 s, and
+the convolver took 13.9 s of that (61%): two of them every quantum at
+34.6 µs each. The oscillators took 5.4 s (24%, 33 a quantum at 810 ns),
+the gains 1.8 s, the biquads 1.0 s. The places' responses are long
+(13,799 to 93,840 samples a channel) and there are two convolvers, of
+which one send's gain is zero: counted, **59% of the convolver's quanta
+had an all-zero input** (236,187 of 402,614), and it did its full work
+on each.
+
+A convolver whose input has been zero longer than its whole response can
+give nothing but zero, exactly: no spectrum it reads holds anything, and
+the FFT of zeros is zeros. So it sleeps. Each stage is skipped once the
+silence has lasted `(parts + delay_blocks + 1) × block` samples (45 ms
+for the first stage, 0.34 to 2.0 s for the second, by the response's
+length), the 128-tap head after 128 samples, and nothing is cleared on
+waking because the buffers are already zero. Three smaller things went
+with it: an oscillator with no detune skips its `powf`, its phase wrap
+takes the common path, and a gain whose parameter is idle and unmodulated
+multiplies by a scalar.
+
+`the_door_is_heard` went 32.07 s → 21.07 s and the whole listen suite
+41 s → 28.95 s. **All 94 WAVs the suite writes are byte-identical** to
+the ones before (compared file by file), so this is a speed-up with no
+change to what is heard; the game's audio thread runs the same
+convolvers and is saved the same work. Two engine tests hold it: a
+convolver that slept gives what one that did not would (worst difference
+2e-7 of the peak, and exact zeros in between), and an oscillator is what
+its formula gives (bit-exact for every waveform and detune). The
+convolver and its test then moved to `engine/src/audio/convolver.rs`,
+which took `engine/src/audio.rs` from 97% of the file cap to 83%.
+
 ## What the first run measured (2026-10-25, Apple Silicon, macOS 27)
 
 | Measure | Range over the twelve levels |

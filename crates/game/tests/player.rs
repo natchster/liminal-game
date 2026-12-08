@@ -542,7 +542,78 @@ fn the_near_field_comes_on_smoothly_and_goes_again() {
     assert!((r.g.flashlight.intensity() - LAMP_INTENSITY).abs() < 0.01);
 }
 
+/// What the hand costs a frame (`lamp_in_hand`: the pose, and the ray that
+/// finds the near field). Run by hand, never in a check:
+/// `cargo test --release -p game --test player -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn measure_the_hand() {
+    for (label, d) in [("a wall at 36 cm", 0.36), ("nothing within reach", 3.0)] {
+        let mut r = rig(28, 5);
+        facing_the_north_wall(&mut r, d);
+        let n = 200_000;
+        let t = std::time::Instant::now();
+        for _ in 0..n {
+            r.g.lamp_in_hand(DT, false);
+        }
+        let hand = t.elapsed().as_nanos() as f64 / n as f64;
+        let h = r.g.player.hand;
+        let t = std::time::Instant::now();
+        for _ in 0..n {
+            let _ = r.g.ray_meets_level((h.at.x, h.at.y, h.at.z), (h.dir.x, h.dir.y, h.dir.z), NEAR_REACH);
+        }
+        let ray = t.elapsed().as_nanos() as f64 / n as f64;
+        println!("{label}: lamp_in_hand {hand:.0} ns a frame, of which the ray {ray:.0} ns");
+    }
+}
+
+#[test]
+fn a_floor_starts_with_the_near_field_its_own_geometry_gives() {
+    // `hand_snap` is exact: whatever the hand's near field was on the floor
+    // before, the first value of the new floor is the one its geometry gives
+    // (a replay starts a floor from a different hand than play had)
+    let mut r = rig(28, 5);
+    facing_the_north_wall(&mut r, 0.36);
+    r.g.hand_snap();
+    let first = r.g.player.hand.near;
+    assert!(first < 0.2, "36 cm from the wall the lamp is at {first} of its power");
+    for before in [0.0, 1.0, 0.987654321, 1e-9] {
+        r.g.player.hand.near = before;
+        r.g.hand_snap();
+        assert_eq!(r.g.player.hand.near.to_bits(), first.to_bits(), "the hand came from {before}");
+    }
+}
+
 // ------------------------------------------------------------ the breath
+/// What the breath's layer is set to (its gain node)
+fn breath_layer(g: &Game) -> f64 {
+    g.audio.stamina_breath_gain.as_ref().map(|n| n.gain().value()).unwrap_or(0.0)
+}
+
+#[test]
+fn the_breath_falls_silent_when_you_die() {
+    let mut r = rig(28, 5);
+    with_audio(&mut r);
+    let g = &mut r.g;
+    // afraid, and with a breath let out that is still sounding
+    g.director.tension = 0.6;
+    for _ in 0..240 {
+        g.update_breath(DT);
+    }
+    g.breath.out_t = 5.0;
+    assert!(breath_layer(g) > 0.3, "afraid: the breath's layer is at {}", breath_layer(g));
+    // dead: the card comes up over the breath you died with
+    g.state = "dead".into();
+    for _ in 0..30 {
+        g.fixed_step_dt = DT;
+        g.frame(DT);
+    }
+    g.fixed_step_dt = 0.0;
+    assert!(g.breath.lvl < 0.05, "half a second dead: the breath is at {}", g.breath.lvl);
+    assert!(g.breath.out_t < 5.0, "and its clocks stand still: {:?}", g.breath);
+    assert!(breath_layer(g) < 0.005, "the layer still sounds: {}", breath_layer(g));
+}
+
 #[test]
 fn the_breath_follows_the_director_and_is_held() {
     let mut r = rig(28, 5);

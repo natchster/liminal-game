@@ -704,8 +704,10 @@ impl Game {
         if self.asides.clock - self.asides.active_at > AWAY {
             return Some("away");
         }
-        // a floor's card and line are up: nothing but a blow's grunt (a
-        // startle's catch is a reflex, but not over the floor's own voice)
+        // a floor's card and line are up: nothing but a blow's grunt. A
+        // startle's catch is a reflex that cuts in over a line of yours, but
+        // not over the floor's own voice: this is the one hold that takes
+        // it (every use but `Knocked`, the catch among them)
         if p.use_ != Use::Knocked && self.asides.clock - self.asides.floor_began < ARRIVAL_AFTER {
             return Some("card");
         }

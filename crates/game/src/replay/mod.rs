@@ -482,7 +482,21 @@ impl Game {
     pub fn state_hash(&self) -> StateHash {
         let p = &self.player;
         let mut h = Fnv::new();
-        for v in [p.pos.x, p.pos.y, p.pos.z, p.yaw, p.pitch, p.stamina, p.sanity, p.battery, p.hand.yaw, p.hand.pitch] {
+        for v in [
+            p.pos.x,
+            p.pos.y,
+            p.pos.z,
+            p.yaw,
+            p.pitch,
+            p.stamina,
+            p.sanity,
+            p.battery,
+            p.hand.yaw,
+            p.hand.pitch,
+            // what the lamp gives: its own eased power, and the near field
+            self.lamp_base,
+            p.hand.near,
+        ] {
             h.f(v);
         }
         h.bytes(&[p.flashlight_on as u8, p.crouch as u8]);

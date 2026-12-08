@@ -821,9 +821,13 @@ impl Game {
             self.ray_meets_level((at.x, at.y, at.z), (dir.x, dir.y, dir.z), NEAR_REACH)
         };
         let want = first.map_or(1.0, |t| (t / NEAR_REACH).dpowf(LAMP_DECAY));
-        let k = if snap { 1.0 } else { (dt * NEAR_EASE).min(1.0) };
         let hand = &mut self.player.hand;
-        hand.near += (want - hand.near) * k;
+        if snap {
+            // (exact: a floor starts with what its own geometry gives, whatever the hand had before)
+            hand.near = want;
+        } else {
+            hand.near += (want - hand.near) * (dt * NEAR_EASE).min(1.0);
+        }
         self.flashlight.set_intensity(self.lamp_base * hand.near);
     }
 

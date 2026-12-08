@@ -23,9 +23,9 @@ FRMS  (none)   HASH  (none)   TELE  {}   END_
 The anchor's `state` (`Game::anchor_state`, `session/anchor.rs`) is the
 run as it stands at that moment: its `save` (V0's fields, below, read by
 `SaveData::from_json`) and everything a floor's anchor keeps that V0 did
-not (the per-frame stream and its draws, the clocks, the asides' timing,
-the rare cadences, the sound's preset and hum, the dust and pooled
-effects, the lens).
+not (the per-frame stream and its draws, the clocks, the lamp's own eased
+power as it comes up or goes out, the asides' timing, the rare cadences,
+the sound's preset and hum, the dust and pooled effects, the lens).
 
 - **Made** wherever the game saves (`Game::save_game`): on entering a
   floor, at a death, on taking her page or a thing, a medal, a knock

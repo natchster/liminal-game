@@ -256,6 +256,11 @@ impl Game {
                 break;
             }
         }
+        // the eye is where you stand, so that the hand (and the lamp's near
+        // field, taken from where the eye is) is placed from this floor and
+        // not from wherever the eye was: a replay begins from another eye
+        let (ex, ez) = (self.player.pos.x, self.player.pos.z);
+        self.camera.position().set(ex, self.floor_y_at(ex, ez) + self.player.eye_h, ez);
         // the hand that holds the lamp is where the eye is
         self.hand_snap();
         // your asides: the floor's arrival waits for your first steps

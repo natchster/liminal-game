@@ -150,6 +150,8 @@ impl Game {
                 self.update_face(i);
             }
             self.update_overlays(dt);
+            // (and the breath you died with falls silent under the card, as at the title)
+            self.update_breath(dt);
         } else if self.state == "ending" {
             // her story's card: nothing moves, and the breath you came with falls silent
             self.update_breath(dt);

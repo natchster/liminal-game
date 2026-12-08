@@ -8,6 +8,7 @@ mod common;
 
 use common::bot_inputs;
 use game::Game;
+use game::base::config::LAMP_INTENSITY;
 use game::base::game::clock_ticks;
 use game::replay::{FrameInput, StateHash, replay_frame};
 use game::session::anchor::{Anchor, How};
@@ -52,7 +53,7 @@ struct Played {
 /// What the world part of a frame's hash is made of, to say where a replay left play
 fn detail(g: &Game) -> String {
     format!(
-        "level {} state {} ambient_log {} animators {} native draws {} perf_t {} now_ms {} sound {:?}",
+        "level {} state {} ambient_log {} animators {} native draws {} perf_t {} now_ms {} sound {:?} lamp_base {} hand.near {} hand.yaw {}",
         g.level_num,
         g.state,
         g.ambient_log.len(),
@@ -60,11 +61,20 @@ fn detail(g: &Game) -> String {
         game::base::rng::native_draws(),
         g.perf_t,
         g.now_ms,
-        g.soundscape().map(|s| s.carried())
+        g.soundscape().map(|s| s.carried()),
+        g.lamp_base,
+        g.player.hand.near,
+        g.player.hand.yaw
     )
 }
 
 fn play(seed: u32, level: i32, before: usize, after: usize, how: How) -> Played {
+    play_lit(seed, level, before, after, how, false)
+}
+
+/// `lit`: the lamp is switched on a few frames before the floor is left, so
+/// that it is still coming up to its power as the anchor is taken
+fn play_lit(seed: u32, level: i32, before: usize, after: usize, how: How, lit: bool) -> Played {
     spawn(move || {
         game::base::rng::seed_native(0xA4C0_0000 ^ u64::from(seed));
         let mut g = booted(seed, level);
@@ -77,6 +87,17 @@ fn play(seed: u32, level: i32, before: usize, after: usize, how: How) -> Played 
         for _ in 0..before {
             step(&mut g, k, &inputs[k]);
             k += 1;
+        }
+        if lit {
+            // (the bot switches its lamp now and then: here it is on, and
+            // only just coming up, as the floor is left)
+            g.player.flashlight_on = true;
+            g.lamp_base = 0.0;
+            for _ in 0..4 {
+                step(&mut g, k, &inputs[k]);
+                k += 1;
+            }
+            assert!(g.player.flashlight_on, "seed {seed}: the lamp went out again");
         }
         // off the floor as walking into its door, its lift or a hole does
         match how {
@@ -147,4 +168,26 @@ fn a_floor_replays_from_its_anchor() {
         assert!(moved.len() > played.hashes.len() / 4, "seed {seed}: the bot barely moved on L{}", level + 1);
         println!("seed {seed}: L{} from its anchor, {} frames as played", level + 1, replayed.len());
     }
+}
+
+/// The lamp's own eased power crosses a floor: switched on a few frames
+/// before the door, it is still coming up when the anchor is taken, and a
+/// replay from that anchor must begin where play did (not from dark)
+#[test]
+fn a_lamp_still_coming_up_replays_from_the_anchor() {
+    // (481 frames: the bot's lamp is not among the inputs of the next four)
+    let (seed, level, before, after, how) = (4242, 1, 481, 300, How::Door);
+    let played = play_lit(seed, level, before, after, how, true);
+    let carried = played.anchor.state["f64"]["lamp_base"].as_u64().map(f64::from_bits).expect("the anchor keeps the lamp's power");
+    assert!(carried > 0.0 && carried < LAMP_INTENSITY, "the lamp was still coming up when the floor was left: {carried}");
+    let back = Anchor::from_json(&played.anchor.to_json()).expect("the anchor reads back");
+    let (replayed, _) = replay(back, played.after.clone(), seed, level);
+    if let Some(k) = (0..replayed.len()).find(|&k| replayed[k] != played.hashes[k]) {
+        panic!(
+            "seed {seed}: from L{}'s anchor the replay leaves play at frame {k} in {:?} (the lamp's power was {carried} at the door)",
+            level + 1,
+            played.hashes[k].diff(&replayed[k])
+        );
+    }
+    println!("seed {seed}: L{} from its anchor with the lamp at {carried:.2} of its power, {} frames as played", level + 1, replayed.len());
 }

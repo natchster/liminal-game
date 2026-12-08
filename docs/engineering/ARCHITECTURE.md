@@ -31,7 +31,8 @@ engine  ←  jahamun  ←  game  ←  placers_kit  ←  placers_<theme> (10)  �
     stereo and 3D panners, wave shaper, convolver, delay, compressor,
     constant source) with sample-accurate parameter automation, rendered on
     CoreAudio through cpal, or offline on demand
-    (`AudioContext::new_offline`, `render_offline`; `wav` writes the result);
+    (`AudioContext::new_offline`, `render_offline`; `wav` writes the result;
+    the convolver is `audio/convolver.rs`);
   * `render`: the Metal renderer (below); `app`: the winit window, the
     CAMetalLayer, raw mouse input and pointer capture; `png`: PNG encoding;
     `disk`: how much of a disk is free (`statvfs`), for the recordings
@@ -429,7 +430,12 @@ countdowns carry from level to level. The pacing director sets
 soften and hold, the room tone and the lights' own hum sink away, and the
 reality glitch and the flicker wave wait. The engine renders the graph in
 128-frame quanta on CoreAudio's thread; the game talks to it through a
-command queue.
+command queue. A convolver whose input has been silent longer than its
+whole response sleeps: its stages are skipped, and nothing is cleared when
+it wakes, because by then its buffers are exactly zero and what it gives
+is the zero it would have given. An oscillator with no detune skips its
+`powf`, and a gain whose parameter is idle and unmodulated multiplies by a
+scalar.
 
 The one kind of sound that is not synthesized is a spoken line
 (`audio::voice`, `docs/design/VOICES.md`): WAVs made outside the game by
