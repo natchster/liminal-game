@@ -734,6 +734,11 @@ impl Game {
                 if let Some(pm) = self.lamp_meshes.get(p.mesh) {
                     pm.set_color_at(p.inst, &c);
                 }
+                if let Some((mesh, inst)) = p.src
+                    && let Some(pm) = self.lamp_meshes.get(mesh)
+                {
+                    pm.set_color_at(inst, &c);
+                }
             }
         }
         // the pooled lights go to the panels nearest the player, fading in and out
@@ -761,7 +766,7 @@ impl Game {
                 let l = &self.pooled[li];
                 // (aimed at the floor under it: on the Building's floors that has height)
                 let fy = self.floor_y_at(p.wx, p.wz);
-                l.set_pos(p.wx, py - 0.1, p.wz);
+                l.set_pos(p.wx, py - crate::world::building::LAMP_SOURCE_DROP, p.wz);
                 // a hooded lamp (a cell's door lamp) throws its light out
                 // from the wall and down the walk: its axis lands a reach
                 // out from the door, and its rim (the cone's edge) hangs a
@@ -770,7 +775,7 @@ impl Game {
                 // the threshold and the walk are not (`world::building::HOOD_*`)
                 let (mut tx, mut tz, mut cone, mut penumbra) = (p.wx, p.wz, PI / 2.0, 1.0);
                 if let Some((hx, hz)) = p.hood {
-                    let reach = (py - 0.1 - fy).max(0.0) / crate::world::building::HOOD_TILT.dtan();
+                    let reach = (py - crate::world::building::LAMP_SOURCE_DROP - fy).max(0.0) / crate::world::building::HOOD_TILT.dtan();
                     tx += hx * reach;
                     tz += hz * reach;
                     cone = crate::world::building::HOOD_CONE;

@@ -695,6 +695,15 @@ impl Obj {
             inst.version += 1;
         }
     }
+    /// Instance `i`'s colour, where one has been set (`None` before any is,
+    /// or past the last instance)
+    pub fn get_color_at(&self, i: usize) -> Option<Color> {
+        let n = self.0.borrow();
+        if let Kind::Instanced { inst, .. } = &n.kind {
+            return inst.colors.as_ref().and_then(|c| c.get(i).copied());
+        }
+        None
+    }
     /// Instance `i`'s own wear by use (the rest as the mesh's own until set)
     pub fn set_use_wear_at(&self, i: usize, w: UseWear) {
         let mut n = self.0.borrow_mut();

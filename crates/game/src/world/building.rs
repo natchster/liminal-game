@@ -37,6 +37,22 @@ pub const CELL_LAMP_Y: f64 = 2.55;
 pub const HOOD_TILT: f64 = 60.0 * PI / 180.0;
 pub const HOOD_CONE: f64 = 65.0 * PI / 180.0;
 pub const HOOD_PENUMBRA: f64 = 1.0;
+/// Where a lamp's light is, under the lamp's point: the pooled light that
+/// holds a panel sits this far below it (`visuals::lighting`), and a door
+/// lamp's source is drawn there
+pub const LAMP_SOURCE_DROP: f64 = 0.1;
+/// A door lamp's lens, the lamp's glass: dimmer than the source that
+/// shows through it (I7, `docs/plan/MEGASTRUCTURE.md`)
+pub const DOOR_LENS_TONE: u32 = 0xe2cfa0;
+/// A door lamp's source
+pub const DOOR_SOURCE_TONE: u32 = 0xfff6e2;
+/// A door lamp's guard: black iron, and drawn unlit. It stands in the
+/// lamp's own light a few centimetres from the source, where a lit
+/// surface burns white (the frames of I7's first fitting: every face
+/// turned to the source, and the underside of the upper bar, were
+/// near-white from 3 m); what a guard is, in front of a lit lens, is a
+/// dark line
+pub const DOOR_GUARD_TONE: u32 = 0x0b0c0b;
 
 /// A box from `a` to `b` (its length along them, tilted with them),
 /// `lift` over their line, `h` high and `t` thick
@@ -73,15 +89,158 @@ pub(crate) fn soffit(a: Vec3, b: Vec3, thick: f64, width: f64) -> Mat4 {
     Mat4::compose(&c, &q, &Vec3::new(len, thick, width))
 }
 
+/// A lamp's own frame: `at` its point (`CELL_LAMP_Y` over the floor, 0.15 m
+/// off the wall a door lamp hangs on) and `out` the way its light is thrown
+pub struct LampFrame {
+    pub at: Vec3,
+    pub out: (f64, f64),
+}
+
+impl LampFrame {
+    /// A point `o` out from the wall, `y` up, `s` along it
+    pub fn p(&self, o: f64, y: f64, s: f64) -> Vec3 {
+        Vec3::new(self.at.x + self.out.0 * o - self.out.1 * s, self.at.y + y, self.at.z + self.out.1 * o + self.out.0 * s)
+    }
+
+    /// A box of the unit box: its middle at (o, y, s), its size (so, sy, ss)
+    pub fn m(&self, (o, y, s): (f64, f64, f64), (so, sy, ss): (f64, f64, f64)) -> Mat4 {
+        let (sx, sz) = if self.out.0 != 0.0 { (so, ss) } else { (ss, so) };
+        Mat4::compose(&self.p(o, y, s), &Quat::IDENTITY, &Vec3::new(sx, sy, sz))
+    }
+}
+
+/// The foot of the hood's rim on the wall's side: a part whose face is `d`
+/// behind the source stays above this to shade nothing the cone lights
+/// (`HOOD_TILT + HOOD_CONE - 90°` past straight down)
+pub fn hood_foot(d: f64) -> f64 {
+    -LAMP_SOURCE_DROP - d / (HOOD_TILT + HOOD_CONE - PI / 2.0).dtan()
+}
+
+/// Where a door lamp's source's falloff ends: the lens's own tone in the
+/// working space, the source's material colour being multiplied by it
+/// (`door_source_glow`). A source drawn at one even tone is a white patch
+/// with a hard edge; falling off to the lens's tone at its edges it reads
+/// as a lit tube behind glass (the second blind review's note on I7).
+pub fn door_source_glow_edge() -> Color {
+    let (l, s) = (Color::hex(DOOR_LENS_TONE), Color::hex(DOOR_SOURCE_TONE));
+    Color { r: l.r / s.r, g: l.g / s.g, b: l.b / s.b }
+}
+
+/// The source's falloff at `t` (0 the middle of a face, 1 its edge): the
+/// source's own tone in the core, then down to the lens's
+pub fn door_source_glow_at(t: f64) -> Color {
+    let e = door_source_glow_edge();
+    let k = smoothstep(t, 0.1, 1.0);
+    Color { r: 1.0 + (e.r - 1.0) * k, g: 1.0 + (e.g - 1.0) * k, b: 1.0 + (e.b - 1.0) * k }
+}
+
+/// The texture of that falloff, laid on every face of the source
+fn door_source_glow() -> Tex {
+    crate::placers::kit::canvas_tex_opt(64, 64, false, |ctx, w, h| {
+        let g = ctx.create_radial_gradient(w / 2.0, h / 2.0, 0.0, w / 2.0, h / 2.0, w / 2.0);
+        for i in 0..=10 {
+            g.add_color_stop(i as f64 / 10.0, &format!("#{:06x}", door_source_glow_at(i as f64 / 10.0).get_hex()));
+        }
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0.0, 0.0, w, h);
+    })
+}
+
+/// A door lamp's fitting, in the frame of the wall it hangs on (I7,
+/// `docs/plan/MEGASTRUCTURE.md`): a hooded bulkhead (the Well), a hooded
+/// lantern (the Stair Halls), a hooded floodlight (the Works). Each has a
+/// lens, a guard in front of it and a source that shows through; each is
+/// hooded as its light is (`HOOD_*`): every face of the hood is outside
+/// the cone, so it takes no light from its own lamp and shades none that
+/// the cone gives. The guard stands in the light, thin and drawn unlit
+/// (`DOOR_GUARD_TONE`): a dark line across the lens, not a white bar.
+/// Returns the lens's and the source's boxes, the hood's boxes and the
+/// guard's.
+pub fn door_lamp_parts(style: Style, f: &LampFrame) -> (Mat4, Mat4, Vec<Mat4>, Vec<Mat4>) {
+    let mut hood = vec![];
+    let mut guard = vec![];
+    let (lens, source) = match style {
+        Style::Well => {
+            // a bulkhead: a cast housing on a wall plate, a lens standing
+            // proud of it, a visor over both
+            let foot = hood_foot(0.05) + 0.01;
+            hood.push(f.m((-0.0925, (foot + 0.05) / 2.0, 0.0), (0.085, 0.05 - foot, 0.26)));
+            hood.push(f.m((-0.1425, (foot + 0.1) / 2.0, 0.0), (0.015, 0.1 - foot, 0.3)));
+            hood.push(along(f.p(-0.135, 0.085, 0.0), f.p(0.13, -0.005, 0.0), 0.0, 0.012, 0.3));
+            // (the uprights run up into the visor, whose underside is 0.024
+            // over them: the second blind review saw free tops as prongs
+            // standing above the housing)
+            for s in [-0.12, 0.12] {
+                guard.push(f.m((0.045, -0.0825, s), (0.012, 0.225, 0.012)));
+            }
+            for y in [-0.055, -0.145] {
+                guard.push(f.m((0.045, y, 0.0), (0.012, 0.012, 0.252)));
+            }
+            (f.m((-0.01, -0.1, 0.0), (0.08, 0.14, 0.22)), f.m((0.002, -0.122, 0.0), (0.064, 0.104, 0.08)))
+        }
+        Style::Halls => {
+            // an iron lantern on a wall plate: a post at each corner of the
+            // glass, a glazing bar round its middle and a ring round its
+            // foot, a visor. (No solid base under the glass: drawn unlit, as
+            // it must be in its own lamp's cone, it read from below as a
+            // dark column hanging to the door's lintel, the third blind
+            // review; the glass's own foot shows the source instead.)
+            let foot = -0.19;
+            hood.push(along(f.p(-0.135, 0.115, 0.0), f.p(0.14, 0.05, 0.0), 0.0, 0.02, 0.27));
+            hood.push(f.m((-0.1425, (foot + 0.115) / 2.0, 0.0), (0.015, 0.115 - foot, 0.24)));
+            hood.push(f.m((-0.075, 0.13, 0.0), (0.15, 0.03, 0.03)));
+            // (the glazing bar is at the middle of the glass, as on the
+            // lanterns on posts, where it reads as a lantern and not a box:
+            // the first blind review's one view against, the lantern from
+            // the side)
+            for (o, s) in [(-0.088, -0.088), (0.088, -0.088), (-0.088, 0.088), (0.088, 0.088)] {
+                guard.push(f.m((o, -0.0775, s), (0.02, 0.265, 0.02)));
+            }
+            for k in [-1.0, 1.0] {
+                guard.push(f.m((0.0, -0.06, k * 0.088), (0.2, 0.014, 0.014)));
+                guard.push(f.m((k * 0.088, -0.06, 0.0), (0.014, 0.014, 0.2)));
+                // the ring round the foot, 2 mm under the source's own
+                guard.push(f.m((0.0, -0.203, k * 0.088), (0.2, 0.014, 0.014)));
+                guard.push(f.m((k * 0.088, -0.203, 0.0), (0.014, 0.014, 0.2)));
+            }
+            (f.m((0.0, -0.06, 0.0), (0.17, 0.26, 0.17)), f.m((0.0295, -0.127, 0.0), (0.119, 0.134, 0.07)))
+        }
+        Style::Works => {
+            // a floodlight on a wall plate: a wide lens, a hood over it and
+            // cheeks at its ends, uprights before the lens
+            // (the hood's top is held 10 cm over the source, where the
+            // cone's rim lets it reach 0.13 m out and no further)
+            hood.push(f.m((-0.01, 0.0, 0.0), (0.28, 0.012, 0.54)));
+            hood.push(f.m((-0.144, -0.07, 0.0), (0.012, 0.22, 0.54)));
+            for k in [-1.0, 1.0] {
+                hood.push(f.m((-0.015, -0.063, k * 0.264), (0.27, 0.114, 0.012)));
+            }
+            // (the uprights stand from the hood's underside, not under it:
+            // the first blind review saw them hover off the housing)
+            for s in [-0.18, -0.06, 0.06, 0.18] {
+                guard.push(f.m((0.112, -0.088, s), (0.012, 0.164, 0.012)));
+            }
+            // (and a rail along their feet: four bars that ended in the air
+            // read as spikes standing off the housing, the second blind
+            // review)
+            guard.push(f.m((0.112, -0.17, 0.0), (0.012, 0.012, 0.372)));
+            // (the source is a tube along the lens, not the whole of it: at
+            // the lens's width it was a white slab with a cream rim)
+            (f.m((0.0, -0.1, 0.0), (0.2, 0.12, 0.46)), f.m((0.027, -0.129, 0.0), (0.154, 0.07, 0.3)))
+        }
+    };
+    (lens, source, hood, guard)
+}
+
 /// The fixture round a lamp's lit glass at `at` (boxes of the unit box into
 /// `out`), so it reads as a lamp and not a lit card (`MILESTONES.md` 11):
 /// the Stair Halls' an iron lantern (a base, a corner post at each edge of
 /// the glass and a glazing bar round its middle, a cap and its roof, and on
 /// a wall an arm out to it), the Works' a floodlight's hood and its end
-/// plates; the Well's bulkheads keep their cage (`dress_cells`). `wall` is
-/// the way back to the wall a lamp hangs on. Returns the height of the
-/// fixture's foot (where a post meets it).
-fn lamp_fixture(style: Style, at: Vec3, wall: Option<(f64, f64)>, out: &mut Vec<Mat4>) -> f64 {
+/// plates; the Well's lamps on a post have none (its bulkheads hang on
+/// the walls, `door_lamp_parts`). Returns the height of the fixture's
+/// foot (where a post meets it).
+fn lamp_fixture(style: Style, at: Vec3, out: &mut Vec<Mat4>) -> f64 {
     let mut put = |x: f64, y: f64, z: f64, sx: f64, sy: f64, sz: f64| {
         out.push(Mat4::compose(&Vec3::new(at.x + x, at.y + y, at.z + z), &Quat::IDENTITY, &Vec3::new(sx, sy, sz)));
     };
@@ -98,10 +257,6 @@ fn lamp_fixture(style: Style, at: Vec3, wall: Option<(f64, f64)>, out: &mut Vec<
             }
             put(0.0, 0.175, 0.0, 0.25, 0.05, 0.25);
             put(0.0, 0.225, 0.0, 0.15, 0.05, 0.15);
-            if let Some((wx, wz)) = wall {
-                // the arm from the wall (0.15 m behind the glass's middle) to the roof
-                put(wx * 0.09, 0.265, wz * 0.09, if wx != 0.0 { 0.2 } else { 0.03 }, 0.03, if wz != 0.0 { 0.2 } else { 0.03 });
-            }
             -0.18
         }
         Style::Works => {
@@ -466,35 +621,71 @@ impl Game {
             }
         }
         let style = plan.style;
-        // the glass of each lamp, lit (the light map and the pooled lights
-        // know it as a panel; `update_lights` sets its colour); the Stair
-        // Halls' and the Works' in a fixture of their own (`lamp_fixture`)
+        // (a floor of the Building has no rooms' lamps of its own: the glass,
+        // the lenses and the sources made here are the whole list, as when
+        // the glass was the only one; a floor built after another keeps its
+        // own, and a panel's mesh is the one that holds its instance)
+        self.lamp_meshes.clear();
+        // the glass of each lamp on a post, lit (the light map and the pooled
+        // lights know it as a panel; `update_lights` sets its colour); the
+        // Stair Halls' and the Works' in a fixture of their own (`lamp_fixture`)
         let geo = match style {
             Style::Well => box_geo!(0.22, 0.14, 0.22),
             Style::Halls => box_geo!(0.17, 0.3, 0.17),
             Style::Works => box_geo!(0.46, 0.12, 0.28),
         };
-        let pm = instanced_mesh(&geo, basic_mat!({ color: if style == Style::Halls { 0xf3d6a0 } else { 0xfff1d0 } }), spots.len());
+        let (n_cells, n_posts) = (plan.cells.len(), spots.len() - plan.cells.len());
+        let glass = instanced_mesh(&geo, basic_mat!({ color: if style == Style::Halls { 0xf3d6a0 } else { 0xfff1d0 } }), n_posts);
+        // a door lamp's lens and the source that shows through it
+        let unit = self.unit_box_geo.clone();
+        let lens = instanced_mesh(&unit, basic_mat!({ color: DOOR_LENS_TONE }), n_cells);
+        let glow = door_source_glow();
+        let source = instanced_mesh(&unit, basic_mat!({ map: &glow, color: DOOR_SOURCE_TONE }), n_cells);
+        // (the glass is mesh 0 where there is any; a door lamp's lens and
+        // source are the next two)
+        let lens_mesh = if n_posts > 0 { 1 } else { 0 };
         let white = Color::white();
         let mut posts: Vec<Mat4> = vec![];
         let mut fixtures: Vec<Mat4> = vec![];
+        let mut guards: Vec<Mat4> = vec![];
+        let (mut gi, mut di) = (0usize, 0usize);
         for (i, &(x, z, y, post)) in spots.iter().enumerate() {
-            let mut m4 = Mat4::IDENTITY;
-            m4.make_translation(x, y, z);
-            pm.set_matrix_at(i, &m4);
-            pm.set_color_at(i, &white);
-            // the wall a cell's lamp hangs on (none for the others)
-            let wall = plan.cells.get(i).map(|c| (-(DIRS[c.door][0] as f64), -(DIRS[c.door][1] as f64)));
-            let foot = y + lamp_fixture(style, Vec3::new(x, y, z), wall, &mut fixtures);
-            // a post under it, where it does not hang from a wall, up to the
-            // fixture's foot
-            if post && style != Style::Well {
-                let f = self.floor_y_at(x, z);
-                posts.push(Mat4::compose(&Vec3::new(x, (f + foot) / 2.0, z), &Quat::IDENTITY, &Vec3::new(0.07, (foot - f).max(0.1), 0.07)));
-            }
             let seed = rand1(100.0);
             let lfo_freq = 0.15 + rnd() * 0.25;
             let lfo_phase = rnd() * PI * 2.0;
+            let (mesh, inst, src, hood) = if let Some(c) = plan.cells.get(i) {
+                // a cell's door lamp: its fitting is built in the frame of
+                // the wall it hangs on, and its light is hooded out from
+                // its door and down the walk
+                let (dx, dz) = (DIRS[c.door][0] as f64, DIRS[c.door][1] as f64);
+                let (lens_m, source_m, hood_m, guard_m) = door_lamp_parts(style, &LampFrame { at: Vec3::new(x, y, z), out: (dx, dz) });
+                lens.set_matrix_at(di, &lens_m);
+                lens.set_color_at(di, &white);
+                source.set_matrix_at(di, &source_m);
+                source.set_color_at(di, &white);
+                di += 1;
+                fixtures.extend(hood_m);
+                guards.extend(guard_m);
+                (lens_mesh, di - 1, Some((lens_mesh + 1, di - 1)), Some((dx, dz)))
+            } else {
+                let mut m4 = Mat4::IDENTITY;
+                m4.make_translation(x, y, z);
+                glass.set_matrix_at(gi, &m4);
+                glass.set_color_at(gi, &white);
+                gi += 1;
+                let foot = y + lamp_fixture(style, Vec3::new(x, y, z), &mut fixtures);
+                // a post under it, where it does not hang from a wall, up to the
+                // fixture's foot
+                if post && style != Style::Well {
+                    let f = self.floor_y_at(x, z);
+                    posts.push(Mat4::compose(
+                        &Vec3::new(x, (f + foot) / 2.0, z),
+                        &Quat::IDENTITY,
+                        &Vec3::new(0.07, (foot - f).max(0.1), 0.07),
+                    ));
+                }
+                (0, gi - 1, None, None)
+            };
             self.panels.push(Panel {
                 wx: x,
                 wz: z,
@@ -505,23 +696,35 @@ impl Game {
                 lfo_freq,
                 lfo_phase,
                 h_boost: 1.0,
-                inst: i,
-                // a cell's lamp is hooded: out from its door and down the walk
-                hood: plan.cells.get(i).map(|c| (DIRS[c.door][0] as f64, DIRS[c.door][1] as f64)),
+                mesh,
+                inst,
+                src,
+                hood,
                 ..Default::default()
             });
         }
         if !fixtures.is_empty() {
             let geo = self.unit_box_geo.clone();
             let mat = match style {
-                // wrought iron, and the Works' grey enamelled steel
+                // wrought iron, and cast aluminium and the Works' grey enamelled steel
                 Style::Halls => lambert!({ color: 0x2f2c28 }),
                 _ => lambert!({ color: 0x55574f }),
             };
             self.add_instanced(&geo, &mat, &fixtures, &|m: &Mat4| *m);
         }
-        self.world.add(&pm);
-        self.lamp_meshes = vec![pm];
+        if !guards.is_empty() {
+            // a door lamp's guard: drawn unlit, black iron (`DOOR_GUARD_TONE`)
+            let geo = self.unit_box_geo.clone();
+            self.add_instanced(&geo, &basic_mat!({ color: DOOR_GUARD_TONE }), &guards, &|m: &Mat4| *m);
+        }
+        if n_posts > 0 {
+            self.world.add(&glass);
+            self.lamp_meshes.push(glass);
+        }
+        self.world.add(&lens);
+        self.world.add(&source);
+        self.lamp_meshes.push(lens);
+        self.lamp_meshes.push(source);
         if !posts.is_empty() {
             let geo = self.unit_box_geo.clone();
             let mat = lambert!({ color: 0x3a3936 });

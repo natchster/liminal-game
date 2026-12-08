@@ -13,8 +13,8 @@
 //! floors of a place differ in state and not only in where things landed.
 //!
 //! * Every cell: its front wall and doorway, the hermetic door swung open
-//!   inside, its wheel on either face, a plate with its number, the lamp in
-//!   a cage over it, a bench.
+//!   inside, its wheel on either face, a plate with its number, a bench
+//!   (the lamp over its door, caged, is `world::building`'s).
 //! * The Well: doors sealed from inside along every gallery, numbered, some
 //!   marked red or taped round (what answers a knock: `world::knock`); the galleries of the storeys above and below
 //!   yours, one over another up and down the face of the block, with their
@@ -492,8 +492,9 @@ impl Game {
     }
 
     /// Every cell: the front wall with its doorway, the door swung open
-    /// inside, its number, the lamp's cage, a bench at the back; the room
-    /// closed over and under (the building it is cut into)
+    /// inside, its number, a bench at the back; the room closed over and
+    /// under (the building it is cut into). The lamp over its door is the
+    /// fitting of `world::building::door_lamp_parts`
     fn dress_cells(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64) {
         let wall_mat = self.arch_mat(&format!("{}:1", self.building_wall_kind()));
         let unit = self.unit_box_geo.clone();
@@ -503,7 +504,6 @@ impl Game {
         let mats = HermeticMats::new();
         let dark = lambert!({ color: 0x2c2f2c });
         let bench = parts.part(&unit, &dark);
-        let cage = parts.part(&unit, &self.mats.metal);
         let ceiling = self.ceiling_part(plan, parts, wall);
         for (i, c) in plan.cells.iter().enumerate() {
             let (x, z) = c.tile;
@@ -584,15 +584,6 @@ impl Game {
             let knock_at = self.face_point(x, z, d, 0.0, -0.75, h + EYE);
             self.interact(knock_at, 1.5, "[E] KNOCK", move |g| in_cell(g) && g.cell_knocking(ci), move |g| g.answer_the_door(ci));
             self.interact(inside, 1.7, "[E] HOLD THE WHEEL", move |g| in_cell(g) && g.cell_wheel_tried(ci), move |g| g.hold_the_wheel(ci));
-            // the lamp's cage over the door, outside (the Well's bulkhead's:
-            // the Stair Halls' lantern and the Works' floodlight have their
-            // own fixtures, `world::building::lamp_fixture`)
-            if plan.style == Style::Well {
-                let lamp = self.face_point(x, z, d, 0.0, 0.15, h + crate::world::building::CELL_LAMP_Y);
-                for (sx, sy, sz) in [(0.26, 0.02, 0.02), (0.02, 0.2, 0.02)] {
-                    parts.put(cage, boxm(lamp, yaw, Vec3::new(sx, sy, sz)));
-                }
-            }
             // a bench along the back wall
             let back = self.face_point(x, z, d ^ 1, 0.0, -0.3, h + 0.22);
             parts.put(bench, boxm(back, yaw, Vec3::new(2.6, 0.44, 0.5)));

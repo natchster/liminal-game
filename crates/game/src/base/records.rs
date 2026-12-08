@@ -42,6 +42,10 @@ pub struct Panel {
     pub kind: Lamp,
     pub mesh: usize,
     pub inst: usize,
+    /// The source that shows through the glass of a lamp that has one (a
+    /// cell's door lamp): its mesh in `Game::lamp_meshes` and its instance
+    /// there, burning with the glass
+    pub src: Option<(usize, usize)>,
     /// A high-bay's restrike: the seconds until its arc is up again (0: lit)
     pub restrike: f64,
     /// A hooded lamp: the way its light is thrown, out from the wall it

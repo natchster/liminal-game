@@ -498,6 +498,223 @@ fn a_door_lamps_light_goes_out_and_down_the_walk_onto_the_door_and_not_the_wall_
     }
 }
 
+/// I7: a door lamp's fitting. Its lens is the lamp's glass, its source shows
+/// through the lens's face and under it, its hood is wholly outside the
+/// cone its own light is thrown in (so no face of it burns a hand's breadth
+/// from the source), and its guard is thin bars, none across the middle of
+/// the source; on a floor, a cell's lamp draws its source from the mesh
+/// after its lens's, at the same instance
+#[test]
+fn a_door_lamps_fitting_is_a_lens_a_source_a_hood_and_a_guard() {
+    use engine::math::{Color, Mat4, Vec3};
+    use game::level::archgen::DIRS;
+    use game::level::building::Style;
+    use game::world::building::{
+        DOOR_LENS_TONE, DOOR_SOURCE_TONE, HOOD_CONE, HOOD_TILT, LAMP_SOURCE_DROP, LampFrame, door_lamp_parts, door_source_glow_at,
+        door_source_glow_edge,
+    };
+
+    // a 9x9 grid over each face of the unit box under `m`
+    fn skin(m: &Mat4) -> Vec<Vec3> {
+        let mut out = vec![];
+        let n = 8;
+        for axis in 0..3 {
+            for sign in [-0.5, 0.5] {
+                for i in 0..=n {
+                    for j in 0..=n {
+                        let (a, b) = (-0.5 + i as f64 / n as f64, -0.5 + j as f64 / n as f64);
+                        let (x, y, z) = match axis {
+                            0 => (sign, a, b),
+                            1 => (a, sign, b),
+                            _ => (a, b, sign),
+                        };
+                        let mut p = Vec3::new(x, y, z);
+                        p.apply_matrix4(m);
+                        out.push(p);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    let at = Vec3::new(3.0, 1.25, -7.0);
+    let rim = HOOD_CONE.dcos();
+    let mut lines = vec![];
+    for style in [Style::Well, Style::Halls, Style::Works] {
+        let (mut least_margin, mut hood_n, mut guard_n, mut most_out) = (f64::MAX, 0, 0, f64::MIN);
+        for d in DIRS {
+            let f = LampFrame { at, out: (d[0] as f64, d[1] as f64) };
+            let (lens, source, hood, guard) = door_lamp_parts(style, &f);
+            // in the lamp's own frame: `o` out from the wall, `y` up, `s` along it
+            let frame = |m: &Mat4| {
+                let (mut o0, mut o1, mut y0, mut y1, mut s0, mut s1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+                for p in skin(m) {
+                    let (dx, dz) = (p.x - at.x, p.z - at.z);
+                    let (o, s) = (dx * f.out.0 + dz * f.out.1, -dx * f.out.1 + dz * f.out.0);
+                    o0 = o0.min(o);
+                    o1 = o1.max(o);
+                    y0 = y0.min(p.y - at.y);
+                    y1 = y1.max(p.y - at.y);
+                    s0 = s0.min(s);
+                    s1 = s1.max(s);
+                }
+                (o0, o1, y0, y1, s0, s1)
+            };
+            // nothing goes into the wall the lamp hangs on, 0.15 m behind its point
+            let mut wall = f64::MAX;
+            for (name, m) in [("lens", &lens), ("source", &source)]
+                .into_iter()
+                .chain(hood.iter().map(|m| ("hood", m)))
+                .chain(guard.iter().map(|m| ("guard", m)))
+            {
+                let b = frame(m);
+                wall = wall.min(b.0);
+                most_out = most_out.max(b.1);
+                assert!(b.0 >= -0.15 - 1e-9, "{style:?} out {d:?}: the {name} goes {:.4} m into the wall", -b.0);
+            }
+            assert!(wall <= -0.15 + 0.016, "{style:?} out {d:?}: no plate on the wall (the nearest face is {:.4} m off it)", wall + 0.15);
+            // the source shows through the lens's face and under it, and is
+            // inside the lens everywhere else
+            let (l, s) = (frame(&lens), frame(&source));
+            let (proud, under) = (s.1 - l.1, l.2 - s.2);
+            assert!((0.003..=0.006).contains(&proud), "{style:?} out {d:?}: the source is {proud:.4} m proud of the lens's face");
+            assert!((0.003..=0.006).contains(&under), "{style:?} out {d:?}: the source is {under:.4} m under the lens");
+            assert!(
+                l.3 - s.3 >= 0.02 && s.0 - l.0 >= 0.019 && s.4 - l.4 >= 0.02 && l.5 - s.5 >= 0.02,
+                "{style:?} out {d:?}: the source is not inside the lens (over {:.3}, behind {:.3}, beside {:.3} and {:.3})",
+                l.3 - s.3,
+                s.0 - l.0,
+                s.4 - l.4,
+                l.5 - s.5
+            );
+            // the pooled light is where the source is drawn
+            assert!(
+                s.0 < 0.0 && s.1 > 0.0 && s.2 < -LAMP_SOURCE_DROP && s.3 > -LAMP_SOURCE_DROP && s.4 < 0.0 && s.5 > 0.0,
+                "{style:?} out {d:?}: the source is not drawn where the light is"
+            );
+            // every face of the hood is outside the cone its own light is thrown in
+            let src = f.p(0.0, -LAMP_SOURCE_DROP, 0.0);
+            let axis = Vec3::new(f.out.0 * HOOD_TILT.dsin(), -HOOD_TILT.dcos(), f.out.1 * HOOD_TILT.dsin());
+            for m in &hood {
+                for p in skin(m) {
+                    let v = Vec3::new(p.x - src.x, p.y - src.y, p.z - src.z);
+                    let c = v.dot(&axis) / v.length();
+                    least_margin = least_margin.min(rim - c);
+                    assert!(
+                        c <= rim,
+                        "{style:?} out {d:?}: a face of the hood is inside the lamp's own cone (cos {c:.4}, the rim's {rim:.4})"
+                    );
+                }
+            }
+            assert!(!hood.is_empty(), "{style:?} out {d:?}: no hood");
+            // the guard is thin bars, none across the middle of the source
+            let sy = (s.2 + s.3) / 2.0;
+            for m in &guard {
+                let g = frame(m);
+                let mut dims = [g.1 - g.0, g.3 - g.2, g.5 - g.4];
+                dims.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                assert!(dims[1] <= 0.02 + 1e-9, "{style:?} out {d:?}: a guard bar {dims:3?} is not thin");
+                // (as the walk sees it: a bar over the source's middle, at any depth)
+                let across = g.2 - 0.01 <= sy && sy <= g.3 + 0.01 && g.4 - 0.01 <= 0.0 && 0.0 <= g.5 + 0.01;
+                assert!(!across, "{style:?} out {d:?}: a guard bar crosses the middle of the source");
+            }
+            assert!(!guard.is_empty(), "{style:?} out {d:?}: no guard");
+            hood_n = hood_n.max(hood.len());
+            guard_n = guard_n.max(guard.len());
+        }
+        let margin = ((rim - least_margin).dacos() - HOOD_CONE) * 180.0 / std::f64::consts::PI;
+        lines.push(format!(
+            "{style:?}: {hood_n} hood boxes and {guard_n} guard bars; the hood's nearest face is {margin:.1}° outside the rim of the cone; nothing further than {most_out:.3} m out from the wall"
+        ));
+    }
+    for l in &lines {
+        println!("{l}");
+    }
+    // the source falls off to the lens's own tone at its edges, so it shows
+    // no step against the glass: a lit tube, not a white patch
+    let (lens_c, source_c, edge) = (Color::hex(DOOR_LENS_TONE), Color::hex(DOOR_SOURCE_TONE), door_source_glow_edge());
+    for (l, s, e) in [(lens_c.r, source_c.r, edge.r), (lens_c.g, source_c.g, edge.g), (lens_c.b, source_c.b, edge.b)] {
+        assert!((s * e - l).abs() < 1e-12, "the source's edge is {e:.4} of its tone, not the lens's");
+    }
+    let core = door_source_glow_at(0.0);
+    assert!(core.r == 1.0 && core.g == 1.0 && core.b == 1.0, "the source's core is not its own tone");
+    let mut last = core;
+    for i in 1..=10 {
+        let c = door_source_glow_at(i as f64 / 10.0);
+        assert!(c.r <= last.r && c.g <= last.g && c.b <= last.b, "the source's falloff rises at {i}/10");
+        last = c;
+    }
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-12;
+    assert!(near(last.r, edge.r) && near(last.g, edge.g) && near(last.b, edge.b), "the source's falloff does not end on the lens's tone");
+    // on a floor, a cell's lamp draws its lens and its source from the two
+    // meshes made for them, at one instance, and the mesh a panel names is
+    // the one that holds its instance: on a floor built after another too
+    let same = |a: &Mat4, b: &Mat4| a.e.iter().zip(b.e.iter()).all(|(x, y)| (x - y).abs() < 1e-9);
+    let wired = |g: &Game, seed: u32, level: i32| {
+        let p = g.building.as_ref().unwrap();
+        let cells = p.cells.len();
+        assert_eq!(
+            g.lamp_meshes.len(),
+            2 + usize::from(g.panels.len() > cells),
+            "seed {seed} L{level}: the lamp meshes of a floor of the Building"
+        );
+        for (i, c) in p.cells.iter().enumerate() {
+            let pn = &g.panels[i];
+            assert_eq!(pn.src, Some((pn.mesh + 1, pn.inst)), "seed {seed} L{level} cell {i}: its source's mesh and instance");
+            assert!(pn.hood.is_some(), "seed {seed} L{level} cell {i}: hooded");
+            let f = LampFrame { at: Vec3::new(pn.wx, pn.y, pn.wz), out: (DIRS[c.door][0] as f64, DIRS[c.door][1] as f64) };
+            let (lens, source, _, _) = door_lamp_parts(p.style, &f);
+            assert!(same(&g.lamp_meshes[pn.mesh].get_matrix_at(pn.inst), &lens), "seed {seed} L{level} cell {i}: the lens its panel names");
+            assert!(
+                same(&g.lamp_meshes[pn.mesh + 1].get_matrix_at(pn.inst), &source),
+                "seed {seed} L{level} cell {i}: the source its panel names"
+            );
+        }
+        for (i, pn) in g.panels.iter().enumerate().skip(cells) {
+            assert_eq!(pn.src, None, "seed {seed} L{level} lamp {i}: a lamp on a post has no source of its own");
+        }
+        let first = &g.panels[0];
+        let (lens, source) = (&g.lamp_meshes[first.mesh], &g.lamp_meshes[first.mesh + 1]);
+        assert_eq!(
+            (lens.instance_count(), source.instance_count()),
+            (cells, cells),
+            "seed {seed} L{level}: a lens and a source for every cell"
+        );
+        assert!(first.inst < cells, "seed {seed} L{level}: a cell's instance is its own");
+    };
+    for (seed, level) in [(4242, 1), (4242, 2), (77, 3)] {
+        wired(&floor(seed, level), seed, level);
+    }
+    // the same floor again, and a floor after another, on one game
+    let mut g = floor(4242, 1);
+    g.init_level(1);
+    wired(&g, 4242, 1);
+    g.init_level(2);
+    wired(&g, 4242, 2);
+    // the lens and the source follow the lamp: switched off, both show what
+    // an unlit lamp does
+    use game::visuals::lighting::PANEL_OFF_TONE;
+    let mut g = floor(4242, 1);
+    let pn = g.panels[0].clone();
+    g.panels[0].switched_off = true;
+    g.panels[0].bright = 0.5;
+    g.update_lights(1.0 / 60.0, 0.0);
+    let want = PANEL_OFF_TONE * g.light_map_at(pn.wx, pn.wz);
+    for mesh in [pn.mesh, pn.mesh + 1] {
+        let c = g.lamp_meshes[mesh].get_color_at(pn.inst).expect("an instance colour");
+        assert!(
+            (c.r - want).abs() < 1e-9 && (c.g - want).abs() < 1e-9 && (c.b - want).abs() < 1e-9,
+            "seed 4242 L1 cell 0: mesh {mesh} at {} shows ({:.3}, {:.3}, {:.3}), an unlit lamp {:.3}",
+            pn.inst,
+            c.r,
+            c.g,
+            c.b,
+            want
+        );
+    }
+}
+
 /// The light map's shape (the floor under each place, its walls and
 /// ceilings: `visuals::occlusion::LightShape`) is made once a level, and
 /// kept while the fog passes the lamps, each lamp it covers or uncovers
