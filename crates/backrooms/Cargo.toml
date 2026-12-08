@@ -28,3 +28,5 @@ serde_json = { workspace = true }
 jahamun = { workspace = true }
 ebur128 = { workspace = true }
 proptest = { workspace = true }
+# the frames a test renders headless, read back (`tests/void.rs`)
+png = { workspace = true }

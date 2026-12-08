@@ -62,6 +62,11 @@ struct Options {
     /// --screenshot`, a PNG from each camera exactly (`census.tsv` records
     /// each census shot's camera: the same shot of a changed prop)
     shots_at: Vec<(String, [f64; 5])>,
+    /// `--void-mask`: with `--shots-at`, beside each shot a `<name>.mask.png`
+    /// from the same camera with the clear colour magenta: what is left
+    /// magenta is what lies past the far plane (the void's mask; I8,
+    /// `tests/void.rs`)
+    void_mask: bool,
     /// `--far-figure`: with `--dump-level --screenshot` on the Building's
     /// floors, the figure across the void stood where `--screen figure`
     /// shows it and shot from 12 and 25 m along that line (turned toward
@@ -182,6 +187,7 @@ fn parse_args() -> Options {
         census_only: vec![],
         census_use: false,
         shots_at: vec![],
+        void_mask: false,
         far_figure: false,
         knock_demo: false,
         vending_demo: None,
@@ -273,6 +279,7 @@ fn parse_args() -> Options {
                     .collect()
             }
             "--far-figure" => o.far_figure = true,
+            "--void-mask" => o.void_mask = true,
             "--knock-demo" => o.knock_demo = true,
             "--levels" => o.levels = next(&mut i).split(',').filter_map(|x| x.parse().ok()).collect(),
             "--views" => o.views = true,
@@ -377,6 +384,9 @@ fn parse_args() -> Options {
                 );
                 println!(
                     "          [--tour DIR --seed S --levels 1,2 [--tour-budget N] [--tour-area x0,z0,x1,z1] [--tour-all] [--tour-plant hole|fight|darkfight|inside|flat|nearface|ring] [--tour-at \"NAME:x,y,z,yaw,pitch;…\"]]   the visual playtest's renders and detectors (DIR/L<n>/views.tsv, findings.tsv, sheets)"
+                );
+                println!(
+                    "          [--void-mask]   with --shots-at: beside each shot, the same camera with the clear colour magenta (NAME.mask.png): what is left magenta lies past the far plane"
                 );
                 std::process::exit(0);
             }
@@ -1586,6 +1596,18 @@ fn level_check(o: &Options, dir: &str) {
                     let (tw, th, px) = r.read_texture(t);
                     let name = if o.shots_at.is_empty() { format!("{label}__{seed}_L{l}_{k}") } else { label.clone() };
                     engine::png::write_rgba(&format!("{dir}/{name}.png"), tw as u32, th as u32, &px).expect("write png");
+                    if o.void_mask {
+                        // the same camera, the clear colour magenta: what is
+                        // left magenta lies past the far plane
+                        let keep = g.background;
+                        g.background = engine::math::Color::hex(0xff00ff);
+                        let cb = draw(&mut g, &mut r, t, w, h);
+                        cb.commit();
+                        cb.waitUntilCompleted();
+                        let (mw, mh, mp) = r.read_texture(t);
+                        engine::png::write_rgba(&format!("{dir}/{name}.mask.png"), mw as u32, mh as u32, &mp).expect("write png");
+                        g.background = keep;
+                    }
                     g.sim_frozen = false;
                     g.player.flashlight_on = false;
                     index.push_str(&format!("{name}\t{label}\t{seed}\t{l}\t{k}\t{x:.4},{y:.4},{z:.4},{yaw:.5},{pitch:.5}\n"));

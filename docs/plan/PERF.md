@@ -172,6 +172,20 @@ its formula gives (bit-exact for every waveform and detune). The
 convolver and its test then moved to `engine/src/audio/convolver.rs`,
 which took `engine/src/audio.rs` from 97% of the file cap to 83%.
 
+## The void's haze sheets (I8, 2026-12-08)
+
+The far plane of the Building's floors went from the haze's own reach
+(100-135 m) to its end (230 m) and six sheets of haze were laid under the
+walks (`world::building::building_void_haze`): 12 triangles and 6 draw
+calls a floor more, GPU p50 unchanged (4242 L1 2.14 -> 2.16 ms, L2 1.32 ->
+1.33, L3 1.41 -> 1.42). What they cost is their textures: each sheet
+paints a canvas of its own. At 512 px a side the builds took 22 ms longer
+and the first frames 4 ms (the row before the last in `perf/history.csv`);
+at 256 px, with the banks' sizes kept in metres of the sheet, the frames
+are the same to within two code values in all nine cameras looked at, the
+builds take 6 ms longer (7 L1 60 -> 66 ms, 4242 L2 53 -> 59) and the first
+frames 0.5-4 ms. Within every budget; kept.
+
 ## What the first run measured (2026-10-25, Apple Silicon, macOS 27)
 
 | Measure | Range over the twelve levels |

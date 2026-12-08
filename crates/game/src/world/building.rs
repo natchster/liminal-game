@@ -21,6 +21,10 @@ pub const PARAPET_H: f64 = 1.05;
 const PARAPET_T: f64 = 0.18;
 /// A cell's lamp over its door, metres over the floor
 pub const CELL_LAMP_Y: f64 = 2.55;
+/// The void's haze: how many sheets, and how thin each is, from the first
+/// under the self-assembly's fog to the last over the fog's floor (I8)
+pub const VOID_HAZE_SHEETS: usize = 6;
+pub const VOID_HAZE_OPACITY: [f64; VOID_HAZE_SHEETS] = [0.06, 0.08, 0.10, 0.13, 0.17, 0.22];
 /// How a door lamp throws its light: a hooded bulkhead's, out from the
 /// wall and down the walk. The axis of its cone falls `HOOD_TILT` below
 /// the horizontal, the cone's half-angle is `HOOD_CONE` and its outer
@@ -353,6 +357,7 @@ impl Game {
         self.dress_building(&plan);
         self.gather_figure_perches(&plan);
         self.building_fog_layers();
+        self.building_void_haze();
         let prop_start = self.world.child_count();
         let core = !self.test_stub_core_placers;
         if core {
@@ -764,6 +769,74 @@ impl Game {
             m.user().gameplay = true;
             self.world.add(&m);
             self.fog_layers.push(m);
+        }
+    }
+
+    /// The void's own haze (I8, `docs/plan/MEGASTRUCTURE.md`): sheets laid
+    /// the way the self-assembly's fog is, from where that fog first shows
+    /// down to the fog's floor, so that looking down crosses them and the
+    /// faces far below sink behind them. A cool grey, the colour of the
+    /// place and never of where you stand; each sheet thinner than the one
+    /// under it, so the first is a faint veil and the void ends in a deeper
+    /// one; each with banks of thicker haze and holes of clear air, and
+    /// thinning to nothing toward its rim, so that no sheet's edge and no
+    /// sheet's plane against a mass is ever a line. (The first sheets were
+    /// four, each as thick as the others and evenly filled: against a
+    /// facade's foot they read as haze, but in a gap between piers and in a
+    /// shaft they read as flat panels with hard edges — the blind review.)
+    fn building_void_haze(&mut self) {
+        let low = self.ground.iter().filter(|g| g.walkable()).map(|g| g.h0.min(g.h1) as f64).fold(f64::INFINITY, f64::min);
+        if !low.is_finite() {
+            return;
+        }
+        // from under the assembly's three layers (30 m, 30.8 and 31.6 m
+        // below the lowest walk) to a few metres over the fog's floor
+        let top = low - 32.0;
+        let bottom = VOID_DEPTH as f64 + 6.0;
+        // each sheet is wider than the floor by half again, and its texture
+        // is at full strength out to the floor's own edge
+        let size = self.w.max(self.h) as f64 * CELL * 2.4;
+        for k in 0..VOID_HAZE_SHEETS {
+            // (its noise from a stream of its own, as the assembly's fog's:
+            // a draw from the native stream at a floor's start would move
+            // every frame after it)
+            let tex = crate::placers::kit::canvas_tex_opt(256, 256, false, move |ctx, w, h| {
+                let mut r = SplitMix64::new(0x7A_1E5, 0xB1_2D + k as u64);
+                // (the banks' sizes are in metres of the sheet, whatever the
+                // canvas's own size)
+                let m = w / 512.0;
+                ctx.set_fill_style("rgba(100,112,126,1)");
+                ctx.fill_rect(0, 0, w, h);
+                // banks of thicker haze, tens of metres across
+                for _ in 0..16 {
+                    let (x, y, rr) = (r.next() * w, r.next() * h, (30.0 + r.next() * 70.0) * m);
+                    crate::visuals::surfaces::blotch(ctx, w, h, x, y, rr, "rgba(132,144,158,0.6)");
+                }
+                // and holes where the air is clear
+                ctx.set_global_composite_operation("destination-out");
+                for _ in 0..14 {
+                    let (x, y, rr) = (r.next() * w, r.next() * h, (24.0 + r.next() * 60.0) * m);
+                    crate::visuals::surfaces::blotch(ctx, w, h, x, y, rr, "rgba(0,0,0,0.8)");
+                }
+                // the sheet's own rim is never seen: it thins to nothing
+                // from the floor's edge outward
+                ctx.set_global_composite_operation("destination-in");
+                let g = ctx.create_radial_gradient(w / 2.0, h / 2.0, w * 0.5 / 2.4, w / 2.0, h / 2.0, w * 0.49);
+                g.add_color_stop(0.0, "rgba(0,0,0,1)");
+                g.add_color_stop(1.0, "rgba(0,0,0,0)");
+                ctx.set_fill_style(&g);
+                ctx.fill_rect(0, 0, w, h);
+                ctx.set_global_composite_operation("source-over");
+            });
+            let m = mesh(
+                plane_geo!(size, size),
+                basic_mat!({ map: &tex, color: 0xffffff, transparent: true, opacity: VOID_HAZE_OPACITY[k], depthWrite: false, side: DoubleSide }),
+            );
+            m.rotation().x = -PI / 2.0;
+            m.position().y = top + (bottom - top) * k as f64 / (VOID_HAZE_SHEETS - 1) as f64;
+            m.set_name("void-haze");
+            m.user().gameplay = true;
+            self.world.add(&m);
         }
     }
 

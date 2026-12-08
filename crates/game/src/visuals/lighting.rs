@@ -8,6 +8,7 @@
 use crate::base::records::*;
 use crate::base::tables::*;
 use crate::prelude::*;
+use engine::math::srgb_to_linear;
 
 pub const AMB_DARK: f64 = 0.11;
 pub const AMB_LIT: f64 = 0.62;
@@ -27,6 +28,18 @@ pub fn bld_fog_lit() -> Color {
 }
 pub fn bld_fog_dark() -> Color {
     Color::hex(0x07080a)
+}
+/// A fog's colour as the frame draws it, read back as a clear colour. The
+/// shader mixes a fog's colour into the frame after the sRGB encode
+/// (`shaders.metal`), so a fog is drawn as its linear value (`bld_fog_dark()`,
+/// 0x07080a, comes out as (1, 1, 1) and the Building's haze over a walk as
+/// (6, 6, 7)), while the clear colour is written encoded (`render.rs`). What
+/// lies past the far plane is what the fog there draws: the Building's void
+/// and the dark over its masses take the unlit end of its haze, so they are
+/// never a flat grey lighter than the stone beside them (I8,
+/// `docs/plan/MEGASTRUCTURE.md`).
+pub fn fog_drawn_as_clear(fog: Color) -> Color {
+    Color { r: srgb_to_linear(fog.r), g: srgb_to_linear(fog.g), b: srgb_to_linear(fog.b) }
 }
 /// How far the far plane may reach, metres (the rooms, the Building)
 pub const FAR_MAX: f64 = 90.0;
@@ -613,20 +626,34 @@ impl Game {
         } else {
             fog_lit()
         };
-        let k = self.light_where_views_end();
-        let mut bg = self.fog_color;
-        bg.lerp(&self.ll_fog_lit, k);
-        self.background = bg;
+        // the rooms: the fog where the long views end; the Building: its own
+        // dark haze as drawn, whatever light you stand in (the far plane cuts
+        // the void and the masses' tops at the same distance whatever the
+        // lamp over your head)
+        if bld {
+            self.background = fog_drawn_as_clear(self.fog_color);
+        } else {
+            let k = self.light_where_views_end();
+            let mut bg = self.fog_color;
+            bg.lerp(&self.ll_fog_lit, k);
+            self.background = bg;
+        }
         // inside the self-assembly's fog, the fog is all you see (sealed in
         // a cell, it does not come in)
-        if bld && self.assembly.up() && self.assembly.sealed.is_none() && self.camera.pos().y < self.assembly.y {
+        if self.in_assembly_fog() {
             let violet = Color::hex(0x2a1a30);
             self.fog_color = violet;
             self.ll_fog_lit = violet;
             self.fog_density = 0.16;
             self.ll_fog_ratio = 1.0;
-            self.background = violet;
+            self.background = fog_drawn_as_clear(violet);
         }
+    }
+
+    /// Whether the eye is under the self-assembly's fog (a floor of the
+    /// Building while it is up, and not sealed in a cell)
+    pub fn in_assembly_fog(&self) -> bool {
+        self.building.is_some() && self.assembly.up() && self.assembly.sealed.is_none() && self.camera.pos().y < self.assembly.y
     }
 
     /// How lit the places are where the long views end: the background is
@@ -914,7 +941,15 @@ impl Game {
             return;
         }
         let (w, h) = (self.w as usize, self.h as usize);
-        let want = if self.ll_on > 0.5 && !self.light_map_cpu.is_empty() && self.light_map_cpu.len() == w * h {
+        // The Building: its tiles are its walks, and what stands past them is
+        // drawn to its end — the masses' tops, the void's floor and its haze.
+        // Its haze closes at about 135 m, but the clear colour past the far
+        // plane is darker than the haze (I8), so anything cut there would
+        // show as an edge. (Inside the self-assembly's fog the fog closes in
+        // 14 m and the cut shows nothing: that fog is its own clear colour.)
+        let want = if self.building.is_some() && !self.in_assembly_fog() {
+            BLD_FAR_MAX
+        } else if self.ll_on > 0.5 && !self.light_map_cpu.is_empty() && self.light_map_cpu.len() == w * h {
             let cp = self.camera.pos();
             let (cx, cz, r) = (cp.x, cp.z, CELL * 0.71);
             let (ratio, scale) = (self.ll_fog_ratio, self.ll_scale);

@@ -101,6 +101,7 @@ Rendered offscreen, never from the screen.
 | `--views-at "x,z,yaw;…"` | … and one from each of these poses (world metres, radians): the same poses in two builds |
 | `--shots-at "name:x,y,z,yaw,pitch;…"` | … and one from each of these cameras exactly (a prop before and after) |
 | `--prop-census N [--census-only a,b] [--census-use]` | … and up to N framed pictures of every kind of placed prop, indexed in `census.tsv` (only the kinds named; each used first) |
+| `--void-mask` | … with `--shots-at`: beside each shot, the same camera with the clear colour magenta (`NAME.mask.png`): what is left magenta lies past the far plane (`tests/void.rs`) |
 | `--far-figure` | … on the Building's floors: the figure across the void from 4, 12 and 25 m and from its own view, each also without it; its cameras printed for `--shots-at` |
 | `--knock-demo` | … on the Well (level 1): the first door that answers with a bottle, a battery and a note, before, as it comes out, and after |
 | `--vending-demo hang\|bin` | With `--views-at`: every lit vending machine first played to that state |
