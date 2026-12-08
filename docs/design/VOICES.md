@@ -168,11 +168,55 @@ about 6 m of you in a quiet or a relief, whatever the phase. It draws nothing fr
 stream (the exhale's place in the noise loop comes from the game's clock),
 so a recording made before it replays as it was played.
 
+### The body speaks
+
+Two of the things the voice director answers are answered by the body, not
+by a word: a **startle** (a sudden sound near you) and the **aftermath**
+(the relief after a close call). Where a line was said, the body does what
+a frightened person does before any words come.
+
+- **A startle: a catch of breath.** A sharp breath in through the mouth
+  (a quarter of a second: its band climbs as the breath comes in, and it
+  stops dead), and the swallow 0.6 s after it. It comes with the sound:
+  the body is told of it 0.12 s after it begins, where a word had to wait
+  for the sound to finish, and answers within a tenth of a second. A catch
+  is a reflex where a line is a choice — it cuts in over a line of yours
+  and keeps no gap — but it is no reflex against the place or your own
+  fear: a floor's card, your held breath and an empty chair hold it as
+  they hold a word, so you do not gasp while you are holding your breath.
+- **The aftermath: a swallow or the long exhale.** A swallow if the relief
+  has just let your breath out (within the 5.6 s a let-out lasts: the body
+  has something to swallow), the long exhale itself if it has not. The
+  relief lets the breath out whenever the tension is still 0.35 or more or
+  it was held within the last 8 s, so the swallow is the usual answer and
+  the long exhale the rarer one.
+
+The sounds are made from the noise loop and plain oscillators
+(`audio::body`): the same on every machine, and they draw nothing from the
+per-frame stream. Measured alone against the calm room (seed 4242, level
+5; `tests/listen.rs`, each part in its own band, in 20 ms windows): the
+catch stands 16 dB over the room's bed in 500–3000 Hz, a swallow's click
+21–24 dB in 1200–4000 Hz, its gulp 11–12 dB in 400–1200 Hz and the throat's
+knock under it 4–5 dB in 240–360 Hz, the long exhale 11 dB in 150–500 Hz;
+none comes near clipping (peaks under −19 dBFS). Over the sound that
+startled it (six floors, each sudden sound from where you stand and from
+3 m from it) every part stands over the sound in the very window of its
+top — the catch by 6.7–25 dB, the click by 17–24, the gulp by 3.5–22, the
+knock by 4.5–27 — and the catch is heard 0.18 s after the sound begins.
+Whether they sound like a body is for a person's ears.
+
+The voice director's rules are the same for a breath as for a line (once a
+run by kind, owed, held while you hold your breath, the card, away, saved;
+only a startle's catch keeps no gap and cuts in), but a body use needs no
+line and has none in the index: the startle's seven lines and the
+aftermath's three are gone from the game.
+
 ## Your asides: the voice director
 
 *What you say to yourself.* The same man who cries for help, under his
-breath: a few words on arriving somewhere, at a sudden noise, at what
-comes for him, at what the place does back. Never a narrator, never a
+breath: a few words on arriving somewhere, at what comes for him, at what
+the place does back — and where a sudden noise or a close call would have
+had a word, his body answers instead. Never a narrator, never a
 guide: a person alone reacting, the way people talk to themselves when
 they are frightened. Few, and different every run. The research behind
 it is [`../research/inner-voice.md`](../research/inner-voice.md) (SOURCES 16):
@@ -190,7 +234,7 @@ own), in another register: close and low, under the breath, at
 place (never a narrator, an announcer, an actor, a man shouting); its
 emotions are its own: *wary* (low, uncertain), *startled* (a sharp breath
 and a few quick words), *dread* (hushed, almost a whisper), *shaken*
-(breathless after a close call), *pain* (a grunt, then words), *resolve*
+(breathless, his voice trembling), *pain* (a grunt, then words), *resolve*
 (tired, talking himself on). Its lines are said by Chatterbox, which
 made his calm lines best in the bake-off (V5).
 
@@ -239,7 +283,8 @@ Each rule ends with its test; the code is `crates/game/src/audio/asides.rs`.
    little with each line of its use (0.85), so a new place late in a run
    still has its word. A line is never said twice in a run; a use whose
    lines are spent is silent; an event with no line here is not weighed
-   at all (nothing plays, nothing is spent). An answered reaction that
+   at all (nothing plays, nothing is spent), but for the two the body
+   speaks for, which need no line. An answered reaction that
    could not be said (held, late, a better one waiting) is *owed*: the
    next event like it is answered again, without a new roll, three times
    at most; a key is done with only once its line is said or its roll
@@ -252,9 +297,10 @@ Each rule ends with its test; the code is `crates/game/src/audio/asides.rs`.
    finaliser, so runs a few bits apart share no rolls), never the
    per-frame stream (`CLAUDE.md` invariant 1); a subject's own lines and
    its use's general ones are dealt together by the run, so a kind is
-   answered differently from run to run. What was said is kept with the
-   run and saved as each line is said, so a retry or a Continue, even
-   after leaving without a word to the game, never says a line again.
+   answered differently from run to run. What was said, and each breath
+   the body answered with, is kept with the run and saved as it is said,
+   so a retry or a Continue, even after leaving without a word to the
+   game, never says a line or a breath again.
    *Test:* the same seed says the same; seeds differ; a save round-trip;
    a die and retry, and a Continue, in `tests/asides.rs`.
 4. **Hold your breath.** The pacing director says when
@@ -269,22 +315,29 @@ Each rule ends with its test; the code is `crates/game/src/audio/asides.rs`.
    cuts off an aside playing. Each
    use says what holds it (`Use::held_by`): a blow's grunt nothing; the
    siren and a knock at your cell, which the hush is about, only your
-   cry. A line of yours playing when you begin to hold your breath is
-   faded out (`cut_voice_line`). The release speaks: an *aftermath*
-   waits for the relief after a close call (PILLARS 3: silence means
-   something; 5: dread, then release). *Test:* the director's unit tests;
+   cry; a startle's catch of breath, like any line (you do not gasp while
+   you hold your breath). A line of yours playing when you begin to hold
+   your breath is faded out (`cut_voice_line`). The release is the body's: an *aftermath*
+   waits for the relief after a close call, and is a swallow or the long
+   exhale (PILLARS 3: silence means something; 5: dread, then release).
+   *Test:* the director's unit tests;
    the pacing harness (A6).
 5. **One at a time, and room between.** Never two at once, nor over the
    cry; at least 20 s between asides (8 s after a lesser one, for a
-   threat or what the place does back); a blow's grunt keeps no gap and
-   cuts in over a line of yours. Nothing but a blow's grunt while a
+   threat or what the place does back); a blow's grunt and a startle's
+   catch of breath keep no gap and cut in over a line of yours (the catch
+   is a reflex: it stops your line as your cry does). Nothing but a
+   blow's grunt while a
    floor's card and line are up (its first 9 s). A word about a sound
-   waits for the sound to finish (`aside_later`: a signature's length,
-   the stalker's steps by its gait, a cell's first knock, a knock back's
+   waits for the sound to finish, and the body's catch of breath does not
+   (`aside_later`: a signature's start, the stalker's steps by its gait,
+   a cell's first knock, a knock back's
    raps, a lift's car, a candle's notes, a pane's tick), and is let go if
    by then the floor has changed or you are dead. A reaction is said in
-   its moment or owed: a startle 0.35–0.9 s after the sound has finished
-   and within 2 s; an arrival
+   its moment or owed: a startle's catch of breath 0.12–0.25 s after the
+   sound has begun (the body is told at 0.12 s and answers within 0.1 s;
+   with its moment at the middle it is said at 0.17 s and heard at 0.18 s)
+   and let go after 0.6 s; an arrival
    within 15 s of being weighed, which is once you have walked 2 m, the
    gap since the last aside has passed, its
    card and line have gone (9 s: a floor is never described twice at
@@ -313,12 +366,12 @@ Each rule ends with its test; the code is `crates/game/src/audio/asides.rs`.
 | Use | When | Subjects | For example |
 |---|---|---|---|
 | `arrive` | a few seconds after your first steps on a floor | the Well, the Stair Halls, the Works, the first rooms, the rooms, deep down, each anomaly | "There's no bottom." |
-| `startle` | a sudden sound near you, the first of its kind in a run: a level's signature within its carry (a bang, a scream, steps, a laugh, a moan), the stalker's steps far off | its kind | "What was that?" |
+| `startle` | a sudden sound near you, the first of its kind in a run: a level's signature within its carry (a bang, a scream, steps, a laugh, a moan), the stalker's steps far off | its kind | *a catch of breath, and a swallow* (the body speaks) |
 | `met` | the first sight of the run's first creature, whatever its kind, from where it does not have you (`entity_sighted`; never the Watcher) | — | "It moved. It's moving." |
 | `sighted` | the first sight of each kind of creature after the run's first, from where it does not have you (`entity_sighted`; never the Watcher: a word would say which sheet); its general lines are "more of them" | the kind (never named): hound, smiler, corner, reader, glass | "Something's crawling." "There's more of them?" |
 | `knocked` | a touch throws you down and lets you go (`creature_contact`) | — | "Get up. Come on." |
-| `aftermath` | the relief after a close call (`enter_relax` after a peak survived), said once your breath is let go | — | "Is it gone?" |
-| `siren` | the self-assembly's siren (`world::assembly`), through the fog's hush | first (until a line for it is said or declined), again | "What's that siren for?" |
+| `aftermath` | the relief after a close call (`enter_relax` after a peak survived), once your breath is let go | — | *a swallow, or the long exhale* (the body speaks) |
+| `siren` | the self-assembly's siren (`world::assembly`), through the fog's hush | first (until a line for it is said or declined), again | "That's a siren." |
 | `held` | sealed in a cell while it is up: the first knock of what knocks (`world::cell_knock`), the all-clear (posted sealed in, said as you may step out) | knock, clear | "Please, not the door." |
 | `answered` | a resident's door answers your knock (`world::knock`, `knock_answer`), before you pick it up | hatch, note | "Someone's in there." |
 | `uncanny` | the place does something back: a marked door knocks back in your rhythm, the figure across the void turns its back on your look (not when you come upon it), the hole's touch, a dead machine's flap once its print is up, a lift's car once it has gone by, a candle's two notes once sounded, a window's pane once it has ticked; never the Face (it always has you), nor the store's closing (its screen says it) | knock_back, figure, hole, flap, lift, candle, pane | "That was my knock." |

@@ -77,7 +77,12 @@ cargo xtask voice write --persona you [--model M] [--take K]        # the chosen
    entry written (the models that said it and designed its voice, both in
    `allowed_models`; its text, emotion and seed; its sources; the
    fingerprint). `tests/structure.rs` fails on a voice file whose
-   fingerprint, licence, generator or models are not right.
+   fingerprint, licence, generator or models are not right. A line that is
+   gone from its file is removed from the game (its WAV, its manifest
+   entry, its row of the index). A line whose chosen take passes the tone
+   check by less than the least known-good margin (`TONE_MARGIN_MIN`,
+   0.05; arrivals are kept whatever theirs) is written and named as thin:
+   what to do with a thin line is the maintainer's call, not the tool's.
 
 Built twice, the first persona's forty takes are the same files, byte for
 byte, raw and cleaned.

@@ -11,7 +11,7 @@ mod common;
 
 use engine::audio::AudioContext;
 use game::Game;
-use game::audio::asides::{GAP, Use};
+use game::audio::asides::{GAP, STARTLE_REACT, Use};
 
 const DT: f64 = 1.0 / 60.0;
 /// The floors (run seed, level), as the loudness scenarios
@@ -38,8 +38,12 @@ fn start(seed: u32, level: i32) -> (Game, AudioContext) {
     (g, ac)
 }
 
-/// `secs` of play, looking round, walking on if `walk`
-fn play(g: &mut Game, ac: &AudioContext, secs: f64, walk: bool) {
+/// `secs` of play, looking round, walking on if `walk`; and the level's
+/// sudden sounds as they start: the kind the body is told of, and the voice
+/// director's clock then
+fn play(g: &mut Game, ac: &AudioContext, secs: f64, walk: bool) -> Vec<(f64, &'static str)> {
+    let mut sounds = vec![];
+    let mut last = String::new();
     for _ in 0..(secs / DT).round() as usize {
         for e in g.entities.iter_mut() {
             e.freeze = 1e9;
@@ -57,8 +61,20 @@ fn play(g: &mut Game, ac: &AudioContext, secs: f64, walk: bool) {
         // this file's contexts run at a quarter of 48 kHz — see `start` —
         // so a quarter of the samples)
         ac.render_offline((DT * ac.sample_rate()).round() as usize);
+        // (the ambient log keeps only the last few sounds: a new one is told
+        // by its own time)
+        if let Some(e) = g.ambient_log.last() {
+            let key = format!("{}@{}", e.tag, e.at);
+            if key != last {
+                last = key;
+                if let Some(kind) = e.tag.strip_prefix("sig-").and_then(game::audio::asides::startle_of) {
+                    sounds.push((g.asides.clock, kind));
+                }
+            }
+        }
     }
     g.keys.clear();
+    sounds
 }
 
 fn says(g: &Game) -> Vec<(f64, String)> {
@@ -70,27 +86,48 @@ fn a_sudden_sound_is_answered_once_a_kind_and_the_asides_keep_their_gap() {
     let mut startles = 0;
     for (seed, level) in FLOORS {
         let (mut g, ac) = start(seed, level);
-        play(&mut g, &ac, 240.0, false);
+        let sounds = play(&mut g, &ac, 240.0, false);
         println!("seed {seed} level {level}:");
         for (t, w) in &g.asides.log {
             println!("  {t:7.1} {w}");
         }
         assert!(!g.asides.log.iter().any(|(_, w)| w.ends_with("unknown subject")), "{:?}", g.asides.log);
         let s = says(&g);
-        for p in s.windows(2) {
+        // (a startle's catch of breath keeps no gap: it is a reflex)
+        let lines_said: Vec<&(f64, String)> =
+            s.iter().filter(|(_, w)| !Use::from_name(w.split(':').nth(1).unwrap_or("")).is_some_and(Use::is_body)).collect();
+        for p in lines_said.windows(2) {
             assert!(p[1].0 - p[0].0 >= GAP - 1e-6, "{seed}/{level}: {:?} then {:?}", p[0], p[1]);
         }
         let mut kinds = vec![];
         let mut lines = vec![];
-        for (_, w) in &s {
+        for (t, w) in &s {
             let f: Vec<&str> = w.split(':').collect();
             if f[1] == Use::Startle.name() {
                 assert!(!kinds.contains(&f[2]), "{seed}/{level}: a second startle at {}: {w}", f[2]);
                 kinds.push(f[2]);
                 startles += 1;
+                // a catch of breath, never a word; and a reflex: it comes
+                // with the sound, where a word waited for the sound to end
+                assert_eq!(f[3], "catch", "{seed}/{level}: {w}");
+                // (the stalker's steps far off are not a level's signature:
+                // the body is told of them once they have stopped)
+                if let Some((began, _)) = sounds.iter().rfind(|(t0, k)| *k == f[2] && t0 <= t) {
+                    println!("  the {} caught your breath {:.2} s after it began", f[2], t - began);
+                    assert!(
+                        t - began <= STARTLE_REACT + 0.6 + 2.0 * DT,
+                        "{seed}/{level}: the catch came {:.2} s after the {} began",
+                        t - began,
+                        f[2]
+                    );
+                }
             }
-            assert!(!lines.contains(&f[3]), "{seed}/{level}: {} said twice", f[3]);
-            lines.push(f[3]);
+            if Use::from_name(f[1]).is_some_and(Use::is_body) {
+                assert!(matches!(f[3], "catch" | "swallow" | "exhale"), "{seed}/{level}: {w}");
+            } else {
+                assert!(!lines.contains(&f[3]), "{seed}/{level}: {} said twice", f[3]);
+                lines.push(f[3]);
+            }
         }
     }
     // said, not only weighed: the sounds of three floors bring at least two

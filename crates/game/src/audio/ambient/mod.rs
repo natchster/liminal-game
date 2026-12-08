@@ -1014,14 +1014,13 @@ impl Game {
                 g.sfx_by_name(name);
             });
             self.log_ambient(&format!("sig-{name}"), Some(s.at.x), Some(s.at.z), Some(pan));
-            // a sudden sound heard as near as it carries: your asides may
-            // answer the first of its kind (`audio::asides`)
+            // a sudden sound heard as near as it carries: the body may answer
+            // the first of its kind with a catch of breath (`audio::asides`)
             if let Some(kind) = crate::audio::asides::startle_of(name)
                 && hypot2(s.at.x - self.player.pos.x, s.at.z - self.player.pos.z) <= c.far
             {
-                // once it has sounded
-                let after = crate::audio::asides::startle_after(name) * 1000.0;
-                self.aside_later(after, crate::audio::asides::Use::Startle, kind);
+                // as it starts (a word had to wait for it to finish)
+                self.aside_later(crate::audio::asides::STARTLE_REACT * 1000.0, crate::audio::asides::Use::Startle, kind);
             }
         }
     }

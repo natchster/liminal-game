@@ -83,17 +83,11 @@ pub const BREATH_CATCH: f64 = 12.0;
 /// is the fear draining away
 pub const BREATH_SETTLE: f64 = 0.8;
 pub const BREATH_SETTLE_LEN: f64 = 4.0;
-/// The breath you let out in the relief (`let_breath_out`): its length, s;
-/// how long after you held your breath you still let it out, s; the
-/// tension that is enough to let one out; and how it sounds (the lowpass
-/// it starts at and falls to, its gain, how long it swells in)
-pub const BREATH_OUT_LEN: f64 = 1.6;
+/// The breath you let out in the relief (`let_breath_out`): how long after
+/// you held your breath you still let it out, s; and the tension that is
+/// enough to let one out. How it sounds is the body's (`audio::body`).
 pub const BREATH_OUT_AFTER: f64 = 8.0;
 pub const BREATH_OUT_AT: f64 = 0.35;
-const BREATH_OUT_HZ: f64 = 420.0;
-const BREATH_OUT_HZ_TO: f64 = 190.0;
-const BREATH_OUT_GAIN: f64 = 0.45;
-const BREATH_OUT_ATTACK: f64 = 0.25;
 pub const LOG_CAP: usize = 4096;
 
 #[derive(Clone, Debug, Default)]
@@ -485,27 +479,16 @@ impl Game {
         b.mag
     }
 
-    /// The relief: the breath you were holding is let out, one long exhale.
-    /// Where in the noise loop it starts comes from the game's clock, so no
-    /// draw of the per-frame stream (a recording made before this still
-    /// plays as it was played).
+    /// The relief: the breath you were holding is let out, one long exhale
+    /// (`audio::body`). Where in the noise loop it starts comes from the
+    /// game's clock, so no draw of the per-frame stream (a recording made
+    /// before this still plays as it was played).
     pub fn let_breath_out(&mut self) {
-        self.breath.out_t = BREATH_OUT_LEN;
-        self.breath.settle_t = BREATH_OUT_LEN + BREATH_SETTLE_LEN;
+        self.breath.out_t = crate::audio::body::EXHALE_LEN;
+        self.breath.settle_t = crate::audio::body::EXHALE_LEN + BREATH_SETTLE_LEN;
         self.breath.outs += 1;
         self.director_note("let-out");
-        let at = (self.perf_t * 0.618_033_9).fract() * 0.9;
-        self.noise_burst_from(
-            at,
-            BREATH_OUT_ATTACK,
-            BREATH_OUT_LEN,
-            BREATH_OUT_HZ,
-            0.9,
-            BREATH_OUT_GAIN,
-            "lowpass",
-            Some(BREATH_OUT_HZ_TO),
-            0.0,
-        );
+        self.body_exhale();
     }
 
     fn enter_peak(&mut self) {
@@ -553,8 +536,9 @@ impl Game {
                 }
             }
         }
-        // your asides: the relief after a close call, said once your breath
-        // is let go
+        // your asides: the relief after a close call. The body answers it
+        // once your breath is let go: a swallow if the relief has just let
+        // it out, the long exhale if it has not
         if relief {
             self.aside(crate::audio::asides::Use::Aftermath, "");
         }
@@ -827,7 +811,8 @@ impl Game {
                 let n = irand(3, 5) as i32;
                 self.entity_steps(si, n, 0.9);
                 // steps far off: your asides may answer the first of a run, once
-                // they have stopped (a word over them would hide where they are)
+                // they have stopped (a sound of yours over them would hide where
+                // they are; a level's own sudden sound is answered as it starts)
                 let gait = match self.entities[si].kind.as_str() {
                     "hound" => 0.17,
                     "reader" => 0.52,

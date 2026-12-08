@@ -695,6 +695,27 @@ mod tests {
         }
     }
 
+    /// A take that passes the gate by a hair is told from one that passes
+    /// with margin (`voice write` names the thin lines; I4)
+    #[test]
+    fn a_thin_take_is_one_under_the_known_good_margins() {
+        let report = serde_json::json!({
+            "takes": [
+                {"line": "a", "take": 1, "tone": {"margin": 0.081}},
+                {"line": "b", "take": 2, "tone": {"margin": 0.001}},
+                {"line": "c", "take": 1}
+            ]
+        });
+        assert_eq!(pipeline::tone_margin(&report, "a", 1), Some(0.081));
+        assert_eq!(pipeline::tone_margin(&report, "b", 2), Some(0.001));
+        assert_eq!(pipeline::tone_margin(&report, "a", 2), None, "another take of the line");
+        assert_eq!(pipeline::tone_margin(&report, "c", 1), None, "a take the report does not measure");
+        assert!(!pipeline::thin("siren", 0.081) && pipeline::thin("siren", 0.001));
+        assert!(!pipeline::thin("arrive", 0.001), "arrivals are kept whatever their margin");
+        // the least known-good take of `voice selftest` is not thin
+        assert!(!pipeline::thin("siren", 0.0544));
+    }
+
     /// The checker finds what is wrong: a missing field, a wrong kind, an
     /// unknown field
     #[test]

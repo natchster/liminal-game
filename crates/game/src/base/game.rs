@@ -1576,7 +1576,7 @@ impl Game {
     }
     pub fn noise_burst(&self, dur: f64, freq: f64, q: f64, gain: f64, ty: &str, slide_to: Option<f64>, delay: f64, pan: f64) {
         // from a random point of the 1 s noise loop, so no two bursts sound alike
-        self.noise_burst_with(|| crate::base::rng::native_rnd() * 0.95, 0.0, dur, freq, q, gain, ty, slide_to, delay, pan);
+        self.noise_burst_with(|| crate::base::rng::native_rnd() * 0.95, 0.0, 0.0, dur, freq, q, gain, ty, slide_to, dur, delay, pan);
     }
     /// `noise_burst` from the point `at` (0..0.95 s) of the noise loop, chosen
     /// by the caller from a stream of its own (no draw of the per-frame
@@ -1593,7 +1593,33 @@ impl Game {
         slide_to: Option<f64>,
         delay: f64,
     ) {
-        self.noise_burst_with(|| at, attack, dur, freq, q, gain, ty, slide_to, delay, 0.0);
+        self.noise_burst_with(|| at, attack, 0.0, dur, freq, q, gain, ty, slide_to, dur, delay, 0.0);
+    }
+    /// A breath of noise with a shape of its own: `noise_burst_from` from the
+    /// point `at`, swelling in over `attack`, held at its top for `hold`, and
+    /// gone by `dur` (a catch of breath rises and stops; an exhale falls
+    /// away), its filter gliding to `slide_to` over `glide` seconds (a catch's
+    /// band has arrived by its top; an exhale's falls for as long as it
+    /// lasts). Draws nothing: `at` comes from the caller.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the shape of a breath: where, how it rises, how long it holds, how long it lasts, and the filter's four values and its glide"
+    )]
+    pub fn breath_from(
+        &self,
+        at: f64,
+        attack: f64,
+        hold: f64,
+        dur: f64,
+        freq: f64,
+        q: f64,
+        gain: f64,
+        ty: &str,
+        slide_to: Option<f64>,
+        glide: f64,
+        delay: f64,
+    ) {
+        self.noise_burst_with(|| at, attack, hold, dur, freq, q, gain, ty, slide_to, glide, delay, 0.0);
     }
     /// A creak of steel under load: a sawtooth's pulses, `rate` a second
     /// gliding to `rate_to` (the slips of stick and slip), each ringing a
@@ -1622,17 +1648,25 @@ impl Game {
         o.stop(t0 + dur + 0.05);
     }
     /// (`at` is asked for where the burst starts, after the early return: a
-    /// burst with no audio draws nothing)
+    /// burst with no audio draws nothing; `hold`: how long it stays at its
+    /// top after swelling in, 0 for none; `glide`: how long the filter takes
+    /// to reach `slide_to`)
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "one burst: where it starts, how it rises, holds and lasts, and the filter's four values and its glide"
+    )]
     fn noise_burst_with(
         &self,
         at: impl FnOnce() -> f64,
         attack: f64,
+        hold: f64,
         dur: f64,
         freq: f64,
         q: f64,
         gain: f64,
         ty: &str,
         slide_to: Option<f64>,
+        glide: f64,
         delay: f64,
         pan: f64,
     ) {
@@ -1649,12 +1683,15 @@ impl Game {
         if let Some(sl) = slide_to
             && sl != 0.0
         {
-            f.frequency().exponential_ramp_to_value_at_time(sl.max(30.0), t0 + dur);
+            f.frequency().exponential_ramp_to_value_at_time(sl.max(30.0), t0 + glide);
         }
         let g = ac.create_gain();
         if attack > 0.0 {
             g.gain().set_value_at_time(0.0001, t0);
             g.gain().linear_ramp_to_value_at_time(gain, t0 + attack);
+            if hold > 0.0 {
+                g.gain().set_value_at_time(gain, t0 + attack + hold);
+            }
         } else {
             g.gain().set_value_at_time(gain, t0);
         }

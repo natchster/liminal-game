@@ -689,11 +689,16 @@ fn your_asides_differ_from_run_to_run() {
     });
     let mut said: Vec<Vec<String>> = vec![];
     for (seed, log) in &runs {
-        let ids: Vec<String> = log.said.iter().map(|(w, _)| w.rsplit(':').next().unwrap_or_default().to_string()).collect();
+        // (a startle and the aftermath are the body's breath, not words: the
+        // same in every run, and what differs from run to run is the words)
+        let body = |w: &str| w.starts_with("startle:") || w.starts_with("aftermath:");
+        let ids: Vec<String> =
+            log.said.iter().filter(|(w, _)| !body(w)).map(|(w, _)| w.rsplit(':').next().unwrap_or_default().to_string()).collect();
+        let breaths: Vec<&String> = log.said.iter().filter(|(w, _)| body(w)).map(|(w, _)| w).collect();
         println!(
-            "seed {seed} L{level}: {} said: {:?}",
+            "seed {seed} L{level}: {} said: {:?}; the body's: {breaths:?}",
             ids.len(),
-            log.said.iter().map(|(w, p)| format!("{w} ({})", p.name())).collect::<Vec<_>>()
+            log.said.iter().filter(|(w, _)| !body(w)).map(|(w, p)| format!("{w} ({})", p.name())).collect::<Vec<_>>()
         );
         let mut unique = ids.clone();
         unique.sort();

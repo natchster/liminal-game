@@ -218,91 +218,19 @@ use = "arrive"
 levels = [5, 99]
 takes = 4
 
-# ---- a sudden noise: a sound of the place heard near enough, the first of
-# its kind in a run (the subject: what kind of sound). To himself, never to
-# anyone (a call is the cry's, and something answers it); never what the
-# sound is or who made it, never what it means (a sign is not a promise).
-# The rooms only, but a bang: nothing walks the Building's floors.
-
-[[line]]
-id = "startle_what"
-text = "What was that?"
-emotion = "startled"
-intensity = 0.55
-use = "startle"
-levels = [4, 99]
-takes = 4
-
-[[line]]
-id = "startle_dont_like"
-text = "I don't like that."
-emotion = "dread"
-intensity = 0.45
-use = "startle"
-levels = [4, 99]
-takes = 4
-
-# a bang: a door slammed, a thud, a clank (the Building's floors too)
-[[line]]
-id = "startle_bang"
-text = "Jesus."
-emotion = "startled"
-intensity = 0.65
-use = "startle"
-subject = "bang"
-levels = [1, 99]
-takes = 4
-
-# a scream far off
-[[line]]
-id = "startle_scream"
-text = "Was that a person?"
-emotion = "dread"
-intensity = 0.5
-use = "startle"
-subject = "scream"
-levels = [4, 99]
-takes = 4
-
-# steps somewhere: the place's, or the gait of something coming
-[[line]]
-id = "startle_steps"
-text = "Did something move?"
-emotion = "dread"
-intensity = 0.5
-use = "startle"
-subject = "steps"
-levels = [4, 99]
-takes = 4
-
-# a laugh
-[[line]]
-id = "startle_laugh"
-text = "Was that... laughing?"
-emotion = "dread"
-intensity = 0.5
-use = "startle"
-subject = "laugh"
-levels = [4, 99]
-takes = 4
-
-# a moan
-[[line]]
-id = "startle_moan"
-text = "That sound..."
-emotion = "dread"
-intensity = 0.45
-use = "startle"
-subject = "moan"
-levels = [4, 99]
-takes = 4
+# ---- a sudden noise, and the relief after a close call: the body speaks
+# for both (`use = "startle"` and `"aftermath"`: a catch of breath and the
+# swallow after it; a swallow, or the long exhale). Neither has a line in
+# the game until a person has listened to one (docs/plan/VOICES.md, I4):
+# the seven startle and three aftermath lines made for them are in this
+# file's history, and their takes in target/voice/you_aside/chatterbox.
 
 # ---- what comes: the first sight of a kind of creature in a run (the
 # subject: its kind, never said; from a distance, while it is not after
 # you; never the Watcher, which at a glance is one of the sheets, so a word
-# would tell you which), the first blow that throws you down, and the
-# relief after a close call. What he sees, never what it is or does, never
-# what to do about it, and never that it is over (a sign is not a promise).
+# would tell you which), and the first blow that throws you down. What he
+# sees, never what it is or does, never what to do about it, and never
+# that it is over (a sign is not a promise).
 
 [[line]]
 id = "sighted_oh_no"
@@ -374,49 +302,14 @@ use = "knocked"
 levels = [4, 99]
 takes = 4
 
-# the relief after a close call, once the breath is let go
-[[line]]
-id = "aftermath_gone"
-text = "Is it gone?"
-emotion = "shaken"
-intensity = 0.5
-use = "aftermath"
-levels = [4, 99]
-takes = 4
-
-[[line]]
-id = "aftermath_breathe"
-text = "I can't breathe."
-emotion = "shaken"
-intensity = 0.55
-use = "aftermath"
-levels = [4, 99]
-takes = 4
-
-[[line]]
-id = "aftermath_heart"
-text = "My heart is pounding."
-emotion = "shaken"
-intensity = 0.45
-use = "aftermath"
-levels = [4, 99]
-takes = 4
-
 # ---- the Building: the self-assembly's siren (the first of a run: every
 # kind of event has its word once a run), a knock at your cell and the all-clear while you are sealed
 # in, a resident's door answering your knock, a door the cleaners marked
 # knocking back, and the figure across the void. What he hears and sees,
 # never what it is, never what to do (the notices say that, and never why).
-
-[[line]]
-id = "siren_for"
-text = "What's that siren for?"
-emotion = "startled"
-intensity = 0.5
-use = "siren"
-subject = "first"
-levels = [1, 3]
-takes = 8
+#
+# The siren's other line, "What's that siren for?", is gone from the game:
+# one take of eight passed its tone, and only just (I4).
 
 [[line]]
 id = "siren_is"

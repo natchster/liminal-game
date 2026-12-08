@@ -243,9 +243,11 @@ were said in the session from the save, `asides.said` in
   better? Did one ever talk over something you needed to hear?
 - Did it say too much, or too little? Did you hear the same thing twice?
 - The machine cannot tell a man muttering from a narrator reading on lines
-  this short, nor whether the startled ones (said calmer than asked) and
-  "What's that siren for?" (one take of eight passed its tone) sound
-  right: which of them did not?
+  this short: which of them did not sound like him talking to himself?
+- At a sudden sound and after a close call your body answers instead of a
+  word (a catch of breath and a swallow; a swallow, or a long breath
+  out): did you notice it? Did it sound like you, or like an effect? Did
+  you want a word there instead?
 
 Cutscenes (the moments the camera is borrowed; `docs/design/CUTSCENES.md`; start
 a New descent from the title, look into a broken lift, and die at least

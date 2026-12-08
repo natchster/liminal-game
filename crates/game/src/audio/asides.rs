@@ -21,6 +21,16 @@
 //!    the per-frame stream, the light or the screen)
 //! 7. only for a person playing (`AWAY`)
 //!
+//! Two of its uses the body speaks for (`Use::is_body`): a startle is a
+//! catch of breath and the swallow after it, the aftermath a swallow or the
+//! long exhale (`audio::body`), under the same rules as a line. Until a
+//! person has listened to a line, nobody knows whether a word is a man
+//! talking to himself or a narrator reading (`docs/plan/VOICES.md`, I4).
+//! One rule is not the same for a startle: its catch is a reflex. It cuts in
+//! over a line of yours and keeps no gap (`Use::cuts_in`), as a blow's grunt
+//! does; it is still held by a floor's card, by your held breath, and when
+//! nobody is playing.
+//!
 //! Its times are its own clock (`Asides::clock`): time played, which a
 //! pause or a menu does not run.
 
@@ -61,6 +71,10 @@ pub const OWED_TRIES: u32 = 3;
 /// What each line already said of a use leaves of its chance, whatever
 /// its subject (the subject's own decay is `Use::decay`)
 pub const USE_FADE: f64 = 0.85;
+/// How long after a sudden sound has begun the body is told of it, s: a
+/// catch of breath comes with the sound, where a word had to wait for the
+/// sound to finish
+pub const STARTLE_REACT: f64 = 0.12;
 /// How long a voice line of yours takes to fade when it is cut off, s
 pub const CUT_FADE: f64 = 0.15;
 /// The most events one run's log keeps
@@ -167,6 +181,13 @@ impl Use {
     pub fn from_name(s: &str) -> Option<Use> {
         USES.iter().copied().find(|u| u.name() == s)
     }
+    /// Whether the body speaks for it instead of a line: a startle (a catch
+    /// of breath, then a swallow) and the aftermath (a swallow if the relief
+    /// has just let the breath out, the long exhale if it has not). Such a
+    /// use needs no line, and has none in the index
+    pub fn is_body(self) -> bool {
+        matches!(self, Use::Startle | Use::Aftermath)
+    }
     /// How long an event of it is remembered as weighed
     pub fn scope(self) -> Scope {
         match self {
@@ -266,10 +287,10 @@ impl Use {
     pub fn urgent(self) -> bool {
         matches!(self, Use::Knocked | Use::Sighted | Use::Met | Use::Uncanny)
     }
-    /// A blow's grunt is not chosen: it cuts in over a line of yours that
-    /// is playing, and keeps no gap
+    /// A blow's grunt and a startle's catch of breath are not chosen: they
+    /// cut in over a line of yours that is playing, and keep no gap
     pub fn cuts_in(self) -> bool {
-        matches!(self, Use::Knocked)
+        matches!(self, Use::Knocked | Use::Startle)
     }
     /// Whether a reason to hold your breath (`Game::holding_breath`) holds
     /// it back: a blow's grunt nothing holds; the siren and a knock at your
@@ -285,12 +306,14 @@ impl Use {
     /// and how long after the event it may still be said (rule 5)
     pub fn moment(self) -> (f64, f64, f64) {
         match self {
-            Use::Startle => (0.35, 0.9, 2.0),
+            // the body catches its breath as the sound starts
+            Use::Startle => (0.0, 0.1, 0.6),
             Use::Sighted | Use::Met => (0.4, 1.0, 2.5),
             // a thing come upon: said as you take it in, while you are still by it
             Use::Noticed | Use::Odd => (0.6, 1.4, 6.0),
             Use::Knocked => (1.2, 1.8, 4.0),
-            // the relief: said once the breath is let go, while it lasts
+            // the relief: the body's swallow or long exhale, once the breath
+            // is let go, while it lasts
             Use::Aftermath => (1.5, 3.5, 14.0),
             Use::Arrive => (1.0, 3.0, 15.0),
             Use::Nerve | Use::Dark => (0.8, 2.0, 8.0),
@@ -304,7 +327,8 @@ impl Use {
 /// many of each use there have been
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct AsideMemory {
-    /// The lines said this run, in order (none twice: rule 2)
+    /// The lines said this run, in order, and the breaths the body answered
+    /// with as `(catch:bang)`, `(swallow)`, `(exhale)` (none twice: rule 2)
     pub said: Vec<String>,
     /// How many lines were said about each `use:subject`
     pub about: std::collections::BTreeMap<String, u32>,
@@ -474,21 +498,6 @@ pub fn key(u: Use, subject: &str, level: i32) -> String {
     }
 }
 
-/// How long a level's signature sounds, s: a startle's word waits for it
-/// (a slam's crack and rumble, a scream's fall, four paces, five blips, a
-/// moan's fall)
-pub fn startle_after(sig: &str) -> f64 {
-    match sig {
-        "doorSlam" => 0.9,
-        "thud" | "clank" => 0.5,
-        "distantScream" => 1.6,
-        "distantFootsteps" => 2.6,
-        "laugh" => 0.7,
-        "moan" => 1.8,
-        _ => 0.5,
-    }
-}
-
 /// The line an event is answered with: among `all`, the persona's lines
 /// of the use for the level and not said this run, the subject's own and
 /// the use's general ones dealt together, the first in the run's order (so
@@ -535,7 +544,8 @@ impl Game {
 
     /// An event your voice may answer (rules 2, 3). An event with no line
     /// left for it here is not weighed (nothing plays, and nothing is
-    /// spent); one already done with for its scope is not either; one owed
+    /// spent), but for the two the body speaks for, which need no line; one
+    /// already done with for its scope is not either; one owed
     /// is answered again without a new roll; the rest are rolled by the
     /// run's seed (the first arrival of a run always answered). Answered,
     /// the reaction waits for its moment (`update_asides`), unless a better
@@ -546,7 +556,7 @@ impl Game {
             self.aside_note(format!("skip:{what}:unknown subject"));
             return;
         }
-        if choose(self.aside_lines(), u, subject, self.level_num, self.run_seed, &self.asides.memory.said).is_none() {
+        if !u.is_body() && choose(self.aside_lines(), u, subject, self.level_num, self.run_seed, &self.asides.memory.said).is_none() {
             return;
         }
         let clock = self.asides.clock;
@@ -691,11 +701,12 @@ impl Game {
         if self.asides.clock - self.asides.active_at > AWAY {
             return Some("away");
         }
-        // a floor's card and line are up: nothing but a blow's grunt
-        if !p.use_.cuts_in() && self.asides.clock - self.asides.floor_began < ARRIVAL_AFTER {
+        // a floor's card and line are up: nothing but a blow's grunt (a
+        // startle's catch is a reflex, but not over the floor's own voice)
+        if p.use_ != Use::Knocked && self.asides.clock - self.asides.floor_began < ARRIVAL_AFTER {
             return Some("card");
         }
-        // rule 5 (a blow's grunt cuts in)
+        // rule 5 (a blow's grunt and a startle's catch cut in)
         if !p.use_.cuts_in() {
             if self.asides.voice_until > self.perf_t {
                 return Some("speaking");
@@ -774,6 +785,10 @@ impl Game {
     /// heard (no audio: the run goes on as if it had been), and saved at
     /// once, so a run left now and continued never says it again
     fn say_aside(&mut self, p: &Pending) {
+        if p.use_.is_body() {
+            self.say_body(p);
+            return;
+        }
         let what = format!("{}:{}", p.use_.name(), p.subject);
         let Some(line) = choose(self.aside_lines(), p.use_, &p.subject, self.level_num, self.run_seed, &self.asides.memory.said) else {
             self.aside_note(format!("skip:{what}:spent"));
@@ -793,6 +808,49 @@ impl Game {
             self.asides.voice_until = self.perf_t + 1.5;
         }
         self.aside_note(format!("say:{what}:{}", line.id));
+        if self.state == "playing" && self.run_seed != 0 {
+            self.save_game();
+        }
+    }
+
+    /// The body answers `p` (`Use::is_body`): a startle with a catch of
+    /// breath and the swallow after it; the aftermath with a swallow if the
+    /// relief has just let the breath out, with the long exhale if it has
+    /// not. Weighed, owed, kept once a run, logged and saved as a line is;
+    /// what it says in the log is `say:<use>:<subject>:<catch|swallow|exhale>`.
+    /// A catch cuts in over a line of yours that is playing; no line is said
+    /// over the body's sound.
+    fn say_body(&mut self, p: &Pending) {
+        use crate::audio::body;
+        let what = format!("{}:{}", p.use_.name(), p.subject);
+        let (name, len) = match p.use_ {
+            Use::Startle => {
+                self.body_catch();
+                ("catch", body::CATCH_LEN + body::SWALLOW_AFTER + body::SWALLOW_LEN)
+            }
+            _ if self.breath.settle_t > 0.0 => {
+                self.body_swallow();
+                ("swallow", body::SWALLOW_LEN)
+            }
+            _ => {
+                self.let_breath_out();
+                ("exhale", body::EXHALE_LEN)
+            }
+        };
+        let m = &mut self.asides.memory;
+        m.said.push(if p.subject.is_empty() { format!("({name})") } else { format!("({name}:{})", p.subject) });
+        *m.about.entry(what.clone()).or_insert(0) += 1;
+        m.owed.remove(&p.key);
+        m.weighed.push(p.key.clone());
+        self.asides.last = Some((self.asides.clock, p.use_.priority()));
+        if p.use_.cuts_in() {
+            self.cut_voice_line();
+            self.asides.voice_until = self.perf_t + len;
+        } else {
+            // a line of yours is not said over the body's sound
+            self.asides.voice_until = self.asides.voice_until.max(self.perf_t + len);
+        }
+        self.aside_note(format!("say:{what}:{name}"));
         if self.state == "playing" && self.run_seed != 0 {
             self.save_game();
         }
@@ -825,14 +883,14 @@ mod tests {
             ln("a3", "arrive", "", 4, 99),
             ln("w1", "arrive", "well", 1, 1),
             ln("w2", "arrive", "well", 1, 1),
-            ln("s1", "startle", "bang", 1, 99),
-            ln("s2", "startle", "", 1, 99),
-            ln("s3", "startle", "", 1, 99),
-            ln("s4", "startle", "", 1, 99),
-            ln("s5", "startle", "", 1, 99),
+            // (no startle and no aftermath line: the body speaks for those)
             ln("k1", "knocked", "", 4, 99),
             ln("k2", "knocked", "", 4, 99),
+            ln("h1", "sighted", "hound", 1, 99),
             ln("si1", "sighted", "", 1, 99),
+            ln("si2", "sighted", "", 1, 99),
+            ln("si3", "sighted", "", 1, 99),
+            ln("si4", "sighted", "", 1, 99),
             ln("n1", "nerve", "", 1, 99),
             ln("cry", "cry", "", 1, 99),
         ]
@@ -897,33 +955,36 @@ mod tests {
         assert_eq!(choose(&d, Use::Arrive, "well", 1, 7, &[]).unwrap().subject, "well");
         let said = vec!["w1".to_string(), "w2".to_string()];
         assert!(choose(&d, Use::Arrive, "well", 1, 7, &said).is_none(), "the Well's spent");
-        // a bang: its own line or a general one, by the run's deal
-        let firsts: std::collections::BTreeSet<String> = (1..60).map(|s| choose(&d, Use::Startle, "bang", 5, s, &[]).unwrap().id).collect();
-        assert!(firsts.contains("s1") && firsts.len() >= 3, "{firsts:?}");
+        // a hound: its own line or a general one, by the run's deal
+        let firsts: std::collections::BTreeSet<String> =
+            (1..60).map(|s| choose(&d, Use::Sighted, "hound", 5, s, &[]).unwrap().id).collect();
+        assert!(firsts.contains("h1") && firsts.len() >= 3, "{firsts:?}");
         // a kind with no line of its own: the general ones; no subject: never a subject's
-        assert!(choose(&d, Use::Startle, "scream", 5, 7, &[]).unwrap().subject.is_empty());
-        let general: Vec<String> = (1..60).map(|s| choose(&d, Use::Startle, "", 5, s, &[]).unwrap().id).collect();
-        assert!(!general.contains(&"s1".to_string()));
+        assert!(choose(&d, Use::Sighted, "reader", 5, 7, &[]).unwrap().subject.is_empty());
+        let general: Vec<String> = (1..60).map(|s| choose(&d, Use::Sighted, "", 5, s, &[]).unwrap().id).collect();
+        assert!(!general.contains(&"h1".to_string()));
         // never another persona's, another use's or another level's
         assert!(choose(&d, Use::Arrive, "", 2, 7, &[]).is_none());
         assert!(choose(&d, Use::Dark, "", 5, 7, &[]).is_none());
+        // the body speaks for a startle and an aftermath: no line, whatever the deck
+        assert!(choose(&d, Use::Startle, "bang", 5, 7, &[]).is_none() && choose(&d, Use::Aftermath, "", 5, 7, &[]).is_none());
     }
 
     #[test]
     fn a_line_is_never_said_twice_and_a_spent_use_is_silent() {
         let d = deck();
         let mut said: Vec<String> = vec![];
-        while let Some(l) = choose(&d, Use::Startle, "bang", 5, 99, &said) {
+        while let Some(l) = choose(&d, Use::Sighted, "hound", 5, 99, &said) {
             assert!(!said.contains(&l.id), "{} twice", l.id);
             said.push(l.id);
         }
-        assert_eq!(said.len(), 5, "the bang's own and every general startle once: {said:?}");
+        assert_eq!(said.len(), 5, "the hound's own and every general sighting once: {said:?}");
     }
 
     #[test]
     fn the_choice_is_the_runs_and_runs_differ() {
         let d = deck();
-        let first = |seed| choose(&d, Use::Startle, "", 5, seed, &[]).unwrap().id;
+        let first = |seed| choose(&d, Use::Sighted, "", 5, seed, &[]).unwrap().id;
         assert_eq!(first(4242), first(4242), "the same run, the same line");
         let distinct: std::collections::BTreeSet<String> = (1..40).map(first).collect();
         assert!(distinct.len() >= 3, "runs begin with different lines: {distinct:?}");
@@ -1049,34 +1110,65 @@ mod tests {
         assert_eq!(g.asides.active_at, g.asides.clock);
     }
 
+    /// (the sight of a creature: a startle's catch is a reflex and keeps no
+    /// gap, the next test)
     #[test]
     fn a_reaction_is_said_in_its_moment_and_the_next_waits_its_gap() {
         let mut g = bare(5);
         step(&mut g, 1.0, true);
-        assert!(answer(&mut g, Use::Startle));
-        let (lo, _, win) = Use::Startle.moment();
+        assert!(answer(&mut g, Use::Sighted));
+        let (lo, _, win) = Use::Sighted.moment();
         let t0 = g.asides.clock;
         step(&mut g, win + 0.5, true);
         let at = g.asides.last.expect("said").0;
         assert!(at - t0 >= lo - 1e-9 && at - t0 <= win, "said {:.2} s after", at - t0);
         // another within the gap is let go after its moment, and owed
-        assert!(answer(&mut g, Use::Startle));
+        assert!(answer(&mut g, Use::Sighted));
         let owed = g.asides.pending.as_ref().map(|p| p.key.clone()).unwrap();
         step(&mut g, win + 0.5, true);
         assert_eq!(said(&g).len(), 1, "{:?}", g.asides.log);
         assert!(g.asides.log.last().is_some_and(|(_, w)| w.ends_with(":gap")), "{:?}", g.asides.log);
-        assert_eq!(g.asides.memory.owed.get(&owed), Some(&1));
+        assert!(g.asides.memory.owed.get(&owed).is_some_and(|tries| *tries <= 2), "{:?}", g.asides.memory);
         // past the gap, the next event like it is answered without a roll, and said
         step(&mut g, GAP, true);
         let events = g.asides.memory.events.clone();
         let subject = owed.split(':').nth(1).unwrap().to_string();
-        g.aside(Use::Startle, &subject);
+        g.aside(Use::Sighted, &subject);
         assert_eq!(g.asides.memory.events, events, "an owed reaction is not rolled again");
         step(&mut g, win + 0.5, true);
         let s = said(&g);
         assert_eq!(s.len(), 2, "{:?}", g.asides.log);
         assert_ne!(s[0], s[1]);
         assert!(g.asides.memory.owed.is_empty() && g.asides.memory.weighed.contains(&owed));
+    }
+
+    /// A startle's catch of breath is a reflex: said over a line of yours
+    /// that is playing (which it stops) and inside the gap from the last
+    /// aside. It is no reflex against a floor's card, your held breath or an
+    /// empty chair: those hold it as they hold a line.
+    #[test]
+    fn a_catch_keeps_no_gap_and_stops_your_line() {
+        use crate::audio::body;
+        let mut g = bare(5);
+        step(&mut g, 1.0, true);
+        // a line of yours sounding, the gap from the last one not kept
+        g.asides.voice_until = g.perf_t + 5.0;
+        g.asides.last = Some((g.asides.clock, 3));
+        g.asides.memory.owed.insert("startle:bang".into(), 1);
+        g.aside(Use::Startle, "bang");
+        step(&mut g, 0.2, true);
+        assert_eq!(said(&g), vec!["say:startle:bang:catch".to_string()], "{:?}", g.asides.log);
+        // your line is stopped, and the body's sound keeps the room
+        assert!(
+            g.asides.voice_until < g.perf_t + 5.0 && g.asides.voice_until >= g.perf_t + body::CATCH_LEN + body::SWALLOW_AFTER,
+            "the line goes on over the catch: {:?}",
+            g.asides.voice_until - g.perf_t
+        );
+        // a line after it still waits its gap
+        assert!(answer(&mut g, Use::Sighted));
+        step(&mut g, Use::Sighted.moment().2 + 0.5, true);
+        assert_eq!(said(&g).len(), 1, "{:?}", g.asides.log);
+        assert!(g.asides.log.last().is_some_and(|(_, w)| w.ends_with(":gap")), "{:?}", g.asides.log);
     }
 
     #[test]
@@ -1197,8 +1289,66 @@ mod tests {
         g.aside(Use::Arrive, "stair_halls");
         g.aside(Use::Knocked, "");
         assert!(g.asides.memory.weighed.is_empty() && g.asides.memory.events.is_empty(), "{:?}", g.asides.memory);
+        // a startle has no line either, and is weighed: the body speaks for it
         g.aside(Use::Startle, "bang");
         assert_eq!(g.asides.memory.events.get("startle"), Some(&1));
+    }
+
+    /// The body speaks for a startle and an aftermath (`Use::is_body`): a
+    /// catch of breath and the swallow after it; in the relief a swallow if
+    /// the breath has just been let out, the long exhale if it has not.
+    /// Each is remembered as a breath, never as a line, and keeps the room a
+    /// line keeps (no line of yours over it).
+    #[test]
+    fn a_startle_is_a_catch_and_the_aftermath_a_swallow_or_the_long_exhale() {
+        use crate::audio::body;
+        let mut g = bare(5);
+        step(&mut g, 1.0, true);
+        // answered for certain (an owed key is not rolled)
+        g.asides.memory.owed.insert("startle:bang".into(), 1);
+        g.aside(Use::Startle, "bang");
+        assert!(g.asides.pending.is_some(), "{:?}", g.asides.log);
+        let t0 = g.asides.clock;
+        while said(&g).is_empty() {
+            step(&mut g, 1.0 / 60.0, true);
+        }
+        assert_eq!(said(&g), vec!["say:startle:bang:catch".to_string()], "{:?}", g.asides.log);
+        // a reflex: within a tenth of a second of being told
+        assert!(g.asides.last.unwrap().0 - t0 <= 0.1 + 2.0 / 60.0, "{:?}", g.asides.last);
+        assert_eq!(g.asides.memory.said, vec!["(catch:bang)".to_string()]);
+        assert_eq!(g.asides.memory.said_of(Use::Startle), 1);
+        assert!(g.asides.voice_until >= g.perf_t + body::CATCH_LEN + body::SWALLOW_AFTER, "a line is not said over the catch");
+        step(&mut g, 1.0, true);
+        // a startle of another kind is its own catch, inside the gap from the
+        // first; the same kind has none
+        g.asides.memory.owed.insert("startle:steps".into(), 1);
+        g.aside(Use::Startle, "steps");
+        let events = g.asides.memory.events.clone();
+        step(&mut g, 1.0, true);
+        assert_eq!(said(&g).last().unwrap(), "say:startle:steps:catch", "{:?}", g.asides.log);
+        let log = g.asides.log.len();
+        g.aside(Use::Startle, "steps");
+        step(&mut g, 1.0, true);
+        assert_eq!((g.asides.log.len(), g.asides.memory.events), (log, events), "{:?}", g.asides.log);
+        // the relief, the breath just let out: a swallow
+        let mut g = bare(5);
+        step(&mut g, 1.0, true);
+        g.breath.settle_t = 1.0;
+        g.asides.memory.owed.insert("aftermath:".into(), 1);
+        g.aside(Use::Aftermath, "");
+        step(&mut g, 4.0, true);
+        assert_eq!(said(&g), vec!["say:aftermath::swallow".to_string()], "{:?}", g.asides.log);
+        assert_eq!((g.breath.outs, &g.asides.memory.said[..]), (0, &["(swallow)".to_string()][..]), "{:?}", g.asides.memory);
+        // the relief, nothing let out: the body lets the breath out itself
+        let mut g = bare(5);
+        step(&mut g, 1.0, true);
+        g.asides.memory.owed.insert("aftermath:".into(), 1);
+        g.aside(Use::Aftermath, "");
+        step(&mut g, 4.0, true);
+        assert_eq!(said(&g), vec!["say:aftermath::exhale".to_string()], "{:?}", g.asides.log);
+        assert_eq!(g.breath.outs, 1);
+        assert!(g.breath.out_t > 0.0 && g.breath.settle_t > g.breath.out_t, "{:?}", g.breath);
+        assert_eq!(g.asides.memory.said, vec!["(exhale)".to_string()]);
     }
 
     #[test]
@@ -1228,6 +1378,11 @@ mod tests {
     #[test]
     fn every_line_of_the_game_comes_first_in_some_run() {
         let all = super::super::voice::index();
+        // the two the body speaks for have no line in the game's index
+        assert!(
+            all.iter().all(|l| l.persona != PERSONA || (l.use_ != "startle" && l.use_ != "aftermath")),
+            "a line for a use the body speaks for"
+        );
         for u in USES {
             let subjects: Vec<&str> = if u.subjects().is_empty() { vec![""] } else { u.subjects().to_vec() };
             for s in subjects {

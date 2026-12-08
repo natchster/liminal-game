@@ -274,6 +274,26 @@ pub fn asset_name(persona: &str, line: &str) -> String {
     format!("voice/{persona}/{line}.wav")
 }
 
+/// The least tone margin a known-good take has shown (`voice selftest`:
+/// +0.054 … +0.182 on the six takes that must pass). A take under it
+/// passes the gate by a hair: "thin". `docs/plan/VOICES.md`, I4.
+pub const TONE_MARGIN_MIN: f64 = 0.05;
+
+/// The tone margin the evaluation measured for `line`'s take `k` (CLAP: how
+/// much nearer the persona's `like` phrases than its `never` ones), when
+/// the report has it
+pub fn tone_margin(report: &Value, line: &str, k: i64) -> Option<f64> {
+    report["takes"].as_array()?.iter().find(|t| t["line"].as_str() == Some(line) && t["take"].as_i64() == Some(k))?["tone"]["margin"]
+        .as_f64()
+}
+
+/// Whether a line's chosen take is thin: its tone margin is under
+/// `TONE_MARGIN_MIN`, and it is not an arrival (the plan: words are kept
+/// for arrivals and for the lines whose takes pass with margin)
+pub fn thin(use_: &str, margin: f64) -> bool {
+    use_ != "arrive" && margin < TONE_MARGIN_MIN
+}
+
 /// `voice write`: each line's chosen take (from the evaluation's report, or
 /// `--take K` for all) into the game's assets, with its manifest entry
 pub fn write(args: &[String]) -> Result<(), String> {
@@ -295,6 +315,7 @@ pub fn write(args: &[String]) -> Result<(), String> {
     let ms = models()?;
     let upstream = |id: &str| ms.iter().find(|m| m.id == id).and_then(|m| m.upstream.clone()).unwrap_or_default();
     let assets = root().join("crates/game/assets");
+    let mut thin_lines: Vec<String> = vec![];
     for l in &p.lines {
         let id = s(l, "id").unwrap_or_default();
         let take = match (forced_line.get(&id).copied().or(forced_all), &report) {
@@ -353,6 +374,16 @@ pub fn write(args: &[String]) -> Result<(), String> {
             }),
         )?;
         println!("{name}: take {take} ({} bytes)", bytes.len());
+        // a take that passes the gate by a hair is written and named: what
+        // to do with a thin line is the maintainer's call, not the tool's
+        if let Some(m) = report.as_ref().and_then(|r| tone_margin(r, &id, take))
+            && thin(&s(l, "use").unwrap_or_default(), m)
+        {
+            thin_lines.push(format!("{id} ({m:+.3})"));
+        }
+    }
+    if !thin_lines.is_empty() {
+        println!("{} line(s) pass the gate by a hair (tone margin under {TONE_MARGIN_MIN}): {}", thin_lines.len(), thin_lines.join(", "));
     }
     // a line renamed or dropped: its file and its manifest entry go with it
     let ids: Vec<String> = p.lines.iter().filter_map(|l| s(l, "id")).collect();

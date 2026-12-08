@@ -18,6 +18,9 @@ use game::Game;
 const SR: f64 = 48000.0;
 /// 50 ms
 const WIN: usize = 2400;
+/// 20 ms: short enough to hold one part of a swallow alone (its click is
+/// over in 30 ms, the knock in 70)
+const SHORT: usize = 960;
 
 struct Run {
     g: Game,
@@ -83,31 +86,59 @@ fn windows(pcm: &[f32]) -> Vec<f64> {
         })
         .collect()
 }
-/// The power of the mix between `lo` and `hi` Hz in each 50 ms window (a
-/// Hann-windowed DFT of those bins): what a whisper adds, over a bed that
-/// is mostly hum and room below it and the grain's hiss above it
-fn windows_band(pcm: &[f32], lo: f64, hi: f64) -> Vec<f64> {
-    let n = WIN;
+/// The power of the mix between `lo` and `hi` Hz in each window of `n`
+/// samples (a Hann-windowed DFT of those bins), the windows stepped `hop`
+/// samples apart: what a whisper adds, over a bed that is mostly hum and
+/// room below it and the grain's hiss above it. The value is the band's
+/// RMS in that window, whatever the window's length: the window's own
+/// energy is divided out, so that 20 ms and 50 ms windows measure a steady
+/// sound alike.
+fn band_windows(pcm: &[f32], lo: f64, hi: f64, n: usize, hop: usize) -> Vec<f64> {
     let hann: Vec<f64> = (0..n).map(|i| 0.5 - 0.5 * (2.0 * std::f64::consts::PI * i as f64 / n as f64).dcos()).collect();
+    let wss: f64 = hann.iter().map(|w| w * w).sum();
     let bins: Vec<usize> = (0..n / 2).filter(|&k| (lo..hi).contains(&(k as f64 * SR / n as f64))).collect();
     let tw: Vec<Vec<(f64, f64)>> = bins
         .iter()
         .map(|&k| (0..n).map(|i| (2.0 * std::f64::consts::PI * (k * i) as f64 / n as f64).dsin_cos()).map(|(s, c)| (c, s)).collect())
         .collect();
-    pcm.chunks(WIN * 2)
-        .filter(|c| c.len() == WIN * 2)
-        .map(|c| {
-            let x: Vec<f64> = (0..n).map(|i| (c[2 * i] + c[2 * i + 1]) as f64 * 0.5 * hann[i]).collect();
-            let p: f64 = tw
-                .iter()
-                .map(|t| {
-                    let (re, im) = x.iter().zip(t).fold((0.0, 0.0), |(re, im), (v, (c, s))| (re + v * c, im - v * s));
-                    re * re + im * im
-                })
-                .sum();
-            (p / n as f64).sqrt()
-        })
-        .collect()
+    let mut out = vec![];
+    let mut at = 0;
+    while at + n * 2 <= pcm.len() {
+        let c = &pcm[at..at + n * 2];
+        let x: Vec<f64> = (0..n).map(|i| (c[2 * i] + c[2 * i + 1]) as f64 * 0.5 * hann[i]).collect();
+        let p: f64 = tw
+            .iter()
+            .map(|t| {
+                let (re, im) = x.iter().zip(t).fold((0.0, 0.0), |(re, im), (v, (c, s))| (re + v * c, im - v * s));
+                re * re + im * im
+            })
+            .sum();
+        // (one-sided spectrum: the negative frequencies double)
+        out.push((2.0 * p / (n as f64 * wss)).sqrt());
+        at += hop * 2;
+    }
+    out
+}
+/// The same in windows of 50 ms that do not overlap
+fn windows_band(pcm: &[f32], lo: f64, hi: f64) -> Vec<f64> {
+    band_windows(pcm, lo, hi, WIN, WIN)
+}
+/// The same for the 20 ms windows that start between `from` and `to`
+/// seconds, stepped 2 ms apart, the first at `from`: for a sound a fraction
+/// of a second long, that a 16 s recording need not be measured end to end
+/// for
+fn band_span(pcm: &[f32], lo: f64, hi: f64, from: f64, to: f64) -> Vec<f64> {
+    let start = (from * SR) as usize * 2;
+    let end = (((to * SR) as usize + SHORT - SHORT / 10) * 2).min(pcm.len());
+    band_windows(&pcm[start..end], lo, hi, SHORT, SHORT / 10)
+}
+/// The largest of them: for a sound shorter than the window (a swallow's
+/// click is over in 30 ms, and a Hann window has no weight at its edge, so a
+/// click that fell there would be missed), and for a part that must be
+/// measured apart from the next (the 50 ms window of the click's top held
+/// the gulp's first 20 ms)
+fn band_top(pcm: &[f32], lo: f64, hi: f64, from: f64, to: f64) -> f64 {
+    band_span(pcm, lo, hi, from, to).into_iter().fold(0.0, f64::max)
 }
 /// The power of the mix between `lo` and `hi` Hz in each half second from
 /// `from` to `to` (samples a channel; 2 Hz bins): finer than `windows_band`,
@@ -571,6 +602,319 @@ fn the_breath_follows_the_director_and_is_heard() {
     assert!(back > bed * 1.4, "let go, the breath comes back ({:.1} dB over the room)", db(back / bed));
     assert!(out > bed * 1.4, "the exhale should stand 3 dB over the room ({:.1} dB)", db(out / bed));
     assert!(quiet < afraid * 0.05, "after the relief there is no breath left ({:+.1} dB)", db(quiet / afraid));
+}
+
+/// One floor played calm — no creature on it, nothing spent, no fear — with
+/// the relief after a close call at 10 s in every run, and what the body is
+/// told to answer then: `what` 1 a sudden sound (a catch of breath, and the
+/// swallow after it), 2 the relief whose breath has just been let out (a
+/// swallow), 3 the relief with nothing let out (the long exhale), 0 nothing
+/// (the same floor, to take the room away). All four draw the same, so two
+/// recordings differ by the body's sound alone. The recording, and what the
+/// director said when (the time of the frame that said it, in seconds of
+/// the recording).
+fn body_run(what: u8) -> (Vec<f32>, Vec<(f64, String)>) {
+    use game::audio::asides::Use;
+    use game::entities::director::Phase;
+    const T_EVENT: usize = 10 * 60;
+    seed_native(4242);
+    let mut r = start(4242, 5);
+    // the body against the place: no creature stands on the floor
+    play(&mut r, 1.0 / 60.0, hold_creatures);
+    for e in &r.g.entities {
+        e.g.remove_from_parent();
+    }
+    r.g.entities.clear();
+    r.g.reset_director();
+    let mut said = vec![];
+    for f in 0..16 * 60 {
+        let g = &mut r.g;
+        g.player.stamina = 100.0;
+        g.director.tension = 0.0;
+        // looking round: a person is playing
+        g.player.yaw += 0.06;
+        if f == T_EVENT {
+            g.director.phase = Phase::Peak;
+            // (the director's own relief, in every run; an owed key is
+            // answered for certain, without a roll)
+            match what {
+                1 => {
+                    g.asides.memory.weighed.push("aftermath:".into());
+                    g.asides.memory.owed.insert("startle:bang".into(), 1);
+                    g.aside(Use::Startle, "bang");
+                }
+                2 => {
+                    g.breath.held_at = Some(g.perf_t);
+                    g.asides.memory.owed.insert("aftermath:".into(), 1);
+                }
+                3 => {
+                    g.asides.memory.owed.insert("aftermath:".into(), 1);
+                }
+                _ => g.asides.memory.weighed.push("aftermath:".into()),
+            }
+            g.director_relax_now();
+        }
+        let before = g.asides.log.len();
+        g.now_ms += 1000.0 / 60.0;
+        g.fixed_step_dt = 1.0 / 60.0;
+        g.frame(1.0 / 60.0);
+        g.fixed_step_dt = 0.0;
+        r.pcm.extend(r.ac.render_offline((SR / 60.0) as usize));
+        // (one frame was rendered before the loop: this frame's sound
+        // begins one frame's worth in)
+        said.extend(g.asides.log[before..].iter().filter(|(_, w)| w.starts_with("say:")).map(|(_, w)| ((f + 1) as f64 / 60.0, w.clone())));
+    }
+    (r.pcm, said)
+}
+
+/// The body speaks over the room (`docs/design/VOICES.md`, *The body
+/// speaks*): a catch of breath at a sudden sound, the swallow after it, a
+/// swallow in the relief when the breath has just been let out and the long
+/// exhale when it has not. Each is measured alone (the same floor without
+/// it, taken away) in the band it is made in, in 20 ms windows, against the
+/// calm room, and each must stand a few dB over it and never clip. With
+/// the room taken away there is nothing else in the difference: before the
+/// event it is silent.
+#[test]
+fn the_body_speaks_over_the_room() {
+    use game::audio::body::SWALLOW_AFTER;
+    const T: f64 = 10.0;
+    // (the four floors side by side)
+    let (room, catch, swallow, exhale) = std::thread::scope(|s| {
+        let runs: Vec<_> = (0..4u8)
+            .map(|what| std::thread::Builder::new().stack_size(256 << 20).spawn_scoped(s, move || body_run(what)).unwrap())
+            .collect();
+        let mut out = runs.into_iter().map(|h| h.join().unwrap());
+        (out.next().unwrap(), out.next().unwrap(), out.next().unwrap(), out.next().unwrap())
+    });
+    let said = |says: &[(f64, String)]| -> Vec<String> { says.iter().map(|(_, w)| w.clone()).collect() };
+    assert!(said(&room.1).is_empty(), "the control says nothing: {:?}", room.1);
+    assert_eq!(said(&catch.1), vec!["say:startle:bang:catch".to_string()], "{:?}", catch.1);
+    assert_eq!(said(&swallow.1), vec!["say:aftermath::swallow".to_string()], "{:?}", swallow.1);
+    assert_eq!(said(&exhale.1), vec!["say:aftermath::exhale".to_string()], "{:?}", exhale.1);
+    // (when each was said: the frame that said it)
+    let (t1, t2, t3) = (catch.1[0].0, swallow.1[0].0, exhale.1[0].0);
+    assert!(t1 - T <= 0.25, "the catch is said within a quarter of a second of the sound ({:.3} s)", t1 - T);
+    // (what, its recording, the band it is made in, the seconds it sounds in)
+    let cases: [(&str, &Vec<f32>, (f64, f64), (f64, f64)); 8] = [
+        ("the catch", &catch.0, (500.0, 3000.0), (t1, t1 + 0.4)),
+        // (a swallow is measured in its three parts, each in the band it is
+        // made in and inside its own length)
+        ("its swallow's click", &catch.0, (1200.0, 4000.0), (t1 + SWALLOW_AFTER, t1 + SWALLOW_AFTER + 0.05)),
+        ("its swallow's gulp", &catch.0, (400.0, 1200.0), (t1 + SWALLOW_AFTER, t1 + SWALLOW_AFTER + 0.35)),
+        ("its swallow's knock", &catch.0, (240.0, 360.0), (t1 + SWALLOW_AFTER, t1 + SWALLOW_AFTER + 0.15)),
+        ("the swallow's click", &swallow.0, (1200.0, 4000.0), (t2, t2 + 0.05)),
+        ("the swallow's gulp", &swallow.0, (400.0, 1200.0), (t2, t2 + 0.35)),
+        ("the swallow's knock", &swallow.0, (240.0, 360.0), (t2, t2 + 0.15)),
+        ("the long exhale", &exhale.0, (150.0, 500.0), (t3, t3 + 1.8)),
+    ];
+    save("body_catch_4242_L5", &catch.0, &[T]);
+    save("body_swallow_4242_L5", &swallow.0, &[T, t2]);
+    save("body_exhale_4242_L5", &exhale.0, &[T, t3]);
+    // (everything is measured and written first, then held: one that fails
+    // does not hide the others)
+    let mut held: Vec<(String, f64, f64, f64)> = vec![];
+    for (name, pcm, band, (a, b)) in cases {
+        let d: Vec<f32> = pcm.iter().zip(&room.0).map(|(x, y)| x - y).collect();
+        let w = band_windows(&d, band.0, band.1, SHORT, SHORT / 10);
+        let sound = band_top(&d, band.0, band.1, a, b);
+        let bed = median(&windows_band(&room.0, band.0, band.1)[20..180]);
+        let before = band_top(&d, band.0, band.1, 1.0, T - 0.2);
+        let peak = d.iter().fold(0f32, |m, v| m.max(v.abs())) as f64;
+        // when it starts: the first window that is a tenth of its top (the
+        // window's centre; half a window either way is the slop)
+        let first = ((a / 0.002) as usize..(b / 0.002) as usize).find(|&k| w[k] > 0.1 * sound).map_or(a, |k| k as f64 * 0.002 + 0.01);
+        save(&format!("body_alone_{}", name.replace(' ', "_").replace('\'', "")), &d, &[a]);
+        println!(
+            "{name}: {:+.1} dB over the calm room's bed in {}–{} Hz (its top window {:.1} dBFS, the bed {:.1} dBFS: the median of 1–9 s); it starts {:.3} s into its window (to ±10 ms); before it the difference is {:.1} dB; peak {:.1} dBFS",
+            db(sound / bed),
+            band.0,
+            band.1,
+            db(sound),
+            db(bed),
+            first - a,
+            db(before.max(1e-9)),
+            db(peak)
+        );
+        held.push((name.to_string(), sound / bed, before / sound, db(peak)));
+    }
+    for (name, over, before, peak) in held {
+        assert!(over > 1.4, "{name} should stand 3 dB over the room ({:+.1} dB)", db(over));
+        assert!(before < 0.02, "{name}: the two runs are not in step before it ({:.1} dB of it)", db(before));
+        assert!(peak <= -1.0, "{name} must not clip ({peak:.1} dBFS)");
+    }
+    // the knock is measured where the gulp is not: what stands in its band
+    // just before it is the gulp's own skirt, and the knock must stand over
+    // that, or the measure would be the gulp's
+    for (pcm, t) in [(&catch.0, t1 + SWALLOW_AFTER), (&swallow.0, t2)] {
+        let d: Vec<f32> = pcm.iter().zip(&room.0).map(|(x, y)| x - y).collect();
+        let knock = band_top(&d, 240.0, 360.0, t + 0.04, t + 0.15);
+        let skirt = band_top(&d, 240.0, 360.0, t + 0.026, t + 0.034);
+        println!(
+            "the knock's top {:.1} dBFS, the gulp's skirt in its band just before it {:.1} dBFS: {:+.1} dB",
+            db(knock),
+            db(skirt),
+            db(knock / skirt)
+        );
+        assert!(knock > 2.0 * skirt, "the knock does not stand over the gulp's skirt in its band ({:+.1} dB)", db(knock / skirt));
+    }
+}
+
+/// One floor with one of its sudden sounds forced at 10 s, heard from where
+/// you stand (`back` 0) or from 3 m from the sound, played once with the body
+/// answering (`weighed` false: the startle's key owed, so it is answered for
+/// certain, at the same moment of the same sound) and once without it
+/// (`weighed` true: the key weighed, so nothing is posted). The recording,
+/// what the director said when, and how far away the sound is.
+fn startled_run(weighed: bool, (seed, level, which, back): (u32, i32, usize, f64)) -> (Vec<f32>, Vec<(f64, String)>, f64) {
+    seed_native(4242);
+    let mut r = start(seed, level);
+    play(&mut r, 1.0 / 60.0, hold_creatures);
+    for e in &r.g.entities {
+        e.g.remove_from_parent();
+    }
+    r.g.entities.clear();
+    r.g.reset_director();
+    // (the floor's arrival is not part of what is measured)
+    r.g.asides.arrival = None;
+    // one of the level's sudden sounds, and no other in the way
+    let at = r.g.amb_signatures[which].at;
+    let kind = game::audio::asides::startle_of(r.g.amb_signatures[which].name).unwrap_or("");
+    for s in r.g.amb_signatures.iter_mut() {
+        s.t = 1e9;
+    }
+    let p = r.g.player.pos;
+    let d = ((at.x - p.x).dpowi(2) + (at.z - p.z).dpowi(2)).sqrt();
+    // `back` metres from the sound, on the line to where you stand
+    if back > 0.0 {
+        r.g.player.pos.x = at.x + (p.x - at.x) / d * back;
+        r.g.player.pos.z = at.z + (p.z - at.z) / d * back;
+    }
+    let mut said = vec![];
+    for f in 0..16 * 60 {
+        let g = &mut r.g;
+        g.player.stamina = 100.0;
+        g.director.tension = 0.0;
+        g.player.yaw += 0.06;
+        if f == 10 * 60 {
+            g.amb_signatures[which].t = 0.0;
+            let k = format!("startle:{kind}");
+            if weighed {
+                g.asides.memory.weighed.push(k);
+            } else {
+                g.asides.memory.owed.insert(k, 1);
+            }
+        }
+        let before = g.asides.log.len();
+        g.now_ms += 1000.0 / 60.0;
+        g.fixed_step_dt = 1.0 / 60.0;
+        g.frame(1.0 / 60.0);
+        g.fixed_step_dt = 0.0;
+        r.pcm.extend(r.ac.render_offline((SR / 60.0) as usize));
+        said.extend(g.asides.log[before..].iter().filter(|(_, w)| w.starts_with("say:")).map(|(_, w)| ((f + 1) as f64 / 60.0, w.clone())));
+    }
+    (r.pcm, said, d)
+}
+
+/// The body over the sound that startled it: each sudden sound of six
+/// floors, forced at 10 s and heard from where you stand and from 3 m from
+/// the sound, once with the catch and once without it. The two runs are
+/// in lockstep, so what is left when one is taken from the other is the
+/// catch and the swallow alone. Each part of the body is measured in its own
+/// band, in 20 ms windows, against the sound as it sounds in the very
+/// window of that part's top.
+#[test]
+fn the_body_answers_over_the_sound_that_startled_it() {
+    use game::audio::asides::{STARTLE_REACT, startle_of};
+    use game::audio::body::SWALLOW_AFTER;
+    // (the sound of frame 600 begins when the frame rendered before the loop
+    // ends)
+    const T: f64 = 601.0 / 60.0;
+    let floors = [(4242u32, 6), (77, 8), (9001, 11), (1999, 10), (31337, 8), (7, 7)];
+    // (floor, which of its sudden sounds, how far back, its name, its kind)
+    let mut jobs = vec![];
+    for &(seed, level) in &floors {
+        let sigs: Vec<&'static str> = start(seed, level).g.amb_signatures.iter().map(|s| s.name).collect();
+        for (which, sig) in sigs.iter().enumerate() {
+            if let Some(kind) = startle_of(sig) {
+                for back in [0.0, 3.0] {
+                    jobs.push((seed, level, which, back, *sig, kind));
+                }
+            }
+        }
+    }
+    assert!(!jobs.is_empty(), "no sudden sound on any of the floors");
+    // (every floor beside every other: without the body, with it)
+    let results: Vec<_> = std::thread::scope(|s| {
+        let runs: Vec<_> = jobs
+            .iter()
+            .flat_map(|&(seed, level, which, back, _, _)| {
+                [true, false].into_iter().map(move |weighed| (weighed, (seed, level, which, back)))
+            })
+            .map(|(weighed, job)| {
+                std::thread::Builder::new().stack_size(256 << 20).spawn_scoped(s, move || startled_run(weighed, job)).unwrap()
+            })
+            .collect();
+        runs.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    // (what, the band it is made in, when it sounds after the catch began)
+    let parts: [(&str, (f64, f64), (f64, f64)); 4] = [
+        ("the catch", (500.0, 3000.0), (0.0, 0.4)),
+        ("the swallow's click", (1200.0, 4000.0), (SWALLOW_AFTER, SWALLOW_AFTER + 0.05)),
+        ("the swallow's gulp", (400.0, 1200.0), (SWALLOW_AFTER, SWALLOW_AFTER + 0.35)),
+        ("the swallow's knock", (240.0, 360.0), (SWALLOW_AFTER, SWALLOW_AFTER + 0.15)),
+    ];
+    let mut saved = false;
+    // (what, over the mix at its top)
+    let mut held: Vec<(String, f64)> = vec![];
+    // (where, the catch's onset after the sound began)
+    let mut onsets: Vec<(String, f64)> = vec![];
+    for (k, &(seed, level, _, back, sig, kind)) in jobs.iter().enumerate() {
+        let (sound, says_a, d) = &results[2 * k];
+        let (body, says_b, _) = &results[2 * k + 1];
+        assert!(says_a.is_empty(), "the run without the body says nothing: {says_a:?}");
+        assert_eq!(says_b.len(), 1, "{seed}/{level} {sig}: {says_b:?}");
+        assert_eq!(says_b[0].1, format!("say:startle:{kind}:catch"), "{seed}/{level} {sig}");
+        let t1 = says_b[0].0;
+        let alone: Vec<f32> = body.iter().zip(sound).map(|(a, b)| a - b).collect();
+        let from = if back > 0.0 { 3.0 } else { *d };
+        let where_ = format!("{seed}/{level} {sig} ({kind}) heard from {from:.0} m");
+        print!("{where_}:");
+        for (name, band, (a, b)) in parts {
+            // the body against what is sounding in the very window of its top
+            let w = band_span(&alone, band.0, band.1, t1 + a, t1 + b);
+            let s = band_span(sound, band.0, band.1, t1 + a, t1 + b);
+            let top = w.iter().copied().fold(0.0, f64::max);
+            let at = w.iter().position(|&v| v >= top).unwrap_or(0);
+            let bed = median(&windows_band(sound, band.0, band.1)[20..180]);
+            print!(
+                " | {name} {:+.1} dB over the mix at its top ({:+.1} over the room's bed; the sound {:+.1} there)",
+                db(top / s[at]),
+                db(top / bed),
+                db(s[at] / bed)
+            );
+            held.push((format!("{where_}: {name}"), top / s[at]));
+        }
+        // the catch as heard: the first window that is a tenth of its top
+        // (the window's centre; half a window either way is the slop)
+        let w = band_span(&alone, 500.0, 3000.0, T, t1 + 0.4);
+        let top = w.iter().copied().fold(0.0, f64::max);
+        let onset = w.iter().position(|&v| v > 0.1 * top).map_or(T, |k| T + k as f64 * 0.002 + 0.01);
+        println!(" | it starts {onset:.3} s after the sound begins (the body is told at +{STARTLE_REACT}, says it at +{:.3})", t1 - T);
+        onsets.push((where_, onset - T));
+        if !saved {
+            // (the first of them, to listen to: the floor's sound, and the body alone)
+            save(&format!("body_over_{sig}_{seed}_L{level}"), body, &[T]);
+            save(&format!("body_over_{sig}_alone"), &alone, &[T]);
+            saved = true;
+        }
+    }
+    for (what, over) in &held {
+        assert!(*over > 1.41, "{what} should stand 3 dB over the sound it answers ({:+.1} dB)", db(*over));
+    }
+    for (where_, onset) in &onsets {
+        assert!(*onset >= 0.10 && *onset <= 0.25, "{where_}: the catch starts {onset:.3} s after the sound, not 0.10–0.25");
+    }
 }
 
 #[test]

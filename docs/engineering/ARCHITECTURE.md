@@ -458,7 +458,12 @@ The breath you hear (`update_breath` → `Game::breath_step`) is the body's
 own layer: tired under 30% stamina, afraid with the director's tension (ten
 times the tired level), held while `holding_breath` stands, let out as one
 exhale in the relief; it draws nothing (`docs/design/VOICES.md`, *The breath
-you hear*).
+you hear*). The body's own answers (`audio::body`) are made from the noise
+loop and plain oscillators — a catch of breath and the swallow after it for
+a startle, a swallow or the long exhale for the aftermath — under the same
+director's rules as a line (a startle's catch alone is a reflex: it cuts in
+over a line of yours and keeps no gap), and draw nothing
+(`docs/design/VOICES.md`, *The body speaks*).
 
 ## Saves
 
