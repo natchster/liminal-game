@@ -29,7 +29,10 @@
 //! One rule is not the same for a startle: its catch is a reflex. It cuts in
 //! over a line of yours and keeps no gap (`Use::cuts_in`), as a blow's grunt
 //! does; it is still held by a floor's card, by your held breath, and when
-//! nobody is playing.
+//! nobody is playing. Nor is the gap kept between two breaths: the aftermath
+//! (a swallow or the long exhale in the relief) waits for a line of yours to
+//! end, but not for the 20 s a word or a catch started — else the relief's
+//! own breath was silenced by the catch or the grunt that came before it.
 //!
 //! Its times are its own clock (`Asides::clock`): time played, which a
 //! pause or a menu does not run.
@@ -706,12 +709,16 @@ impl Game {
         if p.use_ != Use::Knocked && self.asides.clock - self.asides.floor_began < ARRIVAL_AFTER {
             return Some("card");
         }
-        // rule 5 (a blow's grunt and a startle's catch cut in)
+        // rule 5 (a blow's grunt and a startle's catch cut in; a breath is
+        // not a word: the aftermath waits for a line to end, not for the gap
+        // a word or a breath started)
         if !p.use_.cuts_in() {
             if self.asides.voice_until > self.perf_t {
                 return Some("speaking");
             }
-            if let Some((at, pr)) = self.asides.last {
+            if !p.use_.is_body()
+                && let Some((at, pr)) = self.asides.last
+            {
                 let gap = if p.use_.urgent() && pr < p.use_.priority() { GAP_URGENT } else { GAP };
                 if self.asides.clock - at < gap {
                     return Some("gap");
@@ -826,7 +833,8 @@ impl Game {
         let (name, len) = match p.use_ {
             Use::Startle => {
                 self.body_catch();
-                ("catch", body::CATCH_LEN + body::SWALLOW_AFTER + body::SWALLOW_LEN)
+                // (to the end of its swallow: the catch is over long before)
+                ("catch", body::SWALLOW_AFTER + body::SWALLOW_LEN)
             }
             _ if self.breath.settle_t > 0.0 => {
                 self.body_swallow();
@@ -1156,13 +1164,21 @@ mod tests {
         g.asides.last = Some((g.asides.clock, 3));
         g.asides.memory.owed.insert("startle:bang".into(), 1);
         g.aside(Use::Startle, "bang");
-        step(&mut g, 0.2, true);
+        let mut said_at = g.perf_t;
+        for _ in 0..12 {
+            step(&mut g, 1.0 / 60.0, true);
+            if !said(&g).is_empty() {
+                said_at = g.perf_t;
+                break;
+            }
+        }
         assert_eq!(said(&g), vec!["say:startle:bang:catch".to_string()], "{:?}", g.asides.log);
-        // your line is stopped, and the body's sound keeps the room
+        // your line is stopped, and the body's sound keeps the room: to the
+        // end of its swallow, and no longer
         assert!(
-            g.asides.voice_until < g.perf_t + 5.0 && g.asides.voice_until >= g.perf_t + body::CATCH_LEN + body::SWALLOW_AFTER,
-            "the line goes on over the catch: {:?}",
-            g.asides.voice_until - g.perf_t
+            (g.asides.voice_until - said_at - (body::SWALLOW_AFTER + body::SWALLOW_LEN)).abs() < 1e-9,
+            "the room is kept {:?} s after the catch",
+            g.asides.voice_until - said_at
         );
         // a line after it still waits its gap
         assert!(answer(&mut g, Use::Sighted));
@@ -1349,6 +1365,27 @@ mod tests {
         assert_eq!(g.breath.outs, 1);
         assert!(g.breath.out_t > 0.0 && g.breath.settle_t > g.breath.out_t, "{:?}", g.breath);
         assert_eq!(g.asides.memory.said, vec!["(exhale)".to_string()]);
+        // a breath is not a word: the relief's breath is not held by the gap
+        // a line or a catch started (else the catch or the grunt that came
+        // before the relief silenced it)
+        let mut g = bare(5);
+        step(&mut g, 1.0, true);
+        g.breath.settle_t = 1.0;
+        g.asides.last = Some((g.asides.clock, 4));
+        g.asides.memory.owed.insert("aftermath:".into(), 1);
+        g.aside(Use::Aftermath, "");
+        step(&mut g, 4.0, true);
+        assert_eq!(said(&g), vec!["say:aftermath::swallow".to_string()], "the gap of a line holds a breath: {:?}", g.asides.log);
+        // a line of yours playing still holds it: it waits for the line to end
+        let mut g = bare(5);
+        step(&mut g, 1.0, true);
+        g.breath.settle_t = 1.0;
+        g.asides.memory.owed.insert("aftermath:".into(), 1);
+        g.aside(Use::Aftermath, "");
+        step(&mut g, 1.0, true);
+        g.asides.voice_until = g.perf_t + 30.0;
+        step(&mut g, 14.0, true);
+        assert!(said(&g).is_empty() && g.asides.log.last().is_some_and(|(_, w)| w.ends_with(":speaking")), "{:?}", g.asides.log);
     }
 
     #[test]

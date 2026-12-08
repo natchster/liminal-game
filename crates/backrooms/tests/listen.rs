@@ -132,6 +132,16 @@ fn band_span(pcm: &[f32], lo: f64, hi: f64, from: f64, to: f64) -> Vec<f64> {
     let end = (((to * SR) as usize + SHORT - SHORT / 10) * 2).min(pcm.len());
     band_windows(&pcm[start..end], lo, hi, SHORT, SHORT / 10)
 }
+/// The bed's level in a band between `from` and `to` seconds: the median of
+/// the 20 ms windows that do not overlap. The same windows the body's parts
+/// are measured in, so that a line of the room's hum just outside the band
+/// leaks into the bed as it does into the sound (a 50 ms window would keep
+/// it out, and every margin would read too high)
+fn band_bed(pcm: &[f32], lo: f64, hi: f64, from: f64, to: f64) -> f64 {
+    let start = (from * SR) as usize * 2;
+    let end = ((to * SR) as usize * 2).min(pcm.len());
+    median(&band_windows(&pcm[start..end], lo, hi, SHORT, SHORT))
+}
 /// The largest of them: for a sound shorter than the window (a swallow's
 /// click is over in 30 ms, and a Hann window has no weight at its edge, so a
 /// click that fell there would be missed), and for a part that must be
@@ -672,9 +682,13 @@ fn body_run(what: u8) -> (Vec<f32>, Vec<(f64, String)>) {
 /// swallow in the relief when the breath has just been let out and the long
 /// exhale when it has not. Each is measured alone (the same floor without
 /// it, taken away) in the band it is made in, in 20 ms windows, against the
-/// calm room, and each must stand a few dB over it and never clip. With
-/// the room taken away there is nothing else in the difference: before the
-/// event it is silent.
+/// calm room measured in the same windows (a 50 ms window does not leak the
+/// lamps' 120 Hz line into a band that begins above it, and a 20 ms one
+/// does), and each must stand a few dB over it and never clip. With the
+/// room taken away there is nothing else in the difference: before the
+/// event it is silent. The band's own level is printed beside the peak
+/// sample in its window: band levels are not comparable between parts of
+/// different bands.
 #[test]
 fn the_body_speaks_over_the_room() {
     use game::audio::body::SWALLOW_AFTER;
@@ -702,10 +716,10 @@ fn the_body_speaks_over_the_room() {
         // made in and inside its own length)
         ("its swallow's click", &catch.0, (1200.0, 4000.0), (t1 + SWALLOW_AFTER, t1 + SWALLOW_AFTER + 0.05)),
         ("its swallow's gulp", &catch.0, (400.0, 1200.0), (t1 + SWALLOW_AFTER, t1 + SWALLOW_AFTER + 0.35)),
-        ("its swallow's knock", &catch.0, (240.0, 360.0), (t1 + SWALLOW_AFTER, t1 + SWALLOW_AFTER + 0.15)),
+        ("its swallow's knock", &catch.0, (250.0, 350.0), (t1 + SWALLOW_AFTER + 0.04, t1 + SWALLOW_AFTER + 0.08)),
         ("the swallow's click", &swallow.0, (1200.0, 4000.0), (t2, t2 + 0.05)),
         ("the swallow's gulp", &swallow.0, (400.0, 1200.0), (t2, t2 + 0.35)),
-        ("the swallow's knock", &swallow.0, (240.0, 360.0), (t2, t2 + 0.15)),
+        ("the swallow's knock", &swallow.0, (250.0, 350.0), (t2 + 0.04, t2 + 0.08)),
         ("the long exhale", &exhale.0, (150.0, 500.0), (t3, t3 + 1.8)),
     ];
     save("body_catch_4242_L5", &catch.0, &[T]);
@@ -716,47 +730,56 @@ fn the_body_speaks_over_the_room() {
     let mut held: Vec<(String, f64, f64, f64)> = vec![];
     for (name, pcm, band, (a, b)) in cases {
         let d: Vec<f32> = pcm.iter().zip(&room.0).map(|(x, y)| x - y).collect();
-        let w = band_windows(&d, band.0, band.1, SHORT, SHORT / 10);
-        let sound = band_top(&d, band.0, band.1, a, b);
-        let bed = median(&windows_band(&room.0, band.0, band.1)[20..180]);
+        let w = band_span(&d, band.0, band.1, a, b);
+        let sound = w.iter().copied().fold(0.0, f64::max);
+        // (the bed in the same windows as the sound, over the same seconds)
+        let bed = band_bed(&room.0, band.0, band.1, 1.0, 9.0);
         let before = band_top(&d, band.0, band.1, 1.0, T - 0.2);
-        let peak = d.iter().fold(0f32, |m, v| m.max(v.abs())) as f64;
+        // (the part's own peak sample, and the whole recording's for the clip)
+        let part = &d[(a * SR) as usize * 2..((b * SR) as usize * 2).min(d.len())];
+        let peak = part.iter().fold(0f32, |m, v| m.max(v.abs())) as f64;
+        let loudest = d.iter().fold(0f32, |m, v| m.max(v.abs())) as f64;
         // when it starts: the first window that is a tenth of its top (the
         // window's centre; half a window either way is the slop)
-        let first = ((a / 0.002) as usize..(b / 0.002) as usize).find(|&k| w[k] > 0.1 * sound).map_or(a, |k| k as f64 * 0.002 + 0.01);
+        let first = w.iter().position(|&v| v > 0.1 * sound).map_or(0.0, |k| k as f64 * 0.002 + 0.01);
         save(&format!("body_alone_{}", name.replace(' ', "_").replace('\'', "")), &d, &[a]);
         println!(
-            "{name}: {:+.1} dB over the calm room's bed in {}–{} Hz (its top window {:.1} dBFS, the bed {:.1} dBFS: the median of 1–9 s); it starts {:.3} s into its window (to ±10 ms); before it the difference is {:.1} dB; peak {:.1} dBFS",
+            "{name}: {:+.1} dB over the calm room's bed in {}–{} Hz (band levels: its top window {:.1} dBFS, the bed {:.1} dBFS, the median of 1–9 s; the peak sample in its window {:.1} dBFS); it starts {:.3} s into its window (to ±10 ms); before it the difference is {:.1} dB",
             db(sound / bed),
             band.0,
             band.1,
             db(sound),
             db(bed),
-            first - a,
-            db(before.max(1e-9)),
-            db(peak)
+            db(peak),
+            first,
+            db(before.max(1e-9))
         );
-        held.push((name.to_string(), sound / bed, before / sound, db(peak)));
+        held.push((name.to_string(), sound / bed, before / sound, db(loudest)));
     }
     for (name, over, before, peak) in held {
         assert!(over > 1.4, "{name} should stand 3 dB over the room ({:+.1} dB)", db(over));
         assert!(before < 0.02, "{name}: the two runs are not in step before it ({:.1} dB of it)", db(before));
         assert!(peak <= -1.0, "{name} must not clip ({peak:.1} dBFS)");
     }
-    // the knock is measured where the gulp is not: what stands in its band
-    // just before it is the gulp's own skirt, and the knock must stand over
-    // that, or the measure would be the gulp's
+    // the knock is measured in the windows whose centres lie inside its own
+    // 50 ms: what stands in its band just before it is the click's tail and
+    // the gulp's first 20 ms, and the knock's top must stand over that, or
+    // the measure would be theirs
     for (pcm, t) in [(&catch.0, t1 + SWALLOW_AFTER), (&swallow.0, t2)] {
         let d: Vec<f32> = pcm.iter().zip(&room.0).map(|(x, y)| x - y).collect();
-        let knock = band_top(&d, 240.0, 360.0, t + 0.04, t + 0.15);
-        let skirt = band_top(&d, 240.0, 360.0, t + 0.026, t + 0.034);
+        let knock = band_top(&d, 250.0, 350.0, t + 0.04, t + 0.08);
+        let before = band_top(&d, 250.0, 350.0, t + 0.02, t + 0.03);
         println!(
-            "the knock's top {:.1} dBFS, the gulp's skirt in its band just before it {:.1} dBFS: {:+.1} dB",
+            "the knock's top (band level) {:.1} dBFS, what the click and the gulp put in its band just before it {:.1} dBFS: {:+.1} dB",
             db(knock),
-            db(skirt),
-            db(knock / skirt)
+            db(before.max(1e-9)),
+            db(knock / before.max(1e-9))
         );
-        assert!(knock > 2.0 * skirt, "the knock does not stand over the gulp's skirt in its band ({:+.1} dB)", db(knock / skirt));
+        assert!(
+            knock > 2.0 * before,
+            "the knock does not stand over what the click and the gulp put in its band just before it ({:+.1} dB)",
+            db(knock / before.max(1e-9))
+        );
     }
 }
 
@@ -822,7 +845,8 @@ fn startled_run(weighed: bool, (seed, level, which, back): (u32, i32, usize, f64
 /// in lockstep, so what is left when one is taken from the other is the
 /// catch and the swallow alone. Each part of the body is measured in its own
 /// band, in 20 ms windows, against the sound as it sounds in the very
-/// window of that part's top.
+/// window of that part's top, and against the calm room's bed measured in
+/// the same windows.
 #[test]
 fn the_body_answers_over_the_sound_that_startled_it() {
     use game::audio::asides::{STARTLE_REACT, startle_of};
@@ -862,7 +886,7 @@ fn the_body_answers_over_the_sound_that_startled_it() {
         ("the catch", (500.0, 3000.0), (0.0, 0.4)),
         ("the swallow's click", (1200.0, 4000.0), (SWALLOW_AFTER, SWALLOW_AFTER + 0.05)),
         ("the swallow's gulp", (400.0, 1200.0), (SWALLOW_AFTER, SWALLOW_AFTER + 0.35)),
-        ("the swallow's knock", (240.0, 360.0), (SWALLOW_AFTER, SWALLOW_AFTER + 0.15)),
+        ("the swallow's knock", (250.0, 350.0), (SWALLOW_AFTER + 0.04, SWALLOW_AFTER + 0.08)),
     ];
     let mut saved = false;
     // (what, over the mix at its top)
@@ -886,7 +910,7 @@ fn the_body_answers_over_the_sound_that_startled_it() {
             let s = band_span(sound, band.0, band.1, t1 + a, t1 + b);
             let top = w.iter().copied().fold(0.0, f64::max);
             let at = w.iter().position(|&v| v >= top).unwrap_or(0);
-            let bed = median(&windows_band(sound, band.0, band.1)[20..180]);
+            let bed = band_bed(sound, band.0, band.1, 1.0, 9.0);
             print!(
                 " | {name} {:+.1} dB over the mix at its top ({:+.1} over the room's bed; the sound {:+.1} there)",
                 db(top / s[at]),
@@ -900,7 +924,11 @@ fn the_body_answers_over_the_sound_that_startled_it() {
         let w = band_span(&alone, 500.0, 3000.0, T, t1 + 0.4);
         let top = w.iter().copied().fold(0.0, f64::max);
         let onset = w.iter().position(|&v| v > 0.1 * top).map_or(T, |k| T + k as f64 * 0.002 + 0.01);
-        println!(" | it starts {onset:.3} s after the sound begins (the body is told at +{STARTLE_REACT}, says it at +{:.3})", t1 - T);
+        println!(
+            " | it starts {:.3} s after the sound begins (the body is told at +{STARTLE_REACT}, says it at +{:.3})",
+            onset - T,
+            t1 - T
+        );
         onsets.push((where_, onset - T));
         if !saved {
             // (the first of them, to listen to: the floor's sound, and the body alone)

@@ -462,7 +462,8 @@ you hear*). The body's own answers (`audio::body`) are made from the noise
 loop and plain oscillators — a catch of breath and the swallow after it for
 a startle, a swallow or the long exhale for the aftermath — under the same
 director's rules as a line (a startle's catch alone is a reflex: it cuts in
-over a line of yours and keeps no gap), and draw nothing
+over a line of yours and keeps no gap; the aftermath's breath keeps no gap
+either, but waits for a line to end), and draw nothing
 (`docs/design/VOICES.md`, *The body speaks*).
 
 ## Saves

@@ -25,7 +25,7 @@ pub const CATCH_HZ: f64 = 600.0;
 /// ... to this, by the time the breath is in (the rise and the hold)
 pub const CATCH_HZ_TO: f64 = 2000.0;
 pub const CATCH_Q: f64 = 0.7;
-pub const CATCH_GAIN: f64 = 0.08;
+pub const CATCH_GAIN: f64 = 0.10;
 
 /// The swallow that follows a catch, s after it began
 pub const SWALLOW_AFTER: f64 = 0.62;
@@ -34,7 +34,12 @@ pub const SWALLOW_AFTER: f64 = 0.62;
 /// part is made in a band of its own, so that each can be measured alone:
 /// the click above the grain's hiss, the gulp and the knock among the hum's
 /// lines. (The knock is not a thud: a low one sat in the room's hum and
-/// would have been taken for a sound of the level.)
+/// would have been taken for a sound of the level. Nor does it land on a
+/// line of the lamps' hum, which holds 120, 240, 360 Hz and so on: it
+/// glides between two of them, so that it is not taken for the lamp.) Its
+/// gain is what keeps it a few dB over the room's rumble in its band: a
+/// 50 ms tick at the gain of a 70 ms one falls under the 3 dB every part
+/// of the body is held to (`tests/listen.rs`).
 pub const SWALLOW_LEN: f64 = 0.30;
 pub const SWALLOW_CLICK_LEN: f64 = 0.03;
 pub const SWALLOW_CLICK_HZ: f64 = 1900.0;
@@ -43,10 +48,10 @@ pub const SWALLOW_NOISE_HZ: f64 = 600.0;
 pub const SWALLOW_NOISE_HZ_TO: f64 = 320.0;
 pub const SWALLOW_NOISE_Q: f64 = 1.5;
 pub const SWALLOW_NOISE_GAIN: f64 = 0.16;
-pub const SWALLOW_KNOCK_HZ: f64 = 320.0;
-pub const SWALLOW_KNOCK_HZ_TO: f64 = 240.0;
-pub const SWALLOW_KNOCK_LEN: f64 = 0.07;
-pub const SWALLOW_KNOCK_GAIN: f64 = 0.04;
+pub const SWALLOW_KNOCK_HZ: f64 = 300.0;
+pub const SWALLOW_KNOCK_HZ_TO: f64 = 270.0;
+pub const SWALLOW_KNOCK_LEN: f64 = 0.05;
+pub const SWALLOW_KNOCK_GAIN: f64 = 0.05;
 
 /// The long exhale: the breath let out through the mouth, falling away.
 pub const EXHALE_LEN: f64 = 1.6;

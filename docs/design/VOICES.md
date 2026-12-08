@@ -194,22 +194,30 @@ a frightened person does before any words come.
 The sounds are made from the noise loop and plain oscillators
 (`audio::body`): the same on every machine, and they draw nothing from the
 per-frame stream. Measured alone against the calm room (seed 4242, level
-5; `tests/listen.rs`, each part in its own band, in 20 ms windows): the
-catch stands 16 dB over the room's bed in 500–3000 Hz, a swallow's click
-21–24 dB in 1200–4000 Hz, its gulp 11–12 dB in 400–1200 Hz and the throat's
-knock under it 4–5 dB in 240–360 Hz, the long exhale 11 dB in 150–500 Hz;
-none comes near clipping (peaks under −19 dBFS). Over the sound that
-startled it (six floors, each sudden sound from where you stand and from
-3 m from it) every part stands over the sound in the very window of its
-top — the catch by 6.7–25 dB, the click by 17–24, the gulp by 3.5–22, the
-knock by 4.5–27 — and the catch is heard 0.18 s after the sound begins.
-Whether they sound like a body is for a person's ears.
+5; `tests/listen.rs`, each part in its own band, in 20 ms windows, and the
+room's bed measured in the same windows, so that a line of the lamps' hum
+just outside a band counts against the sound as it counts against the
+bed): the catch stands 16 dB over the room's bed in 500–3000 Hz, a
+swallow's click 21–24 dB in 1200–4000 Hz, its gulp 8.5–10 dB in 400–1200
+Hz and the throat's knock under it 4–5 dB in 250–350 Hz, the long exhale
+4.8 dB in 150–500 Hz; none comes near clipping (peaks under −19 dBFS).
+Over the sound that startled it (six floors, each sudden sound from where
+you stand and from 3 m from it) every part stands over the sound in the
+very window of its top — the catch by 8.6–27 dB, the click by 17–24, the
+gulp by 3.5–22, the knock by 5.9–29 — and the catch is heard 0.18 s after
+the sound begins. The knock and the long exhale are the parts that stand
+least over the room (4–5 dB, in the bands where the room's own hum and
+rumble are strongest): whether that is enough is for a person's ears, as
+is whether they sound like a body at all.
 
 The voice director's rules are the same for a breath as for a line (once a
 run by kind, owed, held while you hold your breath, the card, away, saved;
 only a startle's catch keeps no gap and cuts in), but a body use needs no
 line and has none in the index: the startle's seven lines and the
-aftermath's three are gone from the game.
+aftermath's three are gone from the game. A breath is not a word: the
+aftermath keeps no gap either — it waits for a line of yours to end, but
+not for the 20 s a word or a catch began, or the relief's own breath
+would be silenced by the catch or the grunt that came before it.
 
 ## Your asides: the voice director
 
@@ -326,8 +334,9 @@ Each rule ends with its test; the code is `crates/game/src/audio/asides.rs`.
    cry; at least 20 s between asides (8 s after a lesser one, for a
    threat or what the place does back); a blow's grunt and a startle's
    catch of breath keep no gap and cut in over a line of yours (the catch
-   is a reflex: it stops your line as your cry does). Nothing but a
-   blow's grunt while a
+   is a reflex: it stops your line as your cry does), and the aftermath's
+   breath keeps no gap either, though it waits for a line to end. Nothing
+   but a blow's grunt while a
    floor's card and line are up (its first 9 s). A word about a sound
    waits for the sound to finish, and the body's catch of breath does not
    (`aside_later`: a signature's start, the stalker's steps by its gait,
