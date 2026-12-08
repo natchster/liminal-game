@@ -105,6 +105,9 @@ pub struct Hand {
     /// the lamp's place, and its beam's unit vector
     pub at: Vec3,
     pub dir: Vec3,
+    /// how far the lamp is eased down for the near field: 1 at full power
+    /// (`NEAR_REACH` in `config`)
+    pub near: f64,
 }
 impl Default for Hand {
     fn default() -> Self {
@@ -117,6 +120,7 @@ impl Default for Hand {
             seen_z: 0.0,
             at: Vec3::ZERO,
             dir: Vec3::new(0.0, 0.0, -1.0),
+            near: 1.0,
         }
     }
 }

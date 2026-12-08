@@ -806,10 +806,25 @@ impl Game {
         let aim = Vec3::new(cp.x + fx * HAND_REACH - fz * tx, cp.y + fy * HAND_REACH + ty, cp.z + fz * HAND_REACH + fx * tx);
         let (dx, dy, dz) = (aim.x - at.x, aim.y - at.y, aim.z - at.z);
         let d = (dx * dx + dy * dy + dz * dz).sqrt().max(1e-9);
+        let dir = Vec3::new(dx / d, dy / d, dz / d);
         h.at = at;
-        h.dir = Vec3::new(dx / d, dy / d, dz / d);
+        h.dir = dir;
         self.flashlight.position().copy(&at);
         self.flashlight_target.position().set(aim.x, aim.y, aim.z);
+        // the near field: what the beam's middle first meets, within its
+        // reach. (A mode's walls are not the level's: the Stairwell and the
+        // Loop leave the lamp as it is.) The lamp is eased down so that the
+        // nearest surface is lit as a surface `NEAR_REACH` away would be.
+        let first = if self.in_stairwell || self.in_loop {
+            None
+        } else {
+            self.ray_meets_level((at.x, at.y, at.z), (dir.x, dir.y, dir.z), NEAR_REACH)
+        };
+        let want = first.map_or(1.0, |t| (t / NEAR_REACH).dpowf(LAMP_DECAY));
+        let k = if snap { 1.0 } else { (dt * NEAR_EASE).min(1.0) };
+        let hand = &mut self.player.hand;
+        hand.near += (want - hand.near) * k;
+        self.flashlight.set_intensity(self.lamp_base * hand.near);
     }
 
     /// The hand is where the eye is: nothing to follow (a floor's start, a
@@ -1002,8 +1017,8 @@ impl Game {
         }
         // smooth flashlight intensity (brighter so it cuts through the dark sections)
         let target_int = if self.player.flashlight_on { LAMP_INTENSITY } else { 0.0 };
-        let fi = self.flashlight.intensity();
-        self.flashlight.set_intensity(fi + (target_int - fi) * (dt * 12.0).min(1.0));
+        self.lamp_base += (target_int - self.lamp_base) * (dt * 12.0).min(1.0);
+        self.flashlight.set_intensity(self.lamp_base * self.player.hand.near);
         // eye height (crouch); hiding (the Showroom) lowers the eye further
         let eye_target = match self.player.hide_eye {
             Some(e) => e,

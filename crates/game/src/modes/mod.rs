@@ -460,7 +460,7 @@ impl Game {
             }
         }
         let fi = if self.player.flashlight_on { 3.2 * self.beam_battery_scale(0.5) } else { 0.0 };
-        self.flashlight.set_intensity(fi);
+        self.lamp_base = fi;
         self.lamp_in_hand(dt, false);
         self.player_light.position().copy(&cp);
         // the dark wears on you; the lamp keeps it off
@@ -828,7 +828,7 @@ impl Game {
             }
         }
         let fi = if self.player.flashlight_on { 3.2 * self.beam_battery_scale(0.5) } else { 0.0 };
-        self.flashlight.set_intensity(fi);
+        self.lamp_base = fi;
         let cp = self.camera.pos();
         let fwd = self.player.fwd();
         self.lamp_in_hand(dt, false);

@@ -57,6 +57,9 @@ pub struct Game {
     pub dust_mat: Mat,
     /// The player's flashlight (a spot light)
     pub flashlight: Obj,
+    /// The lamp's power before the near field: eased on and off in play,
+    /// set outright by a mode or a tool. `lamp_in_hand` applies it
+    pub lamp_base: f64,
     // ------------------------------------------------------------ run state
     pub level_weather: &'static Weather,
     pub player: Player,
@@ -806,7 +809,7 @@ impl Game {
         let scene = new_scene();
         let camera = perspective_camera(crate::session::settings::FOV_DEFAULT, 1.0, 0.05, 90.0);
         camera.set_rotation_order(EulerOrder::YXZ);
-        let flashlight = engine::scene::spot_light(0xfff2cf, 0.0, 28.0, std::f64::consts::PI / 5.5, 0.35, 1.2);
+        let flashlight = engine::scene::spot_light(0xfff2cf, 0.0, 28.0, std::f64::consts::PI / 5.5, 0.35, LAMP_DECAY);
         let mut g = Game {
             w: 0,
             h: 0,
@@ -821,6 +824,7 @@ impl Game {
             mats: SharedMats::new(),
             dust_mat: points_mat!({ size: 0.016, transparent: true, depthWrite: false, blending: AdditiveBlending, color: 0xf1e2b6, opacity: 0.20 }),
             flashlight,
+            lamp_base: 0.0,
             level_weather: &WEATHER_BIASES[5],
             player: Player::default(),
             perf_t: 0.0,

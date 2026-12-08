@@ -53,7 +53,10 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   floor's start, a mode's door), swaying with the step. So the near field
   is lit from the lower right and not along the eye, and what the beam
   falls on is judged from the hand's pose, at a creature's face (a hound's
-  is low, and up close the beam passes over it).
+  is low, and up close the beam passes over it). The lamp eases down as its
+  beam's middle comes to a surface nearer than 2 m, so that the surface is
+  lit as one at 2 m would be: at arm's length the beam was a flat white disc
+  with no texture in it.
 - **Each lamp is its kind** (`world::lamps`; `docs/plan/FACILITY.md` F3):
   fluorescent tubes are the rooms' light; the Habitable Zone's tall halls
   hang enclosed mercury high-bays, phosphor-coated and so a cool white; the

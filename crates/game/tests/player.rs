@@ -472,6 +472,75 @@ fn what_perceives_the_lamp_follows_the_hand() {
     );
 }
 
+// ------------------------------------------------------------ the near field
+/// The player facing the border wall to the north, `d` m from its face.
+fn facing_the_north_wall(r: &mut Rig, d: f64) {
+    let face = r.g.wz(0) + CELL / 2.0;
+    r.g.player.pos = Vec3::new(r.g.wx(1), 0.0, face + d);
+    r.g.player.yaw = 0.0;
+    r.g.player.pitch = 0.0;
+}
+/// Where the beam's middle first meets the level, within the near field's reach.
+fn beam_meets(g: &Game) -> Option<f64> {
+    let h = g.player.hand;
+    g.ray_meets_level((h.at.x, h.at.y, h.at.z), (h.dir.x, h.dir.y, h.dir.z), NEAR_REACH)
+}
+
+#[test]
+fn the_lamp_eases_down_when_its_beam_meets_a_wall_up_close() {
+    let mut r = rig(28, 5);
+    facing_the_north_wall(&mut r, 0.36);
+    press(&mut r.g, "KeyF");
+    frames(&mut r, 90);
+    let g = &r.g;
+    let hit = beam_meets(g).expect("the beam meets the wall");
+    assert!((0.35..=0.45).contains(&hit), "the beam's middle meets the wall at {hit} m");
+    // lit as a wall NEAR_REACH away would be: the power falls with the
+    // distance as the beam itself thins (`LAMP_DECAY`), so the surface is
+    // never brighter than one at full power and arm's length
+    let want = (hit / NEAR_REACH).dpowf(LAMP_DECAY);
+    assert!(want < 0.2, "36 cm from the wall the lamp is at {want} of its power");
+    assert!((g.player.hand.near - want).abs() < 1e-6, "the lamp is at {want} of its power, not {}", g.player.hand.near);
+    assert!((g.flashlight.intensity() - LAMP_INTENSITY * want).abs() < 1e-3, "the light: {}", g.flashlight.intensity());
+    assert!((g.lamp_base - LAMP_INTENSITY).abs() < 0.01, "the lamp itself is at full power: {}", g.lamp_base);
+}
+
+#[test]
+fn the_near_field_comes_on_smoothly_and_goes_again() {
+    let mut r = rig(28, 5);
+    facing_the_north_wall(&mut r, 3.0);
+    press(&mut r.g, "KeyF");
+    frames(&mut r, 60);
+    assert_eq!(r.g.player.hand.near, 1.0, "nothing within reach: the lamp is at full power");
+    assert!((r.g.flashlight.intensity() - LAMP_INTENSITY).abs() < 0.01);
+    // walk up to the wall: the lamp follows the distance down, never in a step
+    press(&mut r.g, "KeyW");
+    let (mut last, mut most): (f64, f64) = (1.0, 0.0);
+    for _ in 0..90 {
+        frame(&mut r, DT);
+        let n = r.g.player.hand.near;
+        assert!(n <= last + 1e-12, "the lamp only eases down as you come up to the wall: {last} -> {n}");
+        most = most.max(last - n);
+        last = n;
+        assert!((r.g.flashlight.intensity() - r.g.lamp_base * n).abs() < 1e-9, "the light is the lamp's power times the near field");
+    }
+    assert!(most > 0.02 && most < 0.2, "the largest fall in one frame was {most}");
+    release(&mut r.g, "KeyW");
+    frames(&mut r, 60);
+    let hit = beam_meets(&r.g).expect("the beam meets the wall");
+    assert!((0.35..=0.45).contains(&hit), "the body keeps 35 cm: the beam meets the wall at {hit} m");
+    assert!(
+        (r.g.player.hand.near - (hit / NEAR_REACH).dpowf(LAMP_DECAY)).abs() < 1e-3,
+        "at the wall the lamp is at {}",
+        r.g.player.hand.near
+    );
+    // turn away: nothing in reach, and the lamp is back at full power
+    r.g.player.yaw = PI;
+    frames(&mut r, 120);
+    assert!((r.g.player.hand.near - 1.0).abs() < 1e-6, "turned away the lamp is at {}", r.g.player.hand.near);
+    assert!((r.g.flashlight.intensity() - LAMP_INTENSITY).abs() < 0.01);
+}
+
 #[test]
 fn drinking_and_swapping() {
     let mut r = rig(22, 5);

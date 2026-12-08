@@ -409,6 +409,7 @@ impl Game {
         });
         // the place lights itself: no lamp of yours, no light tied to you
         self.player.flashlight_on = false;
+        self.lamp_base = 0.0;
         self.flashlight.set_intensity(0.0);
         self.player_light.set_intensity(0.0);
         self.amb_light.set_intensity(0.0);
