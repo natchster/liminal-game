@@ -60,6 +60,40 @@ pub const AFTER_CRY: f64 = 3.0;
 /// (a Hound hears your step from about this far; the store's staff by
 /// night): your silence is what keeps it so (review B)
 pub const HEARS_NEAR: f64 = 15.0;
+/// The breath you hear (`breath_step`): the director's tension at which it
+/// starts, and at which it is at its full. Low: in a build-up the breath is
+/// heard on the way in, before the one that was sent is near enough (20 m)
+/// that you hold it
+pub const BREATH_TENSION: f64 = 0.06;
+pub const BREATH_FULL: f64 = 0.36;
+/// How much louder the breath is when it is fear that drives it than when
+/// it is only tiredness: the tired breath sits under the room, the afraid
+/// one has to be heard over it. Measured (`listen.rs`, 150–500 Hz): at
+/// full fear the top of each breath stands 8 dB over the calm room and
+/// 1 dB under the room as the tension raises it (its drone and your
+/// heart), 9 dB under at the median; the tired one stays 12 dB under the
+/// calm room. Whether it is heard under the drone is for a person's ears
+pub const BREATH_FEAR_GAIN: f64 = 10.0;
+/// How fast the breath comes up (per second), and how fast you catch it
+/// when you hold it
+pub const BREATH_EASE: f64 = 3.0;
+pub const BREATH_CATCH: f64 = 12.0;
+/// How slowly it comes back after you have let it out (per second), and
+/// for how long: the exhale is the end of the held breath, what follows
+/// is the fear draining away
+pub const BREATH_SETTLE: f64 = 0.8;
+pub const BREATH_SETTLE_LEN: f64 = 4.0;
+/// The breath you let out in the relief (`let_breath_out`): its length, s;
+/// how long after you held your breath you still let it out, s; the
+/// tension that is enough to let one out; and how it sounds (the lowpass
+/// it starts at and falls to, its gain, how long it swells in)
+pub const BREATH_OUT_LEN: f64 = 1.6;
+pub const BREATH_OUT_AFTER: f64 = 8.0;
+pub const BREATH_OUT_AT: f64 = 0.35;
+const BREATH_OUT_HZ: f64 = 420.0;
+const BREATH_OUT_HZ_TO: f64 = 190.0;
+const BREATH_OUT_GAIN: f64 = 0.45;
+const BREATH_OUT_ATTACK: f64 = 0.25;
 pub const LOG_CAP: usize = 4096;
 
 #[derive(Clone, Debug, Default)]
@@ -407,6 +441,73 @@ impl Game {
         None
     }
 
+    /// One step of the breath you hear (the body's own sound; its layer is
+    /// `audio::sys`'s). Tired (stamina under 30%) or afraid (the tension:
+    /// `BREATH_TENSION`..`BREATH_FULL`), and held while you hold your
+    /// breath (`holding_breath`) or while the breath you let out still
+    /// sounds. Returns how far the breath is up, 0..1 (its cadence and
+    /// colour); `breath.lvl` is how loud its layer is, in tired-breath
+    /// levels. No draw.
+    pub fn breath_step(&mut self, dt: f64) -> f64 {
+        let stam = self.player.stamina / 100.0;
+        let tired = if stam >= 0.30 { 0.0 } else { 1.0 - stam / 0.30 };
+        // (the Stairwell and the Loop have no floor's creatures: the fear of one is not carried in)
+        let fear = if self.in_stairwell || self.in_loop {
+            0.0
+        } else {
+            clamp((self.director.tension - BREATH_TENSION) / (BREATH_FULL - BREATH_TENSION), 0.0, 1.0)
+        };
+        let playing = self.state == "playing";
+        let why = if playing { self.holding_breath() } else { None };
+        let b = &mut self.breath;
+        b.held = why.is_some();
+        b.why = why;
+        if b.held {
+            b.held_at = Some(self.perf_t);
+        }
+        b.out_t = (b.out_t - dt).max(0.0);
+        b.settle_t = (b.settle_t - dt).max(0.0);
+        let quiet = !playing || b.held || b.out_t > 0.0;
+        let want = if quiet { 0.0 } else { tired.max(fear) };
+        let want_lvl = if quiet { 0.0 } else { tired + BREATH_FEAR_GAIN * fear };
+        // a catch when you hold it or let it out, a slow return after the
+        // exhale, the breath coming back when you breathe again
+        let k = if quiet {
+            BREATH_CATCH
+        } else if b.settle_t > 0.0 {
+            BREATH_SETTLE
+        } else {
+            BREATH_EASE
+        };
+        let e = (dt * k).min(1.0);
+        b.mag += (want - b.mag) * e;
+        b.lvl += (want_lvl - b.lvl) * e;
+        b.mag
+    }
+
+    /// The relief: the breath you were holding is let out, one long exhale.
+    /// Where in the noise loop it starts comes from the game's clock, so no
+    /// draw of the per-frame stream (a recording made before this still
+    /// plays as it was played).
+    pub fn let_breath_out(&mut self) {
+        self.breath.out_t = BREATH_OUT_LEN;
+        self.breath.settle_t = BREATH_OUT_LEN + BREATH_SETTLE_LEN;
+        self.breath.outs += 1;
+        self.director_note("let-out");
+        let at = (self.perf_t * 0.618_033_9).fract() * 0.9;
+        self.noise_burst_from(
+            at,
+            BREATH_OUT_ATTACK,
+            BREATH_OUT_LEN,
+            BREATH_OUT_HZ,
+            0.9,
+            BREATH_OUT_GAIN,
+            "lowpass",
+            Some(BREATH_OUT_HZ_TO),
+            0.0,
+        );
+    }
+
     fn enter_peak(&mut self) {
         self.director_note("peak");
         let d = &mut self.director;
@@ -419,6 +520,11 @@ impl Game {
 
     fn enter_relax(&mut self, withdraw: bool) {
         self.director_note(if withdraw { "withdraw" } else { "relax" });
+        // the breath you were holding is let out (the body's own relief)
+        let held = self.breath.held_at.is_some_and(|t| self.perf_t - t < BREATH_OUT_AFTER);
+        if held || self.director.tension >= BREATH_OUT_AT {
+            self.let_breath_out();
+        }
         let level = self.depth();
         let came_through = self.director.phase == Phase::Peak && self.state == "playing";
         let d = &mut self.director;

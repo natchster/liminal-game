@@ -136,6 +136,38 @@ narrator.*
 Next after the first: the child below you in the Stairwell ("please",
 "help", "down here", the sob and the wail).
 
+## The breath you hear
+
+The body's own sound, under everything you say. The pacing director drives
+it (`Game::breath_step`, kept with or without audio; `update_breath` plays
+it), wherever the body is in play: a floor, the Stairwell, the Loop, the way
+in, a cutscene that holds the world, and the title (where the breath you
+left the floor with falls silent at once). It is reset with each level.
+
+- **Tired** (stamina under 30%): what it always was, slow and low, under
+  the room.
+- **Afraid** (the director's tension from 0.06 to 0.36): faster and
+  brighter, and ten times the tired breath's level, so that a build-up with
+  no running is heard on the way in — before the one that was sent is near
+  enough (20 m) that you hold it. Measured (`tests/listen.rs`, 150–500 Hz):
+  at full fear the top of each breath stands 8 dB over the calm room and
+  1 dB under the room as the tension raises it (its drone and your heart;
+  9 dB under at the median); the tired one stays 12 dB under the calm room.
+  Whether it is heard under the drone is for a person's ears.
+- **Held** while you hold your breath (rule 4 below), for every reason the
+  director gives: gone inside a third of a second.
+- **Let out** in the relief: one long exhale (1.6 s), if you were holding
+  it within the last 8 s or the tension is still 0.35 or more. The layer
+  stays down while it sounds and comes back slowly: the exhale is the end
+  of the held breath, what follows is the fear draining away.
+
+The Stairwell and the Loop have no floor's creatures: there only tiredness,
+your cry and the Face (rule 4) touch it. On a floor the tension is
+proximity-driven, so the breath is also full when something stands within
+about 6 m of you in a quiet or a relief, whatever the phase. It draws nothing from the per-frame
+stream (the exhale's place in the noise loop comes from the game's clock),
+so a recording made before it replays as it was played.
+
 ## Your asides: the voice director
 
 *What you say to yourself.* The same man who cries for help, under his

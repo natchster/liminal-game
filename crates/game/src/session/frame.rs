@@ -55,6 +55,7 @@ impl Game {
             // the way in moves you itself; a cutscene's camera over its
             self.cutscene_pre();
             self.update_tunnel(dt);
+            self.update_breath(dt);
             self.cutscene_post(dt);
             self.tunnel_look();
             self.update_asides(dt);
@@ -66,6 +67,7 @@ impl Game {
             let perf_t = self.perf_t;
             self.cutscene_pre();
             self.update_player(dt);
+            self.update_breath(dt);
             self.cutscene_post(dt);
             self.update_prop_cull(dt);
             self.update_lights(dt, perf_t);
@@ -76,11 +78,13 @@ impl Game {
             self.update_soundscape(dt);
         } else if self.state == "playing" && self.in_stairwell {
             self.update_stairwell(dt);
+            self.update_breath(dt);
             self.update_asides(dt);
             self.update_hud(dt);
             self.update_overlays(dt);
         } else if self.state == "playing" && self.in_loop {
             self.update_loop(dt);
+            self.update_breath(dt);
             self.update_asides(dt);
             self.update_hud(dt);
             self.update_overlays(dt);
@@ -119,6 +123,8 @@ impl Game {
             self.update_lights(dt, perf_t);
             self.update_dust(dt);
             self.update_overlays(dt);
+            // (the breath you left the floor with falls silent at once)
+            self.update_breath(dt);
             if self.ac.is_some() {
                 self.update_ambient(dt);
                 self.update_soundscape(dt);
@@ -144,6 +150,9 @@ impl Game {
                 self.update_face(i);
             }
             self.update_overlays(dt);
+        } else if self.state == "ending" {
+            // her story's card: nothing moves, and the breath you came with falls silent
+            self.update_breath(dt);
         }
         self.run_animators_frame();
         self.sync_far_to_fog();

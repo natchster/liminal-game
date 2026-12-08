@@ -297,7 +297,7 @@ kills only a mind already spent (`creature::SPENT`), and never at a
 first meeting.
 
 The director publishes `tension` (how close the threat feels: the drone, the
-heartbeat and the vignette follow it) and `hush` (how quiet the ambience
+heartbeat, the breath and the vignette follow it) and `hush` (how quiet the ambience
 should be), and plays the sting the first time you lay eyes on each kind of
 creature on a level. It runs on the native random stream, so it never
 affects a level's build.
@@ -405,7 +405,7 @@ by `hud_hit_test`.
 ## Audio
 
 `game::audio::sys::AudioSys` owns the persistent beds (drone, hum, room
-tone, stamina breath, rain) and every sound effect (`sfx_*`), all
+tone, the breath, rain) and every sound effect (`sfx_*`), all
 synthesized. `audio::soundscape` handles spatial voices, zone reverbs and
 footsteps; `audio::ambient` schedules the ambient events of each weather,
 plays each prop sound from the nearest prop in earshot (level by distance,
@@ -454,6 +454,11 @@ the run. Its times are a clock of its own, time played. What was said is
 kept with the run and saved as each line is said (the save's `asides`).
 Both voices play through `play_voice_line`, which draws nothing; a line of
 yours is faded out when you begin to hold your breath (`cut_voice_line`).
+The breath you hear (`update_breath` → `Game::breath_step`) is the body's
+own layer: tired under 30% stamina, afraid with the director's tension (ten
+times the tired level), held while `holding_breath` stands, let out as one
+exhale in the relief; it draws nothing (`docs/design/VOICES.md`, *The breath
+you hear*).
 
 ## Saves
 

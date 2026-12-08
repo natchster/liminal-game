@@ -60,6 +60,8 @@ pub struct Game {
     /// The lamp's power before the near field: eased on and off in play,
     /// set outright by a mode or a tool. `lamp_in_hand` applies it
     pub lamp_base: f64,
+    /// The breath you hear (the pacing director drives it: `breath_step`)
+    pub breath: Breath,
     // ------------------------------------------------------------ run state
     pub level_weather: &'static Weather,
     pub player: Player,
@@ -825,6 +827,7 @@ impl Game {
             dust_mat: points_mat!({ size: 0.016, transparent: true, depthWrite: false, blending: AdditiveBlending, color: 0xf1e2b6, opacity: 0.20 }),
             flashlight,
             lamp_base: 0.0,
+            breath: Breath::default(),
             level_weather: &WEATHER_BIASES[5],
             player: Player::default(),
             perf_t: 0.0,

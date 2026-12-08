@@ -211,6 +211,7 @@ impl Game {
         self.player.sanity = SAN_MAX.min(self.player.sanity + 30.0);
         self.player.battery = BAT_MAX.min(self.player.battery + 20.0);
         self.heart_t = 0.0;
+        self.breath = crate::base::state::Breath::default();
         self.reset_director();
         self.pick_level_weather();
         // per-level safe-room hum detune (stable per (run seed, level))
@@ -492,7 +493,8 @@ impl Game {
         ) {
             let br = stamina_breath_by_weather(&wk).or(stamina_breath_by_weather("normal")).unwrap();
             let is_sanity = cause == "sanity";
-            let finale_gain = br.gain * if is_sanity { 3.0 } else { 4.4 };
+            // (never under the breath you die with: afraid, it is louder than this gasp was)
+            let finale_gain = (br.gain * if is_sanity { 3.0 } else { 4.4 }).max(gain.gain().value());
             let finale_rate = if is_sanity { 0.60 } else { 1.00 };
             let finale_dur = if is_sanity { 2.6 } else { 1.5 };
             let finale_lp = if is_sanity { 380.0 } else { 500.0 };

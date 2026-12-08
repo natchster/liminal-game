@@ -11,6 +11,7 @@
 
 use engine::audio::AudioContext;
 use game::base::records::*;
+use game::entities::director::{BREATH_FEAR_GAIN, BREATH_FULL, BREATH_TENSION};
 use game::player::{WAY_PACE, WAY_PRINT_LIFE, WAY_PRINT_STEP, WAY_PRINTS};
 use game::prelude::*;
 use game::visuals::lighting::RF_DARK;
@@ -539,6 +540,148 @@ fn the_near_field_comes_on_smoothly_and_goes_again() {
     frames(&mut r, 120);
     assert!((r.g.player.hand.near - 1.0).abs() < 1e-6, "turned away the lamp is at {}", r.g.player.hand.near);
     assert!((r.g.flashlight.intensity() - LAMP_INTENSITY).abs() < 0.01);
+}
+
+// ------------------------------------------------------------ the breath
+#[test]
+fn the_breath_follows_the_director_and_is_held() {
+    let mut r = rig(28, 5);
+    let g = &mut r.g;
+    g.player.stamina = 100.0;
+    // nothing to fear, nothing to tire: silent
+    for _ in 0..120 {
+        g.breath_step(DT);
+    }
+    assert!(g.breath.mag < 1e-6, "at rest the breath is silent: {}", g.breath.mag);
+    // afraid: the director's tension drives it, from BREATH_TENSION to BREATH_FULL
+    let half = BREATH_TENSION + 0.5 * (BREATH_FULL - BREATH_TENSION);
+    g.director.tension = half;
+    for _ in 0..180 {
+        g.breath_step(DT);
+    }
+    assert!((g.breath.mag - 0.5).abs() < 1e-3, "at tension {half} the breath is half up: {}", g.breath.mag);
+    assert!((g.breath.lvl - 5.0).abs() < 0.02, "and half as loud as it gets: {}", g.breath.lvl);
+    g.director.tension = 0.6;
+    for _ in 0..240 {
+        g.breath_step(DT);
+    }
+    assert!((g.breath.mag - 1.0).abs() < 1e-3, "at tension 0.6 it is at its full: {}", g.breath.mag);
+    assert!((g.breath.lvl - BREATH_FEAR_GAIN).abs() < 0.05, "and `BREATH_FEAR_GAIN` times the tired breath: {}", g.breath.lvl);
+    // held: your cry, and you hold your breath (a catch: gone inside a third of a second)
+    g.cry_last_at = Some(g.perf_t);
+    for _ in 0..20 {
+        g.breath_step(DT);
+    }
+    assert_eq!(g.holding_breath(), Some("cried"));
+    assert!(g.breath.held && g.breath.why == Some("cried"), "{:?}", g.breath);
+    assert!(g.breath.mag < 0.05 && g.breath.lvl < 0.3, "held: {:?}", g.breath);
+    // let go: it comes back as the tension stands
+    g.cry_last_at = None;
+    for _ in 0..240 {
+        g.breath_step(DT);
+    }
+    assert!(!g.breath.held && (g.breath.mag - 1.0).abs() < 1e-3 && (g.breath.lvl - BREATH_FEAR_GAIN).abs() < 0.05, "{:?}", g.breath);
+    // tired: as it was, under 30% stamina
+    g.director.tension = 0.0;
+    g.player.stamina = 15.0;
+    for _ in 0..240 {
+        g.breath_step(DT);
+    }
+    assert!((g.breath.mag - 0.5).abs() < 1e-3 && (g.breath.lvl - 0.5).abs() < 1e-3, "stamina 15%: {:?}", g.breath);
+    // tired and afraid: the two together
+    g.director.tension = 0.6;
+    g.player.stamina = 0.0;
+    for _ in 0..240 {
+        g.breath_step(DT);
+    }
+    assert!((g.breath.lvl - (1.0 + BREATH_FEAR_GAIN)).abs() < 0.05, "spent and afraid: {}", g.breath.lvl);
+    // the Stairwell: the floor's fear is not carried in (only tiredness, and the Face)
+    g.player.stamina = 100.0;
+    g.in_stairwell = true;
+    for _ in 0..240 {
+        g.breath_step(DT);
+    }
+    assert!(g.breath.lvl < 0.01 && !g.breath.held, "in the Stairwell: {:?}", g.breath);
+}
+
+#[test]
+fn the_relief_lets_the_breath_out() {
+    let mut r = rig(28, 5);
+    let g = &mut r.g;
+    // a relief with nothing held and nothing to fear: no breath to let out
+    g.director_relax_now();
+    assert_eq!(g.breath.outs, 0);
+    // holding your breath, then the relief: it is let out
+    g.cry_last_at = Some(g.perf_t);
+    g.breath_step(DT);
+    assert!(g.breath.held);
+    g.director.phase = game::entities::director::Phase::Peak;
+    g.director_relax_now();
+    assert_eq!(g.breath.outs, 1);
+    assert!(g.director.log.iter().any(|(_, w)| *w == "let-out"), "{:?}", g.director.log);
+    // the layer stays down while it sounds (and while the cry still holds it), then the breath
+    // comes back slowly as the tension stands
+    g.cry_last_at = None;
+    g.director.tension = 0.6;
+    for _ in 0..30 {
+        g.breath_step(DT);
+    }
+    assert!(g.breath.mag < 0.05, "while the breath is let out: {}", g.breath.mag);
+    for _ in 0..30 {
+        g.breath_step(DT);
+    }
+    assert!(g.breath.mag < 0.05, "half a second after it: {}", g.breath.mag);
+    for _ in 0..60 {
+        g.breath_step(DT);
+    }
+    // (the slow return: 0.4 s after the exhale it is not yet a third of the way up)
+    assert!(g.breath.mag > 0.2 && g.breath.mag < 0.35, "it comes back slowly: {}", g.breath.mag);
+    for _ in 0..240 {
+        g.breath_step(DT);
+    }
+    assert!(g.breath.mag > 0.9, "then the breath comes back: {}", g.breath.mag);
+    // a relief with nothing held, but the tension still high: let out as well
+    g.breath.held_at = None;
+    g.director.phase = game::entities::director::Phase::Build;
+    g.director_relax_now();
+    assert_eq!(g.breath.outs, 2);
+}
+
+#[test]
+fn the_breath_draws_nothing() {
+    // the breath is the body's own sound: it leaves the per-frame stream as it
+    // found it (a recording made before the breath still plays as it was
+    // played), with its audio on
+    let mut r = rig(28, 5);
+    with_audio(&mut r);
+    let g = &mut r.g;
+    assert!(g.ac.is_some() && g.master.is_some() && g.noise_buf.is_some(), "the one-shot path is live");
+    g.player.stamina = 100.0;
+    let seeded = || {
+        game::base::rng::seed_native(77);
+        (0..64).map(|_| game::base::rng::native_rnd()).collect::<Vec<f64>>()
+    };
+    let plain = seeded();
+    // afraid, then holding it, then letting it out, then breathing again
+    game::base::rng::seed_native(77);
+    g.director.tension = 0.6;
+    for _ in 0..600 {
+        g.breath_step(DT);
+    }
+    assert!(g.breath.mag > 0.99, "afraid: {}", g.breath.mag);
+    g.cry_last_at = Some(g.perf_t);
+    for _ in 0..20 {
+        g.breath_step(DT);
+    }
+    assert!(g.breath.held && g.breath.mag < 0.05, "held: {:?}", g.breath);
+    g.let_breath_out();
+    g.cry_last_at = None;
+    for _ in 0..600 {
+        g.breath_step(DT);
+    }
+    assert!(!g.breath.held && g.breath.mag > 0.99 && g.breath.outs == 1, "the breath was at work: {:?}", g.breath);
+    let after: Vec<f64> = (0..64).map(|_| game::base::rng::native_rnd()).collect();
+    assert_eq!(after, plain, "the breath took a draw of the per-frame stream");
 }
 
 #[test]

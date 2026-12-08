@@ -125,6 +125,27 @@ impl Default for Hand {
     }
 }
 
+/// The breath you hear: the body's own sound, driven by the pacing
+/// director (`entities::director::breath_step`). `mag`: how far the breath
+/// is up, 0..1, eased (its cadence and colour); `lvl`: how loud its layer
+/// is, eased, in tired-breath levels (tired 0..1; afraid up to
+/// `BREATH_FEAR_GAIN`); `held` and `why`: you are holding it
+/// (`Game::holding_breath`); `held_at`: the game time you last held it;
+/// `out_t`: seconds left of the breath you let out; `settle_t`: seconds
+/// left of its slow return after that; `outs`: how many you have let out
+/// on this level.
+#[derive(Clone, Debug, Default)]
+pub struct Breath {
+    pub mag: f64,
+    pub lvl: f64,
+    pub held: bool,
+    pub why: Option<&'static str>,
+    pub held_at: Option<f64>,
+    pub out_t: f64,
+    pub settle_t: f64,
+    pub outs: u32,
+}
+
 /// The player: position, view angles, meters, inventory and movement state.
 #[derive(Clone, Debug)]
 pub struct Player {

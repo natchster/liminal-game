@@ -343,6 +343,55 @@ impl Game {
         self.update_entity_pressure(dt, nearest, any_hunt);
     }
 
+    /// The breath you hear, one frame: its state (`director::breath_step`,
+    /// kept with or without audio) and its layer. Called wherever the body
+    /// is in play: on a floor, in the Stairwell and the Loop, and under a
+    /// cutscene that holds the world.
+    pub fn update_breath(&mut self, dt: f64) {
+        let wk = self.weather_key();
+        let breath_mag = self.breath_step(dt);
+        if let (Some(bgn), Some(blfo), Some(blp)) =
+            (self.audio.stamina_breath_gain.clone(), self.audio.stamina_breath_lfo.clone(), self.audio.stamina_breath_lp.clone())
+        {
+            let br_spec = stamina_breath_by_weather(wk).or(stamina_breath_by_weather("normal")).unwrap();
+            // (tired, the old breath under the room; afraid, `BREATH_FEAR_GAIN` times louder)
+            bgn.gain().set_value(br_spec.gain * self.breath.lvl);
+            // Sanity boost: panicked breath cadence without exhaustion
+            let san_frac = self.player.sanity / SAN_MAX;
+            let sanity_breath_boost = if san_frac < 0.30 { (1.0 - san_frac / 0.30) * 0.10 } else { 0.0 };
+            let target_freq = br_spec.rate_base + br_spec.rate_gain * breath_mag + sanity_breath_boost;
+            let bf = blfo.frequency();
+            bf.set_value(bf.value() + (target_freq - bf.value()) * (dt * 2.0).min(1.0));
+            // Filter sweep 220 → 400 Hz at peak fatigue
+            let target_lp = 220.0 + 180.0 * breath_mag;
+            let bl = blp.frequency();
+            bl.set_value(bl.value() + (target_lp - bl.value()) * (dt * 2.0).min(1.0));
+            // Q sweep 0.4 → 0.7
+            let target_q = 0.4 + 0.3 * breath_mag;
+            let bq = blp.q();
+            bq.set_value(bq.value() + (target_q - bq.value()) * (dt * 2.0).min(1.0));
+            // Sub-osc chest thump gain
+            if let Some(sg) = &self.audio.stamina_breath_sub_gain {
+                let sub_mag = 0f64.max(breath_mag - 0.15) / 0.85;
+                let target_sub = br_spec.sub_gain * sub_mag;
+                let g = sg.gain();
+                g.set_value(g.value() + (target_sub - g.value()) * (dt * 3.0).min(1.0));
+            }
+            // Sub-osc frequency toward the weather target
+            if let Some(so) = &self.audio.stamina_breath_sub_osc {
+                let sf = so.frequency();
+                sf.set_value(sf.value() + (br_spec.sub_freq - sf.value()) * (dt * 0.8).min(1.0));
+            }
+            // Pan wander at peak fatigue
+            if let Some(pn) = &self.audio.stamina_breath_panner {
+                let pan_depth = br_spec.pan_depth * breath_mag;
+                let target_pan = (self.perf_t * br_spec.pan_rate).dsin() * pan_depth;
+                let pp = pn.pan();
+                pp.set_value(pp.value() + (target_pan - pp.value()) * (dt * 2.0).min(1.0));
+            }
+        }
+    }
+
     /// The tail of `update_entities`: audio and screen pressure
     /// from the nearest entity, the vignette's pulses, the sagging hum, the stamina breath, the heartbeat and the sanity drain.
     fn update_entity_pressure(&mut self, dt: f64, nearest: f64, any_hunt: bool) {
@@ -473,50 +522,7 @@ impl Game {
             let car_nominal = (330.0 + car_jit + car_weather_off) * level_depth;
             car.frequency().set_value(car_nominal - 15.0 * sanity_mag);
         }
-        // Stamina breath layer: below 30% stamina, breath becomes audible
-        if let (Some(bgn), Some(blfo), Some(blp)) =
-            (self.audio.stamina_breath_gain.clone(), self.audio.stamina_breath_lfo.clone(), self.audio.stamina_breath_lp.clone())
-        {
-            let stam = self.player.stamina / 100.0;
-            let breath_mag = if stam >= 0.30 || self.state != "playing" { 0.0 } else { 1.0 - stam / 0.30 };
-            let br_spec = stamina_breath_by_weather(wk).or(stamina_breath_by_weather("normal")).unwrap();
-            let target_gain = br_spec.gain * breath_mag;
-            let bg = bgn.gain();
-            bg.set_value(bg.value() + (target_gain - bg.value()) * (dt * 3.0).min(1.0));
-            // Sanity boost: panicked breath cadence without exhaustion
-            let san_frac = self.player.sanity / SAN_MAX;
-            let sanity_breath_boost = if san_frac < 0.30 { (1.0 - san_frac / 0.30) * 0.10 } else { 0.0 };
-            let target_freq = br_spec.rate_base + br_spec.rate_gain * breath_mag + sanity_breath_boost;
-            let bf = blfo.frequency();
-            bf.set_value(bf.value() + (target_freq - bf.value()) * (dt * 2.0).min(1.0));
-            // Filter sweep 220 → 400 Hz at peak fatigue
-            let target_lp = 220.0 + 180.0 * breath_mag;
-            let bl = blp.frequency();
-            bl.set_value(bl.value() + (target_lp - bl.value()) * (dt * 2.0).min(1.0));
-            // Q sweep 0.4 → 0.7
-            let target_q = 0.4 + 0.3 * breath_mag;
-            let bq = blp.q();
-            bq.set_value(bq.value() + (target_q - bq.value()) * (dt * 2.0).min(1.0));
-            // Sub-osc chest thump gain
-            if let Some(sg) = &self.audio.stamina_breath_sub_gain {
-                let sub_mag = 0f64.max(breath_mag - 0.15) / 0.85;
-                let target_sub = br_spec.sub_gain * sub_mag;
-                let g = sg.gain();
-                g.set_value(g.value() + (target_sub - g.value()) * (dt * 3.0).min(1.0));
-            }
-            // Sub-osc frequency toward the weather target
-            if let Some(so) = &self.audio.stamina_breath_sub_osc {
-                let sf = so.frequency();
-                sf.set_value(sf.value() + (br_spec.sub_freq - sf.value()) * (dt * 0.8).min(1.0));
-            }
-            // Pan wander at peak fatigue
-            if let Some(pn) = &self.audio.stamina_breath_panner {
-                let pan_depth = br_spec.pan_depth * breath_mag;
-                let target_pan = (self.perf_t * br_spec.pan_rate).dsin() * pan_depth;
-                let pp = pn.pan();
-                pp.set_value(pp.value() + (target_pan - pp.value()) * (dt * 2.0).min(1.0));
-            }
-        }
+        self.update_breath(dt);
         // (The low-sanity room-tone brightening is part of the room-tone
         // lerp in `update_ambient`)
         // Electric surge tint: inset blue-white halo synced with the surge dim

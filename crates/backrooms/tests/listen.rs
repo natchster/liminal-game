@@ -441,6 +441,138 @@ fn an_arrival_is_your_voice_under_your_breath() {
     assert!(db(top) <= -1.0, "an aside must not clip ({:.1} dBFS)", db(top));
 }
 
+/// One floor played with the director's tension held at 0.6 and nothing
+/// spent: `mode` 1 plays it with the breath's layer at gain 0 and its exhale
+/// not played, `mode` 2 with no fear at all (the calm room). The recording,
+/// the breath's level in every frame and how many times it was let out.
+fn breath_run(mode: u8) -> (Vec<f32>, Vec<f64>, u32) {
+    const T_HOLD: usize = 9 * 60;
+    const T_RELIEF: usize = 16 * 60;
+    let (mute, calm) = (mode == 1, mode == 2);
+    seed_native(4242);
+    let mut r = start(4242, 5);
+    // the breath against the place: no creature stands on the floor (one
+    // standing near sounds its drone, and may have you holding your breath)
+    play(&mut r, 1.0 / 60.0, hold_creatures);
+    for e in &r.g.entities {
+        e.g.remove_from_parent();
+    }
+    r.g.entities.clear();
+    r.g.reset_director();
+    let mut mags = vec![];
+    for f in 0..19 * 60 {
+        let g = &mut r.g;
+        g.player.stamina = 100.0;
+        // the fear, until the relief; then the relief
+        g.director.tension = if f < T_RELIEF && !calm { 0.6 } else { 0.0 };
+        if f == T_HOLD {
+            g.cry_last_at = Some(g.perf_t);
+        }
+        if f == T_HOLD + 3 * 60 {
+            g.cry_last_at = None;
+        }
+        if f == T_RELIEF {
+            g.director.phase = game::entities::director::Phase::Build;
+            // (the control lets the breath out too, so both runs draw the same; it is only not played)
+            if mute {
+                let nb = g.noise_buf.take();
+                g.director_relax_now();
+                g.noise_buf = nb;
+            } else {
+                g.director_relax_now();
+            }
+        }
+        g.now_ms += 1000.0 / 60.0;
+        g.fixed_step_dt = 1.0 / 60.0;
+        g.frame(1.0 / 60.0);
+        g.fixed_step_dt = 0.0;
+        if mute && let Some(bgn) = g.audio.stamina_breath_gain.clone() {
+            bgn.gain().set_value(0.0);
+        }
+        r.pcm.extend(r.ac.render_offline((SR / 60.0) as usize));
+        mags.push(g.breath.mag);
+    }
+    (r.pcm, mags, r.g.breath.outs)
+}
+
+/// The breath follows the director (`docs/design/VOICES.md`, *The breath*):
+/// afraid, with nothing spent (stamina full), your breath comes up over the
+/// room; while you hold it, it is gone; in the relief it is let out in one
+/// long exhale. The floor is played three times (the native stream seeded,
+/// each run on a thread of its own): once as it is, once with the breath's
+/// layer at gain 0 and its exhale not played, once with no fear at all. The
+/// difference of the first two is the breath alone, so the room, the drone
+/// the tension raises and your heart are not counted as breath; the third is
+/// the calm room it has to be heard over. (With the layer's gain at 0 in
+/// both, it fails: tried once.)
+#[test]
+fn the_breath_follows_the_director_and_is_heard() {
+    const BAND: (f64, f64) = (150.0, 500.0);
+    let run = |mode: u8| std::thread::Builder::new().stack_size(256 << 20).spawn(move || breath_run(mode)).unwrap().join().unwrap();
+    let (with, mags, outs) = run(0);
+    let (without, _, _) = run(1);
+    let (calm, _, _) = run(2);
+    let diff: Vec<f32> = with.iter().zip(&without).map(|(a, b)| a - b).collect();
+    let room = windows_band(&without, BAND.0, BAND.1);
+    let plain = windows_band(&calm, BAND.0, BAND.1);
+    let breath = windows_band(&diff, BAND.0, BAND.1);
+    let top = |w: &[f64], a: f64, b: f64| w[(a / 0.05) as usize..(b / 0.05) as usize].iter().copied().fold(0.0, f64::max);
+    let med = |w: &[f64], a: f64, b: f64| median(&w[(a / 0.05) as usize..(b / 0.05) as usize]);
+    let (afraid, held, back, out, quiet) =
+        (top(&breath, 4.0, 9.0), top(&breath, 9.5, 12.0), top(&breath, 14.0, 16.0), top(&breath, 16.0, 17.6), top(&breath, 18.0, 19.0));
+    save("breath_4242_L5", &with, &[9.0, 12.0, 16.0]);
+    // whole-mix RMS, dBFS
+    let (rms_with, rms_calm, rms_diff) = (windows(&with), windows(&calm), windows(&diff));
+    println!(
+        "breath alone in {}–{} Hz: afraid {:.1} (median {:.1}) dB; the room afraid {:.1} (median {:.1}), calm {:.1} (median {:.1}); held {:.1}; let go {:.1}; the exhale {:.1}; then {:.1}",
+        BAND.0,
+        BAND.1,
+        db(afraid),
+        db(med(&breath, 4.0, 9.0)),
+        db(top(&room, 4.0, 9.0)),
+        db(med(&room, 4.0, 9.0)),
+        db(top(&plain, 4.0, 9.0)),
+        db(med(&plain, 4.0, 9.0)),
+        db(held),
+        db(back),
+        db(out),
+        db(quiet)
+    );
+    println!(
+        "whole mix, dBFS RMS: afraid room {:.1} (median {:.1}), calm room {:.1} (median {:.1}), the breath alone afraid {:.1} (median {:.1}), the exhale {:.1}",
+        db(top(&rms_with, 4.0, 9.0)),
+        db(med(&rms_with, 4.0, 9.0)),
+        db(top(&rms_calm, 4.0, 9.0)),
+        db(med(&rms_calm, 4.0, 9.0)),
+        db(top(&rms_diff, 4.0, 9.0)),
+        db(med(&rms_diff, 4.0, 9.0)),
+        db(top(&rms_diff, 16.0, 17.6))
+    );
+    let bed = med(&plain, 4.0, 9.0);
+    println!(
+        "breath: afraid {:+.1} dB against the calm room, {:+.1} dB against the afraid room; held {:+.1} dB; let go again {:+.1} dB; the relief's exhale {:+.1} dB; then {:+.1} dB",
+        db(afraid / bed),
+        db(afraid / med(&room, 4.0, 9.0)),
+        db(held / bed),
+        db(back / bed),
+        db(out / bed),
+        db(quiet / bed)
+    );
+    assert!(mags[6 * 60] > 0.9, "afraid, the breath is up: {}", mags[6 * 60]);
+    assert!(mags[10 * 60] < 0.01, "holding it, the breath is gone: {}", mags[10 * 60]);
+    assert!(mags[15 * 60] > 0.9, "let go, it comes back: {}", mags[15 * 60]);
+    assert!(
+        outs == 1 && mags[17 * 60] < 0.01,
+        "the relief lets it out, once, and the layer stays down while it sounds: {outs}, {}",
+        mags[17 * 60]
+    );
+    assert!(afraid > bed * 1.4, "the breath should stand 3 dB over the room ({:.1} dB)", db(afraid / bed));
+    assert!(held < afraid * 0.05, "held, the breath is gone ({:+.1} dB of its own)", db(held / afraid));
+    assert!(back > bed * 1.4, "let go, the breath comes back ({:.1} dB over the room)", db(back / bed));
+    assert!(out > bed * 1.4, "the exhale should stand 3 dB over the room ({:.1} dB)", db(out / bed));
+    assert!(quiet < afraid * 0.05, "after the relief there is no breath left ({:+.1} dB)", db(quiet / afraid));
+}
+
 #[test]
 fn the_hush_quiets_the_ambience() {
     let mut out: Vec<(f64, Vec<f64>)> = vec![];

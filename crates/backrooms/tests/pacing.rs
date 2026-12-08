@@ -37,6 +37,21 @@ struct Log {
     /// ones let go (what and why)
     said: Vec<(String, Phase)>,
     dropped: Vec<String>,
+    /// The breath (`docs/design/VOICES.md`, *The breath*): for each phase
+    /// the director was in, the most the breath came up (0..1) and how loud
+    /// it was (tired-breath levels), the first half second of a span left
+    /// out (the catch); seconds it was held, and why; seconds hunted, and
+    /// how many of them the breath was still up; breaths let out, and how
+    /// many of them in the relief
+    breath: Vec<(Phase, f64, f64)>,
+    /// for each phase, the most the breath came up with nothing spent
+    /// (stamina 30% or more: fear alone), and the most tiredness raised it
+    breath_fear: Vec<(Phase, f64, f64)>,
+    held: Vec<(String, f64)>,
+    hunt_s: f64,
+    hunt_breath_s: f64,
+    outs: u32,
+    outs_in_relief: u32,
 }
 
 fn key(g: &mut Game, code: &str, down: bool) {
@@ -154,6 +169,7 @@ fn play_level(seed: u32, level: i32, secs: f64) -> Log {
     let mut t = 0.0;
     let mut calls = 0;
     let mut heard = 0;
+    let mut outs = 0;
     for frame in 0..(secs * 60.0) as usize {
         if g.director.close_calls != calls {
             log.survived += g.director.close_calls.saturating_sub(calls);
@@ -166,6 +182,7 @@ fn play_level(seed: u32, level: i32, secs: f64) -> Log {
             log.spans.push((phase, t - since));
             g.restart();
             calls = g.director.close_calls;
+            outs = g.breath.outs;
             phase = g.director.phase;
             since = t;
         }
@@ -184,6 +201,45 @@ fn play_level(seed: u32, level: i32, secs: f64) -> Log {
         }
         heard = g.asides.log.len();
         let now = g.director.phase;
+        // the breath
+        let b = &g.breath;
+        if t - since >= 0.5 {
+            match log.breath.iter_mut().find(|(p, _, _)| *p == now) {
+                Some(e) => {
+                    e.1 = e.1.max(b.mag);
+                    e.2 = e.2.max(b.lvl);
+                }
+                None => log.breath.push((now, b.mag, b.lvl)),
+            }
+            let tired = if g.player.stamina >= 30.0 { 0.0 } else { 1.0 - g.player.stamina / 30.0 };
+            match log.breath_fear.iter_mut().find(|(p, _, _)| *p == now) {
+                Some(e) => {
+                    if tired == 0.0 {
+                        e.1 = e.1.max(b.lvl);
+                    }
+                    e.2 = e.2.max(tired);
+                }
+                None => log.breath_fear.push((now, if tired == 0.0 { b.lvl } else { 0.0 }, tired)),
+            }
+        }
+        if b.held {
+            let why = b.why.unwrap_or("?").to_string();
+            match log.held.iter_mut().find(|(w, _)| *w == why) {
+                Some(e) => e.1 += 1.0 / 60.0,
+                None => log.held.push((why, 1.0 / 60.0)),
+            }
+        }
+        if g.state == "playing" && g.entities.iter().any(|e| e.state == "hunt") {
+            log.hunt_s += 1.0 / 60.0;
+            if b.lvl > 0.5 {
+                log.hunt_breath_s += 1.0 / 60.0;
+            }
+        }
+        if g.breath.outs != outs {
+            log.outs += g.breath.outs.saturating_sub(outs);
+            log.outs_in_relief += (now == Phase::Relax) as u32;
+            outs = g.breath.outs;
+        }
         if now != phase && std::env::var_os("PACING_DEBUG").is_some() {
             let st = g.director.stalker.map(|i| {
                 let q = g.entities[i].pos();
@@ -305,6 +361,19 @@ fn the_director_paces_a_level() {
             spans.join(" → ")
         );
         println!("  deaths: {:?}", log.causes);
+        println!(
+            "  breath: {}",
+            log.breath.iter().map(|(p, m, l)| format!("{} up to {:.2} ({l:.1}x)", p.name(), m)).collect::<Vec<_>>().join(", ")
+        );
+        println!(
+            "  breath with nothing spent: {}",
+            log.breath_fear.iter().map(|(p, f, t)| format!("{} {f:.1}x (tired {t:.1}x)", p.name())).collect::<Vec<_>>().join(", ")
+        );
+        println!("  breath held: {:?}", log.held.iter().map(|(w, s)| format!("{w} {s:.1}s")).collect::<Vec<_>>());
+        println!(
+            "  breath let out {} times ({} in the relief); hunted {:.1} s, the breath still up for {:.2} s of them",
+            log.outs, log.outs_in_relief, log.hunt_s, log.hunt_breath_s
+        );
         println!("  asides: {:?}", log.said.iter().map(|(w, p)| format!("{w} ({})", p.name())).collect::<Vec<_>>());
         println!("  let go: {:?}", log.dropped);
         logs.push(log);
@@ -342,6 +411,36 @@ fn the_director_paces_a_level() {
     assert!(logs.iter().map(|l| l.peaks).sum::<u32>() >= 4, "something reaches you");
     assert!(logs.iter().map(|l| l.survived).sum::<u32>() >= 2, "keeping away is rewarded: close calls survived");
     assert!(logs.iter().map(|l| l.withdrawals).sum::<u32>() >= 1, "the director calls a hunt off");
+    // the breath follows the director (docs/design/VOICES.md, *The breath*):
+    // it comes up in a build-up with nothing spent, is held for as long as
+    // something hunts, and is let out in the relief
+    for (log, (seed, level)) in logs.iter().zip(runs) {
+        for (p, _, l) in &log.breath {
+            if *p == Phase::Peak {
+                assert!(*l < 0.5, "seed {seed} L{level}: the breath is held in a peak ({l:.1}x the tired breath)");
+            }
+        }
+        assert!(
+            log.hunt_breath_s <= 0.3 * log.hunt_s,
+            "seed {seed} L{level}: the breath was up for {:.2} s of {:.1} s hunted",
+            log.hunt_breath_s,
+            log.hunt_s
+        );
+        assert!(
+            log.outs == log.outs_in_relief,
+            "seed {seed} L{level}: {} breaths let out, {} of them in the relief",
+            log.outs,
+            log.outs_in_relief
+        );
+    }
+    let build =
+        logs.iter().flat_map(|l| l.breath_fear.iter().filter(|(p, _, _)| *p == Phase::Build).map(|(_, f, _)| *f)).fold(0.0, f64::max);
+    assert!(
+        build >= 4.0,
+        "a build-up with no running is heard: with nothing spent the breath came up to {build:.1} times the tired breath"
+    );
+    assert!(logs.iter().map(|l| l.hunt_s).sum::<f64>() > 5.0, "something hunted");
+    assert!(logs.iter().map(|l| l.outs).sum::<u32>() >= 2, "the relief lets the breath out");
 }
 
 /// A floor of the Building crossed: the phases, the sirens met before the
