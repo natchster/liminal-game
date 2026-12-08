@@ -18,7 +18,12 @@
 //! window (`over_window`). The door's stair tower has windows of one leaf,
 //! a storey apart and half a storey off the flats', lit up to the arrival's
 //! height (on every floor of the Building: the Stair Halls' and the Works'
-//! only windows).
+//! only windows). Seen only across the void a lit tower window is one quad:
+//! the window baked into its room, its bars and what is behind them (I9,
+//! `docs/plan/MEGASTRUCTURE.md`). Near a walk it is a window like any
+//! other: the room's light on its reveal and on the frame's inner faces,
+//! its own dirty glass, and through it the flight's edge and rail and the
+//! stairwell's wall.
 //!
 //! What a body walks into is the solids, unchanged: the skin's face is the
 //! tile's edge, where the solids' face is. Nothing here draws from the
@@ -74,9 +79,19 @@ const SZ: (f64, f64) = (-0.135, -0.175);
 const IZ: (f64, f64) = (-0.22, -0.255);
 /// The outer glass, in the outer sashes; what is behind it, a hair in front
 /// of the mass's face
-const GLASS_Z: f64 = -0.158;
+pub const GLASS_Z: f64 = -0.158;
 // (3 cm before it: 4 mm fought the mass's face for depth across the well)
 const ROOM_Z: f64 = -SKIN + 0.03;
+/// What a lit stairwell window shows of its stair (I9): where the flight's
+/// edge and its rail stand (between the glass and the room's wall), how much
+/// of the room's light a frame's inner faces and the flight take (as a share
+/// of the wall's)
+const FLIGHT_Z: f64 = -0.21;
+const FRAME_LIT: f64 = 0.5;
+/// And what a walk below sees of a transom's underside behind its front
+/// (the far window's is painted in: a share of a metre, as at 30 degrees)
+const TRANSOM_UNDER: f64 = 0.07;
+const FLIGHT_LIT: f64 = 0.09;
 /// A lit window's tints (a lamp's warm light, a cold one, a television's
 /// blue), as the lit windows had them, and the stair tower's
 const LIT_TINTS: [u32; 3] = [0xd9b67a, 0xc9bfa2, 0x8e9bb0];
@@ -140,7 +155,7 @@ pub type Held = (i32, i32, usize, f64, f64);
 
 /// How detailed a window's frame is: a walk beside it, near, or across the void
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Lod {
+pub enum Lod {
     Near,
     Mid,
     Far,
@@ -175,6 +190,12 @@ struct Mesher {
 type Faces = [bool; 6];
 const ALL_BUT_BACK: Faces = [true, true, true, true, true, false];
 const FRONT: Faces = [false, false, false, false, true, false];
+/// One face, by its place in `Faces`
+const fn one(i: usize) -> Faces {
+    let mut f = [false; 6];
+    f[i] = true;
+    f
+}
 
 impl Mesher {
     /// A quad: its middle, its two half-extents, its normal
@@ -241,9 +262,11 @@ fn panes(w: f64, h: f64, tower: bool) -> Vec<[f64; 4]> {
 /// A window's frame and sashes, its origin the middle of its sill on the
 /// wall's face, +z out. Near: every face a look can reach (the frame's,
 /// the outer sashes', the inner sashes' faces through the glass); mid: the
-/// faces toward you and the frame's inner sides; far: the bars' faces
-fn frame_geo(tower: bool, lod: Lod) -> Geo {
-    let name = format!("facade_frame_{tower}_{lod:?}");
+/// faces toward you and the frame's inner sides; far: the bars' faces.
+/// `front_only`: the bars' faces alone, the sides toward the pane being
+/// drawn lit (`frame_lit_geo`)
+fn frame_geo(tower: bool, lod: Lod, front_only: bool) -> Geo {
+    let name = format!("facade_frame_{tower}_{lod:?}_{front_only}");
     geo_named(&name, || {
         let (w, h) = if tower { (TOWER_W, TOWER_H) } else { (OPEN_W, OPEN_H) };
         let mut m = Mesher::default();
@@ -251,13 +274,13 @@ fn frame_geo(tower: bool, lod: Lod) -> Geo {
         // which faces of the box frame's members: (all but back, one inner side, front)
         let pick = |inner: usize| -> Faces {
             match lod {
-                Lod::Near => ALL_BUT_BACK,
-                Lod::Mid => {
+                Lod::Near if !front_only => ALL_BUT_BACK,
+                Lod::Mid if !front_only => {
                     let mut f = FRONT;
                     f[inner] = true;
                     f
                 }
-                Lod::Far => FRONT,
+                _ => FRONT,
             }
         };
         // the box frame: jambs, head, sill
@@ -269,14 +292,14 @@ fn frame_geo(tower: bool, lod: Lod) -> Geo {
         let ty = h * (1.0 - TRANSOM);
         let both = |a: usize, b: usize| -> Faces {
             match lod {
-                Lod::Near => ALL_BUT_BACK,
-                Lod::Mid => {
+                Lod::Near if !front_only => ALL_BUT_BACK,
+                Lod::Mid if !front_only => {
                     let mut f = FRONT;
                     f[a] = true;
                     f[b] = true;
                     f
                 }
-                Lod::Far => FRONT,
+                _ => FRONT,
             }
         };
         let tr = if tower {
@@ -291,7 +314,7 @@ fn frame_geo(tower: bool, lod: Lod) -> Geo {
         if lod != Lod::Far {
             let layers: &[(f64, f64)] = if lod == Lod::Near { &[SZ, IZ] } else { &[SZ] };
             for (li, &(a, b)) in layers.iter().enumerate() {
-                let f = if lod == Lod::Near && li == 0 { ALL_BUT_BACK } else { FRONT };
+                let f = if lod == Lod::Near && li == 0 && !front_only { ALL_BUT_BACK } else { FRONT };
                 for [x0, y0, x1, y1] in panes(w, h, tower) {
                     m.cuboid([x0, y0, b], [x1, y0 + RAIL, a], f);
                     m.cuboid([x0, y1 - RAIL, b], [x1, y1, a], f);
@@ -304,7 +327,76 @@ fn frame_geo(tower: bool, lod: Lod) -> Geo {
     })
 }
 
+/// The faces of a stairwell window's frame that look onto its pane, drawn
+/// in the room's light (I9): the box frame's inner sides, the transom's
+/// two, the outer sashes' rails toward the pane's middle. Its origin the
+/// middle of the sill on the wall's face, +z out
+fn frame_lit_geo(lod: Lod) -> Geo {
+    let name = format!("facade_frame_lit_{lod:?}");
+    geo_named(&name, || {
+        let (w, h) = (TOWER_W, TOWER_H);
+        let mut m = Mesher::default();
+        let (z0, z1) = (FZ.1, FZ.0);
+        m.cuboid([-w / 2.0, 0.0, z0], [-w / 2.0 + FW, h, z1], one(0));
+        m.cuboid([w / 2.0 - FW, 0.0, z0], [w / 2.0, h, z1], one(1));
+        m.cuboid([-w / 2.0 + FW, h - FW, z0], [w / 2.0 - FW, h, z1], one(3));
+        m.cuboid([-w / 2.0 + FW, 0.0, z0], [w / 2.0 - FW, FW, z1], one(2));
+        let ty = h * (1.0 - TRANSOM);
+        m.cuboid([-w / 2.0 + FW, ty - TW / 2.0, z0], [w / 2.0 - FW, ty + TW / 2.0, z1], [false, false, true, true, false, false]);
+        if lod != Lod::Far {
+            let (a, b) = SZ;
+            for [x0, y0, x1, y1] in panes(w, h, true) {
+                m.cuboid([x0, y0, b], [x1, y0 + RAIL, a], one(2));
+                m.cuboid([x0, y1 - RAIL, b], [x1, y1, a], one(3));
+                m.cuboid([x0, y0 + RAIL, b], [x0 + RAIL, y1 - RAIL, a], one(0));
+                m.cuboid([x1 - RAIL, y0 + RAIL, b], [x1, y1 - RAIL, a], one(1));
+            }
+        }
+        m.geo()
+    })
+}
+
+/// How near a walk an opening is: its middle at `o_mid`, the walks near its
+/// face `near_walks` (`Game::walks_near`). A walk beside the face, within a
+/// storey and a half of it: `Near`. A walk within three tiles, 9 m under it
+/// or 12 m over it: `Mid`. Else across the void: `Far`
+fn lod_of(o_mid: f64, near_walks: &[(i32, f64, f64)]) -> Lod {
+    let near =
+        |k: i32, below: f64, above: f64| near_walks.iter().any(|&(ring, lo, hi)| ring <= k && o_mid > lo - below && o_mid < hi + above);
+    if near(1, 1.5, 4.0) {
+        Lod::Near
+    } else if near(3, 9.0, 12.0) {
+        Lod::Mid
+    } else {
+        Lod::Far
+    }
+}
+
 impl Mesher {
+    /// A flat polygon in the window's plane at `z`, facing +z whatever way
+    /// its points (x, y) run: a triangle fan from the first
+    fn fan(&mut self, pts: &[(f64, f64)], z: f64) {
+        let base = (self.pos.len() / 3) as u32;
+        for &(x, y) in pts {
+            self.pos.extend_from_slice(&[x as f32, y as f32, z as f32]);
+            self.nrm.extend_from_slice(&[0.0, 0.0, 1.0]);
+            self.uv.extend_from_slice(&[x as f32, y as f32]);
+        }
+        let area: f64 = (0..pts.len())
+            .map(|i| {
+                let (a, b) = (pts[i], pts[(i + 1) % pts.len()]);
+                a.0 * b.1 - b.0 * a.1
+            })
+            .sum();
+        for i in 1..pts.len() as u32 - 1 {
+            if area >= 0.0 {
+                self.idx.extend_from_slice(&[base, base + i, base + i + 1]);
+            } else {
+                self.idx.extend_from_slice(&[base, base + i + 1, base + i]);
+            }
+        }
+    }
+
     /// A bar from `a` to `b` in the window's plane (x, y), `t` across, from
     /// `z.0` to `z.1` deep: its face, and with `sides` its two long sides
     fn bar(&mut self, a: (f64, f64), b: (f64, f64), t: f64, z: (f64, f64), sides: bool) {
@@ -381,6 +473,59 @@ fn reveal_geo(tower: bool) -> Geo {
         m.quad([w / 2.0, h / 2.0, zc], [0.0, 0.0, zh], [0.0, h / 2.0, 0.0], [-1.0, 0.0, 0.0]);
         m.quad([0.0, h, zc], [w / 2.0, 0.0, 0.0], [0.0, 0.0, zh], [0.0, -1.0, 0.0]);
         m.quad([0.0, 0.0, zc], [w / 2.0, 0.0, 0.0], [0.0, 0.0, zh], [0.0, 1.0, 0.0]);
+        m.geo()
+    })
+}
+
+/// What a lit stairwell window shows of its stair (I9), in the window's
+/// plane (x from the middle of the sill, y from the sill; metres): the
+/// flight's edge rising across the leaf at a flight's pitch, the rail over
+/// it until it leaves the leaf's head, each baluster under it
+fn flight_polys() -> Vec<Vec<(f64, f64)>> {
+    let (w, h) = (TOWER_W, TOWER_H);
+    let (x0, x1) = (-w / 2.0 + FW, w / 2.0 - FW);
+    let (y0, y1) = (FW, h * (1.0 - TRANSOM) - TW / 2.0);
+    let (run, rise, slab, rail) = (x1 - x0, 0.60, 0.17, 0.27);
+    let top = |x: f64| y0 + 0.07 + rise * (x - x0) / run;
+    // the flight's edge: a slab's thickness, from the sill up to the leaf's right
+    let foot = x0 + (slab - 0.07) * run / rise;
+    let mut out = vec![vec![(x0, y0), (foot, y0), (x1, top(x1) - slab), (x1, top(x1)), (x0, top(x0))]];
+    let ry = |x: f64| top(x) + rail;
+    let rx1 = x0 + (y1 - rail - top(x0)) * run / rise;
+    out.push(vec![(x0, ry(x0) - 0.02), (rx1, y1 - 0.02), (rx1, y1), (x0, ry(x0) + 0.02)]);
+    let mut x = x0 + 0.10;
+    while x < rx1 - 0.03 {
+        out.push(vec![(x - 0.008, top(x)), (x + 0.008, top(x)), (x + 0.008, ry(x)), (x - 0.008, ry(x))]);
+        x += 0.17;
+    }
+    out
+}
+
+/// The flight's edge and rail standing between the glass and the far wall,
+/// so that they move against it as you walk. Its origin the middle of the
+/// sill, +z out
+fn flight_geo() -> Geo {
+    geo_named("facade_flight", || {
+        let mut m = Mesher::default();
+        for p in flight_polys() {
+            m.fan(&p, FLIGHT_Z);
+        }
+        m.geo()
+    })
+}
+
+/// The reveal of a lit stairwell window (I9): the same four faces as
+/// `reveal_geo`, turned so that the texture's u runs from the room's end
+/// (0) out to the wall's face (1)
+fn reveal_lit_geo() -> Geo {
+    geo_named("facade_reveal_lit", || {
+        let (w, h) = (TOWER_W, TOWER_H);
+        let mut m = Mesher::default();
+        let (zc, zh) = (-SKIN / 2.0, SKIN / 2.0);
+        m.quad([-w / 2.0, h / 2.0, zc], [0.0, 0.0, zh], [0.0, h / 2.0, 0.0], [1.0, 0.0, 0.0]);
+        m.quad([w / 2.0, h / 2.0, zc], [0.0, 0.0, zh], [0.0, h / 2.0, 0.0], [-1.0, 0.0, 0.0]);
+        m.quad([0.0, h, zc], [0.0, 0.0, zh], [w / 2.0, 0.0, 0.0], [0.0, -1.0, 0.0]);
+        m.quad([0.0, 0.0, zc], [0.0, 0.0, zh], [w / 2.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
         m.geo()
     })
 }
@@ -572,6 +717,27 @@ impl Game {
         out
     }
 
+    /// The walks within three tiles of a face's foot (ring 1 beside it, 3
+    /// within three tiles), each its lowest and highest floor: how near a
+    /// window of the face is to where a body walks
+    fn walks_near(&self, c: &Column) -> Vec<(i32, f64, f64)> {
+        let n = (c.tile.0 + DIRS[c.side][0], c.tile.1 + DIRS[c.side][1]);
+        (0..self.h)
+            .flat_map(|z| (0..self.w).map(move |x| (x, z)))
+            .filter_map(|(x, z)| {
+                let g: Ground = self.ground_or_mass(x, z);
+                g.walkable().then(|| (x, z, g.h0.min(g.h1) as f64, g.h0.max(g.h1) as f64))
+            })
+            .map(|(wx, wz, lo, hi)| ((wx - n.0).abs().max((wz - n.1).abs()), lo, hi))
+            .filter(|&(k, _, _)| k <= 3)
+            .collect()
+    }
+
+    /// How detailed an opening's frame is: how near a walk it is (`lod_of`)
+    pub fn opening_lod(&self, c: &Column, o: &Opening) -> Lod {
+        lod_of((o.y0 + o.y1) / 2.0, &self.walks_near(c))
+    }
+
     /// Draw the facade's columns (`facade_columns`), their windows worn from
     /// their own stream; `wall` the place's wall (its photograph)
     pub(crate) fn build_facade(&mut self, plan: &BuildingPlan, cols: &[Column]) {
@@ -596,14 +762,6 @@ impl Game {
         let drip = lambert!({ color: 0x74776f });
         drip.m().wear = 0.8;
         let glass = facade_glass();
-        // where a body walks: the tiles and their floors, for how near a window is
-        let walks: Vec<(i32, i32, f64, f64)> = (0..self.h)
-            .flat_map(|z| (0..self.w).map(move |x| (x, z)))
-            .filter_map(|(x, z)| {
-                let g: Ground = self.ground_or_mass(x, z);
-                g.walkable().then(|| (x, z, g.h0.min(g.h1) as f64, g.h0.max(g.h1) as f64))
-            })
-            .collect();
         let up = Vec3::new(0.0, 1.0, 0.0);
         let right = Vec3::new(1.0, 0.0, 0.0);
         for c in cols {
@@ -653,33 +811,31 @@ impl Game {
             }
             // the windows; the walks near the face, once a face (each a ring:
             // 1 beside it, 3 within three tiles), for how near a window is
-            let n = (x + DIRS[d][0], z + DIRS[d][1]);
-            let near_walks: Vec<(i32, f64, f64)> = walks
-                .iter()
-                .map(|&(wx, wz, lo, hi)| ((wx - n.0).abs().max((wz - n.1).abs()), lo, hi))
-                .filter(|&(k, _, _)| k <= 3)
-                .collect();
+            let near_walks = self.walks_near(c);
             let mut below: Option<usize> = None;
             for o in &c.openings {
                 // (its own draws, every window alike, in the faces' order)
                 let (pv, rv, gv) = (r.next(), r.next(), r.next());
                 let o_mid = (o.y0 + o.y1) / 2.0;
-                let lod = {
-                    let near = |k: i32, below: f64, above: f64| {
-                        near_walks.iter().any(|&(ring, lo, hi)| ring <= k && o_mid > lo - below && o_mid < hi + above)
-                    };
-                    if near(1, 1.5, 4.0) {
-                        Lod::Near
-                    } else if near(3, 9.0, 12.0) {
-                        Lod::Mid
-                    } else {
-                        Lod::Far
-                    }
-                };
+                let lod = lod_of(o_mid, &near_walks);
                 let sill = at(0.0, o.y0, 0.0);
                 let one = Vec3::new(1.0, 1.0, 1.0);
                 let tw = c.tower;
-                put(&format!("reveal_{tw}"), &reveal_geo(tw), &|| reveal_mat.clone(), place(sill, yaw, None, one));
+                // a lit window of the stair tower that a walk is near enough
+                // to see into (I9): the room's light on its reveal and on the
+                // frame's inner faces, its own dirty glass, the flight's edge
+                // and rail inside, and the stairwell's wall at the back
+                let lit_tower = tw && o.lit.is_some();
+                let seen = lit_tower && lod != Lod::Far;
+                if seen {
+                    put("reveal_lit", &reveal_lit_geo(), &|| reveal_lit_mat(), place(sill, yaw, None, one));
+                } else if lit_tower {
+                    // (across the void: the room's light on it still, and
+                    // the frame's dark where its front would hide the rest)
+                    put("reveal_far", &reveal_lit_geo(), &|| reveal_far_mat(), place(sill, yaw, None, one));
+                } else {
+                    put(&format!("reveal_{tw}"), &reveal_geo(tw), &|| reveal_mat.clone(), place(sill, yaw, None, one));
+                }
                 let paint = {
                     let mut acc = 0.0;
                     PAINTS.iter().position(|&(_, p)| {
@@ -690,13 +846,21 @@ impl Game {
                 .unwrap_or(0);
                 // (a lit tower window seen only across the void is its light:
                 // its bars, under a pixel there, dimmed the door's lights)
-                if !(tw && lod == Lod::Far && o.lit.is_some()) {
+                if !lit_tower || lod != Lod::Far {
                     put(
                         &format!("frame_{tw}_{lod:?}_{paint}"),
-                        &frame_geo(tw, lod),
+                        &frame_geo(tw, lod, seen),
                         &|| paints[paint].clone(),
                         place(sill, yaw, None, one),
                     );
+                    if seen {
+                        put(
+                            &format!("frame_lit_{lod:?}_{paint}"),
+                            &frame_lit_geo(lod),
+                            &|| lit_paint(PAINTS[paint].0),
+                            place(sill, yaw, None, one),
+                        );
+                    }
                 }
                 // now and then a grille in the reveal (a flat's, never the tower's)
                 // (across the void its rays are under a pixel, and shimmered as
@@ -713,18 +877,28 @@ impl Game {
                 if lod != Lod::Far {
                     put(&format!("drip_{tw}"), &drip_geo(tw), &|| drip.clone(), place(sill, yaw, None, one));
                     put(
-                        "glass",
+                        if seen { "glass_tower" } else { "glass" },
                         &quad,
-                        &|| glass.clone(),
+                        &|| if seen { tower_glass() } else { glass.clone() },
                         place(at(0.0, o_mid, GLASS_Z), yaw, None, Vec3::new(ow - 2.0 * FW, oh - 2.0 * FW, 1.0)),
                     );
+                    if seen {
+                        put("flight", &flight_geo(), &|| flight_mat(), place(sill, yaw, None, one));
+                    }
                 }
                 // the room behind it, dark, or lit
                 let (key, mat) = match o.lit {
                     Some(t) => {
                         let cell = (rv * LIT_ROOMS as f64) as usize % LIT_ROOMS;
                         let tint = if t < LIT_TINTS.len() { LIT_TINTS[t] } else { TOWER_TINT };
-                        (format!("lit_{t}_{cell}_{tw}"), (tint, Some(cell)))
+                        let key = if seen {
+                            "stairwell".to_string()
+                        } else if lit_tower {
+                            "stairwell_far".to_string()
+                        } else {
+                            format!("lit_{t}_{cell}_{tw}")
+                        };
+                        (key, (tint, Some(cell)))
                     }
                     None => {
                         // (never the room of the window under it: two alike,
@@ -737,10 +911,12 @@ impl Game {
                         (format!("room_{cell}_{tw}"), (0, Some(cell)))
                     }
                 };
-                let make = || match (o.lit, tw) {
-                    (Some(_), _) => lit_room(mat.0, mat.1.unwrap_or(0), tw),
-                    (None, true) => room(mat.1.unwrap_or(0), true),
-                    (None, false) => rooms[mat.1.unwrap_or(0)].clone(),
+                let make = || match (o.lit, tw, seen, lit_tower) {
+                    (Some(_), _, true, _) => stairwell_mat(),
+                    (Some(_), _, false, true) => stairwell_far_mat(),
+                    (Some(_), _, false, false) => lit_room(mat.0, mat.1.unwrap_or(0), tw),
+                    (None, true, _, _) => room(mat.1.unwrap_or(0), true),
+                    (None, false, _, _) => rooms[mat.1.unwrap_or(0)].clone(),
                 };
                 put(&key, &quad, &make, place(at(0.0, o_mid, ROOM_Z), yaw, None, Vec3::new(ow, oh, 1.0)));
             }
@@ -790,6 +966,181 @@ fn lit_room(tint: u32, cell: usize, tower: bool) -> Mat {
     };
     let m = basic_mat!({ color: tint, map: map });
     m.m().look_settled = true;
+    m
+}
+
+/// A colour (sRGB) in the tower's light at `k` of the stairwell wall's
+fn in_tower_light(c: u32, k: f64) -> u32 {
+    let ch = |v: u32, t: u32| {
+        let l = engine::math::srgb_to_linear((v & 255) as f64 / 255.0) * engine::math::srgb_to_linear((t & 255) as f64 / 255.0) * k;
+        (engine::math::linear_to_srgb(l.clamp(0.0, 1.0)) * 255.0).round() as u32
+    };
+    (ch(c >> 16, TOWER_TINT >> 16) << 16) | (ch(c >> 8, TOWER_TINT >> 8) << 8) | ch(c, TOWER_TINT)
+}
+
+/// The light of a lit stairwell window on its reveal (I9): the room's tint,
+/// brightest at the room's end, at the frame's front still half of it, and
+/// gone at the wall's face
+fn reveal_lit_mat() -> Mat {
+    let tex = crate::placers::kit::canvas_tex_opt(64, 4, false, |ctx, w, h| {
+        let g = ctx.create_linear_gradient(0.0, 0.0, w, 0.0);
+        g.add_color_stop(0.0, "rgb(204,204,204)");
+        g.add_color_stop(0.6, "rgb(186,186,186)");
+        g.add_color_stop(0.8, "rgb(124,124,124)");
+        g.add_color_stop(1.0, "rgb(52,52,52)");
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0.0, 0.0, w, h);
+    });
+    let m = basic_mat!({ color: TOWER_TINT, map: tex });
+    m.m().look_settled = true;
+    m.m().name = "tower_reveal".into();
+    m
+}
+
+/// The reveal of a lit stairwell window seen across the void (I9): the same
+/// light on it as near a walk from the frame's front out to the wall's face,
+/// and the frame's dark front where the frame itself would stand
+fn reveal_far_mat() -> Mat {
+    let tex = crate::placers::kit::canvas_tex_opt(64, 4, false, |ctx, w, h| {
+        let g = ctx.create_linear_gradient(0.0, 0.0, w, 0.0);
+        g.add_color_stop(0.0, "rgb(34,38,36)");
+        g.add_color_stop(0.54, "rgb(34,38,36)");
+        g.add_color_stop(0.57, "rgb(190,190,190)");
+        g.add_color_stop(0.8, "rgb(124,124,124)");
+        g.add_color_stop(1.0, "rgb(52,52,52)");
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0.0, 0.0, w, h);
+    });
+    let m = basic_mat!({ color: TOWER_TINT, map: tex });
+    m.m().look_settled = true;
+    m.m().name = "tower_reveal_far".into();
+    m
+}
+
+/// A stairwell window's frame, the faces that look onto its pane, in the
+/// room's light (I9)
+fn lit_paint(c: u32) -> Mat {
+    let m = basic_mat!({ color: in_tower_light(c, FRAME_LIT) });
+    m.m().look_settled = true;
+    m.m().name = "tower_frame_lit".into();
+    m
+}
+
+/// The flight's edge and rail inside a lit stairwell window (I9)
+fn flight_mat() -> Mat {
+    let m = basic_mat!({ color: in_tower_light(0xffffff, FLIGHT_LIT) });
+    m.m().look_settled = true;
+    m.m().name = "tower_flight".into();
+    m
+}
+
+/// The stairwell a lit tower window near a walk looks into (I9): its far
+/// wall, whitewash over oil paint below a stripe, under the lamp's pool
+fn stairwell_mat() -> Mat {
+    let tex = crate::placers::kit::canvas_tex_opt(128, 160, false, move |ctx, w, h| {
+        let mut r = SplitMix64::new(0x57A_1E5, 0x0B1);
+        ctx.set_fill_style("rgb(233,235,230)");
+        ctx.fill_rect(0.0, 0.0, w, h);
+        ctx.set_fill_style("rgb(150,158,150)");
+        ctx.fill_rect(0.0, h * 0.72, w, h * 0.28);
+        ctx.set_fill_style("rgb(70,78,72)");
+        ctx.fill_rect(0.0, h * 0.72 - 1.5, w, 3.0);
+        // the lamp's pool: the wall falls away from it
+        ctx.set_global_composite_operation("multiply");
+        let g = ctx.create_radial_gradient(w * 0.5, -h * 0.15, 0.0, w * 0.5, -h * 0.15, h * 1.25);
+        g.add_color_stop(0.0, "rgb(255,255,255)");
+        g.add_color_stop(0.5, "rgb(222,222,222)");
+        g.add_color_stop(1.0, "rgb(174,174,174)");
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0.0, 0.0, w, h);
+        ctx.set_global_composite_operation("source-over");
+        for _ in 0..12 {
+            let (x, y, rr) = (r.next() * w, r.next() * h, 10.0 + r.next() * 26.0);
+            crate::visuals::surfaces::blotch(ctx, w, h, x, y, rr, "rgba(60,66,60,0.10)");
+        }
+    });
+    let m = basic_mat!({ color: TOWER_TINT, map: tex });
+    m.m().look_settled = true;
+    m.m().name = "tower_stairwell".into();
+    m
+}
+
+/// A lit stairwell window seen across the void (I9): the window baked into
+/// the one quad its room is — the frame's bars and its transom (its front,
+/// and the underside behind it as the walks below see it), the flight's edge
+/// and rail, the wall — so that at a distance it reads as a window and never
+/// as a flat square, and nothing is drawn under a pixel. What the dirty glass
+/// takes of the room's light near a walk is painted in, so that the two are
+/// one window where they meet
+fn stairwell_far_mat() -> Mat {
+    let tex = crate::placers::kit::canvas_tex_opt(128, 160, false, |ctx, w, h| {
+        let (sx, sy) = (w / TOWER_W, h / TOWER_H);
+        let at = |x: f64, y: f64| ((x + TOWER_W / 2.0) * sx, (TOWER_H - y) * sy);
+        let g = ctx.create_linear_gradient(0.0, 0.0, 0.0, h);
+        g.add_color_stop(0.0, "rgb(250,252,248)");
+        g.add_color_stop(1.0, "rgb(228,232,226)");
+        ctx.set_fill_style(&g);
+        ctx.fill_rect(0.0, 0.0, w, h);
+        ctx.set_fill_style("rgb(178,186,178)");
+        ctx.fill_rect(0.0, h * 0.72, w, h * 0.28);
+        ctx.set_fill_style("rgb(104,112,106)");
+        ctx.fill_rect(0.0, h * 0.72 - 1.5, w, 3.0);
+        for (k, p) in flight_polys().iter().enumerate() {
+            ctx.set_fill_style(if k == 0 { "rgb(86,86,86)" } else { "rgb(58,58,58)" });
+            ctx.begin_path();
+            for (i, &(x, y)) in p.iter().enumerate() {
+                let (x, y) = at(x, y);
+                if i == 0 {
+                    ctx.move_to(x, y);
+                } else {
+                    ctx.line_to(x, y);
+                }
+            }
+            ctx.close_path();
+            ctx.fill();
+        }
+        // the glass: its dirt and its milk take near half the room's light
+        // (measured against the same window near a walk, from 32 m)
+        ctx.set_global_composite_operation("multiply");
+        ctx.set_fill_style("rgb(196,196,196)");
+        ctx.fill_rect(0.0, 0.0, w, h);
+        ctx.set_global_composite_operation("source-over");
+        // the frame: its bars round the opening, its transom
+        ctx.set_fill_style("rgb(34,38,36)");
+        let (fx, fy) = (FW * sx, FW * sy);
+        ctx.fill_rect(0.0, 0.0, fx, h);
+        ctx.fill_rect(w - fx, 0.0, fx, h);
+        ctx.fill_rect(0.0, 0.0, w, fy);
+        ctx.fill_rect(0.0, h - fy, w, fy);
+        // (the transom's place is a share of the opening from its top)
+        let ty = h * TRANSOM;
+        ctx.fill_rect(0.0, ty - TW * sy / 2.0, w, TW * sy);
+        // and the underside behind its front, in the room's light
+        ctx.set_fill_style("rgb(88,94,86)");
+        ctx.fill_rect(0.0, ty + TW * sy / 2.0, w, TRANSOM_UNDER * sy);
+    });
+    let m = basic_mat!({ color: TOWER_TINT, map: tex });
+    m.m().look_settled = true;
+    m.m().name = "tower_stairwell_far".into();
+    m
+}
+
+/// The stairwell's glass (I9): the windows' glass with the room's light
+/// behind it (its dust glows in it), dirtier and a little milky
+fn tower_glass() -> Mat {
+    let m = facade_glass();
+    {
+        let pu = m.r().patch_uniforms.clone();
+        let f = &mut pu.borrow_mut().f;
+        let c = engine::math::Color::hex(TOWER_TINT);
+        f[1] = (c.r * 0.8) as f32;
+        f[2] = (c.g * 0.8) as f32;
+        f[3] = (c.b * 0.8) as f32;
+        f[8] = 1.3;
+        f[12] = 0.10;
+    }
+    m.m().map = Some(crate::visuals::photo::glass_dirt_tex(0.55, 0.45, 0.5));
+    m.m().name = "tower_glass".into();
     m
 }
 

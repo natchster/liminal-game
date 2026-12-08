@@ -275,3 +275,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-11-28, on top of 896bccf: look anchors: 4242_L3_works. Reason: V1: the Works' own share of lit fittings (a darker floor by condition)
 
 - 2026-11-29, on top of 8755f0f: frames: 4242_L3_spawn, 4242_L3_works. Reason: V3, the Works' topworks: seed 4242's machines wear their own heads (tanks, a stack, a dome, a platform, a stencil number), seen as silhouettes above the housings from the walks
+
+- 2026-12-09, on top of a0c9257: frames: way_in_mid, 4242_L1_well, 4242_L2_spawn, 4242_L2_stair_halls, 4242_L3_spawn, 4242_L3_works. Reason: I6-I8 made the Building's light honest (hooded door lamps, their fittings, the void's dark clear colour and its far plane) and I9 made the stair tower's lit windows real stairwell windows: the frames move where those changes show - the lamps' wall wash, floor pools and fittings, the void, way_in_mid's far lit window, and in 4242_L2_spawn the tower's windows. Accepted at the maintainer's word.

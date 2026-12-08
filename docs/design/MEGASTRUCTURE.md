@@ -119,7 +119,16 @@ in.
    The door's stair tower has windows of one leaf a storey apart and half a
    storey off the flats', lit up to the arrival's height: the lit tower of
    design 7, on all three floors (the Stair Halls' and the Works' only
-   windows).
+   windows). A lit one is a stairwell's window. Near a walk it has depth: the
+   room's light on its reveal and on the faces of its frame that look onto
+   the pane, its own dirtier glass, the flight's edge and rail standing
+   behind the glass (they move against the wall as you walk), and a painted
+   stairwell wall at the back, whitewash over oil paint under a lamp's pool.
+   Across the void it is the same window baked into the one quad of its room
+   — the frame's bars and transom, the flight, the wall, dimmed as the dirty
+   glass dims it near a walk — so that no distance shows a flat pale square,
+   and a window is a window whether it is beside you or a hundred metres
+   off.
 4. **The self-assembly.** No creature walks the Building's floors. What
    comes is the self-assembly, from far off: a siren from the speakers on
    the walls, then a violet fog rising out of the void, its surface seen

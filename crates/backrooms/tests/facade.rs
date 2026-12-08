@@ -6,18 +6,23 @@
 //! stands on a face (a door, its plate, a painted number, a lamp, a line of
 //! washing) is ever in front of a window; behind every window the mass is
 //! drawn back, so its opening is an opening; the door's tower has its lit
-//! windows where the door's lights are, on every floor of the Building; and
-//! the facade is the same on every build.
+//! windows where the door's lights are, on every floor of the Building; a
+//! lit window of the tower near a walk is a window with depth, and one seen
+//! across the void is the window baked into its room (I9); and the facade is
+//! the same on every build.
 //!
 //!   cargo test --release -p backrooms --test facade -- --nocapture
 mod common;
 
+use std::process::Command;
+
+use engine::dmath::DMath;
 use game::Game;
 use game::debug::things;
 use game::level::archgen::DIRS;
 use game::level::building::{STOREY, door_lights};
-use game::prelude::CELL;
-use game::world::facade::{Column, OPEN_H, OPEN_W, OPEN_Y, SKIN, TOWER_W};
+use game::prelude::{CELL, EYE};
+use game::world::facade::{Column, GLASS_Z, Lod, OPEN_H, OPEN_W, OPEN_Y, Opening, SKIN, TOWER_W};
 
 fn floor(seed: u32, level: i32) -> Game {
     game::base::rng::seed_native((u64::from(seed) << 8) | level as u64);
@@ -192,6 +197,206 @@ fn the_doors_tower_has_its_lit_windows_where_the_doors_lights_are() {
         if level > 1 {
             assert!(g.facade.iter().all(|c| c.tower), "s{seed} L{level}: only the Well's block has windows");
         }
+    }
+}
+
+/// The materials of the facade's parts that stand in an opening, by name
+/// (the plain ones have none)
+fn in_opening(g: &Game, h: &Hole) -> Vec<String> {
+    // the reveal's depth and a hand's breadth out, the opening itself a
+    // hair inside its edges (so that the skin round it is not counted)
+    let space = h.space(-(SKIN + 0.02), 0.02, 0.01);
+    let mut out: Vec<String> = things::parts(g)
+        .into_iter()
+        .filter(|p| p.label == "facade" && meets(&space, &p.bounds))
+        .flat_map(|p| p.obj.mats().iter().map(|m| m.r().name.clone()).collect::<Vec<_>>())
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+#[test]
+fn a_lit_tower_window_near_a_walk_is_a_window_with_depth() {
+    for (seed, level) in [(4242, 1), (4242, 2), (4242, 3), (7, 2)] {
+        let g = floor(seed, level);
+        let plan = g.building.clone().unwrap();
+        let tower = g.facade.iter().find(|c| c.tower).expect("the door's tower");
+        let (mut near, mut far, mut dark) = (0, 0, 0);
+        for (o, h) in tower.openings.iter().zip(holes(&g, tower)) {
+            let names = in_opening(&g, &h);
+            let lit = |n: &str| names.iter().any(|m| m == n);
+            if o.lit.is_none() {
+                // a window with no light on is as it was: paint, glass, a dark room
+                dark += 1;
+                assert!(!names.iter().any(|n| n.starts_with("tower_")), "s{seed} L{level}: a dark window at {:.1} lit: {names:?}", o.y0);
+                continue;
+            }
+            if g.opening_lod(tower, o) == Lod::Far {
+                far += 1;
+                assert!(
+                    lit("tower_stairwell_far"),
+                    "s{seed} L{level}: the lit window at {:.1}, seen across the void, is not baked: {names:?}",
+                    o.y0
+                );
+                assert!(
+                    lit("tower_reveal_far"),
+                    "s{seed} L{level}: the lit window at {:.1}, seen across the void, has no lit reveal: {names:?}",
+                    o.y0
+                );
+                assert!(
+                    !names.iter().any(|n| n.starts_with("tower_") && n != "tower_stairwell_far" && n != "tower_reveal_far"),
+                    "s{seed} L{level}: {names:?}"
+                );
+            } else {
+                near += 1;
+                for want in ["tower_reveal", "tower_frame_lit", "tower_glass", "tower_flight", "tower_stairwell"] {
+                    assert!(lit(want), "s{seed} L{level}: the lit window at {:.1} has no {want}: {names:?}", o.y0);
+                }
+                assert!(!lit("tower_stairwell_far"));
+                assert!(!lit("tower_reveal_far"));
+            }
+        }
+        // the first lit window over the door is always near a walk
+        let first = tower.openings.iter().find(|o| o.lit.is_some()).expect("a lit window");
+        assert_ne!(g.opening_lod(tower, first), Lod::Far, "s{seed} L{level}: the window over the door is across the void");
+        assert!(near >= 1, "s{seed} L{level}: no lit window of the tower near a walk");
+        let (dx, dz) = (DIRS[tower.side][0] as f64, DIRS[tower.side][1] as f64);
+        println!(
+            "s{seed} L{level}: the tower's {} lit windows: {near} near a walk, {far} across the void; {dark} dark; its face at ({:.2}, {:.2}) looking ({dx:+.0}, {dz:+.0}), the door's floor at {:.2}, the first lit window {:.2}..{:.2}",
+            near + far,
+            g.wx(tower.tile.0) + dx * CELL / 2.0,
+            g.wz(tower.tile.1) + dz * CELL / 2.0,
+            g.floor_y_of(plan.exit.0, plan.exit.1),
+            first.y0,
+            first.y1
+        );
+    }
+}
+
+/// A PNG as the engine writes it, three bytes a pixel
+fn read_png(path: &str) -> (usize, usize, Vec<u8>) {
+    let f = std::fs::File::open(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let mut r = png::Decoder::new(std::io::BufReader::new(f)).read_info().unwrap_or_else(|e| panic!("{path}: {e}"));
+    let mut buf = vec![0u8; r.output_buffer_size().expect("the frame's size")];
+    let info = r.next_frame(&mut buf).unwrap_or_else(|e| panic!("{path}: {e}"));
+    assert_eq!(info.bit_depth, png::BitDepth::Eight, "{path}");
+    let ch = match info.color_type {
+        png::ColorType::Rgb => 3,
+        png::ColorType::Rgba => 4,
+        other => panic!("{path}: {other:?}"),
+    };
+    let px = buf[..info.buffer_size()].chunks(ch).flat_map(|p| p[..3].iter().copied()).collect();
+    (info.width as usize, info.height as usize, px)
+}
+
+/// Where a world point falls in a `w` x `h` frame of the camera at
+/// (x, y, z, yaw, pitch) with a vertical field of view of `fov` (radians):
+/// the inverse of `game::debug::sight::Eye::ray`
+fn project(p: [f64; 3], cam: [f64; 5], fov: f64, w: usize, h: usize) -> (f64, f64) {
+    let (sp, cp) = cam[4].dsin_cos();
+    let (sy, cy) = cam[3].dsin_cos();
+    let d = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]];
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let (fwd, right, up) = ([-cp * sy, sp, -cp * cy], [cy, 0.0, -sy], [sp * sy, cp, sp * cy]);
+    let t = (fov / 2.0).dtan();
+    let df = dot(d, fwd);
+    let (cx, cyv) = (dot(d, right) / df / (t * w as f64 / h as f64), dot(d, up) / df / t);
+    ((cx + 1.0) * w as f64 / 2.0 - 0.5, (1.0 - cyv) * h as f64 / 2.0 - 0.5)
+}
+
+#[test]
+fn a_lit_tower_window_near_a_walk_is_not_a_flat_rectangle() {
+    let dir = format!("{}/facade", env!("CARGO_TARGET_TMPDIR"));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("the test's folder");
+    for (seed, level) in [(7, 2), (4242, 1)] {
+        let g = floor(seed, level);
+        let tower = g.facade.iter().find(|c| c.tower).expect("the door's tower");
+        // the lowest lit window: the one over the door
+        let o: &Opening = tower.openings.iter().find(|o| o.lit.is_some()).expect("a lit window");
+        assert_ne!(g.opening_lod(tower, o), Lod::Far, "s{seed} L{level}: the window over the door is across the void");
+        let (dx, dz) = (DIRS[tower.side][0] as f64, DIRS[tower.side][1] as f64);
+        let mid = (g.wx(tower.tile.0) + dx * CELL / 2.0, g.wz(tower.tile.1) + dz * CELL / 2.0);
+        // a walker three metres before the face, looking up at the window
+        let out = 3.0;
+        let (x, z) = (mid.0 + dx * out, mid.1 + dz * out);
+        let y = g.floor_y_at(x, z) + EYE;
+        let cam = [x, y, z, dx.datan2(dz), ((o.y0 + o.y1) / 2.0 - y).datan2(out)];
+        let out_cmd = Command::new(env!("CARGO_BIN_EXE_backrooms"))
+            .args([
+                "--dump-level",
+                &format!("{dir}/L{level}"),
+                "--seed",
+                &seed.to_string(),
+                "--levels",
+                &level.to_string(),
+                "--screenshot",
+                "x",
+                "--shots-at",
+                &format!("pane:{:.4},{:.4},{:.4},{:.5},{:.5}", cam[0], cam[1], cam[2], cam[3], cam[4]),
+            ])
+            .output()
+            .expect("backrooms runs");
+        assert!(out_cmd.status.success(), "s{seed} L{level}: {}", String::from_utf8_lossy(&out_cmd.stderr));
+        let (w, h, px) = read_png(&format!("{dir}/L{level}/census/pane.png"));
+        // the leaf's middle at the glass, clear of the frame's bars: its
+        // four corners in the frame, then every pixel inside them
+        let (right, glass) = ((dz, -dx), GLASS_Z);
+        let corner = |s: f64, yy: f64| {
+            project(
+                [mid.0 + right.0 * s + dx * glass, yy, mid.1 + right.1 * s + dz * glass],
+                cam,
+                g.camera.camera().fov * std::f64::consts::PI / 180.0,
+                w,
+                h,
+            )
+        };
+        let quad = [corner(-0.30, o.y0 + 0.20), corner(0.30, o.y0 + 0.20), corner(0.30, o.y0 + 0.76), corner(-0.30, o.y0 + 0.76)];
+        let (x0, x1) = quad.iter().map(|p| p.0).fold((f64::MAX, f64::MIN), |a, b| (a.0.min(b), a.1.max(b)));
+        let (y0, y1) = quad.iter().map(|p| p.1).fold((f64::MAX, f64::MIN), |a, b| (a.0.min(b), a.1.max(b)));
+        let inside = |px: f64, py: f64| {
+            let side = |i: usize| {
+                let (a, b) = (quad[i], quad[(i + 1) % 4]);
+                (b.0 - a.0) * (py - a.1) - (b.1 - a.1) * (px - a.0)
+            };
+            (0..4).all(|i| side(i) > 0.0) || (0..4).all(|i| side(i) < 0.0)
+        };
+        let mut lum: Vec<u32> = vec![];
+        let mut mint = 0usize;
+        for py in y0.floor().max(0.0) as usize..(y1.ceil() as usize).min(h) {
+            for px_i in x0.floor().max(0.0) as usize..(x1.ceil() as usize).min(w) {
+                if !inside(px_i as f64 + 0.5, py as f64 + 0.5) {
+                    continue;
+                }
+                let (r, g, b) = (px[(py * w + px_i) * 3] as i32, px[(py * w + px_i) * 3 + 1] as i32, px[(py * w + px_i) * 3 + 2] as i32);
+                lum.push(((2126 * r + 7152 * g + 722 * b) / 10000) as u32);
+                // the tower's pale mint: green over red and over blue
+                if g - r >= 18 && g - b >= 10 && g >= 90 {
+                    mint += 1;
+                }
+            }
+        }
+        lum.sort_unstable();
+        let n = lum.len();
+        assert!(n > 1500, "s{seed} L{level}: the pane is not in the frame ({n} px inside {quad:?})");
+        let at = |q: f64| lum[(q * n as f64) as usize];
+        let p50 = at(0.5);
+        // one flat colour: most of the pane within a few levels of its middle
+        let flat = lum.iter().filter(|&&v| (v as i32 - p50 as i32).abs() <= 6).count() as f64 / n as f64;
+        // and what is in it: the stair, the darker paint, the dirt on the glass
+        let spread = at(0.8) as i32 - at(0.2) as i32;
+        let mint = mint as f64 / n as f64;
+        println!(
+            "s{seed} L{level}: the pane over the door from 3 m: {n} px, luma p5 {} p20 {} p50 {p50} p80 {} p95 {}; {flat:.2} flat, {spread} levels between its fifths, {mint:.2} pale mint",
+            at(0.05),
+            at(0.2),
+            at(0.8),
+            at(0.95)
+        );
+        assert!(flat <= 0.30, "s{seed} L{level}: the pane is one flat colour ({flat:.2} of it within 6 levels of {p50})");
+        // (the quad is on the pane: most of it is the tower's light)
+        assert!(mint >= 0.30, "s{seed} L{level}: the pane is only {mint:.2} pale mint");
     }
 }
 
