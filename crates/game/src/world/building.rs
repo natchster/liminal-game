@@ -21,6 +21,22 @@ pub const PARAPET_H: f64 = 1.05;
 const PARAPET_T: f64 = 0.18;
 /// A cell's lamp over its door, metres over the floor
 pub const CELL_LAMP_Y: f64 = 2.55;
+/// How a door lamp throws its light: a hooded bulkhead's, out from the
+/// wall and down the walk. The axis of its cone falls `HOOD_TILT` below
+/// the horizontal, the cone's half-angle is `HOOD_CONE` and its outer
+/// `HOOD_PENUMBRA` part falls away smoothly; the hood's rim is the cone's.
+/// Nothing goes above the horizontal, and on the wall's side the rim hangs
+/// `HOOD_TILT + HOOD_CONE - 90°` (35°) past straight down: the wall behind
+/// and above the fitting is unlit, and what the lamp lights is the door's
+/// head and frame, the threshold and the walk. The lamp hangs 0.15 m off
+/// the wall over a door whose head is 0.3 m under it. A light straight
+/// down with a 90° cone washed the wall there to near-white (the Building's
+/// visual playtest, `docs/plan/MEGASTRUCTURE.md` I6); a cone that stopped
+/// short of the door's head left the lamp lighting nothing a player could
+/// see (I6's first blind review).
+pub const HOOD_TILT: f64 = 60.0 * PI / 180.0;
+pub const HOOD_CONE: f64 = 65.0 * PI / 180.0;
+pub const HOOD_PENUMBRA: f64 = 1.0;
 
 /// A box from `a` to `b` (its length along them, tilted with them),
 /// `lift` over their line, `h` high and `t` thick
@@ -490,6 +506,8 @@ impl Game {
                 lfo_phase,
                 h_boost: 1.0,
                 inst: i,
+                // a cell's lamp is hooded: out from its door and down the walk
+                hood: plan.cells.get(i).map(|c| (DIRS[c.door][0] as f64, DIRS[c.door][1] as f64)),
                 ..Default::default()
             });
         }

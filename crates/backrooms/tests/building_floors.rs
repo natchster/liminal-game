@@ -349,6 +349,155 @@ fn lamps_and_rooms(seed: u32, level: i32) -> (usize, Vec<String>) {
     (p.rooms.len(), wrong)
 }
 
+/// A cell's door lamp is hooded (I6, `docs/plan/MEGASTRUCTURE.md`): its
+/// light goes out from the wall and down the walk. On every floor, each
+/// cell's panel carries the way out of its door and no other lamp is
+/// hooded. The pooled light that holds such a lamp is aimed a reach out
+/// from the door, with the hood's cone. The wall behind and above the
+/// fitting, which a light straight down with a 90° cone washed to
+/// near-white, gets nothing at all. What the lamp lights is the door's
+/// head and frame, the threshold and the walk: a cone that stopped short
+/// of the door's head left the lamp lighting nothing a player could see
+/// (I6's first blind review). The wall under the fitting, the doorway
+/// left out, takes at its most no more than two and a half times the most
+/// the walk takes (thirty times, before the hood), and less than half as
+/// much on average; the door's head takes at least as much as the walk.
+/// (The cone and the falloff are the shader's own, `shaders.metal`; the
+/// Building's walks have no ceiling, so the wall is sampled from the floor
+/// to six metres over the fitting.)
+#[test]
+fn a_door_lamps_light_goes_out_and_down_the_walk_onto_the_door_and_not_the_wall_above() {
+    use game::base::config::EYE;
+    use game::level::archgen::DIRS;
+    use game::level::building::{CELL_DOOR, CELL_DOOR_H};
+    use game::world::building::{HOOD_CONE, HOOD_PENUMBRA, HOOD_TILT};
+    let jobs: Vec<(u32, i32)> = (1..=8u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
+    let wrong: Vec<String> = chunks(jobs, |seed, level| {
+        let g = floor(seed, level);
+        let p = g.building.as_ref().unwrap();
+        let mut wrong = vec![];
+        for (i, c) in p.cells.iter().enumerate() {
+            let want = Some((DIRS[c.door][0] as f64, DIRS[c.door][1] as f64));
+            if g.panels[i].hood != want {
+                wrong.push(format!("seed {seed} L{level} cell {i}: hood {:?}, the way out of its door {want:?}", g.panels[i].hood));
+            }
+        }
+        for (i, pn) in g.panels.iter().enumerate().skip(p.cells.len()) {
+            if pn.hood.is_some() {
+                wrong.push(format!("seed {seed} L{level} lamp {i}: hooded, and it is no cell's"));
+            }
+        }
+        wrong
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    // the light itself, on a floor of each kind
+    for (seed, level) in [(7, 1), (4242, 2), (77, 3)] {
+        let mut g = floor(seed, level);
+        let cells = g.building.as_ref().unwrap().cells.clone();
+        let (mut tried, mut worst_above, mut most_under, mut most_mean, mut least_head, mut least_front, mut least_walk) =
+            (0, 0.0f64, 0.0f64, 0.0f64, f64::MAX, f64::MAX, f64::MAX);
+        for (i, c) in cells.iter().enumerate() {
+            let (dx, dz) = (DIRS[c.door][0] as f64, DIRS[c.door][1] as f64);
+            let pn = g.panels[i].clone();
+            // a metre out from the door, on the walk
+            let (sx, sz) = (pn.wx + dx, pn.wz + dz);
+            g.player.pos = engine::math::Vec3::new(sx, g.floor_y_at(sx, sz) + EYE, sz);
+            g.snap_pooled_lights();
+            g.update_lights(1.0 / 60.0, 0.0);
+            let Some(li) = g.pooled_panel.iter().position(|q| *q == Some(i)) else { continue };
+            tried += 1;
+            let l = g.pooled[li].clone();
+            let (lp, tp) = (l.pos(), l.target().expect("a target").pos());
+            let fy = g.floor_y_at(pn.wx, pn.wz);
+            let out = (tp.x - lp.x) * dx + (tp.z - lp.z) * dz;
+            assert!(out > 1.0 && tp.y < lp.y - 1.0, "seed {seed} L{level} cell {i}: aimed {out:.2} m out, {:.2} m down", lp.y - tp.y);
+            // `Obj::light()` borrows the object; its values are copied out first
+            let (angle, penumbra, decay, cutoff) = {
+                let ld = l.light();
+                (ld.angle, ld.penumbra, ld.decay, ld.distance)
+            };
+            assert!(
+                (angle - HOOD_CONE).abs() < 1e-12 && penumbra == HOOD_PENUMBRA,
+                "seed {seed} L{level} cell {i}: the hood's cone {angle} and penumbra {penumbra}"
+            );
+            let reach = (lp.y - fy) / HOOD_TILT.dtan();
+            assert!((out - reach).abs() < 1e-9, "seed {seed} L{level} cell {i}: the axis lands {out:.3} m out, {reach:.3} by the tilt");
+            // the shader's spot: `att` the cone, `dotNL` the facing, the falloff by distance
+            let (ax, ay, az) = (tp.x - lp.x, tp.y - lp.y, tp.z - lp.z);
+            let al = (ax * ax + ay * ay + az * az).sqrt();
+            let (c0, c1) = (angle.dcos(), (angle * (1.0 - penumbra)).dcos());
+            let irr = |(px, py, pz): (f64, f64, f64), (nx, ny, nz): (f64, f64, f64)| {
+                let (vx, vy, vz) = (lp.x - px, lp.y - py, lp.z - pz);
+                let d = (vx * vx + vy * vy + vz * vz).sqrt();
+                // the spot's own direction is its position less its target (`render.rs`),
+                // so the cosine is taken against the way back up the axis
+                let t = ((-(vx * ax + vy * ay + vz * az) / (d * al) - c0) / (c1 - c0)).clamp(0.0, 1.0);
+                let w = (1.0 - (d / cutoff).dpowi(4)).clamp(0.0, 1.0);
+                (vx * nx + vy * ny + vz * nz).max(0.0) / d * t * t * (3.0 - 2.0 * t) / d.max(0.01).dpowf(decay) * w * w
+            };
+            // the walk in front of the door, along its middle from under the
+            // lamp to the far side of the walk (3.85 m)
+            let (mut walk_most, mut walk_sum) = (0.0f64, 0.0f64);
+            for j in 0..=77 {
+                let out_m = j as f64 * 0.05;
+                let v = irr((pn.wx + dx * out_m, fy, pn.wz + dz * out_m), (0.0, 1.0, 0.0));
+                walk_most = walk_most.max(v);
+                walk_sum += v;
+            }
+            let walk_mean = walk_sum / 78.0;
+            for out_m in [1.0, 2.0] {
+                least_walk = least_walk.min(irr((pn.wx + dx * out_m, fy, pn.wz + dz * out_m), (0.0, 1.0, 0.0)) / walk_most);
+            }
+            // where the axis lands the cone is whole
+            let on_axis = irr((tp.x, fy, tp.z), (0.0, 1.0, 0.0));
+            let un_coned = (lp.y - fy) / al / al.dpowf(decay) * (1.0 - (al / cutoff).dpowi(4)).clamp(0.0, 1.0).dpowi(2);
+            least_front = least_front.min(on_axis / un_coned);
+            // the door's head: the frame round the top of the doorway, from
+            // the wall's face to 0.12 m off it, about the opening's height
+            let mut head = 0.0f64;
+            for k in [0.0, 0.04, 0.08, 0.12] {
+                for h in [CELL_DOOR_H - 0.1, CELL_DOOR_H, CELL_DOOR_H + 0.08] {
+                    head = head.max(irr((pn.wx - dx * (0.15 - k), fy + h, pn.wz - dz * (0.15 - k)), (dx, 0.0, dz)));
+                }
+            }
+            least_head = least_head.min(head / walk_most);
+            // the wall it hangs on, 0.15 m behind the lamp: from the floor to
+            // six metres over the fitting, two metres each way along it (the
+            // doorway itself is no wall)
+            let (mut under_most, mut under_sum, mut under_n) = (0.0f64, 0.0f64, 0usize);
+            for k in -20..=20 {
+                for j in -120..=49 {
+                    let (side, h) = (k as f64 * 0.1, j as f64 * 0.05);
+                    let at = (pn.wx - dx * 0.15 - dz * side, lp.y + h, pn.wz - dz * 0.15 + dx * side);
+                    let v = irr(at, (dx, 0.0, dz));
+                    if h > 0.0 {
+                        worst_above = worst_above.max(v);
+                    } else if side.abs() > CELL_DOOR / 2.0 || lp.y + h >= fy + CELL_DOOR_H {
+                        under_most = under_most.max(v);
+                        under_sum += v;
+                        under_n += 1;
+                    }
+                }
+            }
+            most_under = most_under.max(under_most / walk_most);
+            most_mean = most_mean.max(under_sum / under_n as f64 / walk_mean);
+        }
+        assert!(tried >= 6, "seed {seed} L{level}: {tried} door lamps held a pooled light");
+        println!(
+            "seed {seed} L{level}: {tried} door lamps; the wall above the fitting takes {worst_above:.6}; under it at most {most_under:.3} of the walk's most and {most_mean:.3} of its mean; the door's head at least {least_head:.3} of the walk's most; the axis's cone factor at least {least_front:.3}; the walk a metre and two out at least {least_walk:.3} of the walk's most"
+        );
+        assert!(worst_above <= 0.0, "seed {seed} L{level}: the wall behind and above a door lamp takes {worst_above:.6} of the light");
+        assert!(most_under <= 2.5, "seed {seed} L{level}: the wall under a door lamp takes {most_under:.3} of the walk's most");
+        assert!(most_mean < 0.5, "seed {seed} L{level}: the wall under a door lamp takes {most_mean:.3} of the walk's mean");
+        assert!(least_head >= 1.0, "seed {seed} L{level}: a door's head takes {least_head:.3} of the walk's most");
+        assert!(least_front > 1.0 - 1e-9, "seed {seed} L{level}: the axis of a door lamp's cone is at {least_front:.4} of its full light");
+        assert!(least_walk > 0.4, "seed {seed} L{level}: the walk in front of a door takes {least_walk:.3} of the walk's most");
+    }
+}
+
 /// The light map's shape (the floor under each place, its walls and
 /// ceilings: `visuals::occlusion::LightShape`) is made once a level, and
 /// kept while the fog passes the lamps, each lamp it covers or uncovers

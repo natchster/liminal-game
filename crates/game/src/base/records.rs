@@ -44,6 +44,11 @@ pub struct Panel {
     pub inst: usize,
     /// A high-bay's restrike: the seconds until its arc is up again (0: lit)
     pub restrike: f64,
+    /// A hooded lamp: the way its light is thrown, out from the wall it
+    /// hangs on (x, z, a unit vector), so that the wall behind and above
+    /// the fitting is not lit and the door under it is
+    /// (`world::building::HOOD_TILT`, `HOOD_CONE`)
+    pub hood: Option<(f64, f64)>,
     /// Any other per-panel numbers, by key
     pub f: HashMap<String, f64>,
 }

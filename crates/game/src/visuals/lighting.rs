@@ -762,9 +762,25 @@ impl Game {
                 // (aimed at the floor under it: on the Building's floors that has height)
                 let fy = self.floor_y_at(p.wx, p.wz);
                 l.set_pos(p.wx, py - 0.1, p.wz);
-                if let Some(t) = l.target() {
-                    t.set_pos(p.wx, fy, p.wz);
+                // a hooded lamp (a cell's door lamp) throws its light out
+                // from the wall and down the walk: its axis lands a reach
+                // out from the door, and its rim (the cone's edge) hangs a
+                // little past straight down on the wall's side, so the wall
+                // behind and above the fitting is unlit and the door's head,
+                // the threshold and the walk are not (`world::building::HOOD_*`)
+                let (mut tx, mut tz, mut cone, mut penumbra) = (p.wx, p.wz, PI / 2.0, 1.0);
+                if let Some((hx, hz)) = p.hood {
+                    let reach = (py - 0.1 - fy).max(0.0) / crate::world::building::HOOD_TILT.dtan();
+                    tx += hx * reach;
+                    tz += hz * reach;
+                    cone = crate::world::building::HOOD_CONE;
+                    penumbra = crate::world::building::HOOD_PENUMBRA;
                 }
+                if let Some(t) = l.target() {
+                    t.set_pos(tx, fy, tz);
+                }
+                l.light().angle = cone;
+                l.light().penumbra = penumbra;
                 l.light().distance = 10f64.max((py - fy) * 2.8);
                 self.pooled_panel[li] = Some(s.0);
                 self.pooled_w[li] = 0.0;
