@@ -2,7 +2,7 @@
 //! walks is never a flat grey lighter than the stone beside it. The clear
 //! colour is the Building's own dark haze as the frame draws a fog (the
 //! frame's black), whatever lamp you stand under; the far plane reaches the
-//! end of what is drawn, so nothing visible is cut to it; four sheets of haze
+//! end of what is drawn, so nothing visible is cut to it; six sheets of haze
 //! lie between the self-assembly's fog and the fog's floor.
 //!
 //!   cargo test --release -p backrooms --test void -- --nocapture   # the table of views over the void

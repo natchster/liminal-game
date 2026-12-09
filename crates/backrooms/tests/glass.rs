@@ -499,27 +499,34 @@ fn floors_with_it(n: usize, blinded: bool) -> Vec<(u32, i32)> {
     floors_where(n, blinded, false)
 }
 
+/// The runs' seeds, in the order they are searched
+fn run_seeds() -> Vec<u32> {
+    (0..60u32).map(|k| k.wrapping_mul(2654435761) ^ 0x51_D0).collect()
+}
+
+/// Whether this floor has it, its window's first light under a blind if
+/// `blinded` (and every light of its row, if `all`)
+fn has_it(g: &Game, blinded: bool, all: bool) -> bool {
+    let Some(b) = g.behind_glass.clone() else { return false };
+    if !blinded {
+        return true;
+    }
+    if all { b.row.iter().all(|&k| blind_over(g, b.win, k).is_some()) } else { blind_over(g, b.win, b.lights[0]).is_some() }
+}
+
 /// The floors (of the first runs, in order) that have it, until `n`: a run's
 /// eight levels at a time, sixteen runs at once (four side by side), and the
 /// floors kept exactly as the runs one after another would keep them
 fn floors_where(n: usize, blinded: bool, all: bool) -> Vec<(u32, i32)> {
-    let seeds: Vec<u32> = (0..60u32).map(|k| k.wrapping_mul(2654435761) ^ 0x51_D0).collect();
     let mut floors = vec![];
-    for chunk in seeds.chunks(16) {
+    for chunk in run_seeds().chunks(16) {
         let found = side_by_side(chunk, |g, &seed| {
             let mut found = vec![];
             g.run_seed = seed;
             for level in 5..=12 {
                 g.init_level(level);
-                if let Some(b) = g.behind_glass.clone() {
-                    let ok = if all {
-                        b.row.iter().all(|&k| blind_over(g, b.win, k).is_some())
-                    } else {
-                        blind_over(g, b.win, b.lights[0]).is_some()
-                    };
-                    if !blinded || ok {
-                        found.push((seed, level));
-                    }
+                if has_it(g, blinded, all) {
+                    found.push((seed, level));
                 }
             }
             found
@@ -532,6 +539,31 @@ fn floors_where(n: usize, blinded: bool, all: bool) -> Vec<(u32, i32)> {
         }
     }
     floors
+}
+
+/// The first floor (of the first runs, in order) that has it: the same floor
+/// as the first of `floors_where(1, …)`, with the runs taken four at a time
+/// (one on each thread) and no further once a round has one — a test that
+/// wants one floor does not build the runs after it (review 3: sixteen runs
+/// were built for the one)
+fn first_floor_where(blinded: bool, all: bool) -> (u32, i32) {
+    for chunk in run_seeds().chunks(4) {
+        let found = side_by_side(chunk, |g, &seed| {
+            let mut found = vec![];
+            g.run_seed = seed;
+            for level in 5..=12 {
+                g.init_level(level);
+                if has_it(g, blinded, all) {
+                    found.push((seed, level));
+                }
+            }
+            found
+        });
+        if let Some(&first) = found.iter().flatten().next() {
+            return first;
+        }
+    }
+    panic!("no floor has it");
 }
 
 /// Its trials over `floors`, played `way`, side by side
@@ -593,7 +625,7 @@ fn what_it_learns_leaves_its_counter_working() {
 /// it, the blind)
 fn level_with_one_blinded() -> (Game, usize, usize) {
     let mut g = common::new_game();
-    let (seed, level) = floors_where(1, true, true)[0];
+    let (seed, level) = first_floor_where(true, true);
     g.run_seed = seed;
     g.init_level(level);
     g.state = "playing".into();

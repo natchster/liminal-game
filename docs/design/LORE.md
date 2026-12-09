@@ -304,7 +304,7 @@ What every floor of the Building has:
 - **A railing on every edge you can walk**, and none on what you cannot
   reach; a lamp at the foot of every flight.
 - **Cells**: rooms cut into the building, each with a hermetic door, its
-  wheel, its number, a bench, and a lamp in a cage over it. Where no
+  wheel, its number, a bench, and a hooded lamp over it. Where no
   building stands by a walk, the cell is cut into a block that rises out of
   the fog beside it (now and then over part of a walk) and stops a storey
   over the walk, the cell's roof its top. There is always one nearer than
@@ -404,7 +404,7 @@ wall thickness, doorways, materials and props.
   through at its couplings and clamps; a caged glass
   jar lamp on its crown here and there,
   its light a filament's warm white and no ballast's hum, only a faint
-  sing of its filament (never over a door: a lamp in a cage over a door
+  sing of its filament (never over a door: a hooded lamp over a door
   is a cell's). Where the moss has papered a corridor it keeps
   the Lobby's look, with no lining and no run; a corridor left empty
   keeps its run, as the plant's and not the room's, bare of any band or
@@ -804,12 +804,13 @@ now and then, and every floor of the Building knows it (`world::assembly`):
   walk, some times not), and sinks away; the all-clear is one long steady
   tone.
 - **The cells.** Shelter is a cell: a room cut into the building with a
-  hermetic door, a lamp in a cage over it, always the same shape, whether
-  in the building's face or in a block standing up out of the fog beside
-  a walk. Inside, turn the wheel and the door is shut; it does not come in,
-  though something knocks at the door while it rises or stands. Turn the
-  wheel again to go out. There is always a cell nearer than the fog. A
-  room off a walk is not one: it has no door, and the fog comes into it as
+  hermetic door, its wheel and its number, and a hooded lamp over it; the
+  cell itself always the same shape, whether in the building's face or in
+  a block standing up out of the fog beside a walk. Inside, turn the wheel
+  and the door is shut; it does not come in, though something knocks at
+  the door while it rises or stands. Turn the wheel again to go out. There
+  is always a cell nearer than the fog. A room off a walk is not one: it
+  has no door, and the fog comes into it as
   onto the walk.
 - **What knocks at the cell** (`world::cell_knock`), heard and seen at the
   door, which is not opened from inside while it is there, nor until it has

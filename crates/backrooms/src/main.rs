@@ -1259,13 +1259,13 @@ fn replay_frames(o: &Options, file: &str) {
         cb.waitUntilCompleted();
         let (tw, th, px) = r.read_texture(&target);
         let name = format!("t{at:06.1}.png");
-        engine::png::write_rgba(&format!("{dir}/{name}"), tw as u32, th as u32, &px).expect("write png");
+        engine::png::write_rgba_fast(&format!("{dir}/{name}"), tw as u32, th as u32, &px).expect("write png");
         let (sp, sw, sh) = sheet::shrink(&px, tw, th, 4);
         tiles.push(sheet::Tile { px: sp, w: sw, h: sh, label: game::replay::viewer::clock(at) });
         at += every;
     }
     let (px, sw, sh) = sheet::sheet(&tiles, 4);
-    engine::png::write_rgba(&format!("{dir}/sheet.png"), sw as u32, sh as u32, &px).expect("write sheet");
+    engine::png::write_rgba_fast(&format!("{dir}/sheet.png"), sw as u32, sh as u32, &px).expect("write sheet");
     match &v.player.diverged {
         None => println!("{} frames of {file} in {dir}/ (every {every} s of {:.0}); the replay kept to its recording", tiles.len(), total),
         Some(d) => {
@@ -1334,7 +1334,7 @@ fn cutscene_shots(o: &Options, id: &str) {
     let problems = game::debug::cutscene::contract(&c, &tr);
     if let Some(d) = &dir {
         for (t, tw, th, px) in &frames {
-            engine::png::write_rgba(&format!("{d}/t{t:05.2}.png"), *tw, *th, px).expect("write png");
+            engine::png::write_rgba_fast(&format!("{d}/t{t:05.2}.png"), *tw, *th, px).expect("write png");
         }
         // the contact sheet: a quarter of the size, four across
         if let Some((_, tw, th, _)) = frames.first() {
@@ -1366,7 +1366,7 @@ fn cutscene_shots(o: &Options, id: &str) {
                     }
                 }
             }
-            engine::png::write_rgba(&format!("{d}/sheet.png"), ww as u32, hh as u32, &img).expect("write png");
+            engine::png::write_rgba_fast(&format!("{d}/sheet.png"), ww as u32, hh as u32, &img).expect("write png");
         }
         let mut tsv = String::from("t\tx\ty\tz\tyaw\tpitch\troll\tfov\tplay_x\tplay_y\tplay_z\tplay_yaw\tw\tbars\tveil\thands\n");
         for row in &tr.rows {
@@ -1445,7 +1445,7 @@ fn level_check(o: &Options, dir: &str) {
             cb.commit();
             cb.waitUntilCompleted();
             let (tw, th, px) = r.read_texture(t);
-            engine::png::write_rgba(&format!("{base}.png"), tw as u32, th as u32, &px).expect("write png");
+            engine::png::write_rgba_fast(&format!("{base}.png"), tw as u32, th as u32, &px).expect("write png");
             g.sim_frozen = false;
             print!(" (+png)");
             if o.views {
@@ -1470,7 +1470,7 @@ fn level_check(o: &Options, dir: &str) {
                     cb.commit();
                     cb.waitUntilCompleted();
                     let (tw, th, px) = r.read_texture(t);
-                    engine::png::write_rgba(&format!("{base}_z{zi:02}.png"), tw as u32, th as u32, &px).expect("write png");
+                    engine::png::write_rgba_fast(&format!("{base}_z{zi:02}.png"), tw as u32, th as u32, &px).expect("write png");
                     g.sim_frozen = false;
                 }
                 print!(" (+{} zone views)", views.len());
@@ -1489,7 +1489,7 @@ fn level_check(o: &Options, dir: &str) {
                     cb.commit();
                     cb.waitUntilCompleted();
                     let (tw, th, px) = r.read_texture(t);
-                    engine::png::write_rgba(&format!("{base}_exit.png"), tw as u32, th as u32, &px).expect("write png");
+                    engine::png::write_rgba_fast(&format!("{base}_exit.png"), tw as u32, th as u32, &px).expect("write png");
                     g.sim_frozen = false;
                     print!(" (+exit view)");
                 }
@@ -1513,7 +1513,7 @@ fn level_check(o: &Options, dir: &str) {
                     cb.commit();
                     cb.waitUntilCompleted();
                     let (tw, th, px) = r.read_texture(t);
-                    engine::png::write_rgba(&format!("{base}_{name}.png"), tw as u32, th as u32, &px).expect("write png");
+                    engine::png::write_rgba_fast(&format!("{base}_{name}.png"), tw as u32, th as u32, &px).expect("write png");
                     g.sim_frozen = false;
                     g.player.flashlight_on = false;
                     print!(" (+{name} view{})", if lamp { ", by the lamp" } else { "" });
@@ -1595,7 +1595,7 @@ fn level_check(o: &Options, dir: &str) {
                     cb.waitUntilCompleted();
                     let (tw, th, px) = r.read_texture(t);
                     let name = if o.shots_at.is_empty() { format!("{label}__{seed}_L{l}_{k}") } else { label.clone() };
-                    engine::png::write_rgba(&format!("{dir}/{name}.png"), tw as u32, th as u32, &px).expect("write png");
+                    engine::png::write_rgba_fast(&format!("{dir}/{name}.png"), tw as u32, th as u32, &px).expect("write png");
                     if o.void_mask {
                         // the same camera, the clear colour magenta: what is
                         // left magenta lies past the far plane
@@ -1605,7 +1605,7 @@ fn level_check(o: &Options, dir: &str) {
                         cb.commit();
                         cb.waitUntilCompleted();
                         let (mw, mh, mp) = r.read_texture(t);
-                        engine::png::write_rgba(&format!("{dir}/{name}.mask.png"), mw as u32, mh as u32, &mp).expect("write png");
+                        engine::png::write_rgba_fast(&format!("{dir}/{name}.mask.png"), mw as u32, mh as u32, &mp).expect("write png");
                         g.background = keep;
                     }
                     g.sim_frozen = false;
@@ -1676,7 +1676,7 @@ fn level_check(o: &Options, dir: &str) {
                         cb.waitUntilCompleted();
                         let (tw, th, px) = r.read_texture(t);
                         let name = if none { format!("{name}_none") } else { name.clone() };
-                        engine::png::write_rgba(&format!("{dir}/{name}.png"), tw as u32, th as u32, &px).expect("write png");
+                        engine::png::write_rgba_fast(&format!("{dir}/{name}.png"), tw as u32, th as u32, &px).expect("write png");
                     }
                     g.sim_frozen = false;
                 }
@@ -1716,7 +1716,7 @@ fn level_check(o: &Options, dir: &str) {
                         cb.waitUntilCompleted();
                         let (tw, th, px) = r.read_texture(t);
                         let file = format!("{dir}/knock_{seed}_L{l}_{name}{when}.png");
-                        engine::png::write_rgba(&file, tw as u32, th as u32, &px).expect("write png");
+                        engine::png::write_rgba_fast(&file, tw as u32, th as u32, &px).expect("write png");
                         g.sim_frozen = false;
                     }
                 }
@@ -1744,7 +1744,7 @@ fn level_check(o: &Options, dir: &str) {
                 cb.commit();
                 cb.waitUntilCompleted();
                 let (tw, th, px) = r.read_texture(t);
-                engine::png::write_rgba(&format!("{base}_v{k:02}.png"), tw as u32, th as u32, &px).expect("write png");
+                engine::png::write_rgba_fast(&format!("{base}_v{k:02}.png"), tw as u32, th as u32, &px).expect("write png");
                 g.sim_frozen = false;
             }
         }

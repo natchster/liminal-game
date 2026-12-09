@@ -14,7 +14,7 @@
 //!
 //! * Every cell: its front wall and doorway, the hermetic door swung open
 //!   inside, its wheel on either face, a plate with its number, a bench
-//!   (the lamp over its door, caged, is `world::building`'s).
+//!   (the hooded lamp over its door is `world::building`'s).
 //! * The Well: doors sealed from inside along every gallery, numbered, some
 //!   marked red or taped round (what answers a knock: `world::knock`); the galleries of the storeys above and below
 //!   yours, one over another up and down the face of the block, with their

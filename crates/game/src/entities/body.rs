@@ -158,51 +158,41 @@ impl BodyRig {
         }
     }
 
-    /// Bone `i`'s rotation in the body's frame (its parents' poses composed).
+    /// Bone `i`'s rotation in the body's frame (its parents' poses composed),
+    /// root first. It walks the chain down from the root by recursion rather
+    /// than by gathering it into a `Vec`: a pose asks for this for every bone
+    /// it aims, many times a step, and a creature's step is a large part of
+    /// what an arena plays (review 3: the allocator took a third of it).
     pub fn body_rot(&self, i: usize) -> Quat {
-        let mut chain = vec![];
-        let mut k = Some(i);
-        while let Some(j) = k {
-            chain.push(j);
-            k = self.def.bones[j].parent;
+        match self.def.bones[i].parent {
+            Some(p) => qmul(&self.body_rot(p), &self.bones[i].quaternion()),
+            None => qmul(&Quat::IDENTITY, &self.bones[i].quaternion()),
         }
-        let mut q = Quat::IDENTITY;
-        for &j in chain.iter().rev() {
-            q = qmul(&q, &self.bones[j].quaternion());
-        }
-        q
     }
 
     /// Bone `i`'s head in the body's frame, as posed.
     pub fn head(&self, i: usize) -> Vec3 {
-        let mut chain = vec![];
-        let mut k = Some(i);
-        while let Some(j) = k {
-            chain.push(j);
-            k = self.def.bones[j].parent;
-        }
-        // walk down from the root: each head is its parent's head plus the
-        // parent's rotation of the rest offset
-        let mut pos = Vec3::default();
-        let mut rot = Quat::IDENTITY;
-        let mut prev: Option<usize> = None;
-        for &j in chain.iter().rev() {
-            let off = match prev {
-                Some(p) => {
-                    let (h, ph) = (v(self.def.bones[j].head), v(self.def.bones[p].head));
-                    v3(h.x - ph.x, h.y - ph.y, h.z - ph.z)
-                }
-                None => {
-                    let p = self.bones[j].position();
-                    v3(p.x, p.y, p.z)
-                }
-            };
-            let o = qrot(&rot, &off);
-            pos = v3(pos.x + o.x, pos.y + o.y, pos.z + o.z);
-            rot = qmul(&rot, &self.bones[j].quaternion());
-            prev = Some(j);
-        }
-        pos
+        self.head_and_rot(i).0
+    }
+
+    /// Bone `i`'s head in the body's frame and the rotation there (its
+    /// parents' poses composed): walking down from the root, each head is its
+    /// parent's head plus the parent's rotation of the rest offset.
+    fn head_and_rot(&self, i: usize) -> (Vec3, Quat) {
+        let parent = self.def.bones[i].parent;
+        let (pos, rot) = parent.map_or((Vec3::default(), Quat::IDENTITY), |p| self.head_and_rot(p));
+        let off = match parent {
+            Some(p) => {
+                let (h, ph) = (v(self.def.bones[i].head), v(self.def.bones[p].head));
+                v3(h.x - ph.x, h.y - ph.y, h.z - ph.z)
+            }
+            None => {
+                let p = self.bones[i].position();
+                v3(p.x, p.y, p.z)
+            }
+        };
+        let o = qrot(&rot, &off);
+        (v3(pos.x + o.x, pos.y + o.y, pos.z + o.z), qmul(&rot, &self.bones[i].quaternion()))
     }
 
     /// Bone `i`'s tail in the body's frame, as posed.

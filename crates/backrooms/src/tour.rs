@@ -155,14 +155,14 @@ pub fn tour(o: &Options, dir: &str) {
             found.extend(here.into_iter().map(|f| (v.name.clone(), f)));
             if exact {
                 // to flip between by eye: the bare render and the two turns
-                engine::png::write_rgba(&format!("{ldir}/{}_bare.png", v.name), tw_of(w), th_of(h), &a).expect("write png");
-                engine::png::write_rgba(&format!("{ldir}/{}_plus.png", v.name), tw_of(w), th_of(h), &turned.0).expect("write png");
-                engine::png::write_rgba(&format!("{ldir}/{}_minus.png", v.name), tw_of(w), th_of(h), &turned.1).expect("write png");
+                engine::png::write_rgba_fast(&format!("{ldir}/{}_bare.png", v.name), tw_of(w), th_of(h), &a).expect("write png");
+                engine::png::write_rgba_fast(&format!("{ldir}/{}_plus.png", v.name), tw_of(w), th_of(h), &turned.0).expect("write png");
+                engine::png::write_rgba_fast(&format!("{ldir}/{}_minus.png", v.name), tw_of(w), th_of(h), &turned.1).expect("write png");
             }
             let (tw, th) = (w, h);
             if let Some(look) = &look {
                 looked += 1;
-                engine::png::write_rgba(&format!("{ldir}/{}.png", v.name), tw as u32, th as u32, look).expect("write png");
+                engine::png::write_rgba_fast(&format!("{ldir}/{}.png", v.name), tw as u32, th as u32, look).expect("write png");
                 let (half, hw, hh) = sheet::shrink(look, tw, th, 2);
                 let strip = |p: &[u8], what: &str, n: usize| {
                     let (ph, _, _) = sheet::shrink(p, tw, th, 2);
@@ -171,13 +171,13 @@ pub fn tour(o: &Options, dir: &str) {
                 if seen.gaps >= sight::FLAG_PX || (exact && seen.gaps > 0) {
                     flag_gaps += 1;
                     let p = sight::paint(&a, &gaps, [255, 30, 30]);
-                    engine::png::write_rgba(&format!("{ldir}/{}_gaps.png", v.name), tw as u32, th as u32, &p).expect("write png");
+                    engine::png::write_rgba_fast(&format!("{ldir}/{}_gaps.png", v.name), tw as u32, th as u32, &p).expect("write png");
                     gap_strips.push((seen.gaps, strip(&p, "gaps", seen.gaps)));
                 }
                 if seen.flicker >= sight::FLAG_PX || (exact && seen.flicker > 0) {
                     flag_flicker += 1;
                     let p = sight::paint(&a, &flicker, [30, 230, 255]);
-                    engine::png::write_rgba(&format!("{ldir}/{}_flicker.png", v.name), tw as u32, th as u32, &p).expect("write png");
+                    engine::png::write_rgba_fast(&format!("{ldir}/{}_flicker.png", v.name), tw as u32, th as u32, &p).expect("write png");
                     flicker_strips.push((seen.flicker, strip(&p, "flicker", seen.flicker)));
                 }
                 thumbs.push((v.name.clone(), half, hw, hh, is_eye(v)));
@@ -272,7 +272,7 @@ fn write_sheets(
             return;
         }
         let (px, w, h) = sheet::sheet(tiles, cols);
-        engine::png::write_rgba(&format!("{ldir}/{name}"), w as u32, h as u32, &px).expect("write sheet");
+        engine::png::write_rgba_fast(&format!("{ldir}/{name}"), w as u32, h as u32, &px).expect("write sheet");
     };
     for (name, list) in [("gaps", &mut gaps), ("flicker", &mut flicker)] {
         list.sort_by_key(|(n, _)| std::cmp::Reverse(*n));

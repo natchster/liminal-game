@@ -595,7 +595,8 @@ fn a_door_lamps_fitting_is_a_lens_a_source_a_hood_and_a_guard() {
             );
             // every face of the hood is outside the cone its own light is thrown in
             let src = f.p(0.0, -LAMP_SOURCE_DROP, 0.0);
-            let axis = Vec3::new(f.out.0 * HOOD_TILT.dsin(), -HOOD_TILT.dcos(), f.out.1 * HOOD_TILT.dsin());
+            // the lamp's own axis (`visuals::lighting`): HOOD_TILT below the horizontal, out from the wall
+            let axis = Vec3::new(f.out.0 * HOOD_TILT.dcos(), -HOOD_TILT.dsin(), f.out.1 * HOOD_TILT.dcos());
             for m in &hood {
                 for p in skin(m) {
                     let v = Vec3::new(p.x - src.x, p.y - src.y, p.z - src.z);

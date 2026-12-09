@@ -14,6 +14,7 @@
 //!   cargo test --release -p backrooms --test facade -- --nocapture
 mod common;
 
+use std::collections::BTreeMap;
 use std::process::Command;
 
 use engine::dmath::DMath;
@@ -201,19 +202,62 @@ fn the_doors_tower_has_its_lit_windows_where_the_doors_lights_are() {
 }
 
 /// The materials of the facade's parts that stand in an opening, by name
-/// (the plain ones have none)
-fn in_opening(g: &Game, h: &Hole) -> Vec<String> {
+/// (the plain ones have none). `facade` is the floor's parts labelled
+/// "facade", taken once by the caller: a tower has hundreds of openings and
+/// walking the whole scene for each of them is most of the test's time.
+fn in_opening(facade: &[things::Part], h: &Hole) -> Vec<String> {
     // the reveal's depth and a hand's breadth out, the opening itself a
     // hair inside its edges (so that the skin round it is not counted)
     let space = h.space(-(SKIN + 0.02), 0.02, 0.01);
-    let mut out: Vec<String> = things::parts(g)
-        .into_iter()
-        .filter(|p| p.label == "facade" && meets(&space, &p.bounds))
+    let mut out: Vec<String> = facade
+        .iter()
+        .filter(|p| meets(&space, &p.bounds))
         .flat_map(|p| p.obj.mats().iter().map(|m| m.r().name.clone()).collect::<Vec<_>>())
         .collect();
     out.sort();
     out.dedup();
     out
+}
+
+/// A lit window of the tower near a walk draws its frame's front in its
+/// paint and its inner faces in the room's light; an unlit one draws the
+/// whole frame in its paint. So no lit window and unlit one may share the
+/// mesh their paint is drawn with (review 3: the instanced frame's key left
+/// out whether the window was lit, and a lit and an unlit window of one
+/// column with one paint and one lod were drawn with whichever frame was
+/// put first: the lit one fought with itself, or the unlit one went flat).
+#[test]
+fn a_lit_and_an_unlit_tower_window_never_share_a_frame() {
+    for (seed, level) in [(4242, 1), (4242, 2), (4242, 3), (7, 2)] {
+        let g = floor(seed, level);
+        let tower = g.facade.iter().find(|c| c.tower).expect("the door's tower");
+        let facade: Vec<things::Part> = things::parts(&g).into_iter().filter(|p| p.label == "facade").collect();
+        // the mesh each near window's paint is drawn with: (a lit window, an unlit one)
+        let mut meshes: BTreeMap<u64, (bool, bool)> = BTreeMap::new();
+        let (mut lit, mut dark) = (0, 0);
+        for (o, h) in tower.openings.iter().zip(holes(&g, tower)) {
+            if g.opening_lod(tower, o) == Lod::Far {
+                continue;
+            }
+            let space = h.space(-(SKIN + 0.02), 0.02, 0.01);
+            let frame = facade
+                .iter()
+                .find(|p| meets(&space, &p.bounds) && p.obj.mats().iter().any(|m| m.r().name == "facade_frame"))
+                .unwrap_or_else(|| panic!("s{seed} L{level}: no frame in the window at {:.1}", o.y0));
+            let e = meshes.entry(frame.obj.geo().id()).or_default();
+            if o.lit.is_some() {
+                e.0 = true;
+                lit += 1;
+            } else {
+                e.1 = true;
+                dark += 1;
+            }
+        }
+        assert!(lit >= 1 && dark >= 1, "s{seed} L{level}: near a walk {lit} lit and {dark} unlit windows");
+        let shared = meshes.values().filter(|e| e.0 && e.1).count();
+        assert_eq!(shared, 0, "s{seed} L{level}: {shared} frame meshes are shared by a lit and an unlit window");
+        println!("s{seed} L{level}: near a walk {lit} lit and {dark} unlit windows, {} frame meshes, none shared", meshes.len());
+    }
 }
 
 #[test]
@@ -222,9 +266,10 @@ fn a_lit_tower_window_near_a_walk_is_a_window_with_depth() {
         let g = floor(seed, level);
         let plan = g.building.clone().unwrap();
         let tower = g.facade.iter().find(|c| c.tower).expect("the door's tower");
+        let facade: Vec<things::Part> = things::parts(&g).into_iter().filter(|p| p.label == "facade").collect();
         let (mut near, mut far, mut dark) = (0, 0, 0);
         for (o, h) in tower.openings.iter().zip(holes(&g, tower)) {
-            let names = in_opening(&g, &h);
+            let names = in_opening(&facade, &h);
             let lit = |n: &str| names.iter().any(|m| m == n);
             if o.lit.is_none() {
                 // a window with no light on is as it was: paint, glass, a dark room

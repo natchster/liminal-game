@@ -186,6 +186,44 @@ are the same to within two code values in all nine cameras looked at, the
 builds take 6 ms longer (7 L1 60 -> 66 ms, 4242 L2 53 -> 59) and the first
 frames 0.5-4 ms. Within every budget; kept.
 
+## The tests' own time (review 3, 2026-12-09)
+
+The review after fifteen commits. **The game**: I6-I9 added the door
+lamps' hooded fittings, six sheets of haze over the void and the stair
+tower's stairwell windows. The Building's floors build about 7 ms longer
+(55 -> 62 ms: the six 256-px haze canvases 6 ms, the windows under 2 ms),
+GPU p50 is unchanged and draw calls went 235 -> 241, all within budget
+(`perf/history.csv`). **The tests**: the pool runs every test as its own
+process, 14 at a time, so the wall is the sum of the work and only less
+work helps. Four changes, each measured alone, each with the same
+outcomes.
+
+- **`tests/facade.rs`**: the test that looks into a lit stairwell window
+  took the floor's facade parts once per opening (`things::parts(g)` inside
+  the loop); it takes them once: 4.88 s -> 0.44 s.
+- **`tests/glass.rs`**: the two tests that look for the first floor with a
+  blind let down ran every floor of sixteen runs and took the first;
+  `first_floor_where` runs four at a time and stops at the first round
+  with one. The same floor (`(2654414945, 6)`), 3.96 s -> 1.45 s and
+  3.98 s -> 1.46 s.
+- **`engine/src/png.rs`**: tool frames (the tour's views and masks, the
+  census, the cutscene sheets) are written with deflate level 1
+  (`write_rgba_fast`, `FAST`) instead of 6; a screenshot and the goldens
+  keep 6. One floor's 14 views with their masks: 5 s -> 3 s, 37.4 MB ->
+  51.9 MB, every frame pixel-identical (the raw bytes compared);
+  `tests/void.rs` 18.95 s -> 8.75 s.
+- **`entities/body.rs`**: `body_rot` and `head` gathered the bone chain
+  into a `Vec` on every call; they walk it by recursion now, the same
+  multiplications in the same order. `creatures_arenas`'s
+  `what_each_learns_leaves_its_counter_working` 24.94 s -> 21.68 s, every
+  printed outcome identical.
+
+Left alone, and why: `tests/void.rs` keeps one child process per floor (one
+process for three floors would save two boots and change the frames'
+grain); the listen suite and the arena simulation were profiled (`sample`)
+and what is slow in them is the work itself - the convolver already sleeps
+(review 2) and the simulation's cost is its steps.
+
 ## What the first run measured (2026-10-25, Apple Silicon, macOS 27)
 
 | Measure | Range over the twelve levels |

@@ -463,16 +463,21 @@ fn grille_geo(near: bool) -> Geo {
 }
 
 /// The opening's reveal: its jambs, head and sill, the wall's own surface,
-/// from the face back to the mass's
-fn reveal_geo(tower: bool) -> Geo {
-    geo_named(&format!("facade_reveal_{tower}"), || {
+/// from the face back to the mass's. `turned`: the head and the sill laid
+/// out with their depth first, so that the texture's u runs from the room's
+/// end (0) out to the wall's face (1), as a lit stairwell window's are (I9)
+fn reveal_geo(tower: bool, turned: bool) -> Geo {
+    let name = if turned { "facade_reveal_lit".to_string() } else { format!("facade_reveal_{tower}") };
+    geo_named(&name, || {
         let (w, h) = if tower { (TOWER_W, TOWER_H) } else { (OPEN_W, OPEN_H) };
         let mut m = Mesher::default();
         let (zc, zh) = (-SKIN / 2.0, SKIN / 2.0);
         m.quad([-w / 2.0, h / 2.0, zc], [0.0, 0.0, zh], [0.0, h / 2.0, 0.0], [1.0, 0.0, 0.0]);
         m.quad([w / 2.0, h / 2.0, zc], [0.0, 0.0, zh], [0.0, h / 2.0, 0.0], [-1.0, 0.0, 0.0]);
-        m.quad([0.0, h, zc], [w / 2.0, 0.0, 0.0], [0.0, 0.0, zh], [0.0, -1.0, 0.0]);
-        m.quad([0.0, 0.0, zc], [w / 2.0, 0.0, 0.0], [0.0, 0.0, zh], [0.0, 1.0, 0.0]);
+        let (wide, deep) = ([w / 2.0, 0.0, 0.0], [0.0, 0.0, zh]);
+        let (a, b) = if turned { (deep, wide) } else { (wide, deep) };
+        m.quad([0.0, h, zc], a, b, [0.0, -1.0, 0.0]);
+        m.quad([0.0, 0.0, zc], a, b, [0.0, 1.0, 0.0]);
         m.geo()
     })
 }
@@ -510,22 +515,6 @@ fn flight_geo() -> Geo {
         for p in flight_polys() {
             m.fan(&p, FLIGHT_Z);
         }
-        m.geo()
-    })
-}
-
-/// The reveal of a lit stairwell window (I9): the same four faces as
-/// `reveal_geo`, turned so that the texture's u runs from the room's end
-/// (0) out to the wall's face (1)
-fn reveal_lit_geo() -> Geo {
-    geo_named("facade_reveal_lit", || {
-        let (w, h) = (TOWER_W, TOWER_H);
-        let mut m = Mesher::default();
-        let (zc, zh) = (-SKIN / 2.0, SKIN / 2.0);
-        m.quad([-w / 2.0, h / 2.0, zc], [0.0, 0.0, zh], [0.0, h / 2.0, 0.0], [1.0, 0.0, 0.0]);
-        m.quad([w / 2.0, h / 2.0, zc], [0.0, 0.0, zh], [0.0, h / 2.0, 0.0], [-1.0, 0.0, 0.0]);
-        m.quad([0.0, h, zc], [0.0, 0.0, zh], [w / 2.0, 0.0, 0.0], [0.0, -1.0, 0.0]);
-        m.quad([0.0, 0.0, zc], [0.0, 0.0, zh], [w / 2.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
         m.geo()
     })
 }
@@ -828,13 +817,13 @@ impl Game {
                 let lit_tower = tw && o.lit.is_some();
                 let seen = lit_tower && lod != Lod::Far;
                 if seen {
-                    put("reveal_lit", &reveal_lit_geo(), &|| reveal_lit_mat(), place(sill, yaw, None, one));
+                    put("reveal_lit", &reveal_geo(true, true), &|| reveal_lit_mat(), place(sill, yaw, None, one));
                 } else if lit_tower {
                     // (across the void: the room's light on it still, and
                     // the frame's dark where its front would hide the rest)
-                    put("reveal_far", &reveal_lit_geo(), &|| reveal_far_mat(), place(sill, yaw, None, one));
+                    put("reveal_far", &reveal_geo(true, true), &|| reveal_far_mat(), place(sill, yaw, None, one));
                 } else {
-                    put(&format!("reveal_{tw}"), &reveal_geo(tw), &|| reveal_mat.clone(), place(sill, yaw, None, one));
+                    put(&format!("reveal_{tw}"), &reveal_geo(tw, false), &|| reveal_mat.clone(), place(sill, yaw, None, one));
                 }
                 let paint = {
                     let mut acc = 0.0;
@@ -847,8 +836,14 @@ impl Game {
                 // (a lit tower window seen only across the void is its light:
                 // its bars, under a pixel there, dimmed the door's lights)
                 if !lit_tower || lod != Lod::Far {
+                    // (the key names every input of the geometry: a lit
+                    // window near a walk has only its front faces here, its
+                    // inner faces drawn in the room's light; an unlit one has
+                    // the whole frame. Review 3 found a lit and an unlit
+                    // window of one column, sharing a paint and a lod, drawn
+                    // with whichever frame was put first.)
                     put(
-                        &format!("frame_{tw}_{lod:?}_{paint}"),
+                        &format!("frame_{tw}_{lod:?}_{paint}_{seen}"),
                         &frame_geo(tw, lod, seen),
                         &|| paints[paint].clone(),
                         place(sill, yaw, None, one),
@@ -1148,6 +1143,8 @@ fn tower_glass() -> Mat {
 fn frame_paint(c: u32) -> Mat {
     let m = phong!({ color: c, specular: 0x161616, shininess: 14 });
     m.m().wear = 1.0;
+    // (named for the tests: a window's frame is found by it in the opening)
+    m.m().name = "facade_frame".into();
     m
 }
 

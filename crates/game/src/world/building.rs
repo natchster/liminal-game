@@ -29,8 +29,9 @@ pub const VOID_HAZE_OPACITY: [f64; VOID_HAZE_SHEETS] = [0.06, 0.08, 0.10, 0.13, 
 /// wall and down the walk. The axis of its cone falls `HOOD_TILT` below
 /// the horizontal, the cone's half-angle is `HOOD_CONE` and its outer
 /// `HOOD_PENUMBRA` part falls away smoothly; the hood's rim is the cone's.
-/// Nothing goes above the horizontal, and on the wall's side the rim hangs
-/// `HOOD_TILT + HOOD_CONE - 90°` (35°) past straight down: the wall behind
+/// Away from the wall the rim reaches `HOOD_CONE - HOOD_TILT` (5°) above the
+/// horizontal, where nothing is drawn to catch it, and on the wall's side it
+/// hangs `HOOD_TILT + HOOD_CONE - 90°` (35°) past straight down: the wall behind
 /// and above the fitting is unlit, and what the lamp lights is the door's
 /// head and frame, the threshold and the walk. The lamp hangs 0.15 m off
 /// the wall over a door whose head is 0.3 m under it. A light straight
