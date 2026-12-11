@@ -14,6 +14,7 @@
 use engine::audio::AudioContext;
 use engine::dmath::DMath;
 use game::Game;
+use std::collections::BTreeSet;
 
 const SR: f64 = 48000.0;
 /// 50 ms
@@ -344,6 +345,81 @@ fn signatures_are_heard() {
     assert!(open.len() >= 6, "signatures in the open: {}", open.len());
     assert!(loud_open * 4 >= open.len() * 3, "most signatures in the open rise 6 dB over the bed: {loud_open} of {}", open.len());
     assert!(loud * 5 >= heard.len() * 3, "well over half of all signatures rise 6 dB over the bed: {loud} of {}", heard.len());
+}
+
+/// The Building's floors sound the place's own far-off sounds (the groan,
+/// the wind over the void, a cooling panel, the rooms' thud, clank and
+/// door boom borrowed — `BUILDING_EVENTS`), and what comes stands out of
+/// the bed: nothing walks there (`LORE.md`), so no step, laugh, scream,
+/// radio, piano or dial tone may ever sound on them.
+#[test]
+fn the_buildings_signatures_are_the_places_own() {
+    let own: Vec<&'static str> = game::base::tables::BUILDING_EVENTS.iter().map(|(_, n)| *n).filter(|n| !n.is_empty()).collect();
+    let runs: Vec<(u32, i32)> = vec![(4242, 1), (4242, 2), (4242, 3)];
+    let floors: Vec<Vec<(String, f64)>> = std::thread::scope(|sc| {
+        let joins: Vec<_> = runs
+            .iter()
+            .map(|&(seed, level)| {
+                sc.spawn(move || {
+                    seed_native(0x115E_0000 ^ u64::from(seed) ^ ((level as u64) << 32));
+                    let mut r = start(seed, level);
+                    let mut times = vec![];
+                    let mut last = String::new();
+                    let mut t = 0.0;
+                    play(&mut r, 150.0, |g| {
+                        t += 1.0 / 60.0;
+                        if let Some(e) = g.ambient_log.last() {
+                            let key = format!("{}@{}", e.tag, e.at);
+                            if key != last {
+                                last = key;
+                                if e.tag.starts_with("sig-") {
+                                    times.push((t, e.tag.clone()));
+                                }
+                            }
+                        }
+                    });
+                    let w = windows(&r.pcm);
+                    let bed = median(&w[40..]);
+                    let mut out = vec![];
+                    for (at, tag) in &times {
+                        let a = (at / 0.05) as usize;
+                        let peak = w[a.min(w.len() - 1)..(a + 40).min(w.len())].iter().copied().fold(0.0, f64::max);
+                        out.push((tag.clone(), peak / bed));
+                        println!("seed {seed} L{level}: {tag} at {at:.1}s: +{:.1} dB over the bed", db(peak / bed));
+                    }
+                    save(&format!("building_signatures_{seed}_L{level}"), &r.pcm, &times.iter().map(|x| x.0).collect::<Vec<_>>());
+                    out
+                })
+            })
+            .collect();
+        joins.into_iter().map(|j| j.join().expect("a floor's run")).collect()
+    });
+    let mut heard = vec![];
+    for out in floors {
+        heard.extend(out);
+    }
+    assert!(heard.len() >= 5, "the place's own sounds come round: {} in 3 × 150 s", heard.len());
+    for (tag, _) in &heard {
+        let name = tag.trim_start_matches("sig-");
+        assert!(own.contains(&name), "{tag} sounds where nothing walks (the Building's own pool)");
+    }
+    // and what comes is heard: most rise 6 dB over the bed (the place is
+    // vast and quiet; a groan far off is the floor speaking). The three
+    // new sounds of the pool are held to it themselves, so the test fails
+    // with any of them at gain 0
+    let loud = heard.iter().filter(|(_, r)| *r >= 2.0).count();
+    println!("{loud} of {} of the place's own rise 6 dB over the bed", heard.len());
+    assert!(loud * 2 >= heard.len(), "most of the place's own sounds rise 6 dB over the bed: {loud} of {}", heard.len());
+    let new_sounds: Vec<(&str, f64)> = heard
+        .iter()
+        .filter(|(tag, _)| ["groan", "windVoid", "panelTick"].iter().any(|n| tag.ends_with(n)))
+        .map(|(tag, r)| (tag.trim_start_matches("sig-"), *r))
+        .collect();
+    let distinct: BTreeSet<&str> = new_sounds.iter().map(|(n, _)| *n).collect();
+    assert!(distinct.len() >= 2, "the place's own new sounds come round: {distinct:?} of them in 3 × 150 s");
+    for (name, ratio) in &new_sounds {
+        assert!(*ratio >= 2.0, "sig-{name} rises only +{:.1} dB over the bed", db(*ratio));
+    }
 }
 
 #[test]

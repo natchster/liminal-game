@@ -497,6 +497,34 @@ impl Game {
         self.blip(rand2(900.0, 1400.0), 0.06, "sine", 0.08, None, 0.0, 0.0);
         self.blip(rand2(200.0, 400.0), 0.15, "sine", 0.05, None, 0.03, 0.0);
     }
+    /// The Building's own far-off sounds (`BUILDING_EVENTS`): nothing walks
+    /// there (`LORE.md`), so what recurs is the place itself. A groan of
+    /// the structure under load: two detuned low voices gliding down, and
+    /// metal settling as it comes to rest (above the lamps' hum, so it
+    /// carries: `rules/audio.md`)
+    pub fn sfx_groan(&self) {
+        self.blip(rand2(78.0, 92.0), 2.4, "sine", 0.14, Some(rand2(50.0, 58.0)), 0.0, 0.0);
+        self.blip(rand2(80.0, 94.0), 2.4, "triangle", 0.09, Some(rand2(51.0, 59.0)), 0.05, 0.0);
+        self.noise_burst(0.04, 1900.0, 6.0, 0.05, "bandpass", None, 2.2, 0.0);
+        self.blip(rand2(280.0, 380.0), 0.35, "sine", 0.035, None, 2.25, 0.0);
+    }
+    /// Air over the void's mouth: a wide band of wind swelling in, falling
+    /// in pitch as it dies (the Building's own pool)
+    pub fn sfx_wind_void(&self) {
+        self.noise_burst_from(rand2(0.0, 0.95), 1.6, 4.5, rand2(380.0, 520.0), 0.8, 0.10, "bandpass", Some(260.0), 0.0);
+        self.noise_burst_from(rand2(0.0, 0.95), 2.0, 4.0, 140.0, 0.6, 0.06, "lowpass", None, 0.3);
+    }
+    /// A cooling panel ticking far off: hard little clicks slowing apart,
+    /// each with its low body (the Building's own pool)
+    pub fn sfx_panel_tick(&self) {
+        let mut d = 0.0;
+        let step = rand2(0.35, 0.55);
+        for k in 0..4 {
+            self.blip(rand2(2100.0, 2600.0), 0.02, "sine", 0.06, None, d, 0.0);
+            self.noise_burst(0.015, rand2(2400.0, 3000.0), 7.0, 0.05, "bandpass", None, d, 0.0);
+            d += step * (1.0 + k as f64 * 0.35);
+        }
+    }
     /// Dial tone: 350 + 440 Hz for half a second
     pub fn sfx_dial_tone(&self) {
         self.blip(350.0, 0.5, "sine", 0.06, None, 0.0, 0.0);
@@ -1025,6 +1053,9 @@ impl Game {
             "radioStatic" | "radio_static" => self.sfx_radio_static(),
             "paperRustle" | "paper_rustle" => self.sfx_paper_rustle(),
             "drip" => self.sfx_drip(),
+            "groan" => self.sfx_groan(),
+            "windVoid" | "wind_void" => self.sfx_wind_void(),
+            "panelTick" | "panel_tick" => self.sfx_panel_tick(),
             "dialTone" | "dial_tone" => self.sfx_dial_tone(),
             "distantFootsteps" | "distant_footsteps" => self.sfx_distant_footsteps(),
             "glitch" => self.sfx_glitch(),

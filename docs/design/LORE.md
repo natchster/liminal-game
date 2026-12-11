@@ -1443,7 +1443,12 @@ cold was settled when the floor was made.
   out of it, heard before it is seen.
 - The Building sounds as big as it is: a long, sparse tail over the void in
   each of its places, the hum of the lamps over the cells, and the siren
-  from its loudspeakers when it comes.
+  from its loudspeakers when it comes. Nothing walks there, so what recurs
+  far off is the place itself: a groan of the structure under load, air
+  over the void's mouth, a panel ticking as it cools, now and then a door
+  booming somewhere in the block, a thud or a clank of metal settling —
+  never a step, a laugh, a scream, a radio, a piano or a phone's tone,
+  which say that people are near.
 - A lit vending machine is a second ballast at the lamps' 120 Hz, from
   behind its glass, with its fan's soft air under it. Now and then, near
   one, its motor whines and a coil turns by itself. A dead one's flap,

@@ -14,7 +14,7 @@ use game::Game;
 use game::audio::ambient::{CADENCES, GLITCH_MSGS, HALLUC_WHISPERS, SIG_APART, prop_falloff, sig_carry};
 use game::base::records::Panel;
 use game::base::state::WEATHER_BIASES;
-use game::base::tables::AMBIENT_EVENTS;
+use game::base::tables::{AMBIENT_EVENTS, BUILDING_EVENTS};
 use std::collections::BTreeSet;
 
 /// Every `*_positions` list, as `&mut` (generated from positions.rs).
@@ -164,6 +164,9 @@ fn live_level(seed: u32, weather: usize) -> Game {
     g.init_render(&Tex::data_rgba(vec![255; 4], 1, 1));
     g.audio_init_with(AudioContext::new_offline(48000.0));
     g.current_seed = seed.wrapping_mul(2654435761);
+    // (a rooms floor: the ambient tests are the rooms'; the Building's
+    // floors take their own pool and have their own test)
+    g.level_num = 5;
     g.apply_weather_bias(&WEATHER_BIASES[weather]);
     g.state = "playing".into();
     let (sx, sz) = (g.player.pos.x, g.player.pos.z);
@@ -405,6 +408,58 @@ fn every_weather_for_minutes() {
     assert!(settle_any, "no settle chord in any weather");
     assert!(halluc_any, "no hallucination in any weather");
     assert!(halluc_msg_any, "no hallucination whisper text in any weather");
+}
+
+/// The Building's floors draw their signature sounds from the place's own
+/// pool (`BUILDING_EVENTS`): nothing walks there (`LORE.md`), so what
+/// recurs far off is the place itself — never the rooms' steps, laughter,
+/// screams, radios, pianos or dial tones, which say that people are near;
+/// and the rooms never draw the Building's own sounds (a groan of the
+/// structure, air over the void, a cooling panel).
+#[test]
+fn the_buildings_floors_take_the_places_own_signatures() {
+    let own: Vec<&str> = BUILDING_EVENTS.iter().map(|(_, n)| *n).collect();
+    let mut drew_new = BTreeSet::new();
+    for (seed, level) in [(4242u32, 1), (77, 2), (1999, 3), (7, 1), (17, 2), (31, 3), (3, 1)] {
+        let (mut g, _) = Game::test_level(seed, 25);
+        g.init_render(&Tex::data_rgba(vec![255; 4], 1, 1));
+        g.audio_init_with(AudioContext::new_offline(48_000.0));
+        g.current_seed = seed.wrapping_mul(2_654_435_761);
+        g.apply_weather_bias(&WEATHER_BIASES[3]);
+        g.state = "playing".into();
+        g.level_num = level;
+        g.pick_signatures();
+        assert!((3..=4).contains(&g.amb_signatures.len()), "L{level}: {} signatures", g.amb_signatures.len());
+        for s in &g.amb_signatures {
+            assert!(own.contains(&s.name), "L{level}: {} is not the place's own sound", s.name);
+            drew_new.insert(s.name);
+            // a sound the place has no source for can never sound there
+            for banned in ["distantFootsteps", "distantScream", "laugh", "radioStatic", "piano", "dialTone", "moan", "breath", "chime"] {
+                assert_ne!(s.name, banned, "L{level}: {banned} sounds where nothing walks");
+            }
+        }
+    }
+    // the place's own sounds are drawn, not only the rooms' thud and clank
+    // borrowed whole
+    for name in ["groan", "windVoid", "panelTick"] {
+        assert!(drew_new.contains(name), "{name} never drawn on the Building's floors");
+    }
+    // and the rooms' floors never draw the Building's own
+    for (seed, level) in [(4242u32, 6), (77, 8)] {
+        let (mut g, _) = Game::test_level(seed, 25);
+        g.init_render(&Tex::data_rgba(vec![255; 4], 1, 1));
+        g.audio_init_with(AudioContext::new_offline(48_000.0));
+        g.current_seed = seed.wrapping_mul(2_654_435_761);
+        g.apply_weather_bias(&WEATHER_BIASES[3]);
+        g.state = "playing".into();
+        g.level_num = level;
+        g.pick_signatures();
+        for s in &g.amb_signatures {
+            for own_name in ["groan", "windVoid", "panelTick"] {
+                assert_ne!(s.name, own_name, "L{level}: the Building's {own_name} sounds in the rooms");
+            }
+        }
+    }
 }
 
 #[test]
@@ -819,6 +874,7 @@ fn signatures_are_stable_per_level() {
     let level = |current_seed: u32, weather: usize| {
         let (mut g, _) = Game::test_level(4242, 31);
         g.current_seed = current_seed;
+        g.level_num = 5; // a rooms floor: its signatures come from AMBIENT_EVENTS
         g.apply_weather_bias(&WEATHER_BIASES[weather]);
         g
     };

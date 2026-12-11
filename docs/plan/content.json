@@ -1129,10 +1129,10 @@
       ],
       "id": "sound/ambient",
       "kind": "sound",
-      "last_checked": "2026-11-29",
+      "last_checked": "2026-12-11",
       "last_human_review": null,
       "name": "ambient events, signatures and beds",
-      "notes": "The ballast's hum sits at the nearest lit lamp of your own storey (Game::hum_lamp, code review 4b; by the floor plan alone, on the Building, another storey's lamp at a sixth of the walks' tiles): tests/building_floors.rs the_hum_sits_at_a_lamp_of_your_storey.",
+      "notes": "The ballast's hum sits at the nearest lit lamp of your own storey (Game::hum_lamp, code review 4b; by the floor plan alone, on the Building, another storey's lamp at a sixth of the walks' tiles): tests/building_floors.rs the_hum_sits_at_a_lamp_of_your_storey. Since the Building's fourth pass (X1) the Building's floors draw their signature sounds from the place's own pool (BUILDING_EVENTS: thud, clank, doorSlam, a groan of the structure, air over the void, a cooling panel), never the rooms' steps, laughter, screams, radios, pianos or dial tones, which say that people are near where nothing walks: tests/ambient.rs the_buildings_floors_take_the_places_own_signatures, tests/listen.rs the_buildings_signatures_are_the_places_own (18 of 21 rising 6 dB over the bed, which fails with a sound at gain 0; WAVs target/listen/building_signatures_*). No person has listened to the groan, the wind or the panel.",
       "passes": {
         "test:backrooms/listen": true,
         "test:game/ambient": true,

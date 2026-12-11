@@ -769,3 +769,12 @@ pub const AMBIENT_EVENTS: [(f64, &str); 17] = [
     (2.0, "pageFlip"),
     (3.0, ""),
 ];
+
+/// The pool the Building's floors draw their signature sounds from instead
+/// (`LORE.md`, *The sound of the place*): nothing walks there, so what
+/// recurs far off is the place itself — concrete, metal, doors somewhere
+/// in the block, air over the void — never the rooms' steps, laughter,
+/// screams, radios, pianos or dial tones, which say that people are near.
+/// `""` is the silent entry, as in `AMBIENT_EVENTS`.
+pub const BUILDING_EVENTS: [(f64, &str); 7] =
+    [(3.0, "thud"), (3.0, "clank"), (2.0, "doorSlam"), (2.5, "groan"), (2.5, "windVoid"), (1.5, "panelTick"), (3.0, "")];

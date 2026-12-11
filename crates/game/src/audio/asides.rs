@@ -1032,6 +1032,17 @@ mod tests {
                 assert!(Use::Startle.subjects().contains(&s), "{sig}: {s}");
             }
         }
+        // the Building's own pool: only a bang startles there (`LORE.md`,
+        // your asides), and the place's own far-off sounds — a groan, air
+        // over the void, a cooling panel — are none of them sudden
+        for (_, sig) in crate::base::tables::BUILDING_EVENTS {
+            if let Some(s) = startle_of(sig) {
+                assert_eq!(s, "bang", "{sig}: on the Building's floors only a bang startles");
+            }
+        }
+        for sig in ["groan", "windVoid", "panelTick"] {
+            assert!(startle_of(sig).is_none(), "{sig} is not a sudden sound");
+        }
         assert!(Use::Startle.subjects().contains(&"steps"), "the stalker's steps (director)");
         let mut g = bare(1);
         for level in 1..=30 {

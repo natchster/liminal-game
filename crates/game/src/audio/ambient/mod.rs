@@ -98,6 +98,12 @@ pub fn sig_carry(name: &str) -> SigCarry {
     match name {
         "doorSlam" => SigCarry { near: 22.0, far: 55.0, ref_dist: 14.0, gain: 4.5 },
         "thud" | "clank" => SigCarry { near: 22.0, far: 55.0, ref_dist: 14.0, gain: 9.0 },
+        // the Building's own pool: the place is vast, so its far-off sounds
+        // carry as far as the rooms' loudest (a groan of the structure, air
+        // over the void; a cooling panel only a hall's width)
+        "groan" => SigCarry { near: 22.0, far: 55.0, ref_dist: 14.0, gain: 13.0 },
+        "windVoid" => SigCarry { near: 24.0, far: 60.0, ref_dist: 14.0, gain: 11.0 },
+        "panelTick" => SigCarry { near: 10.0, far: 20.0, ref_dist: 6.0, gain: 22.0 },
         "moan" => SigCarry { near: 22.0, far: 55.0, ref_dist: 14.0, gain: 17.5 },
         "distantScream" => SigCarry { near: 22.0, far: 55.0, ref_dist: 14.0, gain: 7.5 },
         "piano" | "distantFootsteps" => SigCarry { near: 20.0, far: 42.0, ref_dist: 14.0, gain: 11.2 },
@@ -586,8 +592,19 @@ impl Game {
     pub fn pick_signatures(&mut self) {
         self.amb_signatures.clear();
         let mut r = SplitMix64::new(self.current_seed, SIG_SALT);
-        let mut pool: Vec<(f64, &'static str)> =
-            if self.biased_ambient.is_empty() { AMBIENT_EVENTS.to_vec() } else { self.biased_ambient.clone() };
+        // (the Building's floors take the place's own pool: nothing walks
+        // there, so what recurs far off is the place itself — concrete,
+        // metal, doors somewhere in the block, air over the void — never
+        // the rooms' steps, laughter, screams, radios, pianos or dial
+        // tones, which say that people are near (`LORE.md`, *The sound of
+        // the place*))
+        let mut pool: Vec<(f64, &'static str)> = if crate::level::building::Style::of_level(self.level_num).is_some() {
+            BUILDING_EVENTS.to_vec()
+        } else if self.biased_ambient.is_empty() {
+            AMBIENT_EVENTS.to_vec()
+        } else {
+            self.biased_ambient.clone()
+        };
         pool.retain(|e| !SIG_NOT_PLACES.contains(&e.1));
         let n = if r.next() < 0.5 { 3 } else { 4 };
         let mut names = vec![];
@@ -674,7 +691,11 @@ impl Game {
                 best.map(|(c, _)| c)
             };
             if let Some(c) = best_of(SIG_APART).or_else(|| best_of(0.1)) {
-                out.push(v3(c.0, SIG_Y, c.1));
+                // (the Building's walks stand at many heights: the sound
+                // comes from 1.4 m over the floor of its own tile, as on
+                // the rooms' one plane)
+                let y = self.floor_y_at(c.0, c.1) + SIG_Y;
+                out.push(v3(c.0, y, c.1));
             }
         }
         out

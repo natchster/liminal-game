@@ -364,6 +364,12 @@ what sounds is rendered to a WAV and, where the rules say so, left for a
 person's ears. The bundle is rebuilt at X25; every commit is pushed as it
 lands.
 
+## The fourth pass's progress
+
+| # | Commit | Notes |
+|---|---|---|
+| X1 | (this commit) | **The Building's own signature pool** (`base::tables::BUILDING_EVENTS`: thud, clank, doorSlam, a groan of the structure, air over the void, a cooling panel, the silent entry; drawn in `pick_signatures` when `Style::of_level` says the floor is the Building's). Its floors had taken the "normal" weather's whole pool, so a signature on the Well could be steps, a laugh, a scream or a piano, against "nothing walks there" (`LORE.md`; found by the `lore-keeper` on the asides, A5). The new sounds (`sfx_groan`: two detuned low voices gliding down and metal settling above the lamps' hum; `sfx_wind_void`: a wide band of wind swelling in and falling; `sfx_panel_tick`: hard little clicks slowing apart), each with a `sig_carry` of its own (the groan and the wind as far as the rooms' loudest, the panel a hall's width), and a signature's spot now stands 1.4 m over the floor of its own tile (`floor_y_at`), where the Building's walks are at many heights. `tests/ambient.rs` `the_buildings_floors_take_the_places_own_signatures` (seven Building floors draw only the place's own, the groan, the wind and the panel among them, and no step, laugh, scream, radio, piano, dial tone, moan, breath or chime ever; the rooms' floors never draw the Building's own); `tests/listen.rs` `the_buildings_signatures_are_the_places_own` (three floors played 150 s: 21 of the place's sounds came, every one from the pool, 18 rising 6 dB over the bed; WAVs `target/listen/building_signatures_*`); `audio::asides` `every_subject_the_game_posts_is_one_it_knows` holds that on the Building only a bang startles and the place's own sounds are never sudden. `LORE.md` (*The sound of the place*) says what recurs far off there and what never may; checked against the canon (every sound has a source the place has; a door booming somewhere in the block keeps the rooms' own treatment of a slam no one slams). No fixture, golden or reference level moves (the pool draws at a level's start from its own stream); the signatures' draws are per fire, as before |
+
 ## The Building's light made honest (2026-12-05)
 
 **Why.** The Building's visual playtest left five items "for a person"; four
