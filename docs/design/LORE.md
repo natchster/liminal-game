@@ -320,9 +320,10 @@ What every floor of the Building has:
   must take.
 - **Walks that go nowhere** each end on something: almond water, a
   battery, or one of the Building's torn notes.
-- **The door down**, at the foot of its stair tower, whose windows are lit a
-  storey apart all the way up: you see its light across the void from where
-  you arrive, long before you find the way to it.
+- **The door down**, at the foot of its stair tower, whose stairwell windows
+  are lit a storey apart all the way up: you see its light across the void
+  from where you arrive, long before you find the way to it, and near it the
+  flights and their rails behind the glass.
 - **Storey numbers** painted by the flights (in the thousands on the first
   floor, counting down as you go down), **loudspeakers** on the walls, and
   the residents' notices.

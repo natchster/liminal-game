@@ -236,6 +236,36 @@
     },
     {
       "checks": [
+        "test:backrooms/void",
+        "test:backrooms/facade",
+        "test:backrooms/building_floors",
+        "shots:4242_L1_well",
+        "shots:4242_L2_spawn",
+        "shots:4242_L2_stair_halls",
+        "shots:4242_L3_spawn",
+        "shots:4242_L3_works",
+        "shots:way_in_mid"
+      ],
+      "id": "building/light",
+      "kind": "system",
+      "last_checked": "2026-12-11",
+      "last_human_review": null,
+      "name": "the Building's light made honest: the door lamps hooded and carrying their own fittings, the void a dark haze with sheets of depth, the door tower's lit windows stairwell windows near and far",
+      "notes": "The light pass (docs/plan/MEGASTRUCTURE.md, the Building's light made honest, I6-I9): the pooled light of a cell's door lamp is aimed and coned as a hooded bulkhead throws it (60 deg below the horizontal, a 65 deg half-angle), so the wall behind and above the fitting is unlit while the door's head, the threshold and the walk are lit; the fitting itself is built in the wall's frame (a lens, a source that shows through it, a hood outside the lamp's own cone, a guard of thin bars: a bulkhead in the Well, an iron lantern in the Stair Halls, a floodlight in the Works); the void's clear colour is the Building's dark haze as the frame draws it, the far plane reaches the end of what is drawn (230 m), and six sheets of haze lie from 32 m under the lowest walk toward the fog's floor, each thinner than the one under it; and a lit window of the door tower is a stairwell's window, near a walk with its flight and rail behind the glass, across the void baked into its room's one quad under the same lit reveal. Held by tests/void.rs, tests/facade.rs and tests/building_floors.rs, and preferred blind at every round that showed a difference (two reviews for the hood, four for the fitting, two for the void, one 15-0-0 for the windows; tests/review/verdicts.jsonl). The Stair Halls' lantern seen from the side tied three times and is left for a person; the self-assembly's fog seen from above still ends against the far facade in a razor-straight line with two pale squares in it, and an angular slab hangs unsupported in the black in one Stair Halls view (both found on the way, on both sides of every pair: older than the pass). No person has looked.",
+      "passes": {
+        "test:backrooms/void": true,
+        "test:backrooms/facade": true,
+        "test:backrooms/building_floors": true,
+        "shots:4242_L1_well": true,
+        "shots:4242_L2_spawn": true,
+        "shots:4242_L2_stair_halls": true,
+        "shots:4242_L3_spawn": true,
+        "shots:4242_L3_works": true,
+        "shots:way_in_mid": true
+      }
+    },
+    {
+      "checks": [
         "shots:hound_2m",
         "shots:hound_4m",
         "shots:hound_8m",
