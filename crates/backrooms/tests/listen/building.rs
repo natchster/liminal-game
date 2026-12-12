@@ -22,7 +22,7 @@ fn the_buildings_signatures_are_the_places_own() {
                     let mut times = vec![];
                     let mut last = String::new();
                     let mut t = 0.0;
-                    play(&mut r, 150.0, |g| {
+                    play(&mut r, 120.0, |g| {
                         t += 1.0 / 60.0;
                         if let Some(e) = g.ambient_log.last() {
                             let key = format!("{}@{}", e.tag, e.at);
@@ -65,7 +65,7 @@ fn the_buildings_signatures_are_the_places_own() {
     for out in floors {
         heard.extend(out);
     }
-    assert!(heard.len() >= 5, "the place's own sounds come round: {} in 3 × 150 s", heard.len());
+    assert!(heard.len() >= 5, "the place's own sounds come round: {} in 3 × 120 s", heard.len());
     for (tag, _, _) in &heard {
         let name = tag.trim_start_matches("sig-");
         assert!(own.contains(&name), "{tag} sounds where nothing walks (the Building's own pool)");
@@ -84,7 +84,7 @@ fn the_buildings_signatures_are_the_places_own() {
         .map(|(tag, r, h)| (tag.trim_start_matches("sig-"), *r, *h))
         .collect();
     let distinct: BTreeSet<&str> = new_sounds.iter().map(|(n, _, _)| *n).collect();
-    assert!(distinct.len() >= 2, "the place's own new sounds come round: {distinct:?} of them in 3 × 150 s");
+    assert!(distinct.len() >= 2, "the place's own new sounds come round: {distinct:?} of them in 3 × 120 s");
     for (name, ratio, hush) in &new_sounds {
         if *hush < 0.3 {
             assert!(*ratio >= 2.0, "sig-{name} rises only +{:.1} dB over the bed", db(*ratio));

@@ -1127,6 +1127,15 @@ impl Game {
         self.log_ambient("exit-call-answer", Some(x), Some(z), Some(pan));
     }
 
+    /// The nearest of a place's fixed far-off anchors to the player, with
+    /// its distance (the Building's chains, washing and lift cage: the
+    /// pass's sound anchors, X3-X5)
+    fn nearest_anchor(&self, list: &[Vec3]) -> Option<(Vec3, f64)> {
+        let p = self.player.pos;
+        let near = list.iter().copied().min_by(|a, b| hypot2(a.x - p.x, a.z - p.z).total_cmp(&hypot2(b.x - p.x, b.z - p.z)))?;
+        Some((near, hypot2(near.x - p.x, near.z - p.z)))
+    }
+
     /// The Stair Halls' chains shift in the air, far off the walks they hang
     /// over: a creak of links and a link settling, from the nearest chain
     /// the dressing hung (`pp.building_chains`, at its free end), sparse —
@@ -1139,11 +1148,7 @@ impl Game {
         {
             return;
         }
-        let p = self.player.pos;
-        let near =
-            self.building_chains.iter().copied().min_by(|a, b| hypot2(a.x - p.x, a.z - p.z).total_cmp(&hypot2(b.x - p.x, b.z - p.z)));
-        let Some(c) = near else { return };
-        let d = hypot2(c.x - p.x, c.z - p.z);
+        let Some((c, d)) = self.nearest_anchor(&self.building_chains) else { return };
         if d > CHAIN_HEARD {
             // (the place is quiet and the chains are long: a shift carries
             // far over the void, but not from the floor's far side)
@@ -1168,11 +1173,7 @@ impl Game {
         {
             return;
         }
-        let p = self.player.pos;
-        let near =
-            self.building_laundry.iter().copied().min_by(|a, b| hypot2(a.x - p.x, a.z - p.z).total_cmp(&hypot2(b.x - p.x, b.z - p.z)));
-        let Some(c) = near else { return };
-        let d = hypot2(c.x - p.x, c.z - p.z);
+        let Some((c, d)) = self.nearest_anchor(&self.building_laundry) else { return };
         // (the floor's condition: the share of its washing, which also chose
         // which lines hang — the less there is, the less it sounds)
         let laundry = crate::world::building_dress::Condition::of(self.current_seed).laundry;
@@ -1204,8 +1205,7 @@ impl Game {
         if !amb_due(&mut self.building_lift_t, dt, m) {
             return;
         }
-        let p = self.player.pos;
-        let d = hypot2(at.x - p.x, at.z - p.z);
+        let d = hypot2(at.x - self.player.pos.x, at.z - self.player.pos.z);
         if d > LIFT_HEARD {
             self.building_lift_t = rand2(30.0, 60.0);
             return;

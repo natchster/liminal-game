@@ -207,7 +207,7 @@ the bench run and the tests made quicker.
 | X3 | The chains of the Stair Halls heard — done |
 | X4 | The Well's washing sounds — done |
 | X5 | The hung lift cage's cables — done |
-| X6 | Maintenance: anchors, bench, tests |
+| X6 | Maintenance: anchors, bench, tests — done |
 | X7 | The lamp posts stop a body (15) |
 | X8 | The hatch drawn at rest |
 | X9 | The knock's raps read on any draw (22) |
