@@ -882,3 +882,23 @@ fn an_unsealed_cell_lets_the_fog_in() {
         }
     }
 }
+
+/// The Well's lift cage is silent while the fog stands over it (the cage
+/// hangs in it, and the fog's own sound is everything then), and shifts on
+/// its cables again once the fog has sunk below it (`amb_building_lift`).
+#[test]
+fn the_lift_cage_is_silent_under_the_fog() {
+    let mut g = floor(4242, 1);
+    g.god_mode = true;
+    let at = g.lift_at.expect("the Well hung its cage");
+    // the fog standing over the cage: a shift is due and stays unheard
+    g.assembly.stage = Stage::Crest;
+    g.assembly.y = at.y + 4.0;
+    g.building_lift_t = 0.1;
+    step(&mut g, 4.0);
+    assert!(g.ambient_log.iter().all(|e| e.tag != "lift-cables"), "the cage shifted while the fog stood over it");
+    // the fog sunk below the cage: the shift comes
+    g.assembly.y = at.y - 8.0;
+    step(&mut g, 3.0);
+    assert!(g.ambient_log.iter().any(|e| e.tag == "lift-cables"), "the cage never shifted once the fog had sunk below it");
+}

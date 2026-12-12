@@ -74,9 +74,9 @@ that the emptiness is watching.*
 - **Goal: the hum and the room are always there.**
   - Rule: every sound comes from somewhere: a prop, a fixed signature spot, a
     fixture; your own voice (your cry, your asides) comes from you, in the
-    reverb of where you stand. *Test:* `tests/ambient.rs`, `tests/listen.rs` (gate).
+    reverb of where you stand. *Test:* `tests/ambient.rs`, `tests/listen/` (gate).
   - Rule: the mix holds its level; nothing piles up at a level's start.
-    *Test:* `tests/loudness.rs`, `tests/listen.rs` (gate).
+    *Test:* `tests/loudness.rs`, `tests/listen/` (gate).
 - **Goal: silence is a warning.**
   - Rule: the director's hush thins and softens the ambience before a peak.
     *Test:* `the_hush_quiets_the_ambience` (gate); whether it reads as a
@@ -117,7 +117,7 @@ that the emptiness is watching.*
   - Rule: the way down is found, not shown. No compass and no objective
     line; the door is lit into the light map and calls from where it stands.
     *Test:* the HUD has no compass (`tests/hud.rs`); `the_door_is_heard`
-    (gate, `tests/listen.rs`); the exit view in `--dump-level … --views`.
+    (gate, `tests/listen/`); the exit view in `--dump-level … --views`.
   - Rule: what guides you was made by someone or is the place itself,
     never a game's signpost: her marks are a hand you learn to read (one quirk through
     many kinds, less paper deeper down, never lit), and a cry is answered by

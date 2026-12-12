@@ -374,7 +374,10 @@ nothing sends it, and it does not announce itself, because it never comes.
 Nobody writes about it.
 
 **The lift.** In the Well, a lift cage hangs in the open shaft on its
-cables, stopped between storeys, its bulb still lit. Nothing reaches it.
+cables, stopped between storeys, its bulb still lit. Nothing reaches it;
+minutes apart, far across the void, the cage shifts where it hangs — a
+thin creak of cables taking its weight, a tick as it settles — and while
+the fog stands over the cage, it is silent.
 
 ## Places (zone archetypes)
 

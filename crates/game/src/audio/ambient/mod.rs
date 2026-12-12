@@ -88,11 +88,20 @@ const CHAIN_GAIN: f64 = 14.0;
 const LAUNDRY_HEARD: f64 = 40.0;
 const LAUNDRY_REF_DIST: f64 = 9.0;
 const LAUNDRY_GAIN: f64 = 15.0;
+/// The Well's lift cage (`amb_building_lift`): how far from a walk its
+/// shifting cables are still heard (m), the voice's reference distance and
+/// level. The cage hangs across the void, 20–80 m off: a landmark
+/// half-heard, so the sound is thin and the distance long.
+const LIFT_HEARD: f64 = 90.0;
+const LIFT_REF_DIST: f64 = 12.0;
+const LIFT_GAIN: f64 = 12.0;
 /// Salt of the stream that arms `building_chain_t` with the level (never
 /// the per-frame stream: a draw there moves every frame after it)
 const CHAIN_ARM_SALT: u64 = 0x9C4F_31B7_E082_6A15;
 /// Likewise for `building_laundry_t`
 const LAUNDRY_ARM_SALT: u64 = 0x51E8_C9A3_7D40_B6F9;
+/// Likewise for `building_lift_t`
+const LIFT_ARM_SALT: u64 = 0x2A7D_94C1_F8E5_03B6;
 
 /// How a signature sound carries: how far from the spawn its anchor lies
 /// (m), the reference distance of its voice slot (m) and its level.
@@ -560,6 +569,8 @@ impl Game {
         self.building_chain_t = cr.range(10.0, 35.0);
         let mut lr = SplitMix64::new(self.current_seed, LAUNDRY_ARM_SALT);
         self.building_laundry_t = lr.range(8.0, 30.0);
+        let mut lir = SplitMix64::new(self.current_seed, LIFT_ARM_SALT);
+        self.building_lift_t = lir.range(20.0, 60.0);
         self.pick_signatures();
         self.pick_bed_anchors();
         self.exit_call_t = 3.0;
@@ -892,6 +903,7 @@ impl Game {
         self.amb_exit(dt, &m);
         self.amb_building_chains(dt, &m);
         self.amb_building_laundry(dt, &m);
+        self.amb_building_lift(dt, &m);
         self.amb_shift_bend(dt);
         // Electric surge dim countdown (drives panel dim). Outside the
         // electric branch so a mid-surge weather change still decays the dim.
@@ -1171,6 +1183,36 @@ impl Game {
         self.building_laundry_t = rand2(20.0, 50.0) / laundry.max(0.25) * m.timer_mul;
         let pan = self.play_from(c.x, c.y, c.z, LAUNDRY_REF_DIST, LAUNDRY_GAIN * m.gain, SIG_OCCLUDE, |g| g.sfx_laundry());
         self.log_ambient("laundry", Some(c.x), Some(c.z), Some(pan));
+    }
+
+    /// The Well's lift cage shifts on its cables as it hangs, far across the
+    /// void (nothing reaches it; the cage only shifts): thin high creaks
+    /// where the cables take its weight and a tick as it settles, from the
+    /// cage, sparse — minutes apart, a landmark half-heard. Silent while the
+    /// fog stands over it (the cage hangs in it, and the fog's own sound is
+    /// everything then).
+    fn amb_building_lift(&mut self, dt: f64, m: &AmbMix) {
+        let Some(at) = self.lift_at else { return };
+        if crate::level::building::Style::of_level(self.level_num) != Some(crate::level::building::Style::Well) {
+            return;
+        }
+        // (the timer holds while the fog stands over the cage, and counts
+        // on when it has sunk)
+        if self.assembly.up() && self.assembly.y >= at.y {
+            return;
+        }
+        if !amb_due(&mut self.building_lift_t, dt, m) {
+            return;
+        }
+        let p = self.player.pos;
+        let d = hypot2(at.x - p.x, at.z - p.z);
+        if d > LIFT_HEARD {
+            self.building_lift_t = rand2(30.0, 60.0);
+            return;
+        }
+        self.building_lift_t = rand2(45.0, 110.0) * m.timer_mul;
+        let pan = self.play_from(at.x, at.y + 2.0, at.z, LIFT_REF_DIST, LIFT_GAIN * m.gain, SIG_OCCLUDE, |g| g.sfx_lift_cables());
+        self.log_ambient("lift-cables", Some(at.x), Some(at.z), Some(pan));
     }
 
     /// Sanity-crossing chimes and flashes, the

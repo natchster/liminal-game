@@ -151,7 +151,7 @@ line (`i_cant`, read too calmly) have none. That is where the bake-off
   is at −16 LUFS, true peak −1 dBTP) into the soundscape's `world` bus:
   centred, your own voice, but in the reverb of the place you stand. The
   formant cry (`sfx_cry`) stays as the fallback when no line can be said.
-- **Heard**: `tests/listen.rs`'s `the_cry_is_your_voice` (a cry on level
+- **Heard**: `tests/listen/`'s `the_cry_is_your_voice` (a cry on level
   5: 25.9 dB over the room in the voice's band, peaks at −2.1 dBFS; with
   `VOICE_GAIN` at 0 it fails at 5.1 dB). The formant cry it replaced stood
   36 dB over the room and hit 0 dBFS: it clipped.

@@ -544,6 +544,8 @@ pub struct Game {
     pub building_chain_t: f64,
     /// The Well's washing, flapping and creaking far off (`amb_building_laundry`)
     pub building_laundry_t: f64,
+    /// The Well's lift cage, shifting on its cables far off (`amb_building_lift`)
+    pub building_lift_t: f64,
     /// The chains the Stair Halls' dressing hung, each at its free end
     /// (`world::building_dress::dress_halls`; the lower end with its ring,
     /// the part that sways). They hang over the void, far off the walks:
@@ -1137,6 +1139,7 @@ impl Game {
             chain_jangle_timer: 0.0,
             building_chain_t: 0.0,
             building_laundry_t: 0.0,
+            building_lift_t: 0.0,
             building_chains: vec![],
             building_laundry: vec![],
             paper_rustle_timer: 0.0,

@@ -94,7 +94,7 @@ seen through search-result summaries, not read in full; those are marked
 - Used for:
   - **The hush.** As something comes, the ambience goes quiet: one-shots soften and hold, the room tone and the lights' hum sink away, and glitches and flicker waves wait (`Game::amb_hush`, driven by `director.hush`).
   - **No random filler.** The centred, random ambience loop went, replaced by sounds from places.
-  - **Measured against the bed.** The listening test measures every check against the room's bed (`crates/backrooms/tests/listen.rs`).
+  - **Measured against the bed.** The listening test measures every check against the room's bed (`crates/backrooms/tests/listen/`).
 
 **[Seeing with your ears: the audio of Alien: Isolation](https://pcgamer.com/the-audio-of-alien-isolation)** (PC Gamer), with **[Listen or Die](https://audiotechnology.com/?p=29542)** (AudioTechnology), **[Sam Cooper on Alien: Isolation's sound](https://mcvuk.com/?p=75051)** (MCV) and **[The Sound Architect on Alien: Isolation](https://www.thesoundarchitect.co.uk/alienisolation/)** *(summary only)*.
 - Say: in Alien: Isolation, listening is survival. The creature's footsteps had to sound alive rather than mechanical, and the sound team worked with conditioning, misdirection and dynamic contrast.

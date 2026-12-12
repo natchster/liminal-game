@@ -45,7 +45,7 @@ seed 4242, levels 5–11):
 |---|---|---|
 | W0 | Research (two notes), the prototypes, this design | the notes; `lore-keeper` on the design's canon (with W4) |
 | W1 | **The window**: the opening cut in the wall, the two kinds (Blender batch `w01`), glass, the blinds, the wear; the view (its texture from the CC0 photograph, the shader), the lamp outside, its light on the floor and its buzz; where windows are; the old window gone | blind review against the old windows; goldens, fixtures and the level sweep; materials lint; bench |
-| W2 | **The one behind the glass**: its body (MakeHuman CC0, a raincoat), drawn beyond the glass, its rule (the look, coming, the glass, through, its reach, going back), its sounds | `tests/creatures_rules.rs`, an arena for its counter, `tests/ecology.rs`, `tests/listen.rs`; its goldens; pacing and the beatable run |
+| W2 | **The one behind the glass**: its body (MakeHuman CC0, a raincoat), drawn beyond the glass, its rule (the look, coming, the glass, through, its reach, going back), its sounds | `tests/creatures_rules.rs`, an arena for its counter, `tests/ecology.rs`, `tests/listen/`; its goldens; pacing and the beatable run |
 | W3 | **Covering, and what it learns**: the blind as a verb (its rattle heard), papered windows, the lower lamp | tests; the rule follower |
 | W4 | **The canon and the reviews**: `LORE.md`, `ENTITIES.md`, `PLAYTEST.md`, `QUALITY.md`, the ledger; `lore-keeper` rounds; blind reviews of the windows and the figure; full check, bench | the reviews, the full check |
 

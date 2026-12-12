@@ -63,7 +63,7 @@ The plan and the rules every creature keeps are in `docs/design/ENTITIES.md`
    untouched, ≤ 60% killed; when a counter fails, read the trials before
    tuning: `ARENA_DEBUG`), and learned (`learned_uses`: the mark its new
    behaviour leaves; the counter as good as before); `tests/ecology.rs`
-   (where it lives); `tests/listen.rs` (its signature over the room);
+   (where it lives); `tests/listen/` (its signature over the room);
    its counter in `tests/rule_follower/mod.rs`, then `tests/beatable.rs`
    (≥ 90% of levels, no hard fail) and `the_whole_run_live`.
 7. **Silhouette and close-up.** Add it to `CREATURES` in

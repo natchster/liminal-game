@@ -17,6 +17,8 @@ use game::Game;
 use game::world::assembly::Stage;
 use std::collections::BTreeSet;
 
+mod building;
+
 const SR: f64 = 48000.0;
 /// 50 ms
 const WIN: usize = 2400;
@@ -346,81 +348,6 @@ fn signatures_are_heard() {
     assert!(open.len() >= 6, "signatures in the open: {}", open.len());
     assert!(loud_open * 4 >= open.len() * 3, "most signatures in the open rise 6 dB over the bed: {loud_open} of {}", open.len());
     assert!(loud * 5 >= heard.len() * 3, "well over half of all signatures rise 6 dB over the bed: {loud} of {}", heard.len());
-}
-
-/// The Building's floors sound the place's own far-off sounds (the groan,
-/// the wind over the void, a cooling panel, the rooms' thud, clank and
-/// door boom borrowed — `BUILDING_EVENTS`), and what comes stands out of
-/// the bed: nothing walks there (`LORE.md`), so no step, laugh, scream,
-/// radio, piano or dial tone may ever sound on them.
-#[test]
-fn the_buildings_signatures_are_the_places_own() {
-    let own: Vec<&'static str> = game::base::tables::BUILDING_EVENTS.iter().map(|(_, n)| *n).filter(|n| !n.is_empty()).collect();
-    let runs: Vec<(u32, i32)> = vec![(4242, 1), (4242, 2), (4242, 3)];
-    let floors: Vec<Vec<(String, f64)>> = std::thread::scope(|sc| {
-        let joins: Vec<_> = runs
-            .iter()
-            .map(|&(seed, level)| {
-                sc.spawn(move || {
-                    seed_native(0x115E_0000 ^ u64::from(seed) ^ ((level as u64) << 32));
-                    let mut r = start(seed, level);
-                    let mut times = vec![];
-                    let mut last = String::new();
-                    let mut t = 0.0;
-                    play(&mut r, 150.0, |g| {
-                        t += 1.0 / 60.0;
-                        if let Some(e) = g.ambient_log.last() {
-                            let key = format!("{}@{}", e.tag, e.at);
-                            if key != last {
-                                last = key;
-                                if e.tag.starts_with("sig-") {
-                                    times.push((t, e.tag.clone()));
-                                }
-                            }
-                        }
-                    });
-                    let w = windows(&r.pcm);
-                    let bed = median(&w[40..]);
-                    let mut out = vec![];
-                    for (at, tag) in &times {
-                        let a = (at / 0.05) as usize;
-                        let peak = w[a.min(w.len() - 1)..(a + 40).min(w.len())].iter().copied().fold(0.0, f64::max);
-                        out.push((tag.clone(), peak / bed));
-                        println!("seed {seed} L{level}: {tag} at {at:.1}s: +{:.1} dB over the bed", db(peak / bed));
-                    }
-                    save(&format!("building_signatures_{seed}_L{level}"), &r.pcm, &times.iter().map(|x| x.0).collect::<Vec<_>>());
-                    out
-                })
-            })
-            .collect();
-        joins.into_iter().map(|j| j.join().expect("a floor's run")).collect()
-    });
-    let mut heard = vec![];
-    for out in floors {
-        heard.extend(out);
-    }
-    assert!(heard.len() >= 5, "the place's own sounds come round: {} in 3 × 150 s", heard.len());
-    for (tag, _) in &heard {
-        let name = tag.trim_start_matches("sig-");
-        assert!(own.contains(&name), "{tag} sounds where nothing walks (the Building's own pool)");
-    }
-    // and what comes is heard: most rise 6 dB over the bed (the place is
-    // vast and quiet; a groan far off is the floor speaking). The three
-    // new sounds of the pool are held to it themselves, so the test fails
-    // with any of them at gain 0
-    let loud = heard.iter().filter(|(_, r)| *r >= 2.0).count();
-    println!("{loud} of {} of the place's own rise 6 dB over the bed", heard.len());
-    assert!(loud * 2 >= heard.len(), "most of the place's own sounds rise 6 dB over the bed: {loud} of {}", heard.len());
-    let new_sounds: Vec<(&str, f64)> = heard
-        .iter()
-        .filter(|(tag, _)| ["groan", "windVoid", "panelTick"].iter().any(|n| tag.ends_with(n)))
-        .map(|(tag, r)| (tag.trim_start_matches("sig-"), *r))
-        .collect();
-    let distinct: BTreeSet<&str> = new_sounds.iter().map(|(n, _)| *n).collect();
-    assert!(distinct.len() >= 2, "the place's own new sounds come round: {distinct:?} of them in 3 × 150 s");
-    for (name, ratio) in &new_sounds {
-        assert!(*ratio >= 2.0, "sig-{name} rises only +{:.1} dB over the bed", db(*ratio));
-    }
 }
 
 #[test]
@@ -1047,101 +974,6 @@ fn the_hush_quiets_the_ambience() {
     println!("events: {ev0:.5}/s ordinarily, {ev1:.5}/s hushed");
     assert!(bed1 < bed0, "the room tone dips");
     assert!(ev1 < ev0 * 0.5, "the events thin out and soften: {ev1:.5} vs {ev0:.5}");
-}
-
-/// `PILLARS.md` 3: silence is a warning. On the Building's floors the
-/// quiet's last seconds thin and soften the ambience before the siren
-/// sounds (`assembly::PRE_SIREN_HUSH`): the place holds its breath, and
-/// the siren breaks it.
-#[test]
-fn the_hush_before_the_siren_is_heard() {
-    let mut r = start(4242, 1);
-    r.g.god_mode = true;
-    // under a lit lamp, where the hum is the bed (a walk far from one has
-    // little to thin: there the quiet itself is the warning)
-    let lamp =
-        r.g.panels
-            .iter()
-            .filter(|p| p.bright >= 0.3 && (p.wx - r.g.player.pos.x).dpowi(2) + (p.wz - r.g.player.pos.z).dpowi(2) < 30.0 * 30.0)
-            .min_by(|a, b| {
-                let d = |p: &game::base::records::Panel| (p.wx - r.g.player.pos.x).dpowi(2) + (p.wz - r.g.player.pos.z).dpowi(2);
-                d(a).total_cmp(&d(b))
-            });
-    let l = lamp.expect("a lit lamp within 30 m of the arrival");
-    r.g.player.pos.y = r.g.floor_y_at(l.wx, l.wz) + game::prelude::EYE;
-    r.g.player.pos.x = l.wx;
-    r.g.player.pos.z = l.wz;
-    // a quiet with its end known: the calm first, then the hush
-    r.g.assembly.t = 14.0;
-    play(&mut r, 6.0, |g| {
-        assert_eq!(g.assembly.stage, Stage::Quiet);
-    });
-    let calm = windows(&r.pcm);
-    let calm_bed = median(&calm[40..]);
-    let mut siren_at = None;
-    play(&mut r, 8.0, |g| {
-        if g.assembly.stage != Stage::Quiet && siren_at.is_none() {
-            siren_at = Some(6.0 + 8.0 - g.assembly.t - g.assembly.wail_t.max(0.0));
-        }
-    });
-    let w = windows(&r.pcm);
-    // the hush's own seconds: the last two before the siren
-    let hushed_bed = median(&w[w.len() - 40..]);
-    println!("the calm bed {:.1} dB, the hushed bed {:.1} dB (the last seconds before the siren)", db(calm_bed), db(hushed_bed));
-    save("hush_before_the_siren_4242_L1", &r.pcm, &[6.0, siren_at.unwrap_or(12.0)]);
-    assert!(
-        hushed_bed < calm_bed * 0.9,
-        "the quiet's last seconds thin the ambience: {:.1} dB over the calm bed",
-        db(hushed_bed / calm_bed)
-    );
-}
-
-/// The Stair Halls' chains shift in the air far off the walks: from a walk,
-/// the nearest chain's creak and its settling knock rise over the bed —
-/// the knock in the band above the lamps' hum (`KNOCK_BAND`), the whole
-/// over the mix (they hang over the void, in the quietest place the game
-/// has).
-#[test]
-fn the_halls_chains_are_heard_from_the_walk() {
-    seed_native(0x115E_0000 ^ 4242u64 ^ (2u64 << 32));
-    let mut r = start(4242, 2);
-    // the nearest chain to the arrival, and its distance
-    let p = r.g.player.pos;
-    let chain =
-        r.g.building_chains
-            .iter()
-            .copied()
-            .min_by(|a, b| {
-                ((a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z)).total_cmp(&((b.x - p.x) * (b.x - p.x) + (b.z - p.z) * (b.z - p.z)))
-            })
-            .expect("the Halls hung chains");
-    let d = ((chain.x - p.x) * (chain.x - p.x) + (chain.z - p.z) * (chain.z - p.z)).sqrt();
-    // a shift within the second
-    r.g.building_chain_t = 0.5;
-    let mut at = None;
-    play(&mut r, 6.0, |g| {
-        if at.is_none() && g.ambient_log.iter().any(|e| e.tag == "chain-shift") {
-            at = Some(g.ambient_log.iter().find(|e| e.tag == "chain-shift").map(|e| e.at).unwrap_or(0.0));
-        }
-    });
-    let at = at.expect("the nearest chain shifted within 6 s");
-    println!("seed 4242 L2: the nearest chain {d:.0} m off shifted at {at:.2} s");
-    let w = windows(&r.pcm);
-    let bed = median(&w[40..]);
-    let a = (at / 0.05) as usize;
-    let peak = w[a.min(w.len() - 1)..(a + 40).min(w.len())].iter().copied().fold(0.0, f64::max);
-    let band = band_passed(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1);
-    let bw = windows_band(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1);
-    let band_bed = median(&bw[40..]);
-    let bpeak = {
-        let a = (at / 0.05) as usize;
-        bw[a.min(bw.len() - 1)..(a + 40).min(bw.len())].iter().copied().fold(0.0, f64::max)
-    };
-    let _ = &band;
-    println!("chain-shift: +{:.1} dB over the bed, +{:.1} dB in the band above the hum", db(peak / bed), db(bpeak / band_bed));
-    save("chain_shift_4242_L2", &r.pcm, &[at]);
-    assert!(peak > bed * 2.0, "the chain's shift rises 6 dB over the bed: +{:.1} dB", db(peak / bed));
-    assert!(bpeak > band_bed * 1.6, "its settling knock carries above the lamps' hum: +{:.1} dB", db(bpeak / band_bed));
 }
 
 /// The way down is heard: standing at a walk of 2, 5 and 9 tiles from the
@@ -2331,53 +2163,4 @@ fn each_lamp_hums_its_own() {
     let (tube, bay, bulk) = (of(Lamp::Tube), of(Lamp::HighBay), of(Lamp::Bulkhead));
     assert!(bay.0 / bay.1 > tube.0 / tube.1 * 1.5, "the high-bay's hum no heavier than a tube's");
     assert!(bulk.0 < tube.0, "the filament's sing no fainter than a tube's ballast");
-}
-
-/// The Well's washing sounds from the walk: standing on the walk nearest a
-/// line the floor hung, a cloth flapping and the line creaking at its
-/// pulley rise over the bed — the creak in the band above the lamps' hum
-/// (`KNOCK_BAND`), the whole over the mix.
-#[test]
-fn the_wells_laundry_is_heard_from_the_walk() {
-    seed_native(0x115E_0000 ^ 4242u64 ^ (1u64 << 32));
-    let mut r = start(4242, 1);
-    let line = *r.g.building_laundry.first().expect("the Well hung a line (seed 4242)");
-    // the walk tile nearest the line's middle
-    let (mut bx, mut bz, mut bd) = (0i32, 0i32, f64::INFINITY);
-    for z in 0..r.g.h {
-        for x in 0..r.g.w {
-            if r.g.ground[r.g.t_idx(x, z)].walkable() {
-                let d = ((r.g.wx(x) - line.x) * (r.g.wx(x) - line.x) + (r.g.wz(z) - line.z) * (r.g.wz(z) - line.z)).sqrt();
-                if d < bd {
-                    (bx, bz, bd) = (x, z, d);
-                }
-            }
-        }
-    }
-    r.g.player.pos.x = r.g.wx(bx);
-    r.g.player.pos.z = r.g.wz(bz);
-    r.g.player.pos.y = r.g.floor_y_at(r.g.wx(bx), r.g.wz(bz)) + game::prelude::EYE;
-    // a cloth flaps within the second
-    r.g.building_laundry_t = 0.5;
-    let mut at = None;
-    play(&mut r, 5.0, |g| {
-        if at.is_none()
-            && let Some(e) = g.ambient_log.iter().find(|e| e.tag == "laundry")
-        {
-            at = Some(e.at);
-        }
-    });
-    let at = at.expect("the nearest line sounded within 5 s");
-    println!("seed 4242 L1: the line {bd:.0} m from the walk, sounding at {at:.2} s");
-    let w = windows(&r.pcm);
-    let bed = median(&w[40..]);
-    let a = (at / 0.05) as usize;
-    let peak = w[a.min(w.len() - 1)..(a + 40).min(w.len())].iter().copied().fold(0.0, f64::max);
-    let bw = windows_band(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1);
-    let band_bed = median(&bw[40..]);
-    let bpeak = bw[a.min(bw.len() - 1)..(a + 40).min(bw.len())].iter().copied().fold(0.0, f64::max);
-    println!("laundry: +{:.1} dB over the bed, +{:.1} dB in the band above the hum", db(peak / bed), db(bpeak / band_bed));
-    save("laundry_4242_L1", &r.pcm, &[at]);
-    assert!(peak > bed * 2.0, "the washing rises 6 dB over the bed: +{:.1} dB", db(peak / bed));
-    assert!(bpeak > band_bed * 1.4, "the line's creak carries above the lamps' hum: +{:.1} dB", db(bpeak / band_bed));
 }

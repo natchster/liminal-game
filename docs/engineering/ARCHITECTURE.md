@@ -419,7 +419,7 @@ no compass), and starts every cadence part-way through its
 interval so a level never opens with everything at once. A signature carries
 as far as it would: a slam, a scream or footsteps from 20–55 m, a phone or a
 radio from the next rooms, a drip or paper only from close by; each lands
-some 6–14 dB over the room's bed (measured by `tests/listen.rs`). The
+some 6–14 dB over the room's bed (measured by `tests/listen/`). The
 weather's own sounds come from places too: each level puts a draught (the
 wind, the echoing whisper), a duct (the clatter), a dying fan (the grinder)
 and an occupied room (whispers, steps) somewhere of its own, and the

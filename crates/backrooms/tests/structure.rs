@@ -808,7 +808,12 @@ fn the_content_ledger_covers_the_content() {
             let ok = match c.split_once(':') {
                 Some(("shots", n)) => root().join(format!("crates/backrooms/tests/golden/{n}.png")).exists(),
                 Some(("style", p)) => !bands["purposes"][p].is_null(),
-                Some(("test", t)) => t.split_once('/').is_some_and(|(cr, f)| root().join(format!("crates/{cr}/tests/{f}.rs")).exists()),
+                Some(("test", t)) => t.split_once('/').is_some_and(|(cr, f)| {
+                    // (a test target is a file, or a folder with a main.rs —
+                    // `tests/listen.rs` became `tests/listen/main.rs`)
+                    root().join(format!("crates/{cr}/tests/{f}.rs")).exists()
+                        || root().join(format!("crates/{cr}/tests/{f}/main.rs")).exists()
+                }),
                 Some(("lint", "placer-smoke")) => true,
                 _ => false,
             };

@@ -35,7 +35,7 @@ paths:
   (`Game::hum_lamp`; a test measures "beside a lamp" from that one). A
   sound that must be heard wherever it happens needs a part above 1.2 kHz,
   and its listen test a place beside a lamp, measured in that band
-  (`tests/listen.rs`, `a_knock_is_heard_beside_a_lamp`).
+  (`tests/listen/`, `a_knock_is_heard_beside_a_lamp`).
 - **Gate:** `tests/loudness.rs` holds each scenario's integrated loudness
   (±1 LU), loudness range (±3 LU), true peak (≤ −1 dBTP) and repetition (no
   one-shot twice within 8 s). Re-record only after listening.

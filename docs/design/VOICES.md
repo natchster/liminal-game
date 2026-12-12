@@ -149,7 +149,7 @@ left the floor with falls silent at once). It is reset with each level.
 - **Afraid** (the director's tension from 0.06 to 0.36): faster and
   brighter, and ten times the tired breath's level, so that a build-up with
   no running is heard on the way in — before the one that was sent is near
-  enough (20 m) that you hold it. Measured (`tests/listen.rs`, 150–500 Hz):
+  enough (20 m) that you hold it. Measured (`tests/listen/`, 150–500 Hz):
   at full fear the top of each breath stands 8 dB over the calm room and
   1 dB under the room as the tension raises it (its drone and your heart;
   9 dB under at the median); the tired one stays 12 dB under the calm room.
@@ -194,7 +194,7 @@ a frightened person does before any words come.
 The sounds are made from the noise loop and plain oscillators
 (`audio::body`): the same on every machine, and they draw nothing from the
 per-frame stream. Measured alone against the calm room (seed 4242, level
-5; `tests/listen.rs`, each part in its own band, in 20 ms windows, and the
+5; `tests/listen/`, each part in its own band, in 20 ms windows, and the
 room's bed measured in the same windows, so that a line of the lamps' hum
 just outside a band counts against the sound as it counts against the
 bed): the catch stands 16 dB over the room's bed in 500–3000 Hz, a

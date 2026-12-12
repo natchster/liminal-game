@@ -138,7 +138,7 @@ the shader already takes).
 
 ## The audio render's sleeping convolver (review 2, 2026-12-08)
 
-`tests/listen.rs` renders the game's sounds offline, 30 s a case, and
+`tests/listen/` renders the game's sounds offline, 30 s a case, and
 `the_door_is_heard` is its longest: 18 runs (nine places on three
 floors). Timed by node kind (counters round each node's `process`,
 temporary and since removed), the nodes took 22.9 s of its 32.07 s, and

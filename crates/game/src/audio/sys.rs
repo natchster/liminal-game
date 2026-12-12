@@ -545,6 +545,16 @@ impl Game {
         self.noise_burst(0.05, rand2(1800.0, 2600.0), 3.0, 0.02, "bandpass", None, 0.02, 0.0);
         self.creak(rand2(9.0, 14.0), rand2(6.0, 9.0), rand2(1400.0, 1900.0), 12.0, 0.035, 0.35, rand2(0.3, 0.5));
     }
+    /// The Well's lift cage, hanging in its open shaft, shifts as it hangs
+    /// (nothing reaches it; the cage only shifts): the cables creak thin and
+    /// high where they take its weight, and the cage settles with a tick
+    /// (`amb_building_lift`)
+    pub fn sfx_lift_cables(&self) {
+        self.creak(rand2(7.0, 11.0), rand2(4.0, 6.0), rand2(2100.0, 2900.0), 18.0, 0.05, rand2(0.6, 1.0), 0.0);
+        self.creak(rand2(12.0, 18.0), rand2(7.0, 10.0), rand2(2600.0, 3400.0), 15.0, 0.03, rand2(0.4, 0.7), rand2(0.3, 0.6));
+        self.blip(rand2(900.0, 1200.0), 0.04, "sine", 0.04, None, rand2(0.9, 1.3), 0.0);
+        self.noise_burst(0.025, rand2(2000.0, 2600.0), 9.0, 0.04, "bandpass", None, rand2(0.92, 1.32), 0.0);
+    }
     /// Dial tone: 350 + 440 Hz for half a second
     pub fn sfx_dial_tone(&self) {
         self.blip(350.0, 0.5, "sine", 0.06, None, 0.0, 0.0);
@@ -1078,6 +1088,7 @@ impl Game {
             "panelTick" | "panel_tick" => self.sfx_panel_tick(),
             "chainShift" | "chain_shift" => self.sfx_chain_shift(),
             "laundry" => self.sfx_laundry(),
+            "liftCables" | "lift_cables" => self.sfx_lift_cables(),
             "dialTone" | "dial_tone" => self.sfx_dial_tone(),
             "distantFootsteps" | "distant_footsteps" => self.sfx_distant_footsteps(),
             "glitch" => self.sfx_glitch(),

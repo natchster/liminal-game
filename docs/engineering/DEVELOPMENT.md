@@ -178,7 +178,7 @@ Levels must be a pure function of `(run_seed, level)`:
   it passes or fails with the clock and with the tests run before it on
   its thread. To see that its thresholds are not one lucky seed, give the
   seed a shift you can set from outside (`PACING_NATIVE`,
-  `AMBIENT_NATIVE`, `LISTEN_NATIVE`) and try several. `listen.rs`'s `start`
+  `AMBIENT_NATIVE`, `LISTEN_NATIVE`) and try several. `listen/main.rs`'s `start`
   seeds it from the floor's seed and level unless the test seeded it first
   (its own `seed_native` says so): one of its tests had been heard from
   the clock and failed now and then on a signature after the line it
@@ -481,7 +481,7 @@ Levels must be a pure function of `(run_seed, level)`:
   guard was made opt-in honour `BACKROOMS_SILENT=1`, so run them under it.
   A bisect of the bench in November 2026 played the creature pack through
   the speakers this way.
-* `crates/backrooms/tests/listen.rs` renders the game's audio offline and
+* `crates/backrooms/tests/listen/` renders the game's audio offline and
   writes each run to `target/listen/*.wav` with a loudness timeline
   (`*.png`, dB per 50 ms window, red marks at events): listen to them after
   a change to the sound. Its checks are measured against the room's bed,
@@ -498,7 +498,7 @@ Levels must be a pure function of `(run_seed, level)`:
   per-frame randomness is seeded, so the numbers repeat exactly. The mix sits
   near −30 LUFS integrated, quiet by design (published game targets of −23
   or −18 LUFS assume dialogue and music); the gate holds it where it is.
-  After an intended change to the mix, listen to the `listen.rs` renders,
+  After an intended change to the mix, listen to the `listen/` renders,
   then `cargo test --release -p backrooms --test loudness -- --ignored rerecord`.
 
 ## Assets
