@@ -513,10 +513,15 @@ impl Game {
         // (a rooms floor with a sunken bay keeps its walls, its ground beside
         // them: `world::sunken`)
         if self.building.is_some() && !self.ground.is_empty() {
-            let extra = match &self.building {
+            let mut extra = match &self.building {
                 Some(p) => crate::level::building::cell_front_boxes(p, &self.ground, self.w, CELL),
                 None => vec![],
             };
+            // (the lamp posts stop a body as a real post does, their boxes
+            // where `building_lamps` stands them: `MILESTONES.md` 15)
+            if let Some(p) = &self.building {
+                extra.extend(self.lamp_post_boxes(p));
+            }
             return Some((archgen::build_ground_solids_with(self.w, self.h, CELL, &self.ground, &extra), vec![]));
         }
         // the walls as the floor was before its drops were cut (a column on a

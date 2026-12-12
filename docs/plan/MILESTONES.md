@@ -208,7 +208,7 @@ the bench run and the tests made quicker.
 | X4 | The Well's washing sounds — done |
 | X5 | The hung lift cage's cables — done |
 | X6 | Maintenance: anchors, bench, tests — done |
-| X7 | The lamp posts stop a body (15) |
+| X7 | The lamp posts stop a body (15) — done |
 | X8 | The hatch drawn at rest |
 | X9 | The knock's raps read on any draw (22) |
 | X10 | Nothing lies where nobody reaches |

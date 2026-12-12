@@ -192,3 +192,70 @@ fn a_leaf_turned_shut_moves_you_aside_and_never_passes_through_you() {
         assert!((g.cell_doors[ci].open - OPEN).abs() < 0.2, "s{seed} L{level}: it opened ({:.2})", g.cell_doors[ci].open);
     }
 }
+
+/// A lamp post stops a body (`MILESTONES.md` 15): the Stair Halls' and the
+/// Works' posts stand 35 cm off the edge a body walks along, and a body
+/// walking into one stops at it as at a real post — the lamp and its light
+/// stay where they are. The Well's hang from no post and stop nothing.
+#[test]
+fn a_lamp_post_stops_a_body() {
+    use game::base::config::{EYE, WALK};
+    for (seed, level) in [(4242u32, 2), (4242, 3), (77, 2), (77, 3)] {
+        let mut g = floor(seed, level);
+        let plan = g.building.as_ref().unwrap().clone();
+        let posts = g.lamp_post_boxes(&plan);
+        assert!(!posts.is_empty(), "s{seed} L{level}: the floor has posts");
+        let mut stopped = 0;
+        for b in &posts {
+            // the post's centre, in world metres, and the tile it stands in
+            let (u, v) = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0);
+            let (x, z) =
+                ((u as f64 - g.w as f64 / 2.0) * game::base::config::CELL, (v as f64 - g.h as f64 / 2.0) * game::base::config::CELL);
+            let (tx, tz) = (g.tx(x), g.tz(z));
+            // stand at the tile's centre (open floor) and walk at the post
+            let (cx, cz) = (g.wx(tx), g.wz(tz));
+            let floor_y = g.floor_y_at(cx, cz);
+            if (floor_y - b[4] as f64).abs() > 0.2 {
+                continue; // (a post whose foot is not the centre's floor: a storey step)
+            }
+            let (dx, dz) = (x - cx, z - cz);
+            g.player.pos = engine::math::Vec3::new(cx, floor_y + EYE, cz);
+            g.player.yaw = (-dx).datan2(-dz);
+            g.keys.insert("KeyW".into());
+            let mut got_in = false;
+            for _ in 0..120 {
+                g.perf_t += 1.0 / 60.0;
+                g.now_ms += 1000.0 / 60.0;
+                g.fixed_step_dt = 1.0 / 60.0;
+                g.frame(1.0 / 60.0);
+                g.fixed_step_dt = 0.0;
+                // the body a circle of PLAYER_R: nearer than this to the
+                // post's centre and it is inside the box (7 cm across)
+                let d = (g.player.pos.x - x).dhypot(g.player.pos.z - z);
+                if d < game::base::config::PLAYER_R + 0.035 - 0.02 {
+                    got_in = true;
+                    break;
+                }
+            }
+            assert!(!got_in, "s{seed} L{level}: walked into the post at ({x:.2}, {z:.2})");
+            // and it did walk: the post held it up short (not walls, not
+            // nothing) — the body is within a step of the post, stopped.
+            // (a stand blocked by other things — a railing, a corner — is
+            // not this post's fault: the post is only held to where the
+            // body could press on it)
+            let d = (g.player.pos.x - x).dhypot(g.player.pos.z - z);
+            if d >= 1.0 {
+                println!("s{seed} L{level}: the post at ({x:.2}, {z:.2}) not approached from its tile's centre ({d:.2} m)");
+                continue;
+            }
+            stopped += 1;
+        }
+        assert!(stopped >= 2, "s{seed} L{level}: only {stopped} posts walked at");
+        println!("s{seed} L{level}: {stopped} of {} posts stopped a body", posts.len());
+        let _ = WALK;
+    }
+    // the Well: its lamps hang from the walls, no post, no box
+    let g = floor(4242, 1);
+    let plan = g.building.as_ref().unwrap().clone();
+    assert!(g.lamp_post_boxes(&plan).is_empty(), "the Well's lamps hang from no post");
+}

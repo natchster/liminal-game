@@ -10,7 +10,7 @@
 //! ceilings) do not run here: the Building's floors are empty.
 use crate::base::records::*;
 use crate::level::archgen::{DIRS, GROUND_FLOOR, GROUND_MASS, GROUND_STAIR, GROUND_VOID, Ground, SLAB};
-use crate::level::building::{BuildingPlan, MASS_TOP, PLAT, Style, VOID_DEPTH, generate_building};
+use crate::level::building::{BuildingPlan, MASS_TOP, PLAT, ROOM_DOOR, Style, VOID_DEPTH, generate_building};
 use crate::prelude::*;
 use crate::world::facade::SKIN;
 
@@ -582,7 +582,11 @@ impl Game {
     /// foot of every flight (what can be walked is lit where it starts). The
     /// Well's are bulkheads on the walls, the Stair Halls' iron lanterns, the
     /// Works' floodlights on posts.
-    fn building_lamps(&mut self, plan: &BuildingPlan) {
+    /// Where a floor of the Building's lamps stand: over each cell's door, at
+    /// the meetings of ways, at the foot of every flight — pure (nothing
+    /// drawn, nothing taken from any stream), so the solids (`lamp_post_boxes`)
+    /// and the lamps themselves (`building_lamps`) always agree
+    fn lamp_spots(&self, plan: &BuildingPlan) -> Vec<(f64, f64, f64, bool)> {
         let mut spots: Vec<(f64, f64, f64, bool)> = vec![];
         for c in &plan.cells {
             let (dx, dz) = (DIRS[c.door][0] as f64, DIRS[c.door][1] as f64);
@@ -591,7 +595,23 @@ impl Game {
         }
         for nd in &plan.nodes {
             if nd.degree >= 3 {
-                let (x, z) = (self.wx(nd.x) + CELL / 2.0, self.wz(nd.z) + CELL / 2.0);
+                // a post stands off the middle of the crossing, on the
+                // centre of the tile to its east, as it always has: a room
+                // never (a lamp planted in a room's floor would block its
+                // doorway, its box solid since `MILESTONES.md` 15) — where
+                // the east is one, the first walk tile round the crossing
+                let rooms: Vec<(i32, i32)> = plan.rooms.iter().map(|r| r.tile).collect();
+                let east = (nd.x + 1, nd.z);
+                let good = |x: i32, z: i32| self.in_grid(x, z) && self.ground_at(x, z).walkable() && !rooms.contains(&(x, z));
+                let (x, z) = if good(east.0, east.1) {
+                    (self.wx(east.0) + CELL / 2.0, self.wz(east.1) + CELL / 2.0)
+                } else {
+                    match DIRS.iter().map(|d| (nd.x + d[0], nd.z + d[1])).find(|&(x, z)| good(x, z)) {
+                        Some((x, z)) => (self.wx(x) + CELL / 2.0, self.wz(z) + CELL / 2.0),
+                        // hemmed in: the crossing's own corner, a metre off its middle
+                        None => (self.wx(nd.x) + CELL / 2.0 - 1.0, self.wz(nd.z) + CELL / 2.0 - 1.0),
+                    }
+                };
                 spots.push((x, z, nd.storey as f64 * crate::level::building::STOREY + 3.4, true));
             }
         }
@@ -621,11 +641,79 @@ impl Game {
                 let by_a_cell = |(px, pz): (f64, f64)| {
                     spots[..plan.cells.len()].iter().any(|s| (s.0 - px).dhypot(s.1 - pz) < 1.0 && (s.2 - y).abs() < 1.0)
                 };
-                let other = plan.style != Style::Well && by_a_cell(at(1.0)) && !by_a_cell(at(-1.0));
-                let (px, pz) = if other { at(-1.0) } else { at(1.0) };
+                // (a room's doorway too: a post solid since `MILESTONES.md`
+                // 15 may not stand in one. The room's door faces the walk
+                // beside it, its doorway 2 m wide in the face the walk is on)
+                let by_a_room = |(px, pz): (f64, f64)| {
+                    plan.rooms.iter().any(|r| {
+                        if (r.tile.0 + DIRS[r.door][0], r.tile.1 + DIRS[r.door][1]) != (fx, fz) {
+                            return false;
+                        }
+                        let (cx, cz) = (
+                            self.wx(r.tile.0) + DIRS[r.door][0] as f64 * CELL / 2.0,
+                            self.wz(r.tile.1) + DIRS[r.door][1] as f64 * CELL / 2.0,
+                        );
+                        (px - cx).dhypot(pz - cz) < ROOM_DOOR / 2.0 + 0.7
+                    })
+                };
+                let blocked = |k: f64| {
+                    let p = at(k);
+                    by_a_cell(p) || by_a_room(p)
+                };
+                let other = plan.style != Style::Well && blocked(1.0) && !blocked(-1.0);
+                let (px, pz) = if other {
+                    at(-1.0)
+                } else if blocked(1.0) && blocked(-1.0) {
+                    // (both sides taken — a cell's door on one, a room's on
+                    // the other: the post stands beside the flight's mouth
+                    // instead, at the foot tile's lip toward the steps)
+                    let (ux, uz) = (DIRS[d][0] as f64, DIRS[d][1] as f64);
+                    (self.wx(fx) - ux * (CELL / 2.0 - 0.35), self.wz(fz) - uz * (CELL / 2.0 - 0.35))
+                } else {
+                    at(1.0)
+                };
                 spots.push((px, pz, y, true));
             }
         }
+        spots
+    }
+
+    /// The lamp posts' solid boxes: a post stands on the walk and stops a
+    /// body as a real post does (`MILESTONES.md` 15), its box as
+    /// `build_ground_solids` takes them; the lamp and its light stay where
+    /// they are (no light map, golden or draw moves for it)
+    pub fn lamp_post_boxes(&self, plan: &BuildingPlan) -> Vec<[f32; 8]> {
+        if plan.style == Style::Well {
+            return vec![];
+        }
+        let mut out = vec![];
+        for (x, z, y, post) in self.lamp_spots(plan) {
+            if !post {
+                continue;
+            }
+            // the fixture's foot: where the post's drawn top is
+            let foot = y + lamp_fixture(plan.style, Vec3::new(x, y, z), &mut vec![]);
+            let f = self.floor_y_at(x, z);
+            let (u, v) = (self.to_u(x), self.to_v(z));
+            // the drawn post is 7 cm across
+            let h = (0.07 / 2.0 / CELL) as f32;
+            let t = self.t_idx(self.tx(x), self.tz(z)) as f32;
+            out.push([
+                (u as f32) - h,
+                (v as f32) - h,
+                (u as f32) + h,
+                (v as f32) + h,
+                f as f32,
+                foot as f32,
+                t,
+                crate::level::archgen::BOX_WALL as f32,
+            ]);
+        }
+        out
+    }
+
+    fn building_lamps(&mut self, plan: &BuildingPlan) {
+        let spots = self.lamp_spots(plan);
         let style = plan.style;
         // (a floor of the Building has no rooms' lamps of its own: the glass,
         // the lenses and the sources made here are the whole list, as when

@@ -500,12 +500,39 @@ fn tile_way(g: &Game, from: (i32, i32), to: (i32, i32)) -> Option<Vec<(i32, i32)
 }
 
 /// One step toward the centre of tile `t`: true once there
-fn walk_toward(g: &mut Game, t: (i32, i32)) -> bool {
+/// Walk toward tile `t`'s centre, stepping round a lamp post that stands on
+/// the way (`MILESTONES.md` 15: a player steps round one; the bot passes on
+/// the post's open side, toward its tile's centre — a body does not fit
+/// between the post and the railing at its tile's edge)
+fn walk_toward(g: &mut Game, t: (i32, i32), posts: &[(f64, f64)]) -> bool {
     let (tx, tz) = (g.wx(t.0), g.wz(t.1));
     let (dx, dz) = (tx - g.player.pos.x, tz - g.player.pos.z);
     if dx.dhypot(dz) < 0.4 {
         return true;
     }
+    let (px, pz) = (g.player.pos.x, g.player.pos.z);
+    let (mut ax, mut az) = (tx, tz);
+    for &(x, z) in posts {
+        if (x - px).dhypot(z - pz) < 1.6 {
+            let l = dx.dhypot(dz).max(1e-6);
+            let (ux, uz) = (dx / l, dz / l);
+            let (nx, nz) = (-uz, ux);
+            // the side to pass on: away from the post's own offset from its
+            // tile's centre (a post stands 0.35 m from one edge, and a body
+            // does not fit between it and the railing there). Where the way
+            // runs along that offset either side is open — a deadband keeps
+            // the choice off the body's own jitter
+            let (cx, cz) = (g.wx(g.tx(x)), g.wz(g.tz(z)));
+            let (ox, oz) = (x - cx, z - cz);
+            let along = nx * ox + nz * oz;
+            let side = if along > 0.3 { -1.0 } else { 1.0 };
+            let past = game::base::config::PLAYER_R + 0.55;
+            ax = x + nx * side * past + ux * 1.8;
+            az = z + nz * side * past + uz * 1.8;
+            break;
+        }
+    }
+    let (dx, dz) = (ax - px, az - pz);
     g.player.yaw = (-dx).datan2(-dz);
     g.player.pitch = 0.0;
     key(g, "KeyW", true);
@@ -534,6 +561,17 @@ fn cross_floor(seed: u32, level: i32, secs: f64) -> Crossing {
     let mut at = 0usize;
     let mut stuck = 0usize;
     let here = |g: &Game| (g.tx(g.player.pos.x), g.tz(g.player.pos.z));
+    // the lamp posts (in world metres), to step round on the way
+    let posts: Vec<(f64, f64)> = g
+        .lamp_post_boxes(&plan)
+        .iter()
+        .map(|b| {
+            (
+                ((b[0] + b[2]) as f64 / 2.0 - g.w as f64 / 2.0) * game::base::config::CELL,
+                ((b[1] + b[3]) as f64 / 2.0 - g.h as f64 / 2.0) * game::base::config::CELL,
+            )
+        })
+        .collect();
     for _ in 0..(secs * 60.0) as usize {
         for k in ["KeyW", "ShiftLeft"] {
             key(&mut g, k, false);
@@ -569,7 +607,7 @@ fn cross_floor(seed: u32, level: i32, secs: f64) -> Crossing {
                 way = tile_way(&g, here(&g), plan.exit).unwrap_or_default();
                 at = 0;
             }
-            while at < way.len() && walk_toward(&mut g, way[at]) {
+            while at < way.len() && walk_toward(&mut g, way[at], &posts) {
                 at += 1;
                 stuck = 0;
             }
