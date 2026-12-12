@@ -25,6 +25,10 @@ use crate::prelude::*;
 /// How long the siren sounds before the fog reaches the lowest walk, s (a
 /// cell is always within a walk of 0.43 of it: `level::building::CELL_REACH`)
 pub const WARNING: f64 = 21.0;
+/// In the quiet's last seconds the place holds its breath: the ambience
+/// thins and softens before the siren sounds (`PILLARS.md` 3: silence is a
+/// warning; the hush while the fog is up is the director's own)
+pub const PRE_SIREN_HUSH: f64 = 6.0;
 /// How fast the fog rises among the walks, and how fast it sinks, m/s
 pub const RISE: f64 = 1.2;
 pub const SINK: f64 = 2.4;

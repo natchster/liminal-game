@@ -798,7 +798,9 @@ Nothing walks the Building's floors. What comes there comes from far off,
 now and then, and every floor of the Building knows it (`world::assembly`):
 
 - **The siren.** It wails from the loudspeakers on the walls, rising, held,
-  falling, every few seconds; you hear the nearest ones.
+  falling, every few seconds; you hear the nearest ones. Before it the
+  place holds its breath: in the quiet's last seconds the hum and whatever
+  recurs far off thin and soften, and the silence is the warning.
 - **The fog.** Out of the void, far below, a violet fog rises, its surface
   seen from above, the lamps under it going out one by one. It comes up
   among the walks, stands a while at its height (some times over every

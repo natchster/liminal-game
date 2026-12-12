@@ -247,7 +247,19 @@ impl Game {
             self.update_cell_doors(dt);
             self.update_far_figure(dt);
             self.update_knocks(dt);
-            let hush = if self.assembly.up() { 0.55 } else { 0.0 };
+            // the hush: while the fog is up, and before the siren — in the
+            // quiet's last seconds the place holds its breath, so the
+            // silence is a warning the siren answers (`PILLARS.md` 3;
+            // `assembly::PRE_SIREN_HUSH`)
+            let hush = if self.assembly.up() {
+                0.55
+            } else if self.assembly.stage == crate::world::assembly::Stage::Quiet
+                && self.assembly.t < crate::world::assembly::PRE_SIREN_HUSH
+            {
+                0.5
+            } else {
+                0.0
+            };
             self.director.hush += (hush - self.director.hush) * (dt * 0.4).min(1.0);
             self.amb_hush = self.director.hush;
             return;

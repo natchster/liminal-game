@@ -203,7 +203,7 @@ the bench run and the tests made quicker.
 | # | Milestone |
 |---|---|
 | X1 | The Building's own signature pool — done |
-| X2 | The hush before the siren |
+| X2 | The hush before the siren — done |
 | X3 | The chains of the Stair Halls heard |
 | X4 | The Well's washing sounds |
 | X5 | The hung lift cage's cables |

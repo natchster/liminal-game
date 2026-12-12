@@ -14,6 +14,7 @@
 use engine::audio::AudioContext;
 use engine::dmath::DMath;
 use game::Game;
+use game::world::assembly::Stage;
 use std::collections::BTreeSet;
 
 const SR: f64 = 48000.0;
@@ -1046,6 +1047,53 @@ fn the_hush_quiets_the_ambience() {
     println!("events: {ev0:.5}/s ordinarily, {ev1:.5}/s hushed");
     assert!(bed1 < bed0, "the room tone dips");
     assert!(ev1 < ev0 * 0.5, "the events thin out and soften: {ev1:.5} vs {ev0:.5}");
+}
+
+/// `PILLARS.md` 3: silence is a warning. On the Building's floors the
+/// quiet's last seconds thin and soften the ambience before the siren
+/// sounds (`assembly::PRE_SIREN_HUSH`): the place holds its breath, and
+/// the siren breaks it.
+#[test]
+fn the_hush_before_the_siren_is_heard() {
+    let mut r = start(4242, 1);
+    r.g.god_mode = true;
+    // under a lit lamp, where the hum is the bed (a walk far from one has
+    // little to thin: there the quiet itself is the warning)
+    let lamp =
+        r.g.panels
+            .iter()
+            .filter(|p| p.bright >= 0.3 && (p.wx - r.g.player.pos.x).dpowi(2) + (p.wz - r.g.player.pos.z).dpowi(2) < 30.0 * 30.0)
+            .min_by(|a, b| {
+                let d = |p: &game::base::records::Panel| (p.wx - r.g.player.pos.x).dpowi(2) + (p.wz - r.g.player.pos.z).dpowi(2);
+                d(a).total_cmp(&d(b))
+            });
+    let l = lamp.expect("a lit lamp within 30 m of the arrival");
+    r.g.player.pos.y = r.g.floor_y_at(l.wx, l.wz) + game::prelude::EYE;
+    r.g.player.pos.x = l.wx;
+    r.g.player.pos.z = l.wz;
+    // a quiet with its end known: the calm first, then the hush
+    r.g.assembly.t = 14.0;
+    play(&mut r, 6.0, |g| {
+        assert_eq!(g.assembly.stage, Stage::Quiet);
+    });
+    let calm = windows(&r.pcm);
+    let calm_bed = median(&calm[40..]);
+    let mut siren_at = None;
+    play(&mut r, 8.0, |g| {
+        if g.assembly.stage != Stage::Quiet && siren_at.is_none() {
+            siren_at = Some(6.0 + 8.0 - g.assembly.t - g.assembly.wail_t.max(0.0));
+        }
+    });
+    let w = windows(&r.pcm);
+    // the hush's own seconds: the last two before the siren
+    let hushed_bed = median(&w[w.len() - 40..]);
+    println!("the calm bed {:.1} dB, the hushed bed {:.1} dB (the last seconds before the siren)", db(calm_bed), db(hushed_bed));
+    save("hush_before_the_siren_4242_L1", &r.pcm, &[6.0, siren_at.unwrap_or(12.0)]);
+    assert!(
+        hushed_bed < calm_bed * 0.9,
+        "the quiet's last seconds thin the ambience: {:.1} dB over the calm bed",
+        db(hushed_bed / calm_bed)
+    );
 }
 
 /// The way down is heard: standing at a walk of 2, 5 and 9 tiles from the

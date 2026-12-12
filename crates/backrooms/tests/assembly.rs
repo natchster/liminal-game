@@ -18,7 +18,9 @@ use game::base::config::{CELL, EYE, SAN_REGEN, WALK};
 use game::entities::director::Phase;
 use game::level::building::CELL_REACH;
 use game::session::input::{Act, INTERACT_BUFFER};
-use game::world::assembly::{DRAIN, FIRST_FLOOR_QUIET, FIRST_QUIET, KNOCK, LAST, PAGE_WAKE, QUIET, Stage, WARNING, WHEEL_OPEN, WHEEL_SHUT};
+use game::world::assembly::{
+    DRAIN, FIRST_FLOOR_QUIET, FIRST_QUIET, KNOCK, LAST, PAGE_WAKE, PRE_SIREN_HUSH, QUIET, Stage, WARNING, WHEEL_OPEN, WHEEL_SHUT,
+};
 use game::world::cell_knock::{
     BREATH, GAVE_OPEN, GIVE, GOING_BREATHS, GOING_TAIL, KNOCK_RINGS, PATIENCE, PLAY, SLACK, TRIES, Visit, WHEEL_AFTER,
 };
@@ -69,6 +71,44 @@ fn step(g: &mut Game, secs: f64) {
 fn stand(g: &mut Game, x: i32, z: i32) {
     let (wx, wz) = (g.wx(x), g.wz(z));
     g.player.pos = engine::math::Vec3::new(wx, g.floor_y_at(wx, wz) + EYE, wz);
+}
+
+/// `PILLARS.md` 3: silence is a warning. In the quiet's last seconds the
+/// place holds its breath — the ambience thins and softens before the siren
+/// sounds (`assembly::PRE_SIREN_HUSH`), the siren breaking it, the fog
+/// holding it; early in a long quiet it is not hushed at all.
+#[test]
+fn the_hush_precedes_the_siren() {
+    for level in [1, 2, 3] {
+        let mut g = floor(4242, level);
+        g.god_mode = true;
+        // a long quiet: its first seconds are not hushed
+        g.assembly.t = 40.0;
+        step(&mut g, 4.0);
+        assert!(g.amb_hush < 0.02, "L{level}: hushed early in the quiet ({:.3})", g.amb_hush);
+        // into the quiet's last seconds the hush climbs
+        let left = g.assembly.t;
+        assert!(left > PRE_SIREN_HUSH + 1.0, "L{level}: the quiet has seconds left");
+        step(&mut g, left - PRE_SIREN_HUSH);
+        let mut before_siren: f64 = 0.0;
+        while g.assembly.stage == Stage::Quiet {
+            step(&mut g, 0.25);
+            if g.assembly.t < 1.0 {
+                before_siren = before_siren.max(g.amb_hush);
+            }
+        }
+        assert!(before_siren > 0.3, "L{level}: the hush climbed before the siren ({before_siren:.2})");
+        assert_eq!(g.assembly.stage, Stage::Siren);
+        // and the siren does not break it: the fog holds it
+        step(&mut g, 2.0);
+        assert!(g.amb_hush > 0.4, "L{level}: the siren and the fog hold the hush ({:.2})", g.amb_hush);
+        // after the all-clear it breathes again
+        while g.assembly.stage != Stage::Quiet {
+            step(&mut g, 1.0);
+        }
+        step(&mut g, 12.0);
+        assert!(g.amb_hush < 0.05, "L{level}: hushed in the quiet after the all-clear ({:.3})", g.amb_hush);
+    }
 }
 
 #[test]
