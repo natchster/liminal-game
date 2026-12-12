@@ -74,6 +74,16 @@ const SIG_NOT_PLACES: [&str; 1] = ["breath"];
 /// How far a wall muffles a signature (0 clear … 1 sealed): the open-plan
 /// rooms leak sound round their partitions
 const SIG_OCCLUDE: f64 = 0.45;
+/// The Stair Halls' chains (`amb_building_chains`): how far from a walk a
+/// shifting chain is still heard (m), its voice's reference distance and
+/// level. They hang over the void, far off the walks, in a place with no
+/// weather and a long tail: a shift carries.
+const CHAIN_HEARD: f64 = 45.0;
+const CHAIN_REF_DIST: f64 = 10.0;
+const CHAIN_GAIN: f64 = 14.0;
+/// Salt of the stream that arms `building_chain_t` with the level (never
+/// the per-frame stream: a draw there moves every frame after it)
+const CHAIN_ARM_SALT: u64 = 0x9C4F_31B7_E082_6A15;
 
 /// How a signature sound carries: how far from the spawn its anchor lies
 /// (m), the reference distance of its voice slot (m) and its level.
@@ -534,6 +544,11 @@ impl Game {
         self.glitch_next_t = rand2(60.0, 130.0) * rand2(0.5, 1.0);
         self.flicker_wave_next_t = rand2(90.0, 180.0) * rand2(0.4, 1.0);
         self.ghost_step_t = rand2(45.0, 110.0) * rand2(0.5, 1.0);
+        // (the Stair Halls' chains: their shifts come minutes apart. A
+        // stream of its own, not the per-frame one — a draw there moves
+        // every frame after it (CLAUDE.md, invariant 1))
+        let mut cr = SplitMix64::new(self.current_seed, CHAIN_ARM_SALT);
+        self.building_chain_t = cr.range(10.0, 35.0);
         self.pick_signatures();
         self.pick_bed_anchors();
         self.exit_call_t = 3.0;
@@ -864,6 +879,7 @@ impl Game {
         self.amb_props_rare_fixtures(dt, &m);
         self.amb_signatures(dt, &m);
         self.amb_exit(dt, &m);
+        self.amb_building_chains(dt, &m);
         self.amb_shift_bend(dt);
         // Electric surge dim countdown (drives panel dim). Outside the
         // electric branch so a mid-surge weather change still decays the dim.
@@ -1085,6 +1101,34 @@ impl Game {
         self.exit_call_t = EXIT_CALL_PERIOD;
         let pan = self.play_from(x, y, z, EXIT_REF_DIST * 2.0, EXIT_GAIN * 1.4, EXIT_OCCLUDE * 0.7, |g| g.sfx_exit_call());
         self.log_ambient("exit-call-answer", Some(x), Some(z), Some(pan));
+    }
+
+    /// The Stair Halls' chains shift in the air, far off the walks they hang
+    /// over: a creak of links and a link settling, from the nearest chain
+    /// the dressing hung (`pp.building_chains`, at its free end), sparse —
+    /// every 25–60 s while one is within earshot. Not on the per-frame
+    /// stream: a cadence timer, armed with the level (`arm_level_ambient`).
+    fn amb_building_chains(&mut self, dt: f64, m: &AmbMix) {
+        if crate::level::building::Style::of_level(self.level_num) != Some(crate::level::building::Style::Halls)
+            || self.building_chains.is_empty()
+            || !amb_due(&mut self.building_chain_t, dt, m)
+        {
+            return;
+        }
+        let p = self.player.pos;
+        let near =
+            self.building_chains.iter().copied().min_by(|a, b| hypot2(a.x - p.x, a.z - p.z).total_cmp(&hypot2(b.x - p.x, b.z - p.z)));
+        let Some(c) = near else { return };
+        let d = hypot2(c.x - p.x, c.z - p.z);
+        if d > CHAIN_HEARD {
+            // (the place is quiet and the chains are long: a shift carries
+            // far over the void, but not from the floor's far side)
+            self.building_chain_t = rand2(12.0, 30.0);
+            return;
+        }
+        self.building_chain_t = rand2(25.0, 60.0) * m.timer_mul;
+        let pan = self.play_from(c.x, c.y, c.z, CHAIN_REF_DIST, CHAIN_GAIN * m.gain, SIG_OCCLUDE, |g| g.sfx_chain_shift());
+        self.log_ambient("chain-shift", Some(c.x), Some(c.z), Some(pan));
     }
 
     /// Sanity-crossing chimes and flashes, the

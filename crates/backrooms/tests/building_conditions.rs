@@ -158,3 +158,35 @@ fn the_floor_draws_its_condition() {
         println!("seed {seed}: the Well {lit} of {n} lit, {red} red {taped} taped of {doors}; the Halls {perches} flights");
     }
 }
+
+/// The Stair Halls' chains are this floor's, and only this floor's
+/// (`building_chains`, the dressing's free ends): every chain the
+/// dressing hangs hangs over the void, as many as the floor's condition
+/// drew, and the Well and the Works leave the list empty — so
+/// `amb_building_chains` sounds the place that has them.
+#[test]
+fn the_halls_chains_are_where_the_dressing_hung_them() {
+    for seed in SEEDS {
+        let g = floor(seed, 2);
+        let cond = cond_for(seed, 2);
+        let want = (g.w * g.h) as f64 / 47.0 * cond.chains;
+        let chains = &g.building_chains;
+        assert!(!chains.is_empty(), "seed {seed}: the Halls hung no chains");
+        // (the count is the draw's, floor() rounds toward zero)
+        assert!((chains.len() as f64 - want).abs() < 1.0, "seed {seed}: {} chains, the condition drew {want:.1}", chains.len());
+        for c in chains {
+            let t = g.ground[g.t_idx(g.tx(c.x), g.tz(c.z))];
+            assert!(
+                !t.walkable() && t.kind == game::level::archgen::GROUND_VOID,
+                "seed {seed}: a chain at ({:.1}, {:.1}) not over the void",
+                c.x,
+                c.z
+            );
+        }
+        // and the other places leave the list empty (a floor after a floor)
+        let g1 = floor(seed, 1);
+        assert!(g1.building_chains.is_empty(), "seed {seed}: the Well kept the Halls' chains");
+        let g2 = floor(seed, 3);
+        assert!(g2.building_chains.is_empty(), "seed {seed}: the Works kept the Halls' chains");
+    }
+}

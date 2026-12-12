@@ -540,6 +540,15 @@ pub struct Game {
     pub hourglass_whoosh_timer: f64,
     pub ghost_whisper_timer: f64,
     pub chain_jangle_timer: f64,
+    /// The Stair Halls' chains, shifting in the air far off (`amb_building_chains`)
+    pub building_chain_t: f64,
+    /// The chains the Stair Halls' dressing hung, each at its free end
+    /// (`world::building_dress::dress_halls`; the lower end with its ring,
+    /// the part that sways). They hang over the void, far off the walks:
+    /// `amb_building_chains` sounds the nearest of them, sparse. (A plain
+    /// field, not a `pp` one: the placers' fingerprints hash `pp`'s Debug
+    /// dump, and a field there would repaint every print)
+    pub building_chains: Vec<Vec3>,
     pub paper_rustle_timer: f64,
     pub piano_chord_timer: f64,
     pub chair_creak_timer: f64,
@@ -1117,6 +1126,8 @@ impl Game {
             hourglass_whoosh_timer: 0.0,
             ghost_whisper_timer: 0.0,
             chain_jangle_timer: 0.0,
+            building_chain_t: 0.0,
+            building_chains: vec![],
             paper_rustle_timer: 0.0,
             piano_chord_timer: 0.0,
             chair_creak_timer: 0.0,

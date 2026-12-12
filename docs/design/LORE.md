@@ -287,7 +287,9 @@ lit where they start, her paper (`docs/design/MEGASTRUCTURE.md`).
   standing up out of the void, flights of stairs at every height, bridges
   between them, stone balustrades. Chains hang out of the dark, and some
   flights cross the void from nowhere to nowhere with no rail, a level
-  landing halfway up each; no walk reaches one.
+  landing halfway up each; no walk reaches one. Now and then, far off over
+  the void, a chain shifts: links creeping under their own weight, and a
+  link settling on a link.
 - **The Works** (level 3). Floors of dead machinery the size of houses,
   terraces stepping down past shafts, ramps and steel rails painted yellow,
   pipes along the housings, gantries under a ceiling so far up its lamps

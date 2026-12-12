@@ -1096,6 +1096,54 @@ fn the_hush_before_the_siren_is_heard() {
     );
 }
 
+/// The Stair Halls' chains shift in the air far off the walks: from a walk,
+/// the nearest chain's creak and its settling knock rise over the bed —
+/// the knock in the band above the lamps' hum (`KNOCK_BAND`), the whole
+/// over the mix (they hang over the void, in the quietest place the game
+/// has).
+#[test]
+fn the_halls_chains_are_heard_from_the_walk() {
+    seed_native(0x115E_0000 ^ 4242u64 ^ (2u64 << 32));
+    let mut r = start(4242, 2);
+    // the nearest chain to the arrival, and its distance
+    let p = r.g.player.pos;
+    let chain =
+        r.g.building_chains
+            .iter()
+            .copied()
+            .min_by(|a, b| {
+                ((a.x - p.x) * (a.x - p.x) + (a.z - p.z) * (a.z - p.z)).total_cmp(&((b.x - p.x) * (b.x - p.x) + (b.z - p.z) * (b.z - p.z)))
+            })
+            .expect("the Halls hung chains");
+    let d = ((chain.x - p.x) * (chain.x - p.x) + (chain.z - p.z) * (chain.z - p.z)).sqrt();
+    // a shift within the second
+    r.g.building_chain_t = 0.5;
+    let mut at = None;
+    play(&mut r, 6.0, |g| {
+        if at.is_none() && g.ambient_log.iter().any(|e| e.tag == "chain-shift") {
+            at = Some(g.ambient_log.iter().find(|e| e.tag == "chain-shift").map(|e| e.at).unwrap_or(0.0));
+        }
+    });
+    let at = at.expect("the nearest chain shifted within 6 s");
+    println!("seed 4242 L2: the nearest chain {d:.0} m off shifted at {at:.2} s");
+    let w = windows(&r.pcm);
+    let bed = median(&w[40..]);
+    let a = (at / 0.05) as usize;
+    let peak = w[a.min(w.len() - 1)..(a + 40).min(w.len())].iter().copied().fold(0.0, f64::max);
+    let band = band_passed(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1);
+    let bw = windows_band(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1);
+    let band_bed = median(&bw[40..]);
+    let bpeak = {
+        let a = (at / 0.05) as usize;
+        bw[a.min(bw.len() - 1)..(a + 40).min(bw.len())].iter().copied().fold(0.0, f64::max)
+    };
+    let _ = &band;
+    println!("chain-shift: +{:.1} dB over the bed, +{:.1} dB in the band above the hum", db(peak / bed), db(bpeak / band_bed));
+    save("chain_shift_4242_L2", &r.pcm, &[at]);
+    assert!(peak > bed * 2.0, "the chain's shift rises 6 dB over the bed: +{:.1} dB", db(peak / bed));
+    assert!(bpeak > band_bed * 1.6, "its settling knock carries above the lamps' hum: +{:.1} dB", db(bpeak / band_bed));
+}
+
 /// The way down is heard: standing at a walk of 2, 5 and 9 tiles from the
 /// exit (by the floor plan), the door's call (`exit-call`: a draught and the
 /// sign's relay) rises over the bed when it comes, clearly up close and

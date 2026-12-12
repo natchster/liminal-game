@@ -229,6 +229,9 @@ impl Game {
         let mut r = SplitMix64::new(self.current_seed, DRESS_SALT);
         let cond = Condition::of(self.current_seed);
         let mut parts = Parts::default();
+        // (the Stair Halls' chains are this floor's, and only this floor's:
+        // the list is rebuilt here whatever place the floor is)
+        self.building_chains.clear();
         // what stands on a face where a window would be (`world::facade`)
         let mut held: Vec<Held> = vec![];
         self.dress_cells(plan, &mut parts, &mut r);
@@ -1136,6 +1139,9 @@ impl Game {
             let len = MASS_TOP as f64 - bottom;
             parts.put(chain, Mat4::compose(&Vec3::new(cx, bottom + len / 2.0, cz), &Quat::IDENTITY, &Vec3::new(1.0, len, 1.0)));
             parts.put(ring, boxm(Vec3::new(cx, bottom - 0.2, cz), r.range(0.0, PI), Vec3::new(1.0, 1.0, 1.0)));
+            // its free end, where it sways and is heard from a walk
+            // (`amb_building_chains`)
+            self.building_chains.push(v3(cx, bottom + 2.0, cz));
         }
         // flights crossing the void that no walk reaches: no parapet on them
         // (as many as on the larger floors: they are where the figure stands)

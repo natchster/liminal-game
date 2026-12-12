@@ -525,6 +525,16 @@ impl Game {
             d += step * (1.0 + k as f64 * 0.35);
         }
     }
+    /// A chain of the Stair Halls shifting in the air, far off a walk:
+    /// links creeping under tension (stick and slip, ringing), then a link
+    /// settling on a link — the knock above the lamps' hum, so it carries
+    /// (`amb_building_chains`; `rules/audio.md`)
+    pub fn sfx_chain_shift(&self) {
+        self.creak(rand2(2.5, 4.0), rand2(1.2, 2.0), rand2(1150.0, 1500.0), 16.0, 0.09, rand2(0.9, 1.4), 0.0);
+        self.creak(rand2(5.0, 8.0), rand2(2.5, 4.0), rand2(850.0, 1150.0), 11.0, 0.055, rand2(0.7, 1.1), rand2(0.4, 0.8));
+        self.blip(rand2(650.0, 900.0), 0.05, "sine", 0.05, None, rand2(1.1, 1.7), 0.0);
+        self.noise_burst(0.03, rand2(1900.0, 2400.0), 8.0, 0.05, "bandpass", None, rand2(1.12, 1.72), 0.0);
+    }
     /// Dial tone: 350 + 440 Hz for half a second
     pub fn sfx_dial_tone(&self) {
         self.blip(350.0, 0.5, "sine", 0.06, None, 0.0, 0.0);
@@ -1056,6 +1066,7 @@ impl Game {
             "groan" => self.sfx_groan(),
             "windVoid" | "wind_void" => self.sfx_wind_void(),
             "panelTick" | "panel_tick" => self.sfx_panel_tick(),
+            "chainShift" | "chain_shift" => self.sfx_chain_shift(),
             "dialTone" | "dial_tone" => self.sfx_dial_tone(),
             "distantFootsteps" | "distant_footsteps" => self.sfx_distant_footsteps(),
             "glitch" => self.sfx_glitch(),
