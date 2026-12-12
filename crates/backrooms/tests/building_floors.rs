@@ -353,6 +353,64 @@ fn the_flights_treads_are_in_step() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// The cells' benches are made and worn as the rooms' furniture is (X14): a
+/// poured-concrete slab on two brackets, not a flat dark box — its material
+/// settled (Phong, the shader's wear), its wear by use the bench's own,
+/// measured from the floor under each instance (`Node::use_wear`), as many
+/// pieces as the floor has cells
+#[test]
+fn the_cells_benches_are_worn_furniture() {
+    let jobs: Vec<(u32, i32)> = (1..=6u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
+    let bad: Vec<Vec<String>> = chunks(jobs, |seed, level| {
+        let g = floor(seed, level);
+        let cells = g.building.as_ref().unwrap().cells.len();
+        // the bench's concrete, before the settle: 0x8f8f89
+        let (mut instances, mut mats) = (0, vec![]);
+        g.world.traverse(&mut |o: &engine::scene::Obj| {
+            if !o.is_mesh() {
+                return;
+            }
+            // (a lone piece in a chunk stays a plain mesh)
+            let n = if o.is_instanced() { o.instance_count() } else { 1 };
+            for m in o.mats() {
+                if m.r().color.get_hex() == 0x8f8f89 {
+                    instances += n;
+                    mats.push(m);
+                }
+            }
+        });
+        let mut bad = vec![];
+        if instances < cells * 3 {
+            bad.push(format!("seed {seed} L{level}: {instances} bench instances for {cells} cells (a slab and two brackets each)"));
+        }
+        for m in mats {
+            let r = m.r();
+            if r.wear != 1.0 || r.wear_use != 1.0 || r.kind != engine::material::MatKind::Phong {
+                bad.push(format!("seed {seed} L{level}: the bench unsettled (wear {:.2} use {:.2} {:?})", r.wear, r.wear_use, r.kind));
+            }
+        }
+        // its wear by use: from the floor under the bench, whatever the storey
+        g.world.traverse(&mut |o: &engine::scene::Obj| {
+            if !o.is_mesh() || !o.is_instanced() {
+                return;
+            }
+            if !o.mats().iter().any(|m| m.r().color.get_hex() == 0x8f8f89) {
+                return;
+            }
+            for i in 0..o.instance_count() {
+                let w = o.use_wear_at(i);
+                if w.handled != 1.0 || w.chips != 1.0 {
+                    bad.push(format!("seed {seed} L{level}: a bench not furniture (handled {:.2} chips {:.2})", w.handled, w.chips));
+                    return;
+                }
+            }
+        });
+        bad
+    });
+    let bad: Vec<String> = bad.into_iter().flatten().collect();
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
 /// A room's front stops a body (`level::building::cell_front_boxes`): it
 /// cannot walk in through the wall either side of the doorway, and walks in
 /// through the doorway (`ROOM_DOOR` wide) unhindered

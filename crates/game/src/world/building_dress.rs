@@ -506,8 +506,6 @@ impl Game {
         // (a cell's wheel is worn where hands have turned it: paler than its
         // painted leaf, so it reads in the dark of the cell)
         let mats = HermeticMats::new();
-        let dark = lambert!({ color: 0x2c2f2c });
-        let bench = parts.part(&unit, &dark);
         let ceiling = self.ceiling_part(plan, parts, wall);
         for (i, c) in plan.cells.iter().enumerate() {
             let (x, z) = c.tile;
@@ -588,9 +586,11 @@ impl Game {
             let knock_at = self.face_point(x, z, d, 0.0, -0.75, h + EYE);
             self.interact(knock_at, 1.5, "[E] KNOCK", move |g| in_cell(g) && g.cell_knocking(ci), move |g| g.answer_the_door(ci));
             self.interact(inside, 1.7, "[E] HOLD THE WHEEL", move |g| in_cell(g) && g.cell_wheel_tried(ci), move |g| g.hold_the_wheel(ci));
-            // a bench along the back wall
-            let back = self.face_point(x, z, d ^ 1, 0.0, -0.3, h + 0.22);
-            parts.put(bench, boxm(back, yaw, Vec3::new(2.6, 0.44, 0.5)));
+            // a bench along the back wall: a poured-concrete slab on its
+            // brackets, cast with the cell and worn as a prop is (X14: the
+            // seat 0.44 m up, where what is put away lies)
+            let back = self.face_point(x, z, d ^ 1, 0.0, -0.3, h);
+            self.room_piece(cell_bench(), Vec3::new(back.x, h, back.z), yaw);
             // its number, by the door
             let n = 100 + (i as u32 * 37 + (r.next() * 30.0) as u32) % 900;
             let letter = ['A', 'B', 'C', 'D'][(r.next() * 4.0) as usize % 4];
@@ -1567,6 +1567,22 @@ fn piece_part(g: &Obj, geo: Geo, mat: &Mat, (x, y, z): (f64, f64, f64), s: (f64,
 fn room_geo(name: &'static str, make: impl FnOnce() -> Geo) -> Geo {
     thread_local! { static G: std::cell::RefCell<std::collections::BTreeMap<&'static str, Geo>> = const { std::cell::RefCell::new(std::collections::BTreeMap::new()) }; }
     G.with(|g| g.borrow_mut().entry(name).or_insert_with(make).clone())
+}
+
+/// A cell's bench: a poured-concrete slab on two brackets, cast with the
+/// cell — the seat 0.44 m up, where what is put away lies (`secrets::places`),
+/// its origin on the floor, +z toward the door
+fn cell_bench() -> Obj {
+    let g = group();
+    // (a little lighter than the cell's walls: a piece cast with them, read
+    // against them in the lamp's pool over the door)
+    let conc = lambert!({ color: 0x8f8f89 });
+    let one = (1.0, 1.0, 1.0);
+    piece_part(&g, room_geo("bench_slab", || box_geo!(2.6, 0.09, 0.5)), &conc, (0.0, 0.395, 0.0), one);
+    for k in [-0.95, 0.95] {
+        piece_part(&g, room_geo("bench_bracket", || box_geo!(0.14, 0.35, 0.4)), &conc, (k, 0.175, 0.0), one);
+    }
+    g
 }
 
 /// The Well's resident's table: a top a little proud of its apron, four legs

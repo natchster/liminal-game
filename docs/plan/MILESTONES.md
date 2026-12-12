@@ -215,7 +215,7 @@ the bench run and the tests made quicker.
 | X11 | The treads in step - done |
 | X12 | Maintenance: review, bench, tests - done |
 | X13 | The void reads deep (V4) — done as the light pass's I8 (`a0c9257`) |
-| X14 | The cells' benches made real |
+| X14 | The cells' benches made real - done |
 | X15 | The Well room's joint mended |
 | X16 | The photographed metalwork (16) |
 | X17 | The close-range detail (17) |
