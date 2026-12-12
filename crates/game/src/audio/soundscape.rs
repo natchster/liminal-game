@@ -36,10 +36,14 @@ pub fn ir_stream(key: &str) -> crate::base::rng::SplitMix64 {
 }
 
 /// The salt of a zone reverb's own noise (`Soundscape::make_ir`). A fixed
-/// reverb is one draw of its noise, and the knock at the Well's red door
-/// reads its three raps back on seven of eight such draws tried (`tests/listen.rs`,
-/// `a_knock_is_answered_and_a_wrong_door_knocks_back`): this is the first of
-/// them, and the whole listening suite and the loudness gate pass on it.
+/// reverb is one draw of its noise: this is the one the game takes. The
+/// knock at the Well's red door reads its three raps back on every draw
+/// tried — 24 salts swept in `tests/listen.rs`
+/// (`the_raps_back_read_on_any_reverb_draw`), each rap resolved in the band
+/// a knock is heard in (+18 dB or more over the band's bed) and heard over
+/// the whole mix — the whole-mix onset detector is the wrong proxy for
+/// them, your own raps' reverb tail filling its low end where the first rap
+/// back comes (`MILESTONES.md` 22).
 const IR_SALT: u64 = 20_264;
 
 /// The soundscape's random source (`SoundscapeOpts::rng`, else `rnd()`).
@@ -1021,6 +1025,12 @@ pub struct Soundscape {
     active_a: Cell<bool>,
     current_preset: RefCell<Option<String>>,
     ir_cache: RefCell<HashMap<String, AudioBuffer>>,
+    /// A salt for a zone reverb's noise, overriding `IR_SALT` while set:
+    /// for the listening tests' sweep of the reverb's draws
+    /// (`the_raps_back_read_on_any_reverb_draw`), set before any zone is
+    /// entered; `None` in play, and the salt of every reverb the process
+    /// builds while it is set
+    ir_salt: Cell<Option<u64>>,
     /// zones defined at runtime (the Loop gives its rooms one more step of
     /// reverb every lap); same fields as REVERB_PRESETS
     extra_zones: RefCell<HashMap<String, ReverbPreset>>,
@@ -1114,6 +1124,7 @@ impl Soundscape {
             active_a: Cell::new(true),
             current_preset: RefCell::new(None),
             ir_cache: RefCell::new(HashMap::new()),
+            ir_salt: Cell::new(None),
             extra_zones: RefCell::new(HashMap::new()),
             ramp_a: Cell::new(z),
             ramp_b: Cell::new(z),
@@ -1154,13 +1165,24 @@ impl Soundscape {
     /// on which zones the process had heard before and on the device's
     /// sample rate (`docs/plan/REPLAYS.md`, R2b).
     pub fn make_ir(&self, key: &str, p: &ReverbPreset) -> AudioBuffer {
-        let own = RefCell::new(ir_stream(key));
+        // (the salt: this soundscape's own override while a listening test
+        // sweeps the reverb's draws, else the one draw every process takes)
+        let salt = self.ir_salt.get().unwrap_or(IR_SALT);
+        let name = key.bytes().fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
+        let own = RefCell::new(crate::base::rng::SplitMix64::new(name, salt));
         let data = make_ir_data(p, self.sr, &|| own.borrow_mut().next());
         let buf = self.ac.create_buffer(2, data[0].len(), self.sr);
         for (ch, d) in data.into_iter().enumerate() {
             *buf.channel_mut(ch) = d;
         }
         buf
+    }
+    /// The salt a zone reverb's noise is drawn with, for the listening
+    /// tests' sweep of the reverb's draws; set before any zone is entered
+    /// (the cache is cleared, so the next zone built takes it)
+    pub fn set_ir_salt(&self, salt: Option<u64>) {
+        self.ir_salt.set(salt);
+        self.ir_cache.borrow_mut().clear();
     }
     /// The cached impulse response of a zone (built by `set_zone`), for inspection.
     pub fn ir_for(&self, name: &str) -> Option<AudioBuffer> {
