@@ -232,6 +232,7 @@ impl Game {
         // (the Stair Halls' chains are this floor's, and only this floor's:
         // the list is rebuilt here whatever place the floor is)
         self.building_chains.clear();
+        self.building_laundry.clear();
         // what stands on a face where a window would be (`world::facade`)
         let mut held: Vec<Held> = vec![];
         self.dress_cells(plan, &mut parts, &mut r);
@@ -941,6 +942,9 @@ impl Game {
             let q = Quat::from_axis_angle(&Vec3::new(dz as f64, 0.0, -dx as f64), PI / 2.0);
             if tied && hung {
                 parts.put(line, Mat4::compose(&mid, &q, &Vec3::new(1.0, len, 1.0)));
+                // the line, among the cloths, is where its sounds come from
+                // (`amb_building_laundry`)
+                self.building_laundry.push(Vec3::new(mid.x, y - 0.6, mid.z));
             }
             let n = 2 + (r.next() * 5.0) as usize;
             for j in 0..n {

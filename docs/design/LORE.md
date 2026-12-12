@@ -282,7 +282,10 @@ lit where they start, her paper (`docs/design/MEGASTRUCTURE.md`).
   storey above and below yours stacked up and down the face of the block,
   a window in every panel, a few lit, and a sealed door every few metres,
   numbered in the thousands, some marked red, some taped round (*Knocking*,
-  below). Washing hangs on lines across the well.
+  below). Washing hangs on lines across the well, and now and then a
+  cloth flaps in a draught and the line creaks where it runs over its
+  pulley; a floor where the residents took their washing in sounds the
+  less for it.
 - **The Stair Halls** (level 2). A hall of stone with no far wall: piers
   standing up out of the void, flights of stairs at every height, bridges
   between them, stone balustrades. Chains hang out of the dark, and some

@@ -2332,3 +2332,52 @@ fn each_lamp_hums_its_own() {
     assert!(bay.0 / bay.1 > tube.0 / tube.1 * 1.5, "the high-bay's hum no heavier than a tube's");
     assert!(bulk.0 < tube.0, "the filament's sing no fainter than a tube's ballast");
 }
+
+/// The Well's washing sounds from the walk: standing on the walk nearest a
+/// line the floor hung, a cloth flapping and the line creaking at its
+/// pulley rise over the bed — the creak in the band above the lamps' hum
+/// (`KNOCK_BAND`), the whole over the mix.
+#[test]
+fn the_wells_laundry_is_heard_from_the_walk() {
+    seed_native(0x115E_0000 ^ 4242u64 ^ (1u64 << 32));
+    let mut r = start(4242, 1);
+    let line = *r.g.building_laundry.first().expect("the Well hung a line (seed 4242)");
+    // the walk tile nearest the line's middle
+    let (mut bx, mut bz, mut bd) = (0i32, 0i32, f64::INFINITY);
+    for z in 0..r.g.h {
+        for x in 0..r.g.w {
+            if r.g.ground[r.g.t_idx(x, z)].walkable() {
+                let d = ((r.g.wx(x) - line.x) * (r.g.wx(x) - line.x) + (r.g.wz(z) - line.z) * (r.g.wz(z) - line.z)).sqrt();
+                if d < bd {
+                    (bx, bz, bd) = (x, z, d);
+                }
+            }
+        }
+    }
+    r.g.player.pos.x = r.g.wx(bx);
+    r.g.player.pos.z = r.g.wz(bz);
+    r.g.player.pos.y = r.g.floor_y_at(r.g.wx(bx), r.g.wz(bz)) + game::prelude::EYE;
+    // a cloth flaps within the second
+    r.g.building_laundry_t = 0.5;
+    let mut at = None;
+    play(&mut r, 5.0, |g| {
+        if at.is_none()
+            && let Some(e) = g.ambient_log.iter().find(|e| e.tag == "laundry")
+        {
+            at = Some(e.at);
+        }
+    });
+    let at = at.expect("the nearest line sounded within 5 s");
+    println!("seed 4242 L1: the line {bd:.0} m from the walk, sounding at {at:.2} s");
+    let w = windows(&r.pcm);
+    let bed = median(&w[40..]);
+    let a = (at / 0.05) as usize;
+    let peak = w[a.min(w.len() - 1)..(a + 40).min(w.len())].iter().copied().fold(0.0, f64::max);
+    let bw = windows_band(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1);
+    let band_bed = median(&bw[40..]);
+    let bpeak = bw[a.min(bw.len() - 1)..(a + 40).min(bw.len())].iter().copied().fold(0.0, f64::max);
+    println!("laundry: +{:.1} dB over the bed, +{:.1} dB in the band above the hum", db(peak / bed), db(bpeak / band_bed));
+    save("laundry_4242_L1", &r.pcm, &[at]);
+    assert!(peak > bed * 2.0, "the washing rises 6 dB over the bed: +{:.1} dB", db(peak / bed));
+    assert!(bpeak > band_bed * 1.4, "the line's creak carries above the lamps' hum: +{:.1} dB", db(bpeak / band_bed));
+}

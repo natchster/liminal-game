@@ -205,7 +205,7 @@ the bench run and the tests made quicker.
 | X1 | The Building's own signature pool — done |
 | X2 | The hush before the siren — done |
 | X3 | The chains of the Stair Halls heard — done |
-| X4 | The Well's washing sounds |
+| X4 | The Well's washing sounds — done |
 | X5 | The hung lift cage's cables |
 | X6 | Maintenance: anchors, bench, tests |
 | X7 | The lamp posts stop a body (15) |

@@ -190,3 +190,37 @@ fn the_halls_chains_are_where_the_dressing_hung_them() {
         assert!(g2.building_chains.is_empty(), "seed {seed}: the Works kept the Halls' chains");
     }
 }
+
+/// The Well's lines of washing are where the dressing hung them
+/// (`Game::building_laundry`, a line that is tied and kept by the floor's
+/// condition, at its middle among the cloths): every line spans the void,
+/// and the Halls and the Works leave the list empty — so
+/// `amb_building_laundry` sounds the place that has them, and the floor's
+/// condition is its cadence.
+#[test]
+fn the_wells_laundry_is_where_it_hangs() {
+    let mut any = false;
+    for seed in SEEDS {
+        let g = floor(seed, 1);
+        let cond = cond_for(seed, 1);
+        let lines = &g.building_laundry;
+        // (a floor can fail to tie a single line: the layout decides, and
+        // the share only keeps what would hang)
+        any |= !lines.is_empty();
+        assert!(lines.len() <= 4, "seed {seed}: {} lines hung (a floor draws four)", lines.len());
+        for l in lines {
+            let t = g.ground[g.t_idx(g.tx(l.x), g.tz(l.z))];
+            assert!(t.kind == game::level::archgen::GROUND_VOID, "seed {seed}: a line at ({:.1}, {:.1}) not over the void", l.x, l.z);
+        }
+        println!("seed {seed}: the Well hung {} lines (laundry {:.2})", lines.len(), cond.laundry);
+        if !lines.is_empty() {
+            assert!(cond.laundry > 0.3, "seed {seed}: lines hung with the washing taken in ({:.2})", cond.laundry);
+        }
+        // and the other places leave the list empty (a floor after a floor)
+        let g2 = floor(seed, 2);
+        assert!(g2.building_laundry.is_empty(), "seed {seed}: the Halls kept the Well's washing");
+        let g3 = floor(seed, 3);
+        assert!(g3.building_laundry.is_empty(), "seed {seed}: the Works kept the Well's washing");
+    }
+    assert!(any, "no floor of the four hung a line of washing");
+}

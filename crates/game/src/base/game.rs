@@ -542,6 +542,8 @@ pub struct Game {
     pub chain_jangle_timer: f64,
     /// The Stair Halls' chains, shifting in the air far off (`amb_building_chains`)
     pub building_chain_t: f64,
+    /// The Well's washing, flapping and creaking far off (`amb_building_laundry`)
+    pub building_laundry_t: f64,
     /// The chains the Stair Halls' dressing hung, each at its free end
     /// (`world::building_dress::dress_halls`; the lower end with its ring,
     /// the part that sways). They hang over the void, far off the walks:
@@ -549,6 +551,13 @@ pub struct Game {
     /// field, not a `pp` one: the placers' fingerprints hash `pp`'s Debug
     /// dump, and a field there would repaint every print)
     pub building_chains: Vec<Vec3>,
+    /// The lines of washing the Well's dressing hung (a line that is tied
+    /// and kept by the floor's condition), each at its middle, among the
+    /// cloths (`world::building_dress::dress_laundry`). They hang across
+    /// the well, far off the walks: `amb_building_laundry` sounds the
+    /// nearest of them, its cadence the floor's condition (more washing
+    /// left, more sound). (A plain field, as `building_chains` is)
+    pub building_laundry: Vec<Vec3>,
     pub paper_rustle_timer: f64,
     pub piano_chord_timer: f64,
     pub chair_creak_timer: f64,
@@ -1127,7 +1136,9 @@ impl Game {
             ghost_whisper_timer: 0.0,
             chain_jangle_timer: 0.0,
             building_chain_t: 0.0,
+            building_laundry_t: 0.0,
             building_chains: vec![],
+            building_laundry: vec![],
             paper_rustle_timer: 0.0,
             piano_chord_timer: 0.0,
             chair_creak_timer: 0.0,

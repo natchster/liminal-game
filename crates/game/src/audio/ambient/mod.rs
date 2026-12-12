@@ -81,9 +81,18 @@ const SIG_OCCLUDE: f64 = 0.45;
 const CHAIN_HEARD: f64 = 45.0;
 const CHAIN_REF_DIST: f64 = 10.0;
 const CHAIN_GAIN: f64 = 14.0;
+/// The Well's washing (`amb_building_laundry`): how far from a walk a line
+/// is still heard (m), its voice's reference distance and level. The lines
+/// hang across the well over the void; a cloth is soft, so the level leans
+/// on the line's creak.
+const LAUNDRY_HEARD: f64 = 40.0;
+const LAUNDRY_REF_DIST: f64 = 9.0;
+const LAUNDRY_GAIN: f64 = 15.0;
 /// Salt of the stream that arms `building_chain_t` with the level (never
 /// the per-frame stream: a draw there moves every frame after it)
 const CHAIN_ARM_SALT: u64 = 0x9C4F_31B7_E082_6A15;
+/// Likewise for `building_laundry_t`
+const LAUNDRY_ARM_SALT: u64 = 0x51E8_C9A3_7D40_B6F9;
 
 /// How a signature sound carries: how far from the spawn its anchor lies
 /// (m), the reference distance of its voice slot (m) and its level.
@@ -549,6 +558,8 @@ impl Game {
         // every frame after it (CLAUDE.md, invariant 1))
         let mut cr = SplitMix64::new(self.current_seed, CHAIN_ARM_SALT);
         self.building_chain_t = cr.range(10.0, 35.0);
+        let mut lr = SplitMix64::new(self.current_seed, LAUNDRY_ARM_SALT);
+        self.building_laundry_t = lr.range(8.0, 30.0);
         self.pick_signatures();
         self.pick_bed_anchors();
         self.exit_call_t = 3.0;
@@ -880,6 +891,7 @@ impl Game {
         self.amb_signatures(dt, &m);
         self.amb_exit(dt, &m);
         self.amb_building_chains(dt, &m);
+        self.amb_building_laundry(dt, &m);
         self.amb_shift_bend(dt);
         // Electric surge dim countdown (drives panel dim). Outside the
         // electric branch so a mid-surge weather change still decays the dim.
@@ -1129,6 +1141,36 @@ impl Game {
         self.building_chain_t = rand2(25.0, 60.0) * m.timer_mul;
         let pan = self.play_from(c.x, c.y, c.z, CHAIN_REF_DIST, CHAIN_GAIN * m.gain, SIG_OCCLUDE, |g| g.sfx_chain_shift());
         self.log_ambient("chain-shift", Some(c.x), Some(c.z), Some(pan));
+    }
+
+    /// The Well's washing sounds, far off the walks: a cloth flapping and
+    /// the line creaking at its pulley, from the nearest line the dressing
+    /// hung (`Game::building_laundry`, at its middle, among the cloths),
+    /// sparse — and its cadence is the floor's condition: the less washing
+    /// the residents left, the longer the gaps. Not on the per-frame stream
+    /// but at its fire; the arming is a stream of its own.
+    fn amb_building_laundry(&mut self, dt: f64, m: &AmbMix) {
+        if crate::level::building::Style::of_level(self.level_num) != Some(crate::level::building::Style::Well)
+            || self.building_laundry.is_empty()
+            || !amb_due(&mut self.building_laundry_t, dt, m)
+        {
+            return;
+        }
+        let p = self.player.pos;
+        let near =
+            self.building_laundry.iter().copied().min_by(|a, b| hypot2(a.x - p.x, a.z - p.z).total_cmp(&hypot2(b.x - p.x, b.z - p.z)));
+        let Some(c) = near else { return };
+        let d = hypot2(c.x - p.x, c.z - p.z);
+        // (the floor's condition: the share of its washing, which also chose
+        // which lines hang — the less there is, the less it sounds)
+        let laundry = crate::world::building_dress::Condition::of(self.current_seed).laundry;
+        if d > LAUNDRY_HEARD {
+            self.building_laundry_t = rand2(15.0, 35.0) / laundry.max(0.25);
+            return;
+        }
+        self.building_laundry_t = rand2(20.0, 50.0) / laundry.max(0.25) * m.timer_mul;
+        let pan = self.play_from(c.x, c.y, c.z, LAUNDRY_REF_DIST, LAUNDRY_GAIN * m.gain, SIG_OCCLUDE, |g| g.sfx_laundry());
+        self.log_ambient("laundry", Some(c.x), Some(c.z), Some(pan));
     }
 
     /// Sanity-crossing chimes and flashes, the

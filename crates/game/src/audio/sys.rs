@@ -535,6 +535,16 @@ impl Game {
         self.blip(rand2(650.0, 900.0), 0.05, "sine", 0.05, None, rand2(1.1, 1.7), 0.0);
         self.noise_burst(0.03, rand2(1900.0, 2400.0), 8.0, 0.05, "bandpass", None, rand2(1.12, 1.72), 0.0);
     }
+    /// A line of washing across the Well sounds, far off the walk: a cloth
+    /// flapping twice in a draught (a soft flutter, with a faint high
+    /// rustle so it is not lost under the lamps' hum), and the line creaking
+    /// where it runs over its pulley (`amb_building_laundry`)
+    pub fn sfx_laundry(&self) {
+        self.noise_burst(0.09, rand2(400.0, 700.0), 2.0, 0.05, "bandpass", None, 0.0, 0.0);
+        self.noise_burst(0.12, rand2(300.0, 600.0), 2.0, 0.06, "bandpass", None, rand2(0.16, 0.24), 0.0);
+        self.noise_burst(0.05, rand2(1800.0, 2600.0), 3.0, 0.02, "bandpass", None, 0.02, 0.0);
+        self.creak(rand2(9.0, 14.0), rand2(6.0, 9.0), rand2(1400.0, 1900.0), 12.0, 0.035, 0.35, rand2(0.3, 0.5));
+    }
     /// Dial tone: 350 + 440 Hz for half a second
     pub fn sfx_dial_tone(&self) {
         self.blip(350.0, 0.5, "sine", 0.06, None, 0.0, 0.0);
@@ -1067,6 +1077,7 @@ impl Game {
             "windVoid" | "wind_void" => self.sfx_wind_void(),
             "panelTick" | "panel_tick" => self.sfx_panel_tick(),
             "chainShift" | "chain_shift" => self.sfx_chain_shift(),
+            "laundry" => self.sfx_laundry(),
             "dialTone" | "dial_tone" => self.sfx_dial_tone(),
             "distantFootsteps" | "distant_footsteps" => self.sfx_distant_footsteps(),
             "glitch" => self.sfx_glitch(),
