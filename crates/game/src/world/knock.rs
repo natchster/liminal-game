@@ -98,6 +98,10 @@ pub struct KnockDoor {
     /// what it gives when it answers (the plan), and for a note its words
     pub gift: Option<Gift>,
     pub words: String,
+    /// the hatch at its foot, drawn at rest and shut (`X8`: what opens is
+    /// seen to open) — the frame and its flap's hinge, on the leaf's face;
+    /// `None` where the door's answer is a note slid under it
+    pub hatch: Option<(Obj, Obj)>,
     /// where the thing comes to rest: metres out from the face, aside, its turn
     pub lie: (f64, f64, f64),
     /// it has answered (or is answering)
@@ -282,6 +286,17 @@ impl Game {
             d.gift = Some(gift);
             d.words = words;
             d.lie = (out, (l - 0.5) * 0.3, (l * 7.0).fract() * 0.8 - 0.4);
+            // the hatch at its foot, drawn shut at rest: what opens is seen
+            // to open (`X8`). A note's door has none — it is slid under
+            let door = self.knocks.doors[i].clone();
+            if !gift.is_note() {
+                let (frame, hinge) = self.knock_hatch();
+                // (on the leaf's face: `core_props::doors`)
+                frame.position().copy(&door.point(crate::core_props::doors::GALLERY_LEAF_FRONT + 0.002, 0.0, 0.0));
+                frame.rotation().y = door.yaw();
+                self.world.add(&frame);
+                self.knocks.doors[i].hatch = Some((frame, hinge));
+            }
         }
     }
 
@@ -471,15 +486,8 @@ impl Game {
         let obj = self.knock_thing(gift);
         obj.set_visible(t >= 0.0);
         self.world.add(&obj);
-        let hatch = (!gift.is_note()).then(|| {
-            let (frame, hinge) = self.knock_hatch();
-            // (on the leaf's face: `core_props::doors`)
-            frame.position().copy(&door.point(crate::core_props::doors::GALLERY_LEAF_FRONT + 0.002, 0.0, 0.0));
-            frame.rotation().y = door.yaw();
-            frame.set_visible((0.0..1.2).contains(&t));
-            self.world.add(&frame);
-            (frame, hinge)
-        });
+        // (the door's own hatch, drawn shut at rest since X8: this opens it)
+        let hatch = self.knocks.doors[i].hatch.clone();
         self.knocks.given.push(Given { door: i, gift, obj, hatch, t, pickup: None, taken: false });
         self.director_note("knock:answer");
         // your asides: a door answered, once its thing is out (not over the
@@ -569,7 +577,9 @@ impl Game {
                 1.0 - (t - 0.75) / 0.2
             };
             hinge.rotation().x = -1.25 * a.clamp(0.0, 1.0);
-            frame.set_visible((0.0..1.0).contains(&t));
+            // (the frame is the door's own, drawn at rest since X8: it stays;
+            // the flap opens for the thing and shuts behind it)
+            frame.set_visible(true);
         }
     }
 
@@ -578,13 +588,11 @@ impl Game {
     fn update_given(&mut self, dt: f64) {
         let level = self.level_num;
         // someone at a door when the siren starts goes away: no hatch is
-        // opened while it is up (the door may answer another time)
+        // opened while it is up (the door may answer another time) — the
+        // door's own hatch stays drawn at rest, its flap never having opened
         if self.assembly.up() {
             for gv in self.knocks.given.iter().filter(|gv| gv.t < 0.0) {
                 gv.obj.set_visible(false);
-                if let Some((frame, _)) = &gv.hatch {
-                    frame.set_visible(false);
-                }
             }
             for k in 0..self.knocks.given.len() {
                 if self.knocks.given[k].t < 0.0 {
@@ -698,6 +706,8 @@ impl Game {
             // facing the door: the look's forward is (−sin yaw, −cos yaw)
             let yaw = d.normal.0.datan2(d.normal.1);
             out.push((name.to_string(), i, [eye.x, eye.y, eye.z, yaw, -0.62]));
+            // (the same door's hatch shut on its leaf shows in the demo's
+            // `_none` pass: the door at rest, nothing coming out — X8)
         }
         out
     }

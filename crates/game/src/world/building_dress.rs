@@ -743,6 +743,7 @@ impl Game {
                         right: (-normal.1, normal.0),
                         gift: None,
                         words: String::new(),
+                        hatch: None,
                         lie: (0.0, 0.0, 0.0),
                         answered: false,
                     });

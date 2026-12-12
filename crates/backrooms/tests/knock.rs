@@ -63,6 +63,42 @@ fn door_where(g: &Game, f: impl Fn(&KnockDoor) -> bool) -> usize {
     g.knocks.doors.iter().position(f).expect("such a door")
 }
 
+/// The hatch at rest, shut (`X8`): what opens is seen to open — every door
+/// that answers through a hatch carries it on its leaf from the start, the
+/// flap flush; a note's door has none (its answer is slid under). After the
+/// thing is out the flap is shut again.
+#[test]
+fn an_answering_doors_hatch_is_drawn_shut_at_rest() {
+    for seed in [4242u32, 77, 1999, 7] {
+        let g = floor(seed, 1);
+        let giving: Vec<_> = g.knocks.doors.iter().filter(|d| d.gift.is_some()).collect();
+        assert!(giving.len() >= 3, "s{seed}: doors answer");
+        for d in &giving {
+            match d.gift.unwrap() {
+                gift if !gift.is_note() => {
+                    let (frame, hinge) = d.hatch.as_ref().unwrap_or_else(|| panic!("s{seed} door {}: no hatch", d.number));
+                    assert!(frame.visible(), "s{seed} door {}: the hatch is not drawn", d.number);
+                    assert!(hinge.rotation().x.abs() < 1e-9, "s{seed} door {}: the flap is not shut", d.number);
+                    let p = d.point(game::core_props::doors::GALLERY_LEAF_FRONT + 0.002, 0.0, 0.0);
+                    let q = frame.position();
+                    assert!(
+                        (q.x - p.x).abs() < 1e-9 && (q.y - p.y).abs() < 1e-9 && (q.z - p.z).abs() < 1e-9,
+                        "s{seed} door {}: the hatch off its leaf's face",
+                        d.number
+                    );
+                }
+                _ => assert!(d.hatch.is_none(), "s{seed} door {}: a note's door has no hatch", d.number),
+            }
+        }
+    }
+    // after the answer the flap is shut again, the thing out
+    let mut g = floor(4242, 1);
+    let i = door_where(&g, |d| d.gift.is_some_and(|g| !g.is_note()));
+    g.knock_lay_out(i, 1.25);
+    let (_, hinge) = g.knocks.doors[i].hatch.as_ref().unwrap();
+    assert!(hinge.rotation().x.abs() < 1e-9, "the flap did not shut behind the thing");
+}
+
 /// A long quiet ahead (her page not taken: the siren is minutes off)
 fn quiet(g: &mut Game) {
     assert_eq!(g.assembly.stage, Stage::Quiet);

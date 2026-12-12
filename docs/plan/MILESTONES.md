@@ -209,7 +209,7 @@ the bench run and the tests made quicker.
 | X5 | The hung lift cage's cables — done |
 | X6 | Maintenance: anchors, bench, tests — done |
 | X7 | The lamp posts stop a body (15) — done |
-| X8 | The hatch drawn at rest |
+| X8 | The hatch drawn at rest — done |
 | X9 | The knock's raps read on any draw (22) |
 | X10 | Nothing lies where nobody reaches |
 | X11 | The treads in step |
@@ -275,6 +275,25 @@ in the table.
 | I21 | **The session kit**: a runner's page for the five-strangers round, the records ready, F9 from the title, verify, frames | `TOOLING_ROADMAP.md` 4.6 |
 | I22 | **The measures from a recording**: time to the first of her marks, time to the door on levels 1–3, turn-backs and where, the tension trace read for small swings | `TOOLING_ROADMAP.md` 4.6 |
 | I23 | **The five sessions** (people) and what they show: aids only where the recordings show people lost; the Playtesting row | `TOOLING_ROADMAP.md` 4.6, `QUALITY.md` |
+
+The way in again (`WAY_IN.md`), gathered on 2026-12-12: the prologue's
+second pass — the place's look as the game draws it, the road's rare cars
+seen, the voice's rising worry and panic, the door's word timed to the
+door, her note read where it hangs, a choice at the door and the other
+road out (an ending, a medal, the title), and through the door the shock
+and the shut door behind you. Each step is its own commit with its tests
+and its evidence; after the last, a code and design review.
+
+| # | Milestone |
+|---|---|
+| W8 | The place as the game draws it: thickness, the round things, W7's cuts, the lens |
+| W9 | The cars on the road, seen and heard, until 30 s before the voice notices (`ASSETS.md`) |
+| W10 | The voice rises: worry into panic, the lines re-made and judged (`VOICES.md`) |
+| W11 | The door's word timed to the door; her note read where it hangs |
+| W12 | The choice at the door (`UI.md`) |
+| W13 | Not following: the way out, the medal, the title (`CUTSCENES.md`) |
+| W14 | Through the door: the shock, the slam, the door that will not open |
+| review W | Code and design review of W8–W14 |
 
 ## Done
 
