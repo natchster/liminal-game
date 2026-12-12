@@ -1369,74 +1369,89 @@ fn a_knock_is_answered_and_a_wrong_door_knocks_back() {
 /// raps back resolved as its own onset over the whole mix, in your rhythm.
 #[test]
 fn the_raps_back_read_on_any_reverb_draw() {
+    // (the 24 draws play side by side, a chunk a thread: each seeds its own
+    // per-frame stream, so the runs are independent — the suite's own time,
+    // none of its coverage)
+    let salts: Vec<u64> = (0u64..24).map(|salt| 20_264u64 + salt * 7919).collect();
+    let found: Vec<Vec<String>> = std::thread::scope(|sc| {
+        let workers = std::thread::available_parallelism().map_or(4, |c| c.get()).clamp(1, 8);
+        let per = salts.len().div_ceil(workers);
+        let mut hs = vec![];
+        for w in 0..workers {
+            let (lo, hi) = (w * per, ((w + 1) * per).min(salts.len()));
+            let chunk = &salts[lo..hi];
+            hs.push(sc.spawn(move || chunk.iter().map(|&s| one_reverb_draw(s)).collect::<Vec<_>>()));
+        }
+        hs.into_iter().flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
+    let mut failures: Vec<String> = found.into_iter().flatten().collect();
+    failures.sort();
+    assert!(failures.is_empty(), "raps back lost on a reverb draw:\n  {}", failures.join("\n  "));
+}
+
+/// One reverb draw: a fresh game with its own salt, your knock at the red
+/// door, the raps back measured
+fn one_reverb_draw(s: u64) -> Vec<String> {
     use game::world::knock::{BACK_AFTER, Mark};
-    let mut failures = vec![];
-    for salt in 0u64..24 {
-        let s = 20_264u64 + salt * 7919;
-        seed_native(0x115E_0000 ^ 4242u64 ^ (s.rotate_left(8)));
-        let mut r = start(4242, 1);
-        r.g.audio.soundscape.as_ref().unwrap().set_ir_salt(Some(s));
-        let i =
-            r.g.knocks
-                .doors
-                .iter()
-                .position(|d| d.mark == Mark::Red && r.g.panels.iter().all(|p| (p.wx - d.foot.x).dhypot(p.wz - d.foot.z) >= 8.0))
-                .expect("a red door away from a lamp");
-        let d = r.g.knocks.doors[i].clone();
-        let p = d.stand();
-        r.g.player.pos = engine::math::Vec3::new(p.x, r.g.floor_y_at(p.x, p.z) + game::prelude::EYE, p.z);
-        r.g.player.yaw = d.normal.0.datan2(d.normal.1);
-        r.g.player.pitch = 0.0;
-        r.g.assembly.t = 300.0;
-        play(&mut r, 4.0, |_| {});
-        let t1 = r.pcm.len() as f64 / 2.0 / SR;
-        r.g.knock_at(i);
-        let theirs = r.g.knocks.rhythm.clone();
-        play(&mut r, 7.0, |_| {});
-        let w = windows(&r.pcm);
-        let wb = windows_band(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1);
-        let k = |t: f64| ((t / 0.05) as usize).min(w.len());
-        let bed = median(&w[k(t1 - 3.0)..k(t1)]);
-        let bbed = median(&wb[k(t1 - 3.0)..k(t1)]);
-        // (resolved in the band a knock is heard as a knock in: the whole
-        // mix's windows are filled by your own raps' reverb tail, their low
-        // end, at the moment the first rap back comes — the click above the
-        // lamps' hum is where a person tells the raps apart)
-        let back = onsets(&band_passed(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1), t1 + BACK_AFTER.0 - 0.05, t1 + BACK_AFTER.1 + 1.4, bbed * 4.0);
-        let at: Vec<f64> = back.iter().map(|x| x - t1).collect();
-        // each rap's own level: in the band over its bed (where it reads),
-        // and over the whole mix (that it is heard at all)
-        let weakest = |w: &[f64], b: f64| {
-            at.iter().map(|a| w[k(t1 + *a)].max(*w.get(k(t1 + *a) + 1).unwrap_or(&0.0)) / b).fold(f64::INFINITY, f64::min)
-        };
-        let (weak_band, weak_whole) = (weakest(&wb, bbed), weakest(&w, bed));
-        println!(
-            "salt {s}: raps back {at:?} (rhythm {theirs:?}), the weakest +{:.1} dB in the band, +{:.1} dB over the mix",
-            db(weak_band),
-            db(weak_whole)
-        );
-        let mut bad = String::new();
-        if at.len() != 3 {
-            bad = format!("{} raps resolved, not three: {at:?}", at.len());
-        } else {
-            let gaps: Vec<f64> = at.windows(2).map(|g| g[1] - g[0]).collect();
-            for (g, want) in gaps.iter().zip(&theirs) {
-                if (g - want).abs() >= 0.06 {
-                    bad = format!("out of your rhythm: {gaps:?} against {theirs:?}");
-                }
-            }
-            if weak_band < 4.0 {
-                bad = format!("a rap only +{:.1} dB in the band", db(weak_band));
-            }
-            if weak_whole < 2.0 {
-                bad = format!("a rap only +{:.1} dB over the whole mix", db(weak_whole));
+    seed_native(0x115E_0000 ^ 4242u64 ^ (s.rotate_left(8)));
+    let mut r = start(4242, 1);
+    r.g.audio.soundscape.as_ref().unwrap().set_ir_salt(Some(s));
+    let i =
+        r.g.knocks
+            .doors
+            .iter()
+            .position(|d| d.mark == Mark::Red && r.g.panels.iter().all(|p| (p.wx - d.foot.x).dhypot(p.wz - d.foot.z) >= 8.0))
+            .expect("a red door away from a lamp");
+    let d = r.g.knocks.doors[i].clone();
+    let p = d.stand();
+    r.g.player.pos = engine::math::Vec3::new(p.x, r.g.floor_y_at(p.x, p.z) + game::prelude::EYE, p.z);
+    r.g.player.yaw = d.normal.0.datan2(d.normal.1);
+    r.g.player.pitch = 0.0;
+    r.g.assembly.t = 300.0;
+    play(&mut r, 4.0, |_| {});
+    let t1 = r.pcm.len() as f64 / 2.0 / SR;
+    r.g.knock_at(i);
+    let theirs = r.g.knocks.rhythm.clone();
+    play(&mut r, 7.0, |_| {});
+    let w = windows(&r.pcm);
+    let wb = windows_band(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1);
+    let k = |t: f64| ((t / 0.05) as usize).min(w.len());
+    let bed = median(&w[k(t1 - 3.0)..k(t1)]);
+    let bbed = median(&wb[k(t1 - 3.0)..k(t1)]);
+    // (resolved in the band a knock is heard as a knock in: the whole
+    // mix's windows are filled by your own raps' reverb tail, their low
+    // end, at the moment the first rap back comes — the click above the
+    // lamps' hum is where a person tells the raps apart)
+    let back = onsets(&band_passed(&r.pcm, KNOCK_BAND.0, KNOCK_BAND.1), t1 + BACK_AFTER.0 - 0.05, t1 + BACK_AFTER.1 + 1.4, bbed * 4.0);
+    let at: Vec<f64> = back.iter().map(|x| x - t1).collect();
+    // each rap's own level: in the band over its bed (where it reads),
+    // and over the whole mix (that it is heard at all)
+    let weakest =
+        |w: &[f64], b: f64| at.iter().map(|a| w[k(t1 + *a)].max(*w.get(k(t1 + *a) + 1).unwrap_or(&0.0)) / b).fold(f64::INFINITY, f64::min);
+    let (weak_band, weak_whole) = (weakest(&wb, bbed), weakest(&w, bed));
+    println!(
+        "salt {s}: raps back {at:?} (rhythm {theirs:?}), the weakest +{:.1} dB in the band, +{:.1} dB over the mix",
+        db(weak_band),
+        db(weak_whole)
+    );
+    let mut bad = String::new();
+    if at.len() != 3 {
+        bad = format!("{} raps resolved, not three: {at:?}", at.len());
+    } else {
+        let gaps: Vec<f64> = at.windows(2).map(|g| g[1] - g[0]).collect();
+        for (g, want) in gaps.iter().zip(&theirs) {
+            if (g - want).abs() >= 0.06 {
+                bad = format!("out of your rhythm: {gaps:?} against {theirs:?}");
             }
         }
-        if !bad.is_empty() {
-            failures.push(format!("salt {s}: {bad}"));
+        if weak_band < 4.0 {
+            bad = format!("a rap only +{:.1} dB in the band", db(weak_band));
+        }
+        if weak_whole < 2.0 {
+            bad = format!("a rap only +{:.1} dB over the whole mix", db(weak_whole));
         }
     }
-    assert!(failures.is_empty(), "raps back lost on a reverb draw:\n  {}", failures.join("\n  "));
+    if bad.is_empty() { vec![] } else { vec![format!("salt {s}: {bad}")] }
 }
 
 /// The knock where its doors are nearest a lit lamp (`MILESTONES.md` 12).

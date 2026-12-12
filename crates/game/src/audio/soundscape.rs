@@ -31,8 +31,14 @@ use std::rc::Rc;
 /// The stream a zone reverb's noise is drawn from (`Soundscape::make_ir`):
 /// its own, seeded by the preset's name.
 pub fn ir_stream(key: &str) -> crate::base::rng::SplitMix64 {
+    ir_stream_with(key, IR_SALT)
+}
+
+/// The same stream at another salt (a listening test sweeping the reverb's
+/// draws: `set_ir_salt`)
+pub fn ir_stream_with(key: &str, salt: u64) -> crate::base::rng::SplitMix64 {
     let name = key.bytes().fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
-    crate::base::rng::SplitMix64::new(name, IR_SALT)
+    crate::base::rng::SplitMix64::new(name, salt)
 }
 
 /// The salt of a zone reverb's own noise (`Soundscape::make_ir`). A fixed
@@ -1168,8 +1174,7 @@ impl Soundscape {
         // (the salt: this soundscape's own override while a listening test
         // sweeps the reverb's draws, else the one draw every process takes)
         let salt = self.ir_salt.get().unwrap_or(IR_SALT);
-        let name = key.bytes().fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
-        let own = RefCell::new(crate::base::rng::SplitMix64::new(name, salt));
+        let own = RefCell::new(ir_stream_with(key, salt));
         let data = make_ir_data(p, self.sr, &|| own.borrow_mut().next());
         let buf = self.ac.create_buffer(2, data[0].len(), self.sr);
         for (ch, d) in data.into_iter().enumerate() {
