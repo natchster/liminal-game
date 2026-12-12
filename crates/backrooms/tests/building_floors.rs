@@ -32,6 +32,9 @@ struct Audit {
     false_trails: usize,
     /// where the figure across the void may stand
     perches: usize,
+    /// things that lie where nobody reaches (water, batteries, notes, what
+    /// is put away): a floor's walk distances say none may
+    lost: Vec<String>,
 }
 
 fn floor(seed: u32, level: i32) -> Game {
@@ -53,6 +56,33 @@ fn audit(seed: u32, level: i32) -> Audit {
     things.extend(g.battery_items.iter().map(|a| at(a.g.pos().x, a.g.pos().z)));
     things.extend(g.lore_notes.iter().map(|n| at(n.g.pos().x, n.g.pos().z)));
     things.extend(g.secrets.list.iter().map(|s| s.plan.tile));
+    // (X10: nothing lies where nobody reaches — every thing the floor
+    // holds stands on a tile the body can walk to from the arrival, the
+    // floor's reach and not the eye's)
+    let ds = game::level::building::walk_from(&l, &[p.spawn]);
+    let idx = |x: i32, z: i32| (z * l.w + x) as usize;
+    let mut lost = vec![];
+    let mut reached = |what: &str, x: f64, z: f64| {
+        let (tx, tz) = (g.tx(x), g.tz(z));
+        if !g.in_grid(tx, tz) || ds[idx(tx, tz)] < 0 {
+            lost.push(format!("{what} at ({x:.1}, {z:.1})"));
+        }
+    };
+    for a in &g.almonds {
+        reached("almond water", a.g.pos().x, a.g.pos().z);
+    }
+    for b in &g.battery_items {
+        reached("battery", b.g.pos().x, b.g.pos().z);
+    }
+    for n in &g.lore_notes {
+        reached("note", n.g.pos().x, n.g.pos().z);
+    }
+    for sec in &g.secrets.list {
+        let (tx, tz) = sec.plan.tile;
+        if !g.in_grid(tx, tz) || ds[idx(tx, tz)] < 0 {
+            lost.push(format!("a thing put away at tile {tx},{tz}"));
+        }
+    }
     let ends: Vec<_> = p.nodes.iter().filter(|n| n.degree == 1 && (n.x, n.z) != (1, 1)).collect();
     let holding =
         ends.iter().filter(|n| things.iter().any(|&(x, z)| (n.x..n.x + PLAT).contains(&x) && (n.z..n.z + PLAT).contains(&z))).count();
@@ -69,6 +99,7 @@ fn audit(seed: u32, level: i32) -> Audit {
         trail: g.story.trail.len(),
         false_trails: g.story.false_trails.len(),
         perches: g.figure_perches.len(),
+        lost,
     }
 }
 
@@ -162,6 +193,9 @@ fn the_way_and_what_is_off_it() {
         // what lies about, her trail, somewhere for the figure
         if a.water < 2 || a.batteries < 1 || a.notes < 2 {
             short.push(format!("{tag}: {} water, {} batteries, {} notes", a.water, a.batteries, a.notes));
+        }
+        if !a.lost.is_empty() {
+            short.push(format!("{tag}: {} of what it holds is out of reach: {}", a.lost.len(), a.lost.join(", ")));
         }
         if a.trail < 15 {
             short.push(format!("{tag}: her trail has {} marks", a.trail));
