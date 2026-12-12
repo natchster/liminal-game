@@ -1254,8 +1254,9 @@ impl Game {
             z += 4;
         }
         // gantries under the ceiling, across the whole floor (a floor's own
-        // count of them: `Condition`)
-        let steel = lambert!({ color: 0x5c5a4e });
+        // count of them: `Condition`) — the Works' painted steel, photographed
+        // and world-mapped (X16)
+        let steel = self.arch_mat("steel:2");
         let beam = parts.part(&unit, &steel);
         for k in 0..cond.gantries {
             let zz = self.wz((self.h as f64 * (0.25 + 0.25 * k as f64)) as i32) + r.range(-3.0, 3.0);
@@ -1487,8 +1488,19 @@ impl Game {
         let elbow_geo = torus_geo!(BEND, R, 8, 4, PI / 2.0);
         let flange_geo = cyl_geo!(R + 0.05, R + 0.05, 1.0, 14);
         let unit = self.unit_box_geo.clone();
-        let paint = phong!({ color: 0x5f6358, specular: 0x1c1c1a, shininess: 26 });
-        let iron = lambert!({ color: 0x46483f });
+        // painted steel, a little shine (they were flat black, their ends
+        // rounded caps in the air: `MILESTONES.md` 11); the paint itself is
+        // the photograph (X16), world-mapped as the architecture's surfaces
+        // are
+        let paint = {
+            let m = phong!({ map: self.surfaces.wall("steel", 2), specular: 0x1c1c1a, shininess: 26 });
+            if let Some(t) = self.surfaces.photo_tint("steel", 2) {
+                m.m().color.set_rgb(t, t, t);
+            }
+            m.m().patch = crate::world::arch::world_uv_material(None, [2.0, 2.0], false).m().patch.clone();
+            m
+        };
+        let iron = self.arch_mat("steel:2");
         let pipe = parts.part(&pipe_geo, &paint);
         let elbow = parts.part(&elbow_geo, &paint);
         let flange = parts.part(&flange_geo, &iron);

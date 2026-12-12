@@ -564,7 +564,10 @@ impl Game {
         let geo = self.unit_box_geo.clone();
         for (key, list) in slabs {
             let mat = match key.as_str() {
-                "mat:steel" => lambert!({ color: 0x484b49 }),
+                // the Works' painted steel, photographed and world-mapped
+                // (X16); the yellow rails keep their paint (its colour is
+                // its meaning: the safety yellow)
+                "mat:steel" => self.arch_mat("steel:1"),
                 "mat:yellow" => lambert!({ color: 0x8c7a34 }),
                 _ => self.arch_mat(&key),
             };
@@ -800,9 +803,12 @@ impl Game {
         if !fixtures.is_empty() {
             let geo = self.unit_box_geo.clone();
             let mat = match style {
-                // wrought iron, and cast aluminium and the Works' grey enamelled steel
+                // wrought iron; cast aluminium; and the Works' grey enamelled
+                // steel, now the photographed painted steel of the place
+                // (X16)
                 Style::Halls => lambert!({ color: 0x2f2c28 }),
-                _ => lambert!({ color: 0x55574f }),
+                Style::Well => lambert!({ color: 0x55574f }),
+                Style::Works => self.arch_mat("steel:1"),
             };
             self.add_instanced(&geo, &mat, &fixtures, &|m: &Mat4| *m);
         }

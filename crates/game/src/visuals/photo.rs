@@ -28,7 +28,7 @@ macro_rules! texture {
 }
 
 /// The photographed surfaces: (kind, file, metres a repeat `[u, v]`).
-pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 12] = [
+pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 13] = [
     // the Well's facade: twelve panels a tile wide and a storey high, their
     // windows taken out (the game cuts each opening and stands a window in it)
     ("panel", texture!("panel.jpg"), [16.0, 9.0]),
@@ -56,6 +56,10 @@ pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 12] = [
     // the Electrical Station's old brick, salt risen from its foot to a tide
     // line (4.5 m: no Station wall is taller; F11 (4))
     ("station_brick", texture!("station_brick.jpg"), [6.0, 4.5]),
+    // the Building's painted steel: paint worn to pinpoint rust (2 m a
+    // repeat; X16, `MILESTONES.md` 16) — the Works' rails, posts, pipes and
+    // flanges, the lamp posts
+    ("steel", texture!("steel.jpg"), [2.0, 2.0]),
 ];
 
 /// How much of the photograph's light each grime level keeps (as a print:

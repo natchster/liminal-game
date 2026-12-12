@@ -943,9 +943,25 @@ def glass():
     return T.periodic(np.clip(g, 0.0, 1.0), 64)
 
 
+
+# ----------------------------------------------------------------- steel ---
+
+def steel():
+    """The Building's painted steel (X16, `MILESTONES.md` 16): paint worn to
+    pinpoint rust, hairline scratches and a grime of specks, photographed in
+    a warm climate (Commons, CC0, seamless), 2 m a repeat. The photograph's
+    own light is divided out of it (its shading and a faint banding), so
+    what is left is the paint; a third of its colour is kept, that the rust
+    through the paint stays rust, and the rest is the place's grey-green."""
+    img = T.load(commons("painted_steel"))
+    img = T.delight(img, 0.05 * 2166, 1.0)
+    img = T.grade(img, (92, 90, 78), sat=0.35, warm=0.5)
+    return T.resize(img, DETAIL, DETAIL)
+
+
 TEXTURES = {"view": view, "glass": glass, "panel": panel, "ashlar": ashlar, "poured": poured, "formwork": formwork, "deck": deck, "stone": stone, "factory": factory, "ribbed": ribbed, "interior": interior,
             "paper": paper, "carpet": carpet, "acoustic": acoustic, "plaster": plaster, "concrete": concrete, "concrete_floor": concrete_floor,
-            "shotcrete": shotcrete, "shotcrete_grain": shotcrete_grain, "twotone": twotone, "liner": liner,
+            "shotcrete": shotcrete, "shotcrete_grain": shotcrete_grain, "twotone": twotone, "liner": liner, "steel": steel,
             "station_brick": station_brick}
 
 
