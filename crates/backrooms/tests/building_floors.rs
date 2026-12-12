@@ -285,6 +285,74 @@ fn rooms_of(seed: u32, level: i32) -> (i32, usize, Vec<String>) {
     (level, p.rooms.len(), wrong)
 }
 
+/// The flights' treads are in step (the visual playtest's finding, closed
+/// by the flights' rework of `MILESTONES.md` 11 and held here since X11):
+/// two stair tiles side by side across the run are one wide flight — their
+/// heights equal, so their treads align — and a flight spanning tiles along
+/// the run keeps one rhythm, its heights joining and its tread depths equal
+/// (the arrival's flight of seed 4242's Works is two tiles, 16 steps).
+#[test]
+fn the_flights_treads_are_in_step() {
+    use game::base::config::CELL;
+    use game::level::archgen::{DIRS, GROUND_STAIR};
+    let jobs: Vec<(u32, i32)> = (1..=24u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
+    let wrong: Vec<Vec<String>> = chunks(jobs, |seed, level| {
+        let g = floor(seed, level);
+        let l = g.layout.as_ref().unwrap();
+        let idx = |x: i32, z: i32| (z * l.w + x) as usize;
+        let rise = |h0: f64, h1: f64| (h1 - h0).abs();
+        let steps = |h0: f32, h1: f32| (rise(h0.into(), h1.into()) / 0.18).round().max(1.0) as usize;
+        let cell = CELL;
+        let mut wrong = vec![];
+        for z in 0..l.h {
+            for x in 0..l.w {
+                let g0 = &l.ground[idx(x, z)];
+                if g0.kind != GROUND_STAIR {
+                    continue;
+                }
+                let d = g0.dir as usize;
+                // along the run: one flight, one rhythm
+                let (nx, nz) = (x + DIRS[d][0], z + DIRS[d][1]);
+                if nx >= 0 && nz >= 0 && nx < l.w && nz < l.h {
+                    let g1 = &l.ground[idx(nx, nz)];
+                    if g1.kind == GROUND_STAIR && g1.dir == g0.dir {
+                        let (n0, n1) = (steps(g0.h0, g0.h1), steps(g1.h0, g1.h1));
+                        let (d0, d1) = (cell / n0 as f64, cell / n1 as f64);
+                        let joins = if g0.h1 > g0.h0 { g1.h0 == g0.h1 } else { g1.h1 == g0.h0 };
+                        if g0.h1 > g0.h0 && g1.h1 > g1.h0 {
+                            // both climb the same way: the heights carry on
+                            if !(joins && (d0 - d1).abs() <= 0.03) {
+                                wrong.push(format!(
+                                    "seed {seed} L{level}: the flight at {x},{z} (h0 {:.2} h1 {:.2}, {n0} steps) then {nx},{nz} (h0 {:.2} h1 {:.2}, {n1}): the rhythm breaks",
+                                    g0.h0, g0.h1, g1.h0, g1.h1
+                                ));
+                            }
+                        }
+                    }
+                }
+                // across the run: one wide flight, its treads level
+                let (ax, az) = (-DIRS[d][1], DIRS[d][0]);
+                for k in [1, -1] {
+                    let (nx, nz) = (x + ax * k, z + az * k);
+                    if nx < 0 || nz < 0 || nx >= l.w || nz >= l.h {
+                        continue;
+                    }
+                    let g1 = &l.ground[idx(nx, nz)];
+                    if g1.kind == GROUND_STAIR && g1.dir == g0.dir && (g1.h0 != g0.h0 || g1.h1 != g0.h1) {
+                        wrong.push(format!(
+                            "seed {seed} L{level}: stair {x},{z} (h0 {:.2} h1 {:.2}) beside {nx},{nz} (h0 {:.2} h1 {:.2}): their treads are out of step",
+                            g0.h0, g0.h1, g1.h0, g1.h1
+                        ));
+                    }
+                }
+            }
+        }
+        wrong
+    });
+    let wrong: Vec<String> = wrong.into_iter().flatten().collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 /// A room's front stops a body (`level::building::cell_front_boxes`): it
 /// cannot walk in through the wall either side of the doorway, and walks in
 /// through the doorway (`ROOM_DOOR` wide) unhindered

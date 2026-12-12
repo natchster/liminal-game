@@ -212,7 +212,7 @@ the bench run and the tests made quicker.
 | X8 | The hatch drawn at rest — done |
 | X9 | The knock's raps read on any draw (22) - done |
 | X10 | Nothing lies where nobody reaches - done |
-| X11 | The treads in step |
+| X11 | The treads in step - done |
 | X12 | Maintenance: review, bench, tests |
 | X13 | The void reads deep (V4) — done as the light pass's I8 (`a0c9257`) |
 | X14 | The cells' benches made real |
