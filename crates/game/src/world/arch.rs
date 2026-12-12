@@ -124,7 +124,7 @@ impl Game {
             match crate::visuals::photo::photo_scale(b) {
                 // a photographed floor: in world space, so a tread or a slab's
                 // edge shows its own piece of the floor, not all of it squeezed
-                Some([s, _]) => world_uv_material(self.surfaces.floor(b, num(c)), [s, s], false),
+                Some([s, _]) => detail_of(world_uv_material(self.surfaces.floor(b, num(c)), [s, s], false), "floor", b),
                 // a painted one in world space too (a repeat a tile, as its
                 // plane's UVs had it), with its photographed detail
                 None => detail_of(plane_material(self.surfaces.floor(b, num(c))), "floor", b),

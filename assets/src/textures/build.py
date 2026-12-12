@@ -959,9 +959,36 @@ def steel():
     return T.resize(img, DETAIL, DETAIL)
 
 
+
+# ------------------------------------------------------- granite / steel ---
+
+def granite():
+    """The grain of rock-faced granite (X17, `MILESTONES.md` 17): a seamless
+    grey rough granite photographed in a warm climate (Commons, CC0), its
+    light divided out, the pits and facets of the split face kept — the
+    Stair Halls' ashlar walls and stone floors, 0.9 m a repeat in the game."""
+    img = T.resize(T.load(commons("grey_granite")), DETAIL, DETAIL)
+    g = T.lum(T.to_lin(img))
+    g = g - ndimage.gaussian_filter(g, 0.02 * DETAIL, mode="wrap")
+    g = np.clip(0.5 + 0.20 * g / (g.std() + 1e-6), 0, 1)
+    return np.repeat(g[..., None], 3, -1).astype(np.float32)
+
+
+def steel_grain():
+    """The fine grain of the Building's painted steel (X17): the
+    painted-steel photograph's own high frequency — the paint's orange peel,
+    its pinpoint rust and hairline scratches — its light and large stains
+    divided out (0.6 m a repeat in the game)."""
+    img = T.resize(T.load(commons("painted_steel")), DETAIL, DETAIL)
+    g = T.lum(T.to_lin(img))
+    g = g - ndimage.gaussian_filter(g, 0.03 * DETAIL, mode="wrap")
+    g = np.clip(0.5 + 0.22 * g / (g.std() + 1e-6), 0, 1)
+    return np.repeat(g[..., None], 3, -1).astype(np.float32)
+
+
 TEXTURES = {"view": view, "glass": glass, "panel": panel, "ashlar": ashlar, "poured": poured, "formwork": formwork, "deck": deck, "stone": stone, "factory": factory, "ribbed": ribbed, "interior": interior,
             "paper": paper, "carpet": carpet, "acoustic": acoustic, "plaster": plaster, "concrete": concrete, "concrete_floor": concrete_floor,
-            "shotcrete": shotcrete, "shotcrete_grain": shotcrete_grain, "twotone": twotone, "liner": liner, "steel": steel,
+            "shotcrete": shotcrete, "shotcrete_grain": shotcrete_grain, "twotone": twotone, "liner": liner, "steel": steel, "granite": granite, "steel_grain": steel_grain,
             "station_brick": station_brick}
 
 

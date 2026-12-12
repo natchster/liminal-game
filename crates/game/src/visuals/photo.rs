@@ -96,7 +96,7 @@ pub fn photo_scale(kind: &str) -> Option<[f64; 2]> {
 /// The details laid over the rooms' painted surfaces (rooms R5): grey height
 /// maps, mean ½, each a repeat of `metres` (`engine::ArchDetail`): (name,
 /// file, metres a repeat, how much it shades the colour, how much relief)
-static DETAILS: [(&str, &[u8], f64, f64, f64); 7] = [
+static DETAILS: [(&str, &[u8], f64, f64, f64); 9] = [
     // woodchip wallpaper: wood chips pressed into the paper (a coarse
     // paper: at a fine one's 3 mm the chips were lost past an arm's length)
     ("paper", texture!("paper.jpg"), 1.2, 0.3, 0.6),
@@ -112,6 +112,12 @@ static DETAILS: [(&str, &[u8], f64, f64, f64); 7] = [
     ("concrete_floor", texture!("concrete_floor.jpg"), 3.0, 0.28, 0.5),
     // sprayed concrete's sand and aggregate standing out of the cement
     ("shotcrete_grain", texture!("shotcrete_grain.jpg"), 1.0, 0.3, 0.6),
+    // rock-faced granite's grain: the pits and facets of a split face (the
+    // Stair Halls' ashlar walls and stone floors; X17)
+    ("granite", texture!("granite.jpg"), 0.9, 0.24, 0.55),
+    // painted steel's fine grain: the paint's orange peel, its pinpoint
+    // rust and hairline scratches (the Building's metalwork; X17)
+    ("steel_grain", texture!("steel_grain.jpg"), 0.6, 0.22, 0.5),
 ];
 
 /// The detail over a painted surface of the rooms, by its kind (`surfaces`):
@@ -125,6 +131,14 @@ pub fn detail_for(part: &str, kind: &str) -> Option<&'static str> {
         ("wall" | "ceil", "shotcrete") => Some("shotcrete_grain"),
         ("wall", "twotone") => Some("plaster"),
         ("floor", "office") => Some("carpet"),
+        // the Building's photographed kinds, close up (X17, `MILESTONES.md`
+        // 17): its photographs' own repeats are metres, and at an arm's
+        // length they blur to blotches (F5) — the rooms' concrete detail on
+        // its concretes, a granite's grain and the steel's own on the rest
+        ("wall", "panel" | "poured" | "formwork") | ("ceil", "formwork" | "ribbed") => Some("concrete"),
+        ("floor", "factory" | "deck") => Some("concrete_floor"),
+        ("wall", "ashlar") | ("floor", "stone") => Some("granite"),
+        ("wall", "steel") => Some("steel_grain"),
         _ => None,
     }
 }

@@ -3671,6 +3671,34 @@
         "assets/src/textures/texlib.py",
         "assets/src/textures/sources.json"
       ]
+    },
+    "textures/granite.jpg": {
+      "authors": "Sisters.seamless (Commons, CC0 1.0); processed by coding agents under the developer's direction",
+      "built_with": "a seamless grey rough granite photograph (Commons, CC0): its light divided out, the pits and facets of the split face kept",
+      "fingerprint": "e14b032ec71aed5b",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/steel_grain.jpg": {
+      "authors": "Sisters.seamless (Commons, CC0 1.0); processed by coding agents under the developer's direction",
+      "built_with": "the painted-steel photograph's own high frequency: the paint's orange peel, pinpoint rust and hairline scratches, its light divided out",
+      "fingerprint": "d195cfc86705445e",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
     }
   }
 }

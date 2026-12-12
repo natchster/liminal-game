@@ -188,3 +188,65 @@ fn lit_surfaces_have_plausible_albedo() {
     }
     assert!(bad.is_empty(), "{} materials outside the plausible albedo range (run with --nocapture for the list)", bad.len());
 }
+
+/// The Building's photographed kinds carry close-range detail (X17,
+/// `MILESTONES.md` 17): their photographs' own repeats are metres and at an
+/// arm's length blur to blotches (F5), so over them the game lays a detail
+/// in world space — the rooms' concrete on its concretes, a granite's grain
+/// on the ashlar and the stone floors, the steel's own on the metalwork,
+/// and a photographed floor's detail on the floors (which the wall and
+/// ceiling paths always had and the floor path lacked).
+#[test]
+fn the_buildings_kinds_carry_close_range_detail() {
+    for (seed, level) in [(4242u32, 1i32), (4242, 2), (4242, 3)] {
+        game::base::rng::seed_native((u64::from(seed) << 8) | level as u64);
+        let mut g = Game::new_bare();
+        placers::register_all(&mut g.placers);
+        g.launch_flags = format!("seed={seed}&level={level}&nosound");
+        g.boot();
+        g.start_new_game();
+        let want = |kind: &str| match kind {
+            "panel" | "poured" | "formwork" => Some("concrete"),
+            "ashlar" => Some("granite"),
+            "stone" => Some("granite"),
+            "factory" | "deck" => Some("concrete_floor"),
+            "steel" => Some("steel_grain"),
+            _ => None,
+        };
+        // the drawn architecture's materials, by their kinds
+        for top in g.world.children() {
+            let placer = top.r().user.placer.clone().unwrap_or_else(|| top.r().name.clone());
+            if placer != "level" {
+                continue;
+            }
+            top.traverse(&mut |o: &engine::scene::Obj| {
+                if !o.is_mesh() {
+                    return;
+                }
+                for m in o.mats() {
+                    let engine::material::Patch::ArchUV { detail, .. } = &m.r().patch else { continue };
+                    let Some(d) = detail else { continue };
+                    // a detail that is present is one of the photographed kinds'
+                    let metres = d.metres;
+                    assert!((0.5..=4.5).contains(&metres), "L{level}: a detail repeating every {metres} m");
+                }
+            });
+        }
+        // and the kinds the level's own materials name carry one at all
+        for (key, kind, part) in [("panel:1", "panel", "wall"), ("ashlar:1", "ashlar", "wall"), ("steel:2", "steel", "wall")] {
+            let m = g.arch_mat(key);
+            let engine::material::Patch::ArchUV { detail, .. } = &m.r().patch else {
+                panic!("L{level}: {key} is not an ArchUV material");
+            };
+            let name = want(kind);
+            assert_eq!(detail.is_some(), name.is_some(), "L{level}: {key} (a {part}) carries no close-range detail");
+        }
+        for (key, part) in [("floor:stone:2", "floor"), ("floor:factory:2", "floor")] {
+            let m = g.arch_mat(key);
+            let engine::material::Patch::ArchUV { detail, .. } = &m.r().patch else {
+                panic!("L{level}: {key} is not an ArchUV material");
+            };
+            assert!(detail.is_some(), "L{level}: {key} (a {part}) carries no close-range detail");
+        }
+    }
+}
