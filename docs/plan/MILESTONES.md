@@ -219,7 +219,7 @@ the bench run and the tests made quicker.
 | X15 | The Well room's joint mended - done |
 | X16 | The photographed metalwork (16) — done |
 | X17 | The close-range detail (17) — done |
-| X18 | Maintenance: review, bench, tests |
+| X18 | Maintenance: review, bench, tests - done |
 | X19 | The chains and the washing sway |
 | X20 | The cells' own state |
 | X21 | The rooms off the walks vary |

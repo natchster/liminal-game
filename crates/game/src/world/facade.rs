@@ -701,9 +701,6 @@ impl Game {
                 // more) stood in the joint (X15)
                 if plan.rooms.iter().any(|r| r.tile == (x + ax, z + az)) {
                     short[e] = true;
-                    if std::env::var("X15_PROBE").is_ok() {
-                        eprintln!("X15 room-adjacent short at face ({x},{z},{d}) end {e}");
-                    }
                 } else if skins.contains_key(&(x, z, round)) && dx != 0 {
                     // round a corner to a face with its skin: the face whose
                     // normal is along z keeps the corner, the other stops short

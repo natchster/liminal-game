@@ -1497,7 +1497,7 @@ impl Game {
             if let Some(t) = self.surfaces.photo_tint("steel", 2) {
                 m.m().color.set_rgb(t, t, t);
             }
-            m.m().patch = crate::world::arch::world_uv_material(None, [2.0, 2.0], false).m().patch.clone();
+            m.m().patch = engine::material::Patch::ArchUV { scale_x: 2.0, scale_y: 2.0, wallpaper: false, detail: None, plane_shift: 0.0 };
             m
         };
         let iron = self.arch_mat("steel:2");
