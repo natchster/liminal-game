@@ -380,12 +380,18 @@ impl Game {
             // the front: a wide doorway, the wall either side and over it
             let yaw = yaw_to(d);
             // (`level::building::cell_front_boxes` makes it solid)
-            let seg = (CELL - ROOM_DOOR) / 2.0;
+            // (the segments reach SKIN past the tile's side, into the band
+            // the facade's skin leaves when it rounds the corner short: the
+            // poured front meets the panels, a clean formwork seam, where
+            // that inset left a flat black gap the width of it, full height
+            // beside the doorway — X15)
+            let out = -CELL_FRONT / 2.0;
+            let seg = (CELL + 2.0 * crate::world::facade::SKIN - ROOM_DOOR) / 2.0;
             for sx in [-1.0, 1.0] {
-                let p = self.face_point(x, z, d, sx * (ROOM_DOOR / 2.0 + seg / 2.0), -CELL_FRONT / 2.0, (h + top) / 2.0);
+                let p = self.face_point(x, z, d, sx * (ROOM_DOOR / 2.0 + seg / 2.0), out, (h + top) / 2.0);
                 parts.put(wall, boxm(p, yaw, Vec3::new(seg, top - h, CELL_FRONT)));
             }
-            let p = self.face_point(x, z, d, 0.0, -CELL_FRONT / 2.0, (h + ROOM_DOOR_H + top) / 2.0);
+            let p = self.face_point(x, z, d, 0.0, out, (h + ROOM_DOOR_H + top) / 2.0);
             parts.put(wall, boxm(p, yaw, Vec3::new(ROOM_DOOR, top - h - ROOM_DOOR_H, CELL_FRONT)));
             let back = |along: f64, out: f64, y: f64| self.face_point(x, z, d ^ 1, along, out, y);
             // the Well's room is cut into the panels of the block, and their

@@ -693,9 +693,20 @@ impl Game {
                     continue;
                 }
                 let round = side_of(ax, az);
-                // round a corner to a face with its skin: the face whose
-                // normal is along z keeps the corner, the other stops short
-                if skins.contains_key(&(x, z, round)) && dx != 0 {
+                // a room's front along the face: the skin stops short of it
+                // and the room's poured front, widened to fill the inset
+                // (`building_dress::dress_rooms`), meets it — a clean
+                // formwork seam, where the skin's end face (the panels'
+                // cross-section, a dark ragged band the room's height and
+                // more) stood in the joint (X15)
+                if plan.rooms.iter().any(|r| r.tile == (x + ax, z + az)) {
+                    short[e] = true;
+                    if std::env::var("X15_PROBE").is_ok() {
+                        eprintln!("X15 room-adjacent short at face ({x},{z},{d}) end {e}");
+                    }
+                } else if skins.contains_key(&(x, z, round)) && dx != 0 {
+                    // round a corner to a face with its skin: the face whose
+                    // normal is along z keeps the corner, the other stops short
                     short[e] = true;
                 } else {
                     end[e] = true;
