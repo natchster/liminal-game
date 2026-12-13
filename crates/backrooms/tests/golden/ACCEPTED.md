@@ -283,3 +283,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-13, on top of c18e582: frames: tunnel_in_mid, tunnel_open. Reason: W8: the way in's lens - the set's own grade (a little more contrast, the whites cool) and the phone's sensor grain, mapped into the game's tunnel mode; the look anchor moves with the contrast (colourfulness +3.3), the frame with the grain
 
 - 2026-12-13, on top of c18e582: look anchors: tunnel_open. Reason: W8: the way in's lens - the set's grade raises the contrast (the colourfulness anchor follows the grade)
+
+- 2026-12-13, on top of ef2941a: frames: tunnel_in_mid. Reason: W9: the cars on the road - a car in view at the golden's moment (one localized blob, mean 0.0001), the traffic of the city tunnel now drawn

@@ -140,7 +140,9 @@ impl TunnelVoice {
             ("back", s.closed && s.back > 40.0),
             ("long", s.along >= 485.0),
             ("light", self.light_passes >= 3),
-            ("quiet", self.clock >= CARS_STOP + 4.0),
+            // (W9: the road quiet a full 30 s before he says it - he could
+            // not have missed it sooner)
+            ("quiet", self.clock >= CARS_STOP + 30.0),
             ("keep", self.next_walk >= WALK.len() && !s.changed && self.clock - self.until > KEEP_AFTER),
         ];
         if self.clock >= self.until + REACT_GAP

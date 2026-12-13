@@ -23,6 +23,26 @@ pub struct TunnelSound {
     next_car: f64,
     pub cars: u32,
     next_air: f64,
+    /// how many cars the eye has seen take the road (W9: the visual keeps
+    /// pace with the sound, one event)
+    pub cars_seen: u32,
+}
+
+impl TunnelSound {
+    /// When the next car passes (the way in's clock): the mode's cars are
+    /// seen from as far off as they are heard (W9, a car one event). The
+    /// schedule starts wherever the place is drawn, sound or not - a silent
+    /// render's road still carries its traffic
+    pub fn next_car(&mut self) -> f64 {
+        if self.next_car == 0.0 {
+            self.next_car = 2.0;
+        }
+        self.next_car
+    }
+    /// Where car number `k` passes you (the sound's own formula)
+    pub fn car_z(&self, k: u32, feet: [f64; 3]) -> f64 {
+        feet[2] - 4.0 - (k % 3) as f64 * 3.0
+    }
 }
 
 /// Seconds from car `k` to the next at the way in's clock `t`: about five
@@ -43,6 +63,12 @@ impl Game {
         let Some(mut s) = self.tunnel.as_ref().map(|t| t.sound) else { return };
         if s.next_car == 0.0 {
             s.next_car = 2.0;
+        }
+        // (a car the clock ran past - the look into the tunnel holds it -
+        // never happened: the road does not catch up in a burst, for a car
+        // is one event, seen and heard together (W9))
+        if s.next_car < clock - 1.0 && clock < CARS_STOP {
+            s.next_car = clock + car_gap(s.cars + 1, clock) * 0.5;
         }
         if clock >= s.next_car && clock < CARS_STOP {
             s.cars += 1;

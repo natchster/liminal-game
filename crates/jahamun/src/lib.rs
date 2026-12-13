@@ -18,6 +18,7 @@
 //! It is made by `pipeline/` (textures from CC0 photographs, the place
 //! built and its light baked in Blender) into `assets/`.
 pub mod assets;
+pub mod cars;
 pub mod data;
 pub mod look;
 pub mod ring;
@@ -113,6 +114,9 @@ pub struct Set {
     pub layout: Layout,
     /// the ring's state (the way in only)
     pub ring: ring::Ring,
+    /// the cars on the road behind the glass (W9): in view from `PASS`
+    /// before their pass to `PASS` after
+    pub cars: Vec<cars::Car>,
     doors: Vec<DoorSlot>,
     door_changed: bool,
     /// her note's sheets (by each changed door)
@@ -474,6 +478,7 @@ impl Set {
         let fog_grid = [1.0 / (x1 - x0), 1.0 / (z1 - z0), -x0 / (x1 - x0), -z0 / (z1 - z0)];
 
         Ok(Set {
+            cars: vec![],
             root,
             walk: walk::Walk::new(d.walk.clone()),
             spawns: d.spawns.clone(),

@@ -267,3 +267,55 @@ fn your_voice_tells_it_in_order_says_nothing_twice_and_ends_at_the_door() {
     }
     assert!(!g.in_tunnel && g.level_num == 1);
 }
+
+/// The cars on the road (W9): a car heard is a car seen - whenever the
+/// sound's car passes, a car stands on the road at the sound's own place,
+/// from before it is heard to after; and the road is quiet a full 30 s
+/// before the voice notices it stopped (the `quiet` line comes 30 s after
+/// the last car's `CARS_STOP`).
+#[test]
+fn a_car_heard_is_a_car_seen_and_the_road_goes_quiet_first() {
+    let mut g = through_the_tunnel(4242);
+    // (the cars the look into the tunnel already passed count from here)
+    let start = tunnel(&g).sound.cars;
+    let mut heard = 0;
+    let mut seen_with_it = 0;
+    let mut last_car = 0.0;
+    let mut quiet_at = 0.0;
+    for _ in 0..(140.0 / DT) as usize {
+        let before = tunnel(&g).sound.cars;
+        step(&mut g);
+        let t = tunnel(&g);
+        let after = t.sound.cars;
+        if after > before {
+            // a car passed: the sound's own place, and a car stands there
+            heard = after - start;
+            last_car = t.voice.clock;
+            let z = t.sound.car_z(after, t.feet);
+            assert!(
+                t.set.cars.iter().any(|c| (c.z_pass - z).abs() < 0.01),
+                "the car that passed at {:.0} s left nothing on the road",
+                t.voice.clock
+            );
+            seen_with_it += 1;
+        }
+        // every car in view passes within PASS of its pass
+        for c in &t.set.cars {
+            let gone = (c.z_at(t.voice.clock) - c.z_pass) * c.dir;
+            assert!(gone < 14.0 * 2.8 + 1.0, "a car stayed on the road after its pass");
+        }
+        if quiet_at == 0.0 && t.voice.said.iter().any(|i| &**i == "quiet") {
+            quiet_at = t.voice.clock;
+        }
+    }
+    assert!(heard >= 8, "only {heard} cars passed in 140 s");
+    assert_eq!(seen_with_it, heard, "not every passing car was seen");
+    // the road quiet 30 s before the line, and not a car after CARS_STOP
+    assert!(
+        (quiet_at - game::modes::tunnel_voice::CARS_STOP - 30.0).abs() < 2.0 * DT,
+        "the quiet line came at {:.1} s, the cars stopped at {:.0}",
+        quiet_at,
+        game::modes::tunnel_voice::CARS_STOP
+    );
+    assert!(last_car <= game::modes::tunnel_voice::CARS_STOP + DT, "a car passed after the road went quiet");
+}
