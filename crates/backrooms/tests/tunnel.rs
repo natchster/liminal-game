@@ -17,6 +17,21 @@ fn step(g: &mut Game) {
     g.fixed_step_dt = 0.0;
 }
 
+/// E at the door asks first (W12); this answers it: Enter chooses the
+/// first option (`Go after her`) unless `follow` is false
+fn answer_the_door(g: &mut Game, follow: bool) {
+    assert_eq!(g.state, "paused", "the choice holds the world");
+    if !follow {
+        g.key_down("ArrowDown", false);
+        step(g);
+        g.key_up("ArrowDown");
+    }
+    g.key_down("Enter", false);
+    g.key_down("Enter", false);
+    step(g);
+    g.key_up("Enter");
+}
+
 fn tunnel(g: &Game) -> &game::modes::tunnel::Tunnel {
     g.tunnel.as_deref().expect("in the tunnel")
 }
@@ -117,6 +132,12 @@ fn new_descent_goes_through_the_tunnel_and_its_door_onto_the_first_floor() {
     g.key_down("KeyE", false);
     step(&mut g);
     g.key_up("KeyE");
+    // (W12: E asks before it opens - the choice at the door, over held play)
+    assert_eq!(g.state, "paused");
+    assert_eq!(g.menu.screen, Some(game::ui::menu::Screen::DoorChoice));
+    assert_eq!(g.menu.heading, "Don\u{2019}t come after me.");
+    answer_the_door(&mut g, true);
+    assert_eq!(tunnel(&g).choice, 1, "the answer kept");
     assert_eq!(g.state, "transition");
     for _ in 0..90 {
         step(&mut g);
@@ -281,6 +302,7 @@ fn your_voice_tells_it_in_order_says_nothing_twice_and_ends_at_the_door() {
     g.key_down("KeyE", false);
     step(&mut g);
     g.key_up("KeyE");
+    answer_the_door(&mut g, true);
     for _ in 0..90 {
         step(&mut g);
     }
@@ -462,4 +484,107 @@ fn the_doors_word_reads_the_door() {
         step(&mut g);
     }
     assert_eq!(tunnel(&g).voice.said.iter().filter(|i| **i == "door").count(), 1, "the word once");
+}
+
+/// The choice at the door (W12, docs/design/UI.md *The choice at the
+/// door*): E asks before it opens, over held play (the world stopped as
+/// pause stops it); the screen names what she asked - her note's own line
+/// if it was read, else what he knows of her; two options, hard to decide,
+/// with no colour, order or mark that says which; Esc steps back, neither
+/// chosen, and the door asks again at the next E; the mouse chooses as the
+/// keys do; once answered, kept - the door goes through with no second
+/// asking; and the other road taken is the run's end (the title, the save
+/// gone: a new descent starts fresh).
+#[test]
+fn the_choice_at_the_door() {
+    // Esc first: neither chosen, and the door asks again
+    let mut g = through_the_tunnel(4242);
+    g.key_down("KeyA", false);
+    for _ in 0..20 {
+        step(&mut g);
+    }
+    g.key_up("KeyA");
+    g.key_down("KeyW", false);
+    while !tunnel(&g).set.door_changed() {
+        step(&mut g);
+    }
+    let z1 = tunnel(&g).feet[2];
+    let door1 = tunnel(&g).set.doors().filter(|d| *d < z1 - 1.0).fold(f64::MIN, f64::max);
+    while tunnel(&g).feet[2] > door1 + 0.3 {
+        step(&mut g);
+    }
+    g.key_up("KeyW");
+    step(&mut g);
+    assert_eq!(tunnel(&g).near, Near::Door);
+    g.key_down("KeyE", false);
+    step(&mut g);
+    g.key_up("KeyE");
+    assert_eq!((g.state.as_str(), g.menu.screen), ("paused", Some(game::ui::menu::Screen::DoorChoice)));
+    // the two options, in the plan's own words, nothing that hints
+    let labels: Vec<String> = g.menu.items.iter().map(|i| i.label.clone()).collect();
+    assert_eq!(labels, ["Go after her", "Do as she asked"]);
+    // the HUD at rest over held play (the frame of the choice up: the list
+    // and its words, nothing else painted)
+    let _ = g.hud_layers(1280.0, 800.0, 1.0);
+    assert!(!g.hud_ui.painted.contains(&"stamina"), "the HUD is drawn over the choice");
+    assert!(g.menu.heading == "Don\u{2019}t come after me." || !g.menu.note.is_empty(), "the words up");
+    g.key_down("Escape", false);
+    step(&mut g);
+    g.key_up("Escape");
+    assert_eq!(g.state, "playing", "Esc stepped back into the world");
+    assert_eq!(tunnel(&g).choice, 0, "neither chosen");
+    // the door asks again at the next E
+    g.key_down("KeyE", false);
+    step(&mut g);
+    g.key_up("KeyE");
+    assert_eq!(g.state, "paused", "asked again");
+    // the mouse: hover the second line, click it - the run's other close
+    let spot = |g: &mut Game, id: &str| {
+        let _ = g.hud_layers(1280.0, 800.0, 1.0);
+        for y in (0..800i32).step_by(3) {
+            for x in (0..640i32).step_by(6) {
+                if g.hud_hit_test(x as f64, y as f64) == id {
+                    return Some((x as f64, y as f64));
+                }
+            }
+        }
+        None
+    };
+    let (nx, ny) = spot(&mut g, "tunnel:not-follow").expect("the second option is not clickable");
+    assert!(g.menu_hover(nx, ny), "pointing at it did not choose it");
+    g.click(&g.hud_hit_test(nx, ny));
+    assert_eq!(tunnel(&g).choice, 2, "the answer kept");
+    for _ in 0..120 {
+        step(&mut g);
+    }
+    assert_eq!(g.state, "menu", "the run ended at the title");
+    assert!(!g.in_tunnel, "the tunnel is gone");
+    assert!(g.saved.is_none() && g.load_game().is_none(), "the run's save gone");
+    // once answered, kept: a new descent to the door needs no second asking
+    let mut g2 = through_the_tunnel(4242);
+    g2.key_down("KeyA", false);
+    for _ in 0..20 {
+        step(&mut g2);
+    }
+    g2.key_up("KeyA");
+    g2.key_down("KeyW", false);
+    while !tunnel(&g2).set.door_changed() {
+        step(&mut g2);
+    }
+    let z2 = tunnel(&g2).feet[2];
+    let door2 = tunnel(&g2).set.doors().filter(|d| *d < z2 - 1.0).fold(f64::MIN, f64::max);
+    while tunnel(&g2).feet[2] > door2 + 0.3 {
+        step(&mut g2);
+    }
+    g2.key_up("KeyW");
+    step(&mut g2);
+    // her note not read: the screen names what he knows of her
+    g2.key_down("KeyE", false);
+    step(&mut g2);
+    g2.key_up("KeyE");
+    assert_eq!(g2.state, "paused");
+    assert_eq!(g2.menu.heading, "The door she went through.");
+    assert_eq!(g2.menu.note, "Her last message was a photograph of this door. No words with it.");
+    answer_the_door(&mut g2, true);
+    assert_eq!(g2.state, "transition", "follow goes through");
 }

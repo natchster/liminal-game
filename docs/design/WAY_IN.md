@@ -63,9 +63,22 @@ is built and lit, is [`crates/jahamun/README.md`](../../crates/jahamun/README.md
    the lean-in (it is not one of her pages: the end's card counts her
    pages, not it), and a line of it stays on screen as the thread. You may
    go through the door without it; then it is simply not in the notebook.
-6. **Through the door** (E) is the Building, level 1, entered as a floor is
-   entered through a door: the fade, the level card, the floor's line. The
-   tunnel is not seen again in the run.
+6. **The choice at the open door.** E at the open door does not go
+   straight through: it asks first, over held play (the world stopped as
+   pause stops it, the HUD at rest). The screen names what she asked —
+   her note's own line if it was read (*Don't come after me.*), else what
+   you know of her (her last message was a photograph of this door, no
+   words) — and offers two options, hard to decide: *Go after her* /
+   *Do as she asked*, neither reading as the right one (no colour, no
+   order that hints, no recommended, no timer, no default: the decision
+   is the point). Esc steps back, neither chosen, and the door asks
+   again at the next E. Once answered, kept: the door after that needs
+   no second asking. The only choice in the game a run turns on.
+7. **Through the door** (answered *Go after her*) is the Building, level
+   1, entered as a floor is entered through a door: the fade, the level
+   card, the floor's line. The tunnel is not seen again in the run. The
+   other answer — *Do as she asked* — is the run's other close: the way
+   out, not the way in.
 
 ## The rules
 

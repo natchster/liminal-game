@@ -22,6 +22,9 @@ pub enum Screen {
     Controls,
     /// Settings › Replays: what a recording leaves of the disk (GitHub issue #9)
     ReplaySettings,
+    /// the choice at the door (W12, docs/design/UI.md *The choice at the
+    /// door*): the run turns on it, over held play
+    DoorChoice,
     /// the death card: one line, then Wake up
     Dead,
     /// the end of her story: the card, then on down
@@ -184,6 +187,9 @@ impl Game {
                 item("menu:leave", "Leave for the title", ""),
             ],
             Screen::ConfirmLeave => vec![item("menu:leave-yes", "Leave", ""), item("menu:back", "Back", "")],
+            // (W12: two options, hard to decide - no colour, no order that
+            // hints, no recommended; Esc neither)
+            Screen::DoorChoice => vec![item("tunnel:follow", "Go after her", ""), item("tunnel:not-follow", "Do as she asked", "")],
             Screen::Dead => vec![item("menu:wake", "Wake up", ""), item("menu:leave-yes", "Leave for the title", "")],
             Screen::Ending => vec![item("menu:go-on", "Go on down", "")],
             Screen::Settings => {
@@ -238,6 +244,19 @@ impl Game {
                 }
             }
             Screen::Pause => m.heading = "Paused".into(),
+            Screen::DoorChoice => {
+                // (the screen names what she asked: her note's own line if it
+                // was read, else what he knows of her - a photograph of this
+                // door, no words)
+                let read = self.tunnel.as_ref().is_some_and(|t| t.note_taken || t.note_read >= 0.0);
+                if read {
+                    m.heading = "Don\u{2019}t come after me.".into();
+                    m.note = "Her note, still on the wall.".into();
+                } else {
+                    m.heading = "The door she went through.".into();
+                    m.note = "Her last message was a photograph of this door. No words with it.".into();
+                }
+            }
             Screen::ConfirmLeave => {
                 m.heading = "Leave for the title?".into();
                 m.note = "Your notebook is kept. This floor starts again when you come back.".into();
@@ -305,7 +324,7 @@ impl Game {
         let s = self.menu.screen?;
         let ok = match s {
             Screen::Title | Screen::ConfirmNew | Screen::Replays | Screen::Replay | Screen::ConfirmDelete => self.state == "menu",
-            Screen::Pause | Screen::ConfirmLeave => self.state == "paused",
+            Screen::Pause | Screen::ConfirmLeave | Screen::DoorChoice => self.state == "paused",
             Screen::Settings | Screen::Controls | Screen::ReplaySettings => self.state == "menu" || self.state == "paused",
             Screen::Dead => self.state == "dead",
             Screen::Ending => self.state == "ending",
@@ -329,6 +348,7 @@ impl Game {
             Some(Screen::ReplaySettings) => self.open_menu(Screen::Settings),
             Some(Screen::ConfirmNew) => self.open_menu(Screen::Title),
             Some(Screen::ConfirmLeave) => self.open_menu(Screen::Pause),
+            Some(Screen::DoorChoice) => self.resume(),
             Some(Screen::Pause) => self.resume(),
             Some(Screen::Replays) => self.open_menu(Screen::Title),
             Some(Screen::Replay) => self.open_menu(Screen::Replays),
@@ -466,6 +486,8 @@ impl Game {
             "menu:go-on" => self.end_ending(),
             "menu:leave" => self.open_menu(Screen::ConfirmLeave),
             "menu:leave-yes" => self.leave_for_title(),
+            "tunnel:follow" => self.choose_at_the_door(true),
+            "tunnel:not-follow" => self.choose_at_the_door(false),
             "menu:quit" => self.want_quit = true,
             _ => {}
         }

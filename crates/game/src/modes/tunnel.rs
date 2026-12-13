@@ -128,6 +128,9 @@ pub struct Tunnel {
     /// the paper at half a metre, and J takes it into the notebook from
     /// there. The ease's progress 0..1; negative when not reading
     pub note_read: f64,
+    /// The choice at the door (W12): 0 never asked, 1 answered follow, 2
+    /// answered not-follow (once answered, kept)
+    pub choice: u8,
     /// seconds until the look into the tunnel begins (the camera held on
     /// the street above till then), if it is to come
     pub look_in: Option<f64>,
@@ -164,6 +167,7 @@ impl Tunnel {
             note_taken: false,
             tried: false,
             note_read: -1.0,
+            choice: 0,
             look_in: None,
             voice: TunnelVoice::default(),
             sound: TunnelSound::default(),
@@ -344,6 +348,51 @@ impl Game {
 
     /// Through the open door: the Building's first floor, entered as a
     /// floor is entered through a door (`How::Door`: built, saved, its card).
+    /// The choice at the door answered one way or the other (W12): the
+    /// follow goes through as the door's E always did; the not-follow ends
+    /// the run where it stands. Both close the list and keep the answer.
+    pub fn choose_at_the_door(&mut self, follow: bool) {
+        if !self.in_tunnel || self.state != "paused" {
+            return;
+        }
+        if let Some(t) = self.tunnel.as_mut() {
+            t.choice = if follow { 1 } else { 2 };
+        }
+        self.close_menu();
+        self.resume();
+        if follow {
+            self.exit_tunnel();
+        } else {
+            self.exit_tunnel_not_following();
+        }
+    }
+
+    /// The run's other close (W13's cutscene stands here when it is built):
+    /// the way out taken, the run over where it stands - the fade, the
+    /// title, the save gone (a new descent starts fresh; the way to her
+    /// kept for years)
+    fn exit_tunnel_not_following(&mut self) {
+        self.cut_voice_line();
+        self.ui.fade.set_style("background", "#000");
+        self.ui.fade.set_opacity(1.0);
+        self.schedule(1400.0, |g| {
+            g.way_in_card = None;
+            // (the run over: its save gone - a new descent starts fresh)
+            g.clear_save();
+            g.reset_hands();
+            g.in_tunnel = false;
+            g.tunnel = None;
+            g.init_level(1);
+            g.title_place = None;
+            g.ui.fade.set_opacity(0.0);
+            g.ui.flash.set_opacity(0.0);
+            g.state = "menu".into();
+            g.journal_open = false;
+            g.ui.journal.remove_class("on");
+            g.open_menu(crate::ui::menu::Screen::Title);
+        });
+    }
+
     pub fn exit_tunnel(&mut self) {
         if !self.in_tunnel || self.state != "playing" {
             return;
@@ -364,6 +413,13 @@ impl Game {
     /// E in the tunnel: the door tried, gone through, her note read where
     /// it hangs (W11: the lean-in), or the read left.
     pub fn tunnel_interact(&mut self) {
+        // (W12: the door asks before it opens, unless it was answered)
+        let ask = self.tunnel.as_ref().is_some_and(|t| t.near == Near::Door && t.set.door_changed() && t.choice == 0);
+        if ask {
+            self.state = "paused".into();
+            self.open_menu(crate::ui::menu::Screen::DoorChoice);
+            return;
+        }
         let Some(t) = self.tunnel.as_mut() else { return };
         match t.near {
             Near::Note => {
