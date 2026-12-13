@@ -10,7 +10,7 @@ canon it changes is [`LORE.md`](LORE.md); the pillars it serves are in
 
 ## The work
 
-How this was planned and done (the analysis, milestones, progress, the second pass): [`../plan/MEGASTRUCTURE.md`](../plan/MEGASTRUCTURE.md).
+How this was planned and done (the analysis, milestones, progress, the second pass, the third, the fourth — the floors made real in sound, place and detail): [`../plan/MEGASTRUCTURE.md`](../plan/MEGASTRUCTURE.md).
 
 ## What the research says
 

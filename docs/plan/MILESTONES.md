@@ -226,7 +226,7 @@ the bench run and the tests made quicker.
 | X22 | The dead ends pay with a view - done |
 | X23 | The speakers' idle carrier - done |
 | X24 | Maintenance: review, bench, tests - done |
-| X25 | Evidence and the ledger |
+| X25 | Evidence and the ledger - done |
 
 The run as it stands (2026-12-11): since the 23rd the facility run and the
 creatures session's work were merged on `main`; the props' painted steel and
