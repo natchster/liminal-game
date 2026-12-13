@@ -349,6 +349,53 @@ pub struct AmbSignature {
     pub t: f64,
 }
 
+/// One of the dressing's swaying things (X19): a chain of the Stair Halls
+/// (its box and its ring, turning together about the chain's top) or a cloth
+/// on the Well's washing lines (turning about its line). The sway is a slow
+/// deterministic swing, its phase drawn from the dressing's own stream, and
+/// a kick when its sound comes (`amb_building_chains`,
+/// `amb_building_laundry`): the chains and cloths answer the same air their
+/// sounds do.
+#[derive(Clone)]
+pub struct SwayPart {
+    /// The instanced mesh the part is an instance of
+    pub mesh: Obj,
+    /// Which instance
+    pub index: usize,
+    /// The part's rest position, its rest rotation and its rest scale
+    pub at: Vec3,
+    pub yaw: f64,
+    pub scale: Vec3,
+}
+
+/// A swaying thing: its pivot, its phase and period, how far it swings, and
+/// its parts
+#[derive(Clone)]
+pub struct SwayItem {
+    /// What the sway turns about (the chain's top; a cloth's line at its
+    /// top edge)
+    pub pivot: Vec3,
+    /// The axis the sway turns about
+    pub axis: Vec3,
+    /// The phase (turns of the period, drawn from the dressing's stream)
+    /// and the period, s
+    pub phase: f64,
+    pub period: f64,
+    /// How far the free end swings, m (the angle: this over the reach)
+    pub reach: f64,
+    /// How far the free end is from the pivot, m
+    pub span: f64,
+    /// A kick's strength left (1 at the sound, gone in ~8 s) and the phase
+    /// the kick's own quicker swing starts at
+    pub kick: f64,
+    pub kick_phase: f64,
+    /// Where its sound comes from (`pp.building_chains`,
+    /// `pp.building_laundry`), to match the kick to the sound
+    pub sound_at: Vec3,
+    /// The parts that turn together
+    pub parts: Vec<SwayPart>,
+}
+
 /// Where `blip` / `noise_burst` send their voices while `Game::sfx_route` is
 /// set (`Game::play_at`)
 #[derive(Clone)]

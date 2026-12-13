@@ -94,6 +94,9 @@ impl Game {
             self.update_player(dt);
             self.update_entities(dt, perf_t);
             self.update_director(dt);
+            // the dressing's swaying things turn (X19: the chains and the
+            // washing, on the Building's floors)
+            self.update_building_sway(dt);
             self.update_camp_come();
             self.update_noticing(dt);
             self.update_asides(dt);

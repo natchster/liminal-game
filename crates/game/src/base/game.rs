@@ -542,6 +542,8 @@ pub struct Game {
     pub chain_jangle_timer: f64,
     /// The Stair Halls' chains, shifting in the air far off (`amb_building_chains`)
     pub building_chain_t: f64,
+    /// The dressing's swaying things (X19: the chains and the washing)
+    pub sway_items: Vec<crate::base::records::SwayItem>,
     /// The Well's washing, flapping and creaking far off (`amb_building_laundry`)
     pub building_laundry_t: f64,
     /// The Well's lift cage, shifting on its cables far off (`amb_building_lift`)
@@ -1138,6 +1140,7 @@ impl Game {
             ghost_whisper_timer: 0.0,
             chain_jangle_timer: 0.0,
             building_chain_t: 0.0,
+            sway_items: vec![],
             building_laundry_t: 0.0,
             building_lift_t: 0.0,
             building_chains: vec![],

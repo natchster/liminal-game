@@ -1156,6 +1156,11 @@ impl Game {
             return;
         }
         self.building_chain_t = rand2(25.0, 60.0) * m.timer_mul;
+        // the chain answers its own sound (X19): a kick that swings it while
+        // it dies away
+        if let Some(s) = self.sway_items.iter_mut().find(|s| s.sound_at == c) {
+            s.kick = 1.0;
+        }
         let pan = self.play_from(c.x, c.y, c.z, CHAIN_REF_DIST, CHAIN_GAIN * m.gain, SIG_OCCLUDE, |g| g.sfx_chain_shift());
         self.log_ambient("chain-shift", Some(c.x), Some(c.z), Some(pan));
     }
@@ -1182,6 +1187,11 @@ impl Game {
             return;
         }
         self.building_laundry_t = rand2(20.0, 50.0) / laundry.max(0.25) * m.timer_mul;
+        // the cloths on the line answer it (X19): every cloth of the line's
+        // takes the kick
+        for s in self.sway_items.iter_mut().filter(|s| s.sound_at == c) {
+            s.kick = 1.0;
+        }
         let pan = self.play_from(c.x, c.y, c.z, LAUNDRY_REF_DIST, LAUNDRY_GAIN * m.gain, SIG_OCCLUDE, |g| g.sfx_laundry());
         self.log_ambient("laundry", Some(c.x), Some(c.z), Some(pan));
     }

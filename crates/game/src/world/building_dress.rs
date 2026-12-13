@@ -27,6 +27,7 @@
 //!   nobody can reach crossing the void, iron lanterns.
 //! * The Works: a ceiling far up with its rows of dead fittings, gantries
 //!   under it, pipes along the walls.
+use crate::base::records::{SwayItem, SwayPart};
 use crate::core_props::doors;
 use crate::level::archgen::{DIRS, GROUND_FLOOR, GROUND_MASS, GROUND_VOID, Ground, build_ground_solids, segment_clear_3d};
 use crate::level::building::{
@@ -232,6 +233,8 @@ impl Game {
         // (the Stair Halls' chains are this floor's, and only this floor's:
         // the list is rebuilt here whatever place the floor is)
         self.building_chains.clear();
+        // (and the dressing's swaying things likewise: X19)
+        self.sway_items.clear();
         self.building_laundry.clear();
         // what stands on a face where a window would be (`world::facade`)
         let mut held: Vec<Held> = vec![];
@@ -259,6 +262,47 @@ impl Game {
         let cols = self.facade_columns(plan, &held, &lit);
         self.build_facade(plan, &cols);
         self.facade = cols;
+        // the swaying things' own draws, one each, after every other draw of
+        // the dressing's stream: the phase, and from it the axis it turns
+        // about and its period (X19). Last, so no draw before them moves
+        for s in &mut self.sway_items {
+            let ph = r.next();
+            s.phase = ph;
+            // a horizontal axis any way round, and a period a third apart
+            s.axis = Vec3::new((ph * 25.13).dsin(), 0.0, (ph * 25.13).dcos());
+            s.period = 9.0 + 4.0 * (ph * 7.31 % 1.0).abs();
+            s.kick_phase = (ph * 11.71 % 1.0).abs();
+        }
+    }
+
+    /// The dressing's swaying things (X19): each a slow deterministic swing
+    /// about its pivot — its phase and period drawn from the dressing's own
+    /// stream, the swing a pure function of the game's clock — and a kick
+    /// when its sound comes (`amb_building_chains`, `amb_building_laundry`),
+    /// decaying over eight seconds: the chains and cloths answer the same
+    /// air their sounds do.
+    pub fn update_building_sway(&mut self, dt: f64) {
+        if self.sway_items.is_empty() {
+            return;
+        }
+        let t = self.now_ms / 1000.0;
+        for s in &mut self.sway_items {
+            if s.kick > 0.0 {
+                s.kick = (s.kick - dt / 8.0).max(0.0);
+            }
+            // the slow swing, and over it the kick's own quicker one
+            let theta =
+                (s.reach / s.span) * (t / s.period + s.phase).dsin() + s.kick * (s.reach * 5.0 / s.span) * (t / 1.7 + s.kick_phase).dsin();
+            let q = Quat::from_axis_angle(&s.axis, theta);
+            for p in &s.parts {
+                let mut off = p.at - s.pivot;
+                off.apply_quaternion(&q);
+                // the part's own rest orientation, the swing applied after it
+                let mut rot = q;
+                rot.multiply(&Quat::from_axis_angle(&Vec3::new(0.0, 1.0, 0.0), p.yaw));
+                p.mesh.set_matrix_at(p.index, &Mat4::compose(&(s.pivot + off), &rot, &p.scale));
+            }
+        }
     }
 
     /// A gallery door, sealed (`core_props::doors`, the hermetic door's
@@ -905,7 +949,12 @@ impl Game {
             lambert!({ color: 0x7c6a5a, side: DoubleSide }),
         ];
         let cloth_geo = plane_geo!(0.7, 0.9);
-        let cloth: Vec<usize> = cloths.iter().map(|m| parts.part(&cloth_geo, m)).collect();
+        // (the cloths sway (X19): instanced meshes of their own, as the
+        // chains, turning about their lines; the draws are the ones they
+        // always were)
+        const CLOTH_MAX: usize = 40;
+        let cloth_m: Vec<Obj> = cloths.iter().map(|m| instanced_mesh(&cloth_geo, m, CLOTH_MAX)).collect();
+        let mut cloth_n = [0usize; 3];
         let mut made = 0;
         for _ in 0..400 {
             if made >= self.w * self.h / TILES_PER_LINE {
@@ -958,17 +1007,47 @@ impl Game {
                 let t = (j as f64 + 0.5 + r.range(-0.3, 0.3)) / n as f64;
                 let p = Vec3::new(a.x + (b.x - a.x) * t, y - 0.6 - r.range(0.0, 0.1), a.z + (b.z - a.z) * t);
                 let yaw = if along_x { 0.0 } else { PI / 2.0 };
-                let m = cloth[(r.next() * cloth.len() as f64) as usize % cloth.len()];
+                let ci = (r.next() * cloths.len() as f64) as usize % cloths.len();
                 let turn = r.range(-0.1, 0.1);
                 // (a cloth kept is the one whose turn falls inside the same
                 // share: the draw is the same either way, and a line half
                 // empty reads as taken in)
-                if tied && hung && turn.abs() < 0.1 * cond.laundry {
-                    parts.put(m, boxm(p, yaw + turn, Vec3::new(1.0, 1.0, 1.0)));
+                if tied && hung && turn.abs() < 0.1 * cond.laundry && cloth_n[ci] < CLOTH_MAX {
+                    let k = cloth_n[ci];
+                    cloth_m[ci].set_matrix_at(k, &boxm(p, yaw + turn, Vec3::new(1.0, 1.0, 1.0)));
+                    cloth_n[ci] += 1;
+                    // the cloth turns about its line: its top edge, the
+                    // line's own way. The base sway is a slow drift; a kick,
+                    // when the line's sound comes, swings it out a third of
+                    // a metre while it dies away
+                    self.sway_items.push(SwayItem {
+                        pivot: Vec3::new(p.x, p.y + 0.45, p.z),
+                        axis: Vec3::new(dx as f64, 0.0, dz as f64),
+                        phase: 0.0,
+                        period: 3.4,
+                        reach: 0.06,
+                        span: 0.45,
+                        kick: 0.0,
+                        kick_phase: 0.0,
+                        sound_at: v3(mid.x, y - 0.6, mid.z),
+                        parts: vec![SwayPart {
+                            mesh: cloth_m[ci].clone(),
+                            index: k,
+                            at: p,
+                            yaw: yaw + turn,
+                            scale: Vec3::new(1.0, 1.0, 1.0),
+                        }],
+                    });
                 }
             }
             // (counted made either way: the draws after it stay where they were)
             made += 1;
+        }
+        for (m, &n) in cloth_m.iter().zip(cloth_n.iter()) {
+            if n > 0 {
+                m.set_count(n);
+                self.world.add(m);
+            }
         }
     }
 
@@ -1133,9 +1212,7 @@ impl Game {
     fn dress_halls(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64, cond: &Condition) {
         let iron = lambert!({ color: 0x2e2c29 });
         let chain_geo = cyl_geo!(0.05, 0.05, 1.0, 5);
-        let chain = parts.part(&chain_geo, &iron);
         let ring_geo = torus_geo!(0.22, 0.04, 5, 12);
-        let ring = parts.part(&ring_geo, &iron);
         let voids: Vec<(i32, i32)> = (0..self.h)
             .flat_map(|z| (0..self.w).map(move |x| (x, z)))
             .filter(|&(x, z)| self.dress_ground(plan, x, z).kind == GROUND_VOID && !plan.view_line.contains(&(x, z)))
@@ -1143,16 +1220,55 @@ impl Game {
         if voids.is_empty() {
             return;
         }
-        for _ in 0..((self.w * self.h) as f64 / TILES_PER_CHAIN as f64 * cond.chains) as i32 {
+        // (the chains sway (X19, `MEGASTRUCTURE.md`): instanced meshes of
+        // their own, not the Parts', so the animator (`update_building_sway`)
+        // holds them and can turn them about their tops. The draws are the
+        // ones they always were; the sway's phase comes after every other
+        // draw of the dressing's stream, at the dressing's end)
+        let n = ((self.w * self.h) as f64 / TILES_PER_CHAIN as f64 * cond.chains) as usize;
+        let chain_m = instanced_mesh(&chain_geo, &iron, n);
+        let ring_m = instanced_mesh(&ring_geo, &iron, n);
+        if n > 0 {
+            self.world.add(&chain_m);
+            self.world.add(&ring_m);
+        }
+        for i in 0..n {
             let (x, z) = voids[(r.next() * voids.len() as f64) as usize % voids.len()];
             let (cx, cz) = (self.wx(x) + r.range(-1.5, 1.5), self.wz(z) + r.range(-1.5, 1.5));
             let bottom = r.range(-12.0, 24.0);
             let len = MASS_TOP as f64 - bottom;
-            parts.put(chain, Mat4::compose(&Vec3::new(cx, bottom + len / 2.0, cz), &Quat::IDENTITY, &Vec3::new(1.0, len, 1.0)));
-            parts.put(ring, boxm(Vec3::new(cx, bottom - 0.2, cz), r.range(0.0, PI), Vec3::new(1.0, 1.0, 1.0)));
+            let yaw = r.range(0.0, PI);
+            chain_m.set_matrix_at(i, &Mat4::compose(&Vec3::new(cx, bottom + len / 2.0, cz), &Quat::IDENTITY, &Vec3::new(1.0, len, 1.0)));
+            ring_m.set_matrix_at(i, &boxm(Vec3::new(cx, bottom - 0.2, cz), yaw, Vec3::new(1.0, 1.0, 1.0)));
             // its free end, where it sways and is heard from a walk
             // (`amb_building_chains`)
             self.building_chains.push(v3(cx, bottom + 2.0, cz));
+            // the sway turns about the chain's top; the ring turns with the
+            // box, and the free end swings a third of a metre, its phase,
+            // axis and period all from the one draw the dressing makes for
+            // it at its end (a kick, when the chain's sound comes, swings it
+            // a metre and a half while it dies away)
+            self.sway_items.push(SwayItem {
+                pivot: Vec3::new(cx, MASS_TOP as f64, cz),
+                axis: Vec3::new(0.0, 0.0, 1.0),
+                phase: 0.0,
+                period: 0.0,
+                reach: 0.35,
+                span: len + 2.2,
+                kick: 0.0,
+                kick_phase: 0.0,
+                sound_at: v3(cx, bottom + 2.0, cz),
+                parts: vec![
+                    SwayPart {
+                        mesh: chain_m.clone(),
+                        index: i,
+                        at: Vec3::new(cx, bottom + len / 2.0, cz),
+                        yaw: 0.0,
+                        scale: Vec3::new(1.0, len, 1.0),
+                    },
+                    SwayPart { mesh: ring_m.clone(), index: i, at: Vec3::new(cx, bottom - 0.2, cz), yaw, scale: Vec3::new(1.0, 1.0, 1.0) },
+                ],
+            });
         }
         // flights crossing the void that no walk reaches: no parapet on them
         // (as many as on the larger floors: they are where the figure stands)

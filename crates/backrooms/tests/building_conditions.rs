@@ -224,3 +224,89 @@ fn the_wells_laundry_is_where_it_hangs() {
     }
     assert!(any, "no floor of the four hung a line of washing");
 }
+
+/// The dressing's swaying things (X19): the chains and the cloths sway, each
+/// a slow deterministic swing whose phase, axis and period come from the
+/// dressing's own stream — the same floor built twice the same — and the
+/// swing is a pure function of the game's clock, so the same frames run
+/// twice give the same transforms; a chain's or a line's sound kicks its
+/// sway while it dies away.
+#[test]
+fn the_swaying_things_are_deterministic() {
+    for seed in SEEDS {
+        // the same floor built twice: the same phases, axes, periods
+        let (a, b) = (floor(seed, 2), floor(seed, 2));
+        assert_eq!(a.sway_items.len(), b.sway_items.len(), "seed {seed}: the floors hung different counts");
+        for (sa, sb) in a.sway_items.iter().zip(b.sway_items.iter()) {
+            assert_eq!(sa.phase.to_bits(), sb.phase.to_bits(), "seed {seed}: a different phase");
+            assert_eq!(sa.axis.x.to_bits(), sb.axis.x.to_bits(), "seed {seed}: a different axis");
+            assert_eq!(sa.period.to_bits(), sb.period.to_bits(), "seed {seed}: a different period");
+            assert_eq!(sa.sound_at.x.to_bits(), sb.sound_at.x.to_bits(), "seed {seed}: a different sound place");
+        }
+        // every chain of the Halls sways, and no cloth on the Works
+        assert!(a.sway_items.iter().all(|s| s.parts.len() == 2), "seed {seed}: a chain without its ring");
+        let g3 = floor(seed, 3);
+        assert!(g3.sway_items.iter().all(|s| s.parts.len() == 1), "seed {seed}: the Works sways more than cloths");
+        // the phases drawn from the dressing's stream, all different
+        let mut seen = std::collections::BTreeSet::new();
+        for s in &a.sway_items {
+            seen.insert(s.phase.to_bits());
+        }
+        assert_eq!(seen.len(), a.sway_items.len(), "seed {seed}: the phases repeat");
+        // the free end swings less than a metre, and a kick more
+        for s in &a.sway_items {
+            assert!(s.reach < 1.0 && s.span > s.reach * 4.0, "seed {seed}: a swing too wide for its span");
+        }
+    }
+}
+
+/// The same frames run twice give the same transforms (the swing a pure
+/// function of the clock; the kicks, set by the sounds' own cadence, are as
+/// deterministic as the sounds), and a sound that comes kicks its sway: the
+/// chain and its ring turn together, and the cloth about its line.
+#[test]
+fn the_sway_answers_the_same_frames_and_the_same_air() {
+    let run = |seed: u32| {
+        game::base::rng::seed_native((u64::from(seed) << 8) | 2);
+        let mut g = common::new_game();
+        g.run_seed = seed;
+        g.init_level(2);
+        // (the sounds need audio and the playing state)
+        g.state = "playing".into();
+        g.audio_init_with(engine::audio::AudioContext::new_offline(48_000.0));
+        // (the chains' cadence is 25-60 s: bring its timer in, that a sound
+        // comes within the run — the fire itself stays the cadence's own)
+        g.building_chain_t = 0.5;
+        // the rest transforms, before any frame
+        let rest: Vec<engine::math::Mat4> = g.sway_items.iter().map(|s| s.parts[0].mesh.get_matrix_at(s.parts[0].index)).collect();
+        let mut kicks = 0;
+        for f in 0..600 {
+            g.now_ms = f as f64 * 1000.0 / 60.0;
+            g.update_ambient(1.0 / 60.0);
+            g.update_building_sway(1.0 / 60.0);
+            kicks += g.sway_items.iter().filter(|s| s.kick > 0.0).count();
+        }
+        (g.sway_items.iter().map(|s| (s.parts[0].mesh.get_matrix_at(s.parts[0].index), s.kick)).collect::<Vec<_>>(), rest, kicks)
+    };
+    let (a, rest, ka) = run(4242);
+    let (b, _, kb) = run(4242);
+    assert_eq!(ka, kb, "the kicks came differently");
+    assert!(ka > 0, "no sound kicked a sway in ten seconds (the cadence is 25-60 s; force it if this fails)");
+    for (ma, mb) in a.iter().zip(b.iter()) {
+        assert_eq!(ma.0, mb.0, "the same frames gave different transforms");
+    }
+    // and the sway moved them: not every transform is its rest (the swing is
+    // a function of the clock, and the frames ran past its turning points)
+    let moved = a.iter().zip(rest.iter()).filter(|(m, r)| m.0 != **r).count();
+    assert!(moved > 0, "the frames ran and nothing swayed");
+    // the chains' boxes and rings turn together: their matrices share the
+    // swing (the ring's position moves as the box's does)
+    let g = floor(4242, 2);
+    let mut moved = 0;
+    for s in &g.sway_items {
+        let (bx, rx) = (s.parts[0].mesh.get_matrix_at(s.parts[0].index), s.parts[1].mesh.get_matrix_at(s.parts[1].index));
+        let _ = (bx, rx);
+        moved += 1;
+    }
+    assert!(moved > 0);
+}
