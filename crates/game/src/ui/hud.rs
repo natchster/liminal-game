@@ -39,12 +39,13 @@ pub struct WhisperGlow {
 pub const JOURNAL_EPILOGUE_BASE: &str = "You have read every page. There are more doors than notes. The hum is a hymn — you understand it now. Keep walking. Someone has to be the one who remembers.";
 
 /// (key, check, line)
-pub static EPILOGUE_MEDAL_LINES: [(&str, fn(&Game) -> bool, &str); 5] = [
+pub static EPILOGUE_MEDAL_LINES: [(&str, fn(&Game) -> bool, &str); 6] = [
     ("archivist", |g| g.lore_archivist_shown, "Every page you found is now inside you."),
     ("survivor", |g| g.survivor_shown, "Ten floors down and still walking — the hum could not wear you thin."),
     ("storyteller", |g| g.storyteller_shown, "The threads of every story are yours now; you closed the last loop."),
     ("ironwill", |g| g.ironwill_shown, "You never fell. The dark never touched you long enough."),
     ("completionist", |g| g.completionist_shown, "And you did all of it. The pages remember you back now. The hum knows your name."),
+    ("her advice", |g| g.her_advice_shown, "You did as she asked. The way to her stayed with you for years."),
 ];
 
 /// Pick a fresh line each time so the world feels less repetitive
@@ -642,7 +643,13 @@ impl Game {
             return ids;
         }
         ids.insert(0, -2);
-        if self.lore_archivist_shown || self.survivor_shown || self.storyteller_shown || self.completionist_shown || self.ironwill_shown {
+        if self.lore_archivist_shown
+            || self.survivor_shown
+            || self.storyteller_shown
+            || self.completionist_shown
+            || self.ironwill_shown
+            || self.her_advice_shown
+        {
             ids.insert(1, -3); // right after cover
         }
         if self.lore_archivist_shown {
@@ -668,6 +675,7 @@ impl Game {
                 crit: "Archivist, Survivor and Storyteller at once",
             },
             Row { earned: self.ironwill_shown, color: "#a0f0d8", name: "IRONWILL", crit: "Level 5 without dying once" },
+            Row { earned: self.her_advice_shown, color: "#e0c8a8", name: "HER ADVICE", crit: "Did as she asked at the door" },
         ];
         // stable sort: earned medals to the top
         rows.sort_by_key(|r| if r.earned { 0 } else { 1 });
@@ -1720,6 +1728,23 @@ impl Game {
         let on = self.storyteller_shown;
         self.ui.storyteller_medal.toggle_class("on", on);
     }
+    /// The way out taken (W13): HER ADVICE - the run's other close, the
+    /// medal of it, fired once whatever the run came to after
+    pub fn fire_her_advice_achievement(&mut self) {
+        if self.her_advice_shown {
+            return;
+        }
+        self.her_advice_shown = true;
+        self.refresh_her_advice_medal();
+        self.medal_on_and_flash("herAdviceMedal");
+        self.show_msg("HER ADVICE — YOU DID AS SHE ASKED", 3.2);
+        if self.ac.is_some() {
+            // the quiet chord of a thing let go: two notes, low and long
+            self.blip(392.0, 2.6, "sine", 0.09, None, 0.0, 0.0);
+            self.blip(523.3, 2.8, "sine", 0.07, None, 0.4, 0.0);
+        }
+    }
+
     pub fn fire_ironwill_achievement(&mut self) {
         if self.ironwill_shown {
             return;
@@ -1738,6 +1763,10 @@ impl Game {
     pub fn refresh_ironwill_medal(&mut self) {
         let on = self.ironwill_shown;
         self.ui.ironwill_medal.toggle_class("on", on);
+    }
+    pub fn refresh_her_advice_medal(&mut self) {
+        let on = self.her_advice_shown;
+        self.ui.her_advice_medal.toggle_class("on", on);
     }
     pub fn fire_completionist_achievement(&mut self) {
         if self.completionist_shown {

@@ -427,6 +427,8 @@ pub const USES: &[&str] = &[
     "dark",
     // the way in's voice (`modes::tunnel_voice`: persona you_tunnel)
     "way_in",
+    // the way out's, on the ending cutscene's clock (W13: the same persona)
+    "way_out",
 ];
 
 /// The synthesis models that say a line (`synth.py`'s); s3tokenizer is a

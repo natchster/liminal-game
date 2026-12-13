@@ -732,6 +732,373 @@
       "world": "held"
     },
     {
+      "about": "The way out: the walk on to the arch and the morning, the card, the title",
+      "bars": {
+        "in": 0.0,
+        "out": 89.5
+      },
+      "blend_in": 0.0,
+      "blend_out": 3.0,
+      "breaks_off": false,
+      "camera": [
+        {
+          "anchor": "start",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": null,
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 0.0,
+          "walk": 0.0,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -0.85,
+            1.7,
+            0.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -0.85,
+            1.82,
+            -98.0
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 8.0,
+          "walk": 0.55,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -0.85,
+            1.7,
+            0.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -0.85,
+            1.82,
+            -82.0
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 20.0,
+          "walk": 0.55,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -0.85,
+            1.7,
+            0.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -0.85,
+            1.82,
+            -66.0
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 32.0,
+          "walk": 0.55,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -0.85,
+            1.7,
+            0.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -0.85,
+            1.82,
+            -50.0
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 44.0,
+          "walk": 0.55,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -0.85,
+            1.7,
+            0.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -0.85,
+            1.82,
+            -34.0
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 56.0,
+          "walk": 0.55,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -0.6,
+            1.7,
+            0.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -0.85,
+            1.82,
+            -24.0
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 61.0,
+          "walk": 0.5,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -0.5,
+            1.65,
+            0.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -0.9,
+            1.82,
+            -14.0
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 66.0,
+          "walk": 0.5,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -1.0,
+            1.6,
+            0.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -1.0,
+            1.82,
+            -6.0
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 70.0,
+          "walk": 0.5,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -3.0,
+            2.2,
+            8.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -1.05,
+            1.82,
+            2.4
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 74.5,
+          "walk": 0.5,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -4.75,
+            4.6,
+            12.5
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -3.0,
+            1.9,
+            5.2
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 78.0,
+          "walk": 0.45,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -4.75,
+            8.8,
+            20.2
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -4.75,
+            5.4,
+            12.6
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 82.5,
+          "walk": 0.45,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -6.9,
+            8.4,
+            26.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -4.75,
+            8.8,
+            20.2
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 86.5,
+          "walk": 0.45,
+          "yaw": 0.0
+        },
+        {
+          "anchor": "thing",
+          "cut": false,
+          "ease": "in_out",
+          "fov": 0.0,
+          "jolt": false,
+          "look": [
+            -7.4,
+            8.2,
+            30.0
+          ],
+          "look_at": null,
+          "pitch": 0.0,
+          "pos": [
+            -6.9,
+            8.82,
+            21.5
+          ],
+          "roll": 0.0,
+          "sway": 0.0,
+          "t": 90.0,
+          "walk": 0.4,
+          "yaw": 0.0
+        }
+      ],
+      "event": [
+        {
+          "name": "morning",
+          "on_skip": true,
+          "t": 46.0
+        }
+      ],
+      "fade": [],
+      "finally": [
+        "her_advice"
+      ],
+      "id": "tunnel_out",
+      "length": 93.0,
+      "repeat_from": 0.0,
+      "say": [],
+      "skip": "hold",
+      "sound": [],
+      "stages": [
+        "way_out:4242",
+        "way_out:7"
+      ],
+      "then": "title",
+      "world": "held"
+    },
+    {
       "about": "New descent: from the title's view of the place, drawn back into your eyes",
       "bars": {
         "in": 0.0,

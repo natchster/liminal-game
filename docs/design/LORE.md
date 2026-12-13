@@ -217,6 +217,18 @@ know (`docs/design/WAY_IN.md`; the place itself, `crates/jahamun`).
   never said.
 - The way in is not a level: no number, no card, no creature, no danger.
   It comes once a run, from the title.
+- **The way out** (`WAY_IN.md` W13). The door asks, and the other answer
+  is an ending: you keep walking. The doors keep coming round and none of
+  them is the one, and the tunnel is just a tunnel again — the morning
+  is the tunnel as the police walked it, 485 m and no door like that, the
+  haze thinning to a grey-blue light with the lamps still on, the arch
+  there again, the street above. The run closes there. The investigation
+  stopped that morning; you were walked out and said only "walking", and
+  never told them what she went looking for; and the way you missed, and
+  her, stay missed for years. You say the last of it to yourself as you
+  walk (*Your own voice, on the way in*, its way-out lines), low and
+  worn, and then the run is over: a card, the medal, the title. Nothing
+  here can hurt you, and nothing is explained.
 
 ## The descent
 

@@ -159,6 +159,7 @@ camera by the blend envelope.
 | `death_taken` | a creature's kill (`on_death`, "entity") | 1.4 s, the card | `death:hound`, `death:smiler`, `death:reader`, `death:hound:wall` | `death_fall`, `<kind>_death` | `UI.md` 6: low-key death, the retry at once; shorter on a repeat |
 | `death_mind` | your nerve gives out (`on_death`, "sanity") | 1.4 s, the card | `death:sanity` | | the same |
 | `death_fog` | the fog takes you (`on_death`, "assembly") | 1.4 s, the card | `death:fog` | | the same |
+| `tunnel_out` | the door's other answer, "not following" (`modes::tunnel`, `exit_tunnel_not_following`): the walk on with no door coming round, the light coming up to morning over twenty seconds (the place's own globals eased, the lamps still on), the arch there again through the thinning haze, out across the plaza and up both flights to the street above; then the card, and the title | 93 s, held, skippable (the one long cutscene: the run's other close, nothing after it to give back; the cap is 30 s for every other) | `way_out:4242`, `way_out:7` | `tunnel_out_morning`, `tunnel_out_arch` | `PILLARS.md` 5 and `WAY_IN.md` W13: the other answer is an ending — the morning is the tunnel as the police walked it (485 m, no door like that), the run closed with its medal, not a punishment |
 
 ## What only people can tell
 
@@ -170,3 +171,8 @@ camera by the blend envelope.
   they look again?
 - Does a death read as falling, and does the short form on a repeat keep
   death from wearing thin?
+- At the way out: does the minute read as quiet and closing, or as long?
+  Does the morning coming up land, or does it read as an overcast day?
+  Does anyone hold E through it (and should the hold be harder, at the
+  run's end)? Does the medal mean anything to a player who took the other
+  answer?

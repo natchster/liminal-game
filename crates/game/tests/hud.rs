@@ -533,7 +533,7 @@ fn hud_logic() {
     let (t, b) = g.current_epilogue();
     assert_eq!(t, "EPILOGUE");
     assert!(b.ends_with("Every page you found is now inside you.\nYou never fell. The dark never touched you long enough."));
-    assert!(g.medals_page_markup().starts_with("Medals of this descent: <span style=\"color:#f8e0a0\">2</span> of 5."));
+    assert!(g.medals_page_markup().starts_with("Medals of this descent: <span style=\"color:#f8e0a0\">2</span> of 6."));
     assert!(
         !g.medals_page_markup().contains("NEXT") && !g.journal_cover_text().contains("arcs"),
         "the notebook still talks of buttons and arcs"

@@ -77,6 +77,10 @@ const FIGURES: &[(&str, &[&str])] = &[
     // her note read where it hangs (W11): the lean-in's end, her pencil
     // legible at half a metre
     ("tunnel_note", &["--seed", "4242", "--play", "--frames", "90", "--screen", "tunnel-note"]),
+    // the way out (W13): the walkway under the morning coming up, and the
+    // arch from inside as the haze thins
+    ("tunnel_out_morning", &["--cutscene", "tunnel_out", "--stage", "way_out:4242", "--cut-at", "52.0"]),
+    ("tunnel_out_arch", &["--cutscene", "tunnel_out", "--stage", "way_out:4242", "--cut-at", "66.0"]),
 ];
 /// The one behind the glass (docs/design/WINDOWS.md 4), as you meet it: out of its
 /// window (4242's level 7, an office's strip window), standing far out on

@@ -65,6 +65,8 @@ seed = 6
 wary = "quiet and uneasy, talking to himself, unsure of what he is looking at"
 dread = "hushed, low, the words slowing as something in it frightens him"
 resolve = "tired and steady, going over it again, talking himself on"
+# (W13, the way out: the same man with the years in him, low and worn)
+worn = "low and worn, a thing long carried; quiet, unhurried, almost calm"
 # (W10, the arc's last band: cloned from the terrified reference, never a
 # calm clip pushed - a cloning model cannot shout from one)
 fear = "panicked and thin, the words fast and high, a man talking to keep himself moving"

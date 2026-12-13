@@ -59,7 +59,7 @@
     "cutscenes.json": {
       "authors": "written by coding agents under the developer's direction",
       "built_with": "cargo xtask cutscene write (TOML sources, every field written out)",
-      "fingerprint": "26a2e0b4c2fa74a2",
+      "fingerprint": "ef30f7f2c3f39a2c",
       "generative_model": null,
       "generator": "written by hand, compiled by scripts",
       "licence": "MIT",
@@ -70,6 +70,7 @@
         "assets/src/cutscenes/death_taken.toml",
         "assets/src/cutscenes/shaft.toml",
         "assets/src/cutscenes/tunnel_in.toml",
+        "assets/src/cutscenes/tunnel_out.toml",
         "assets/src/cutscenes/way_in.toml"
       ]
     },
@@ -3313,6 +3314,90 @@
         "text": "Don't come after me. She knew I would."
       },
       "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only note_read; voice eval; voice write (take 9, seed 9)",
+      "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "sources": [
+        "assets/src/voice/personas/you_tunnel.toml",
+        "assets/src/voice/personas/you.toml",
+        "assets/src/voice/personas/you_tunnel.fear.wav",
+        "assets/src/voice/personas/you.wav",
+        "assets/src/voice/lines/you_tunnel.toml",
+        "assets/src/voice/models/chatterbox/SOURCE.toml",
+        "tools/voice/models.toml",
+        "tools/voice/synth.py",
+        "tools/voice/evaluate.py"
+      ]
+    },
+    "voice/you_tunnel/out_1.wav": {
+      "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
+      "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
+      "fingerprint": "444b4f6bf4d69510",
+      "generative_model": "ResembleAI/chatterbox",
+      "generator": "text-to-speech models, processed by scripts",
+      "licence": "MIT",
+      "line": {
+        "emotion": "fear",
+        "id": "door",
+        "persona": "you_tunnel",
+        "seed": 2,
+        "text": "That's it. That's the door from the picture."
+      },
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only door; voice eval; voice write (take 2, seed 2)",
+      "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "sources": [
+        "assets/src/voice/personas/you_tunnel.toml",
+        "assets/src/voice/personas/you.toml",
+        "assets/src/voice/personas/you_tunnel.fear.wav",
+        "assets/src/voice/personas/you.wav",
+        "assets/src/voice/lines/you_tunnel.toml",
+        "assets/src/voice/models/chatterbox/SOURCE.toml",
+        "tools/voice/models.toml",
+        "tools/voice/synth.py",
+        "tools/voice/evaluate.py"
+      ]
+    },
+    "voice/you_tunnel/out_2.wav": {
+      "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
+      "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
+      "fingerprint": "0abbf7344e005d40",
+      "generative_model": "ResembleAI/chatterbox",
+      "generator": "text-to-speech models, processed by scripts",
+      "licence": "MIT",
+      "line": {
+        "emotion": "fear",
+        "id": "door",
+        "persona": "you_tunnel",
+        "seed": 2,
+        "text": "That's it. That's the door from the picture."
+      },
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only door; voice eval; voice write (take 2, seed 2)",
+      "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "sources": [
+        "assets/src/voice/personas/you_tunnel.toml",
+        "assets/src/voice/personas/you.toml",
+        "assets/src/voice/personas/you_tunnel.fear.wav",
+        "assets/src/voice/personas/you.wav",
+        "assets/src/voice/lines/you_tunnel.toml",
+        "assets/src/voice/models/chatterbox/SOURCE.toml",
+        "tools/voice/models.toml",
+        "tools/voice/synth.py",
+        "tools/voice/evaluate.py"
+      ]
+    },
+    "voice/you_tunnel/out_3.wav": {
+      "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
+      "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
+      "fingerprint": "2567e4144bf68cca",
+      "generative_model": "ResembleAI/chatterbox",
+      "generator": "text-to-speech models, processed by scripts",
+      "licence": "MIT",
+      "line": {
+        "emotion": "fear",
+        "id": "door",
+        "persona": "you_tunnel",
+        "seed": 2,
+        "text": "That's it. That's the door from the picture."
+      },
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only door; voice eval; voice write (take 2, seed 2)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",

@@ -225,6 +225,31 @@ impl Game {
                 }
                 Ok(Staged { stage: stage.into(), anchors: Anchors::default() })
             }
+            // the way out (W13): the tunnel walked to its changed door, the
+            // other answer given, the player standing at the door facing it
+            // (the choice's own state: `cutscene_start` plays from there)
+            "way_out" => {
+                let seed = stage.split(':').nth(1).unwrap_or("4242");
+                let _ = self.cutscene_stage(&format!("tunnel:{seed}"))?;
+                // (the look let go: the hands are yours on the walkway)
+                if let Some(t) = self.tunnel.as_mut() {
+                    t.look_in = None;
+                }
+                self.cut = None;
+                for _ in 0..10 {
+                    self.stage_frame(1.0 / 60.0);
+                }
+                // walked deep, the door changed, the answer given
+                if let Some(t) = self.tunnel.as_mut() {
+                    t.walked = t.change_after + 1.0;
+                    t.feet = [-0.45, 1.75, -111.0];
+                    t.choice = 2;
+                }
+                for _ in 0..30 {
+                    self.stage_frame(1.0 / 60.0);
+                }
+                Ok(Staged { stage: stage.into(), anchors: Anchors::default() })
+            }
             "ahead" => {
                 self.stage_floor(4242, 6);
                 let p = self.player.pos;
@@ -264,6 +289,13 @@ impl Game {
                     }
                     self.stage_frame(1.0 / 120.0);
                 }
+                self.hands_taken()
+            }
+            // The way out (W13): the cutscene begins as the choice's does
+            // (`exit_tunnel_not_following`)
+            "way_out" => {
+                self.cut_override = Some(c.clone());
+                self.exit_tunnel_not_following();
                 self.hands_taken()
             }
             // as death comes: what killed you, and on_death
@@ -505,6 +537,11 @@ pub fn contract(c: &Cutscene, tr: &Trace) -> Vec<String> {
         Then::Card => {
             if !tr.card_up {
                 p.push(format!("{} on {}: it ends on the card, and no card came", tr.id, tr.stage));
+            }
+        }
+        Then::Title => {
+            if tr.card_up {
+                p.push(format!("{} on {}: the way out's card came as a death's", tr.id, tr.stage));
             }
         }
     }

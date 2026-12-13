@@ -131,6 +131,14 @@ pub struct Tunnel {
     /// The choice at the door (W12): 0 never asked, 1 answered follow, 2
     /// answered not-follow (once answered, kept)
     pub choice: u8,
+    /// The place's first morning (W13, the way out): 0 night, 1 the light
+    /// up - the haze thinned and warmed, the sky lifted, the lamps still
+    /// on, as a city tunnel's are by day. A change of the place's globals
+    /// and a grade, not a re-bake; eased in over twenty seconds from the
+    /// cutscene's `morning` event
+    pub morning: f64,
+    /// the clock the morning began on (None before)
+    morning_at: Option<f64>,
     /// seconds until the look into the tunnel begins (the camera held on
     /// the street above till then), if it is to come
     pub look_in: Option<f64>,
@@ -168,6 +176,8 @@ impl Tunnel {
             tried: false,
             note_read: -1.0,
             choice: 0,
+            morning: 0.0,
+            morning_at: None,
             look_in: None,
             voice: TunnelVoice::default(),
             sound: TunnelSound::default(),
@@ -367,25 +377,67 @@ impl Game {
         }
     }
 
-    /// The run's other close (W13's cutscene stands here when it is built):
-    /// the way out taken, the run over where it stands - the fade, the
-    /// title, the save gone (a new descent starts fresh; the way to her
-    /// kept for years)
-    fn exit_tunnel_not_following(&mut self) {
+    /// The place's first morning begins (`tunnel_out`'s `morning` event,
+    /// run on a skip too: what it does to the world is not lost)
+    pub fn tunnel_morning_begin(&mut self) {
+        if let Some(t) = self.tunnel.as_mut()
+            && t.morning_at.is_none()
+        {
+            t.morning_at = Some(self.perf_t);
+        }
+    }
+
+    /// The run's other close (W13): the way out taken, the cutscene
+    /// `tunnel_out` playing over the held world - the walk on with no door
+    /// coming round, the light coming up to morning, the arch there again,
+    /// out to the street; then its card, and the title.
+    pub fn exit_tunnel_not_following(&mut self) {
+        // (the place's own frame, as the look's: at the arch, x across,
+        // into the tunnel -z)
+        let thing = Frame { o: [0.0; 3], yaw: 0.0, pitch: 0.0 };
+        self.play_cutscene("tunnel_out", Anchors { thing: Some(thing), killer: None, seen_as: None });
+    }
+
+    /// The way out's card and the title (`Then::Title`, at the cutscene's
+    /// end): the run over where it stands. The medal kept in the save (the
+    /// way in itself saves nothing; the run's end does), the save holding
+    /// the floor the run had reached - a descent can go on from it.
+    pub fn begin_way_out(&mut self) {
         self.cut_voice_line();
-        self.ui.fade.set_style("background", "#000");
+        self.fire_her_advice_achievement();
+        self.state = "ending".into();
+        self.sfx_door();
+        self.ui.fade.set_style("background", "#050403");
         self.ui.fade.set_opacity(1.0);
-        self.schedule(1400.0, |g| {
-            g.way_in_card = None;
-            // (the run over: its save gone - a new descent starts fresh)
-            g.clear_save();
-            g.reset_hands();
-            g.in_tunnel = false;
-            g.tunnel = None;
-            g.init_level(1);
-            g.title_place = None;
-            g.ui.fade.set_opacity(0.0);
-            g.ui.flash.set_opacity(0.0);
+        self.schedule(1600.0, |g| {
+            if g.state != "ending" {
+                return;
+            }
+            g.want_pointer_lock = Some(false);
+            g.open_menu(crate::ui::menu::Screen::WayOut);
+            g.menu.heading = "The way out".into();
+            g.menu.note = "The investigation stopped that morning.\n\nHe kept what she wrote, and never went back for her. The missed way to her stayed with him for years.".into();
+        });
+    }
+
+    /// From the way out's card to the title: the run over, its save kept
+    /// (the medal in it, the floor it reached)
+    pub fn end_way_out(&mut self) {
+        if self.state != "ending" {
+            return;
+        }
+        self.close_menu();
+        self.hide_overlay();
+        self.reset_hands();
+        self.in_tunnel = false;
+        self.tunnel = None;
+        self.init_level(1);
+        self.title_place = None;
+        self.state = "transition".into();
+        self.ui.fade.set_opacity(0.0);
+        self.ui.flash.set_opacity(0.0);
+        self.save_game();
+        self.schedule(400.0, |g| {
             g.state = "menu".into();
             g.journal_open = false;
             g.ui.journal.remove_class("on");
@@ -612,6 +664,25 @@ impl Game {
         self.ll_gnd_d = gl.ll.gnd_d;
         self.ll_fog_lit = gl.ll.fog_lit;
         self.ll_fog_ratio = gl.ll.fog_ratio;
+        // (W13: the place's first morning - the night's globals eased to
+        // the morning's over twenty seconds: the sky lifted, the haze
+        // thinned and warmed, the light's day turned up; the lamps stay on,
+        // as a city tunnel's are by day)
+        if let Some(a) = t.morning_at {
+            t.morning = ((self.perf_t - a) / 20.0).clamp(0.0, 1.0);
+        }
+        let m = t.morning;
+        if m > 0.0 {
+            let mix = |a: &Color, b: Color, k: f64| Color::rgb_linear(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k);
+            let sky = Color::rgb_linear(0.62, 0.68, 0.76);
+            let bg = self.background;
+            self.background = mix(&bg, sky, m * 0.8);
+            let fc = self.fog_color;
+            self.fog_color = mix(&fc, Color::rgb_linear(0.78, 0.74, 0.68), m * 0.7);
+            self.fog_density *= 1.0 - 0.45 * m;
+            self.ll_sky_d *= 1.0 + 1.6 * m;
+            self.ll_amb_d *= 1.0 + 0.8 * m;
+        }
         // the sound: steps on the paint; the bars' hum from the nearest bar
         if let (Some(ss), true) = (self.soundscape(), self.ac.is_some()) {
             ss.set_zone("tunnel", 1.0);
@@ -636,6 +707,7 @@ impl Game {
         let changed = t.set.door_changed();
         let seen = Seen {
             look: self.cut.as_ref().filter(|p| p.c.id == "tunnel_in").map(|p| p.t),
+            out: self.cut.as_ref().filter(|p| p.c.id == "tunnel_out").map(|p| p.t),
             hands,
             along: t.along,
             back: t.back,

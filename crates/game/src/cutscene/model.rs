@@ -30,6 +30,9 @@ pub enum Then {
     Back,
     /// to the death card (the camera stays where the cutscene left it)
     Card,
+    /// to the title, the run over (the way out, W13: the card first, then
+    /// the title)
+    Title,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -253,7 +256,8 @@ impl Cutscene {
         let then = match f.text("then")?.as_str() {
             "back" => Then::Back,
             "card" => Then::Card,
-            w => return Err(format!("cutscene {id}: then \"{w}\" (back or card)")),
+            "title" => Then::Title,
+            w => return Err(format!("cutscene {id}: then \"{w}\" (back, card or title)")),
         };
         let skip = match f.text("skip")?.as_str() {
             "hold" => Skip::Hold,
@@ -383,8 +387,12 @@ impl Cutscene {
     pub fn shape_problems(&self) -> Vec<String> {
         let mut p = vec![];
         let len = self.length;
-        if !(len > 0.0 && len <= 30.0) {
-            p.push(format!("length {len}: a cutscene lasts more than 0 and at most 30 s"));
+        // (the way out (W13) is the one exception: the run's other close,
+        // nothing after it to give back - its held minute is the point, and
+        // a skip still holds)
+        let cap = if self.then == Then::Title { 100.0 } else { 30.0 };
+        if !(len > 0.0 && len <= cap) {
+            p.push(format!("length {len}: a cutscene lasts more than 0 and at most {cap} s"));
         }
         if self.blend_in < 0.0 || self.blend_out < 0.0 || self.blend_in + self.blend_out > len {
             p.push(format!("blend_in {} and blend_out {} must fit in its length {len}", self.blend_in, self.blend_out));

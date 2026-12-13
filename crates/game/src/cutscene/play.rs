@@ -439,7 +439,7 @@ impl Game {
             Some("one is playing")
         } else if self.in_stairwell || self.in_loop {
             Some("the Stairwell and the Loop have their own camera")
-        } else if !(self.state == "playing" || self.state == "dead" && c.then == Then::Card) {
+        } else if !(self.state == "playing" || self.state == "dead" && c.then == Then::Card || self.in_tunnel && c.then == Then::Title) {
             Some("not in play")
         } else if anchors.thing.is_none() && names_thing {
             Some("it names a thing and none was given")
@@ -673,7 +673,7 @@ impl Game {
         let (shown, w, done, card, dip, bars, veil, colour, t) = {
             let p = self.cut.as_ref().unwrap();
             let done = p.t >= p.end() - 1e-9;
-            let card = p.c.then == Then::Card;
+            let card = p.c.then == Then::Card || p.c.then == Then::Title;
             // (a card's end holds its own camera; a far skip's cut is under the veil)
             let w = if done && !card { 0.0 } else { p.weight() };
             let shown = if w <= 0.0 { gameplay } else { Pose::mix(&gameplay, &p.own(self, gameplay.fov, shake_k, bob_k), w) };
@@ -720,6 +720,10 @@ impl Game {
             let d = crate::base::rng::native_draws();
             self.open_death_card();
             self.cut_cue_draws += crate::base::rng::native_draws() - d;
+        }
+        if p.c.then == Then::Title {
+            // (the way out (W13): the run over at the title, through its card)
+            self.begin_way_out();
         }
     }
 

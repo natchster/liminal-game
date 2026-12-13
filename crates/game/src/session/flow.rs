@@ -24,6 +24,7 @@ pub struct SaveData {
     pub storyteller: bool,
     pub completionist: bool,
     pub ironwill: bool,
+    pub her_advice: bool,
     pub deaths: f64,
     pub arcs: Vec<String>,
     /// Her pages taken (`story::notebook` ids)
@@ -65,6 +66,7 @@ impl SaveData {
             storyteller: flag("storyteller"),
             completionist: flag("completionist"),
             ironwill: flag("ironwill"),
+            her_advice: flag("her advice"),
             deaths: int("deaths"),
             arcs: d
                 .get("arcs")
@@ -295,6 +297,7 @@ impl Game {
             "storyteller": self.storyteller_shown,
             "completionist": self.completionist_shown,
             "ironwill": self.ironwill_shown,
+            "her advice": self.her_advice_shown,
             "deaths": self.death_count,
             "arcs": arcs,
             "notebook": self.notebook.iter().collect::<Vec<_>>(),
@@ -361,6 +364,7 @@ impl Game {
         self.storyteller_shown = d.storyteller;
         self.completionist_shown = d.completionist;
         self.ironwill_shown = d.ironwill;
+        self.her_advice_shown = d.her_advice;
         self.death_count = d.deaths.max(0.0);
         self.lore_arcs_completed = d.arcs.iter().cloned().collect();
         self.notebook = d.notebook.iter().cloned().collect();
@@ -381,6 +385,7 @@ impl Game {
         self.refresh_storyteller_medal();
         self.refresh_completionist_medal();
         self.refresh_ironwill_medal();
+        self.refresh_her_advice_medal();
         self.schedule(400.0, |g| g.replay_medal_highlight());
     }
 
@@ -675,12 +680,14 @@ impl Game {
         self.storyteller_shown = false;
         self.completionist_shown = false;
         self.ironwill_shown = false;
+        self.her_advice_shown = false;
         self.death_count = 0.0;
         self.refresh_lore_medal();
         self.refresh_survivor_medal();
         self.refresh_storyteller_medal();
         self.refresh_completionist_medal();
         self.refresh_ironwill_medal();
+        self.refresh_her_advice_medal();
         self.player.bottles = 0;
         self.player.batteries = 0;
         self.player.papers = 0;

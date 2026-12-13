@@ -425,6 +425,18 @@
     "luminance": 0.5007,
     "shadow": 0.0033
   },
+  "tunnel_out_arch": {
+    "colourfulness": 18.3,
+    "contrast": 0.2883,
+    "luminance": 0.4093,
+    "shadow": 0.2209
+  },
+  "tunnel_out_morning": {
+    "colourfulness": 17.25,
+    "contrast": 0.2719,
+    "luminance": 0.4008,
+    "shadow": 0.2203
+  },
   "watcher_2m": {
     "colourfulness": 20.21,
     "contrast": 0.1034,

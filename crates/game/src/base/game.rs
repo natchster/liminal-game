@@ -743,6 +743,8 @@ pub struct Game {
     pub death_count: f64,
     pub last_death_t: f64,
     pub ironwill_shown: bool,
+    /// the way out taken, the run's other close (W13): HER ADVICE
+    pub her_advice_shown: bool,
     // ---- stairwell / loop
     pub in_stairwell: bool,
     pub stair_near_exit: bool,
@@ -1316,6 +1318,7 @@ impl Game {
             aberration_opacity_cur: 0.0,
             lore_archivist_shown: false,
             survivor_shown: false,
+            her_advice_shown: false,
             storyteller_shown: false,
             completionist_shown: false,
             death_count: 0.0,

@@ -289,3 +289,7 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-14, on top of 4515727: frames: tunnel_note. Reason: W11: the note read where it hangs - a new golden of the lean-in's end, the camera half a metre before her note, its pencil legible; nothing else moved (the shot is new)
 
 - 2026-12-14, on top of 4515727: look anchors: tunnel_note. Reason: W11: the note read's golden gains its look anchor (the lean-in's frame: the paper's pale band and the tiles' - the anchor recorded with the golden it belongs to)
+
+- 2026-12-14, on top of 192f3cb: frames: tunnel_out_morning, tunnel_out_arch. Reason: the way out's two frames (W13, the tunnel_out cutscene): the walkway under the morning coming up, and the arch from inside as the haze thins
+
+- 2026-12-14, on top of 192f3cb: look anchors: tunnel_out_morning, tunnel_out_arch. Reason: the way out's two frames, with the morning's own bands

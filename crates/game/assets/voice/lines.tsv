@@ -100,6 +100,9 @@ you_tunnel	look_3	way_in	look	1	1	0.3	wary	She said the city goes quiet here. Ju
 you_tunnel	look_4	way_in	look	1	1	0.35	wary	Four hundred and eighty-five meters. It says so on the wall.
 you_tunnel	note	way_in	note	1	1	0.8	fear	That's her writing. I'd know it anywhere.
 you_tunnel	note_read	way_in	note_read	1	1	0.82	fear	Don't come after me. She knew I would.
+you_tunnel	out_1	way_out	out	1	1	0.3	worn	Doors keep coming. None of them it. The tunnel is just a tunnel again.
+you_tunnel	out_2	way_out	out	1	1	0.35	worn	The arch. The light's coming up. It's morning.
+you_tunnel	out_3	way_out	out	1	1	0.4	worn	They asked where I'd been all night. I said, walking. I never told them what she went looking for.
 you_tunnel	quiet	way_in	quiet	1	1	0.6	dread	The cars stopped. I didn't hear them stop.
 you_tunnel	taken	way_in	taken	1	1	0.85	fear	Too late for that.
 you_tunnel	walk_01	way_in	walk	1	1	0.3	resolve	She walked it end to end, every night, and wrote down the number.

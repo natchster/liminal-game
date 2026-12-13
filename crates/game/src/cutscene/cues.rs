@@ -27,6 +27,12 @@ pub const EVENTS: &[(&str, &str, fn(&mut Game))] = &[
     ("shaft_eyes_gone", "the eyeshine gone", |g| g.shaft_eyes_gone()),
     ("peered", "the broken lift looked into: its prompt gone, your nerve shaken", |g| g.shaft_peered()),
     ("shaft_after", "nothing left in the black, the edges of your sight as your nerve has them", |g| g.shaft_after()),
+    ("morning", "the place's first morning (the way out, W13): the haze thinned and warmed, the sky lifted, the lamps still on", |g| {
+        g.tunnel_morning_begin()
+    }),
+    ("her_advice", "the way out taken: the medal of it, fired however the run came to its other close", |g| {
+        g.fire_her_advice_achievement()
+    }),
 ];
 
 pub fn sound(name: &str) -> Option<fn(&mut Game)> {

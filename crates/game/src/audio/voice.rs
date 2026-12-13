@@ -156,6 +156,10 @@ pub static WAVS: &[(&str, &str, &[u8])] = &[
     wav!("you_tunnel", "note"),
     wav!("you_tunnel", "note_read"),
     wav!("you_tunnel", "taken"),
+    // the way out's, on the ending cutscene's clock (W13)
+    wav!("you_tunnel", "out_1"),
+    wav!("you_tunnel", "out_2"),
+    wav!("you_tunnel", "out_3"),
 ];
 
 /// The lines of the index, in its order
@@ -295,7 +299,9 @@ mod tests {
                 PERSONA => Use::from_name(&l.use_).is_some(),
                 // your voice on the way in (`modes::tunnel_voice`)
                 crate::modes::tunnel_voice::PERSONA => {
-                    l.use_ == crate::modes::tunnel_voice::USE && crate::modes::tunnel_voice::SUBJECTS.contains(&l.subject.as_str())
+                    (l.use_ == crate::modes::tunnel_voice::USE && crate::modes::tunnel_voice::SUBJECTS.contains(&l.subject.as_str()))
+                        || (l.use_ == crate::modes::tunnel_voice::USE_OUT
+                            && crate::modes::tunnel_voice::SUBJECTS_OUT.contains(&l.subject.as_str()))
                 }
                 _ => false,
             };

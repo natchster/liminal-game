@@ -554,12 +554,35 @@ fn the_choice_at_the_door() {
     assert!(g.menu_hover(nx, ny), "pointing at it did not choose it");
     g.click(&g.hud_hit_test(nx, ny));
     assert_eq!(tunnel(&g).choice, 2, "the answer kept");
-    for _ in 0..120 {
+    // (W13: the way out plays - the cutscene `tunnel_out` over the held
+    // world, the walk on, the morning, the arch, the street; skipped here
+    // by holding E, as a player may)
+    assert!(g.cut.is_some() && g.cut.as_ref().unwrap().c.id == "tunnel_out", "the way out's cutscene");
+    // (skip it by holding E, as a player may)
+    g.key_down("KeyE", false);
+    for _ in 0..180 {
+        step(&mut g);
+    }
+    g.key_up("KeyE");
+    // the skip held to its end: the medal fired however it ends, the card up
+    assert!(g.her_advice_shown, "the medal fired");
+    assert_eq!(g.state, "ending", "the way out's card");
+    assert_eq!(g.menu.screen, Some(game::ui::menu::Screen::WayOut));
+    assert_eq!(g.menu.heading, "The way out");
+    assert!(g.menu.note.contains("never went back"), "the card's words");
+    // to the title: the run over, the tunnel gone, the save kept with the
+    // medal in it (the way in itself saves nothing; the run's end does)
+    g.key_down("Enter", false);
+    step(&mut g);
+    g.key_up("Enter");
+    for _ in 0..40 {
         step(&mut g);
     }
     assert_eq!(g.state, "menu", "the run ended at the title");
     assert!(!g.in_tunnel, "the tunnel is gone");
-    assert!(g.saved.is_none() && g.load_game().is_none(), "the run's save gone");
+    assert!(g.her_advice_shown, "the medal kept");
+    g.save_game();
+    assert!(g.load_game().is_some_and(|d| d.her_advice), "the save keeps the medal");
     // once answered, kept: a new descent to the door needs no second asking
     let mut g2 = through_the_tunnel(4242);
     g2.key_down("KeyA", false);

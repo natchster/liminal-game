@@ -1,0 +1,137 @@
+# The way out (docs/design/WAY_IN.md, W13; docs/design/CUTSCENES.md): the
+# other answer at the door. The walk on with no door coming round, the light
+# coming up to morning, the arch there again through the thinning haze, out
+# to the street above; a card, then the title. The run's other close.
+#
+# The camera walks the way the look came in, backwards (the thing is the
+# place itself, `modes::tunnel`, its frame at the arch: x across, y up, into
+# the tunnel -z, the plaza and the stairs +z; the walkway at -x). Every key
+# is over ground you could stand on. The morning is the place's own globals
+# eased over twenty seconds from the `morning` event - not a re-bake; the
+# lamps stay on, as a city tunnel's are by day. Your voice's way-out lines
+# go on the same clock (`modes::tunnel_voice`, OUT_AT). The medal fires
+# however it ends (a `finally`).
+id = "tunnel_out"
+about = "The way out: the walk on to the arch and the morning, the card, the title"
+world = "held"
+then = "title"
+skip = "hold"
+length = 93.0
+blend_in = 0.0
+blend_out = 3.0
+stages = ["way_out:4242", "way_out:7"]
+# the medal of the way out, fired however it ends
+finally = ["her_advice"]
+
+[bars]
+in = 0.0
+out = 89.5
+
+# at the door, your eyes
+[[camera]]
+t = 0.0
+anchor = "start"
+
+# the walk on, the way you came (the walkway, looking back the way you
+# walked in: toward the arch)
+[[camera]]
+t = 8.0
+anchor = "thing"
+pos = [-0.85, 1.82, -98.0]
+look = [-0.85, 1.7, 0.0]
+walk = 0.55
+
+[[camera]]
+t = 20.0
+anchor = "thing"
+pos = [-0.85, 1.82, -82.0]
+look = [-0.85, 1.7, 0.0]
+walk = 0.55
+
+[[camera]]
+t = 32.0
+anchor = "thing"
+pos = [-0.85, 1.82, -66.0]
+look = [-0.85, 1.7, 0.0]
+walk = 0.55
+
+[[camera]]
+t = 44.0
+anchor = "thing"
+pos = [-0.85, 1.82, -50.0]
+look = [-0.85, 1.7, 0.0]
+walk = 0.55
+
+# the light begins to come up (the haze thinning): the morning
+[[event]]
+t = 46.0
+name = "morning"
+on_skip = true
+
+[[camera]]
+t = 56.0
+anchor = "thing"
+pos = [-0.85, 1.82, -34.0]
+look = [-0.85, 1.7, 0.0]
+walk = 0.55
+
+# the walk on, the haze thinning as the arch nears
+[[camera]]
+t = 61.0
+anchor = "thing"
+pos = [-0.85, 1.82, -24.0]
+look = [-0.6, 1.7, 0.0]
+walk = 0.5
+
+# the arch there again, through thinning haze
+[[camera]]
+t = 66.0
+anchor = "thing"
+pos = [-0.9, 1.82, -14.0]
+look = [-0.5, 1.65, 0.0]
+walk = 0.5
+
+[[camera]]
+t = 70.0
+anchor = "thing"
+pos = [-1.0, 1.82, -6.0]
+look = [-1.0, 1.6, 0.0]
+walk = 0.5
+
+# out under the arch, across the plaza in the half-light
+[[camera]]
+t = 74.5
+anchor = "thing"
+pos = [-1.05, 1.82, 2.4]
+look = [-3.0, 2.2, 8.0]
+walk = 0.5
+
+[[camera]]
+t = 78.0
+anchor = "thing"
+pos = [-3.0, 1.9, 5.2]
+look = [-4.75, 4.6, 12.5]
+walk = 0.45
+
+# up the stairs, the morning stronger at every flight
+[[camera]]
+t = 82.5
+anchor = "thing"
+pos = [-4.75, 5.4, 12.6]
+look = [-4.75, 8.8, 20.2]
+walk = 0.45
+
+[[camera]]
+t = 86.5
+anchor = "thing"
+pos = [-4.75, 8.8, 20.2]
+look = [-6.9, 8.4, 26.0]
+walk = 0.45
+
+# out onto the street above, the light full up
+[[camera]]
+t = 90.0
+anchor = "thing"
+pos = [-6.9, 8.82, 21.5]
+look = [-7.4, 8.2, 30.0]
+walk = 0.4

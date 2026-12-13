@@ -42,6 +42,9 @@ EMOTION = {
     "shaken": {"fear": 1.0, "sad": 0.8, "surprise": 0.4, "arousal": 0.45},
     "pain": {"sad": 0.8, "angry": 0.6, "fear": 0.6, "disgust": 0.3, "arousal": 0.55},
     "resolve": {"neutral": 1.0, "sad": 0.6, "fear": 0.5, "arousal": 0.36},
+    # the way out's (W13, the way in's persona): the same man with the years
+    # in him, low and worn - calmer than resolve, sadder, near a quiet read
+    "worn": {"sad": 1.0, "neutral": 0.8, "fear": 0.3, "arousal": 0.28},
 }
 
 # emotion2vec+'s classes and the WavLM head's, in common names

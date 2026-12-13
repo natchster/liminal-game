@@ -484,6 +484,7 @@ contract_tests! {
     death_mind_keeps_the_contract => "death_mind",
     death_fog_keeps_the_contract => "death_fog",
     the_tunnel_in_keeps_the_contract => "tunnel_in",
+    the_tunnel_out_keeps_the_contract => "tunnel_out",
 }
 
 #[test]

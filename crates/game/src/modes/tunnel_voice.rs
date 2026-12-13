@@ -22,6 +22,11 @@ pub const PERSONA: &str = "you_tunnel";
 pub const USE: &str = "way_in";
 /// The subjects the way in says lines about (the line files' `subject`).
 pub const SUBJECTS: [&str; 12] = ["look", "walk", "long", "light", "back", "quiet", "locked", "keep", "door", "note", "note_read", "taken"];
+/// The way out's use (W13): the same persona, its lines said on the ending
+/// cutscene's clock as the look's are on theirs
+pub const USE_OUT: &str = "way_out";
+/// The way out's subjects (`OUT_AT`'s lines)
+pub const SUBJECTS_OUT: [&str; 1] = ["out"];
 /// How loud, in the mix (its WAVs at -19 LUFS; the asides' 0.7)
 pub const GAIN: f64 = 0.8;
 /// The look's lines, at times of its clock (s): on the street, at the
@@ -38,6 +43,9 @@ const REACT_GAP: f64 = 0.6;
 pub const CARS_STOP: f64 = 95.0;
 /// All told and no door yet: this long quiet before `keep`
 const KEEP_AFTER: f64 = 16.0;
+/// The way out's lines, at times of its clock (W13, s): the walk on with
+/// no door coming round; the arch, and the light coming up; the street.
+const OUT_AT: [(&str, f64); 3] = [("out_1", 10.0), ("out_2", 52.0), ("out_3", 78.0)];
 /// How long a line is taken to last when it cannot be heard (no sound, no
 /// WAV): its words at a slow walk's pace
 fn unheard_length(text: &str) -> f64 {
@@ -71,6 +79,8 @@ pub struct Seen {
     pub note_taken: bool,
     /// her note being read where it hangs (W11): the lean-in begun
     pub note_read: bool,
+    /// the way out's clock, while it plays (W13): the ending cutscene's
+    pub out: Option<f64>,
 }
 
 /// The voice's state while you are on the way in.
@@ -121,6 +131,21 @@ impl TunnelVoice {
                         return Some(id);
                     }
                     if lt >= at + 2.5 {
+                        self.let_go.push(id);
+                    }
+                }
+            }
+            return None;
+        }
+        // the way out's lines, on its clock (W13): the same rule as the
+        // look's - one at its time if it can be heard, let go past it
+        if let Some(ot) = s.out {
+            for (id, at) in OUT_AT {
+                if !self.done(id) && ot >= at {
+                    if quiet && ot < at + 2.5 {
+                        return Some(id);
+                    }
+                    if ot >= at + 2.5 {
                         self.let_go.push(id);
                     }
                 }

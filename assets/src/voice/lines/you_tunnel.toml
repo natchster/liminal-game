@@ -304,3 +304,38 @@ use = "way_in"
 subject = "taken"
 levels = [1, 1]
 takes = 4
+
+# (W13, the way out: said on the ending cutscene's clock as the look's are
+# on theirs - the same man with the years in him, low and worn)
+[[line]]
+id = "out_1"
+text = "Doors keep coming. None of them it. The tunnel is just a tunnel again."
+emotion = "worn"
+intensity = 0.3
+loudness_lufs = -20.0
+use = "way_out"
+subject = "out"
+levels = [1, 1]
+takes = 4
+
+[[line]]
+id = "out_2"
+text = "The arch. The light's coming up. It's morning."
+emotion = "worn"
+intensity = 0.35
+loudness_lufs = -20.0
+use = "way_out"
+subject = "out"
+levels = [1, 1]
+takes = 4
+
+[[line]]
+id = "out_3"
+text = "They asked where I'd been all night. I said, walking. I never told them what she went looking for."
+emotion = "worn"
+intensity = 0.4
+loudness_lufs = -20.0
+use = "way_out"
+subject = "out"
+levels = [1, 1]
+takes = 4

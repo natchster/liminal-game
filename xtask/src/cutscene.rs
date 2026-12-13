@@ -146,7 +146,7 @@ fn say() -> Vec<Field> {
 /// The words each enumerated field may take
 const WORDS: &[(&str, &[&str])] = &[
     ("world", &["live", "held"]),
-    ("then", &["back", "card"]),
+    ("then", &["back", "card", "title"]),
     ("skip", &["hold", "never"]),
     ("anchor", &["start", "eyes", "thing", "killer"]),
     ("look_at", &["start", "eyes", "thing", "killer"]),
