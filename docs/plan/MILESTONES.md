@@ -221,7 +221,7 @@ the bench run and the tests made quicker.
 | X17 | The close-range detail (17) — done |
 | X18 | Maintenance: review, bench, tests - done |
 | X19 | The chains and the washing sway - done |
-| X20 | The cells' own state |
+| X20 | The cells' own state - done |
 | X21 | The rooms off the walks vary |
 | X22 | The dead ends pay with a view |
 | X23 | The speakers' idle carrier |

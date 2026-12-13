@@ -746,6 +746,10 @@ impl Game {
         let mut fixtures: Vec<Mat4> = vec![];
         let mut guards: Vec<Mat4> = vec![];
         let (mut gi, mut di) = (0usize, 0usize);
+        // the floor's own condition (X20, the cells' state): the share of its
+        // door lamps that are old — dimmer, a yellower lens, a quicker
+        // stutter. The seed each lamp drew names it, so no draw moves
+        let cell_old = crate::world::building_dress::Condition::of(self.current_seed).cell_old;
         for (i, &(x, z, y, post)) in spots.iter().enumerate() {
             let seed = rand1(100.0);
             let lfo_freq = 0.15 + rnd() * 0.25;
@@ -757,9 +761,11 @@ impl Game {
                 let (dx, dz) = (DIRS[c.door][0] as f64, DIRS[c.door][1] as f64);
                 let (lens_m, source_m, hood_m, guard_m) = door_lamp_parts(style, &LampFrame { at: Vec3::new(x, y, z), out: (dx, dz) });
                 lens.set_matrix_at(di, &lens_m);
-                lens.set_color_at(di, &white);
                 source.set_matrix_at(di, &source_m);
-                source.set_color_at(di, &white);
+                // (an old lamp's lens and source a fifth dimmer and yellowed)
+                let tone = if seed < 100.0 * cell_old { Color::rgb_linear(0.8, 0.72, 0.6) } else { white };
+                lens.set_color_at(di, &tone);
+                source.set_color_at(di, &tone);
                 di += 1;
                 fixtures.extend(hood_m);
                 guards.extend(guard_m);
@@ -783,11 +789,15 @@ impl Game {
                 }
                 (0, gi - 1, None, None)
             };
+            // (an old lamp: its pool a fifth dimmer, its stutter the
+            // quicker for it)
+            let (bright, lfo_freq) =
+                if plan.cells.get(i).is_some() && seed < 100.0 * cell_old { (0.8, lfo_freq + 0.2) } else { (1.0, lfo_freq) };
             self.panels.push(Panel {
                 wx: x,
                 wz: z,
                 y,
-                bright: 1.0,
+                bright,
                 seed,
                 rot: 0.4,
                 lfo_freq,

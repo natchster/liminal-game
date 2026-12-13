@@ -399,7 +399,9 @@ fn the_cells_benches_are_worn_furniture() {
             }
             for i in 0..o.instance_count() {
                 let w = o.use_wear_at(i);
-                if w.handled != 1.0 || w.chips != 1.0 {
+                // (the handled wear is the floor's own use since X20, in its
+                // band; the chips are furniture's)
+                if w.chips != 1.0 || !(0.3..=1.0).contains(&w.handled) {
                     bad.push(format!("seed {seed} L{level}: a bench not furniture (handled {:.2} chips {:.2})", w.handled, w.chips));
                     return;
                 }

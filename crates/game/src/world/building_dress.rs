@@ -103,6 +103,12 @@ pub struct Condition {
     pub fitting: f64,
     pub gantries: i32,
     pub pipes: f64,
+    /// How used the floor's cells are (X20): the benches' wear by use — a
+    /// floor's residents sat more or less, the bench worn pale at its edge
+    pub cell_use: f64,
+    /// The share of the floor's cell door lamps that are old (X20): dimmer,
+    /// a yellower lens, a quicker stutter
+    pub cell_old: f64,
 }
 
 /// The salt of the stream the Works' machine topworks draw from
@@ -137,6 +143,11 @@ impl Condition {
             fitting: r.range(0.0, 0.14),
             gantries: r.range(2.0, 5.0) as i32,
             pipes: r.range(0.35, 0.65),
+            // (X20, the cells' own state — drawn after the rest, so no draw
+            // before them moves: how used the floor's cells are, and how
+            // many of its door lamps are old)
+            cell_use: r.range(0.3, 1.0),
+            cell_old: r.range(0.0, 0.3),
         }
     }
 }
@@ -238,7 +249,7 @@ impl Game {
         self.building_laundry.clear();
         // what stands on a face where a window would be (`world::facade`)
         let mut held: Vec<Held> = vec![];
-        self.dress_cells(plan, &mut parts, &mut r);
+        self.dress_cells(plan, &mut parts, &mut r, &cond);
         if plan.style == Style::Well {
             held.extend(self.dress_galleries(plan, &mut parts, &mut r, &cond));
             self.dress_laundry(plan, &mut parts, &mut r, &cond);
@@ -549,7 +560,7 @@ impl Game {
     /// inside, its number, a bench at the back; the room closed over and
     /// under (the building it is cut into). The lamp over its door is the
     /// fitting of `world::building::door_lamp_parts`
-    fn dress_cells(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64) {
+    fn dress_cells(&mut self, plan: &BuildingPlan, parts: &mut Parts, r: &mut SplitMix64, cond: &Condition) {
         let wall_mat = self.arch_mat(&format!("{}:1", self.building_wall_kind()));
         let unit = self.unit_box_geo.clone();
         let wall = parts.part(&unit, &wall_mat);
@@ -638,9 +649,22 @@ impl Game {
             self.interact(inside, 1.7, "[E] HOLD THE WHEEL", move |g| in_cell(g) && g.cell_wheel_tried(ci), move |g| g.hold_the_wheel(ci));
             // a bench along the back wall: a poured-concrete slab on its
             // brackets, cast with the cell and worn as a prop is (X14: the
-            // seat 0.44 m up, where what is put away lies)
+            // seat 0.44 m up, where what is put away lies). Its wear by use
+            // is the floor's own (X20): a floor's residents sat more or
+            // less, the bench worn pale at its edge where they did
             let back = self.face_point(x, z, d ^ 1, 0.0, -0.3, h);
-            self.room_piece(cell_bench(), Vec3::new(back.x, h, back.z), yaw);
+            let bench = cell_bench();
+            let at = Vec3::new(back.x, h, back.z);
+            self.room_piece(bench.clone(), at, yaw);
+            // (after the settle, which writes its own wear: the floor's use
+            // is the bench's)
+            bench.traverse(&mut |o: &engine::scene::Obj| {
+                if o.is_mesh() {
+                    let mut wear = o.use_wear();
+                    wear.handled = cond.cell_use;
+                    o.set_use_wear(wear);
+                }
+            });
             // its number, by the door
             let n = 100 + (i as u32 * 37 + (r.next() * 30.0) as u32) % 900;
             let letter = ['A', 'B', 'C', 'D'][(r.next() * 4.0) as usize % 4];

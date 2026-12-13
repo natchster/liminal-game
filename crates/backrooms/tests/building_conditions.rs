@@ -310,3 +310,69 @@ fn the_sway_answers_the_same_frames_and_the_same_air() {
     }
     assert!(moved > 0);
 }
+
+/// The cells' own state (X20): a floor's condition extends to its cells —
+/// every bench's wear by use is the floor's own (a floor's residents sat
+/// more or less, the bench worn pale at its edge where they did), and the
+/// share of its door lamps that are old (their pool a fifth dimmer, their
+/// lens and source yellowed, their stutter the quicker) follows the
+/// condition's own share, named by the seed each lamp drew. The salt cones
+/// where the run's plan puts salt are the secrets' own (`tests/secrets.rs`).
+#[test]
+fn the_cells_carry_their_floors_condition() {
+    let mut uses = vec![];
+    let mut olds = vec![];
+    for seed in SEEDS {
+        let g = floor(seed, 1);
+        let cond = cond_for(seed, 1);
+        // the benches (the slab's concrete, 0x8f8f89): every instance's
+        // handled wear is the floor's use
+        let mut benches = 0;
+        let mut wrong = 0;
+        g.world.traverse(&mut |o: &engine::scene::Obj| {
+            if !o.is_mesh() || !o.is_instanced() {
+                return;
+            }
+            if !o.mats().iter().any(|m| m.r().color.get_hex() == 0x8f8f89) {
+                return;
+            }
+            for i in 0..o.instance_count() {
+                benches += 1;
+                if (o.use_wear_at(i).handled - cond.cell_use).abs() > 1e-9 {
+                    wrong += 1;
+                }
+            }
+        });
+        assert!(benches >= 5, "seed {seed}: no benches to wear");
+        assert_eq!(wrong, 0, "seed {seed}: {wrong} of {benches} benches wear another floor's use");
+        // the door lamps: the hooded panels; the old ones dim
+        let doors: Vec<&game::base::records::Panel> = g.panels.iter().filter(|p| p.hood.is_some()).collect();
+        let old = doors.iter().filter(|p| p.bright < 0.9).count();
+        assert!(doors.len() >= 5, "seed {seed}: no door lamps");
+        // the share the condition drew, against the lamps the seeds named
+        let want = cond.cell_old * doors.len() as f64;
+        assert!(
+            (old as f64 - want).abs() <= (doors.len() as f64 * 0.3).max(1.5),
+            "seed {seed}: {old} of {} door lamps old, the condition drew {:.1}",
+            doors.len(),
+            want
+        );
+        // the old lamps' stutter the quicker, the rest as they were
+        for p in &doors {
+            let fast = p.lfo_freq > 0.4;
+            assert_eq!(
+                fast,
+                p.bright < 0.9,
+                "seed {seed}: a lamp at ({:.1}, {:.1}) {} its stutter",
+                p.wx,
+                p.wz,
+                if fast { "quickens" } else { "slackens" }
+            );
+        }
+        uses.push(cond.cell_use);
+        olds.push(cond.cell_old);
+    }
+    // the condition's own bands, over the floors
+    assert!(uses.iter().all(|&u| (0.3..=1.0).contains(&u)), "the use share out of band: {uses:?}");
+    assert!(olds.iter().all(|&o| (0.0..=0.3).contains(&o)), "the old share out of band: {olds:?}");
+}
