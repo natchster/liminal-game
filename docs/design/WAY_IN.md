@@ -57,11 +57,12 @@ is built and lit, is [`crates/jahamun/README.md`](../../crates/jahamun/README.md
    time it comes round it is another door: older, its paint gone to rust at
    the foot, standing a hand's width open on a cold grey light, and a sheet
    of paper taped to the tiles beside it.
-5. **Her note** (E: take it) is the first of her paper: in pencil, folded
-   twice, in her hand. It goes into her notebook (J) before her pages (it
-   is not one of them: the end's card counts her pages, not it), and a
-   line of it stays on screen as the thread. You may go through the door
-   without it; then it is simply not in the notebook.
+5. **Her note** (E: read it where it hangs — a lean-in, the camera easing
+   to the paper, your hands still yours) is the first of her paper: in
+   pencil, folded twice, in her hand. J takes it into her notebook, from
+   the lean-in (it is not one of her pages: the end's card counts her
+   pages, not it), and a line of it stays on screen as the thread. You may
+   go through the door without it; then it is simply not in the notebook.
 6. **Through the door** (E) is the Building, level 1, entered as a floor is
    entered through a door: the fade, the level card, the floor's line. The
    tunnel is not seen again in the run.
@@ -133,6 +134,7 @@ what they react to happens and nothing else is being said.
 | all told, and no door yet | She kept walking. Every night. |
 | the open door, seen | That's it. That's the door from the picture. |
 | her note, near | That's her writing. I'd know it anywhere. |
+| her note, read where it hangs | Don't come after me. She knew I would. |
 | her note, taken | Too late for that. |
 
 ## Her note

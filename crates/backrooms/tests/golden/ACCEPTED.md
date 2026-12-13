@@ -285,3 +285,7 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-13, on top of c18e582: look anchors: tunnel_open. Reason: W8: the way in's lens - the set's grade raises the contrast (the colourfulness anchor follows the grade)
 
 - 2026-12-13, on top of ef2941a: frames: tunnel_in_mid. Reason: W9: the cars on the road - a car in view at the golden's moment (one localized blob, mean 0.0001), the traffic of the city tunnel now drawn
+
+- 2026-12-14, on top of 4515727: frames: tunnel_note. Reason: W11: the note read where it hangs - a new golden of the lean-in's end, the camera half a metre before her note, its pencil legible; nothing else moved (the shot is new)
+
+- 2026-12-14, on top of 4515727: look anchors: tunnel_note. Reason: W11: the note read's golden gains its look anchor (the lean-in's frame: the paper's pale band and the tiles' - the anchor recorded with the golden it belongs to)

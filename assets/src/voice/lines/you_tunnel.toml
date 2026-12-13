@@ -283,6 +283,18 @@ levels = [1, 1]
 takes = 14
 
 [[line]]
+id = "note_read"
+text = "Don't come after me. She knew I would."
+emotion = "fear"
+intensity = 0.82
+# (W11: said reading it where it hangs - the plea read as addressed to him)
+loudness_lufs = -18.5
+use = "way_in"
+subject = "note_read"
+levels = [1, 1]
+takes = 14
+
+[[line]]
 id = "taken"
 text = "Too late for that."
 emotion = "fear"

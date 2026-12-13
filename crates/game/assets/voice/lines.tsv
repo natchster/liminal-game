@@ -99,6 +99,7 @@ you_tunnel	look_2	way_in	look	1	1	0.3	resolve	Eleven o'clock, down these stairs,
 you_tunnel	look_3	way_in	look	1	1	0.3	wary	She said the city goes quiet here. Just the fans, and the cars.
 you_tunnel	look_4	way_in	look	1	1	0.35	wary	Four hundred and eighty-five meters. It says so on the wall.
 you_tunnel	note	way_in	note	1	1	0.8	fear	That's her writing. I'd know it anywhere.
+you_tunnel	note_read	way_in	note_read	1	1	0.82	fear	Don't come after me. She knew I would.
 you_tunnel	quiet	way_in	quiet	1	1	0.6	dread	The cars stopped. I didn't hear them stop.
 you_tunnel	taken	way_in	taken	1	1	0.85	fear	Too late for that.
 you_tunnel	walk_01	way_in	walk	1	1	0.3	resolve	She walked it end to end, every night, and wrote down the number.

@@ -3298,6 +3298,34 @@
         "tools/voice/evaluate.py"
       ]
     },
+    "voice/you_tunnel/note_read.wav": {
+      "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
+      "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
+      "fingerprint": "4d03707b52cb9c4d",
+      "generative_model": "ResembleAI/chatterbox",
+      "generator": "text-to-speech models, processed by scripts",
+      "licence": "MIT",
+      "line": {
+        "emotion": "fear",
+        "id": "note_read",
+        "persona": "you_tunnel",
+        "seed": 9,
+        "text": "Don't come after me. She knew I would."
+      },
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only note_read; voice eval; voice write (take 9, seed 9)",
+      "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "sources": [
+        "assets/src/voice/personas/you_tunnel.toml",
+        "assets/src/voice/personas/you.toml",
+        "assets/src/voice/personas/you_tunnel.fear.wav",
+        "assets/src/voice/personas/you.wav",
+        "assets/src/voice/lines/you_tunnel.toml",
+        "assets/src/voice/models/chatterbox/SOURCE.toml",
+        "tools/voice/models.toml",
+        "tools/voice/synth.py",
+        "tools/voice/evaluate.py"
+      ]
+    },
     "voice/you_tunnel/quiet.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",

@@ -413,6 +413,12 @@
     "luminance": 0.1638,
     "shadow": 0.2579
   },
+  "tunnel_note": {
+    "colourfulness": 24.43,
+    "contrast": 0.2934,
+    "luminance": 0.5703,
+    "shadow": 0.0264
+  },
   "tunnel_open": {
     "colourfulness": 25.07,
     "contrast": 0.2284,
