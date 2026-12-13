@@ -364,6 +364,20 @@
         "assets/src/textures/sources.json"
       ]
     },
+    "textures/granite.jpg": {
+      "authors": "Sisters.seamless (Commons, CC0 1.0); processed by coding agents under the developer's direction",
+      "built_with": "a seamless grey rough granite photograph (Commons, CC0): its light divided out, the pits and facets of the split face kept",
+      "fingerprint": "e14b032ec71aed5b",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
     "textures/interior.jpg": {
       "authors": "Kureca (PanelkaPack, CC0); processed by coding agents under the developer's direction",
       "built_with": "the photographed windows' panes, stretched onto the panes of the frame the game stands in front of them, dark and lit from inside (the Well's windows' rooms)",
@@ -509,6 +523,34 @@
       "authors": "Rob Tuytel (Poly Haven, factory_brick, CC0); processed by coding agents under the developer's direction",
       "built_with": "old industrial brick's colour (a photograph) taken off its slow light, tiled four across and three up into 6 m x 4.5 m so its courses stay true, graded dull; the salt of the damp (efflorescence) risen from the floor to a ragged tide line 0.3-0.9 m up, a powder gathered in the pores and joints, whitest at the line, the brick darker under it, a faint run down from a joint here and there; the Electrical Station's walls",
       "fingerprint": "5efabec8672ea4a1",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/steel.jpg": {
+      "authors": "Sisters.seamless (Commons, CC0 1.0); processed by coding agents under the developer's direction",
+      "built_with": "a seamless painted-metal photograph (paint worn to pinpoint rust): its light divided out, a third of its colour kept, the tone the place's grey-green",
+      "fingerprint": "29b718bb9ffc58f0",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/steel_grain.jpg": {
+      "authors": "Sisters.seamless (Commons, CC0 1.0); processed by coding agents under the developer's direction",
+      "built_with": "the painted-steel photograph's own high frequency: the paint's orange peel, pinpoint rust and hairline scratches, its light divided out",
+      "fingerprint": "d195cfc86705445e",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -2959,7 +3001,7 @@
     "voice/you_tunnel/back.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "d750a852bde482d6",
+      "fingerprint": "be31a6d195a738f0",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -2967,10 +3009,10 @@
         "emotion": "dread",
         "id": "back",
         "persona": "you_tunnel",
-        "seed": 1,
+        "seed": 4,
         "text": "Where's the way out? It was right there."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only back; voice eval; voice write (take 1, seed 1)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only back; voice eval; voice write (take 4, seed 4)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -2986,22 +3028,23 @@
     "voice/you_tunnel/door.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "95f05b946b9bc7f7",
+      "fingerprint": "d5f352dfedbb974e",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "dread",
+        "emotion": "fear",
         "id": "door",
         "persona": "you_tunnel",
-        "seed": 1,
+        "seed": 2,
         "text": "That's it. That's the door from the picture."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only door; voice eval; voice write (take 1, seed 1)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only door; voice eval; voice write (take 2, seed 2)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
         "assets/src/voice/personas/you.toml",
+        "assets/src/voice/personas/you_tunnel.fear.wav",
         "assets/src/voice/personas/you.wav",
         "assets/src/voice/lines/you_tunnel.toml",
         "assets/src/voice/models/chatterbox/SOURCE.toml",
@@ -3013,18 +3056,18 @@
     "voice/you_tunnel/keep.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "dc40ef9fbbbbe314",
+      "fingerprint": "f10b1589d48bf695",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "resolve",
+        "emotion": "dread",
         "id": "keep",
         "persona": "you_tunnel",
-        "seed": 2,
+        "seed": 3,
         "text": "She kept walking. Every night."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only keep; voice eval; voice write (take 2, seed 2)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only keep; voice eval; voice write (take 3, seed 3)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3040,7 +3083,7 @@
     "voice/you_tunnel/light.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "89b47d09fb972de7",
+      "fingerprint": "64c354307c871e94",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3067,22 +3110,23 @@
     "voice/you_tunnel/locked.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "32cae3089eae152b",
+      "fingerprint": "375ef316581064e1",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "resolve",
+        "emotion": "fear",
         "id": "locked",
         "persona": "you_tunnel",
-        "seed": 4,
+        "seed": 2,
         "text": "No. It's locked."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only locked; voice eval; voice write (take 4, seed 4)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only locked; voice eval; voice write (take 2, seed 2)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
         "assets/src/voice/personas/you.toml",
+        "assets/src/voice/personas/you_tunnel.fear.wav",
         "assets/src/voice/personas/you.wav",
         "assets/src/voice/lines/you_tunnel.toml",
         "assets/src/voice/models/chatterbox/SOURCE.toml",
@@ -3094,18 +3138,18 @@
     "voice/you_tunnel/long.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "e0d74c8cebd498ee",
+      "fingerprint": "3b4c19428c1c18e1",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "wary",
+        "emotion": "dread",
         "id": "long",
         "persona": "you_tunnel",
-        "seed": 1,
+        "seed": 5,
         "text": "That's four eighty-five. It should be ending by now."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only long; voice eval; voice write (take 1, seed 1)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only long; voice eval; voice write (take 5, seed 5)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3121,7 +3165,7 @@
     "voice/you_tunnel/look_1.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "c546657b0a251907",
+      "fingerprint": "afa38a581698c954",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3148,7 +3192,7 @@
     "voice/you_tunnel/look_2.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "7f003bc7ef916dcc",
+      "fingerprint": "788866fc9ef19a60",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3175,7 +3219,7 @@
     "voice/you_tunnel/look_3.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "8f17cfb0ef06b2dc",
+      "fingerprint": "56d6ea66d6bfbacc",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3183,10 +3227,10 @@
         "emotion": "wary",
         "id": "look_3",
         "persona": "you_tunnel",
-        "seed": 1,
+        "seed": 4,
         "text": "She said the city goes quiet here. Just the fans, and the cars."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only look_3; voice eval; voice write (take 1, seed 1)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only look_3; voice eval; voice write (take 4, seed 4)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3202,7 +3246,7 @@
     "voice/you_tunnel/look_4.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "f4e11af766bf6d30",
+      "fingerprint": "e6051efc28facf7b",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3229,22 +3273,23 @@
     "voice/you_tunnel/note.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "34e70dacacce9790",
+      "fingerprint": "deaf624233deaebf",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "dread",
+        "emotion": "fear",
         "id": "note",
         "persona": "you_tunnel",
-        "seed": 7,
+        "seed": 10,
         "text": "That's her writing. I'd know it anywhere."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only note; voice eval; voice write (take 7, seed 7)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only note; voice eval; voice write (take 10, seed 10)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
         "assets/src/voice/personas/you.toml",
+        "assets/src/voice/personas/you_tunnel.fear.wav",
         "assets/src/voice/personas/you.wav",
         "assets/src/voice/lines/you_tunnel.toml",
         "assets/src/voice/models/chatterbox/SOURCE.toml",
@@ -3256,7 +3301,7 @@
     "voice/you_tunnel/quiet.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "5e55c194b962525f",
+      "fingerprint": "f0a2c60376be0473",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3264,10 +3309,10 @@
         "emotion": "dread",
         "id": "quiet",
         "persona": "you_tunnel",
-        "seed": 2,
+        "seed": 3,
         "text": "The cars stopped. I didn't hear them stop."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only quiet; voice eval; voice write (take 2, seed 2)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only quiet; voice eval; voice write (take 3, seed 3)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3283,22 +3328,23 @@
     "voice/you_tunnel/taken.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "b0819be74f2a1232",
+      "fingerprint": "6e2af994407edb7c",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "resolve",
+        "emotion": "fear",
         "id": "taken",
         "persona": "you_tunnel",
-        "seed": 1,
+        "seed": 4,
         "text": "Too late for that."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only taken; voice eval; voice write (take 1, seed 1)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only taken; voice eval; voice write (take 4, seed 4)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
         "assets/src/voice/personas/you.toml",
+        "assets/src/voice/personas/you_tunnel.fear.wav",
         "assets/src/voice/personas/you.wav",
         "assets/src/voice/lines/you_tunnel.toml",
         "assets/src/voice/models/chatterbox/SOURCE.toml",
@@ -3310,7 +3356,7 @@
     "voice/you_tunnel/walk_01.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "5d7b18878ace6dc4",
+      "fingerprint": "ff33be59ab9f1957",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3337,7 +3383,7 @@
     "voice/you_tunnel/walk_02.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "021e93e20513ba94",
+      "fingerprint": "5d6ff018105461b3",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3364,12 +3410,12 @@
     "voice/you_tunnel/walk_03.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "4d2506a8bbde366f",
+      "fingerprint": "c070d33d5a439e27",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "wary",
+        "emotion": "dread",
         "id": "walk_03",
         "persona": "you_tunnel",
         "seed": 1,
@@ -3391,18 +3437,18 @@
     "voice/you_tunnel/walk_04.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "a57e7ccd6ebce0f5",
+      "fingerprint": "7f2bd09b20d6f209",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "wary",
+        "emotion": "dread",
         "id": "walk_04",
         "persona": "you_tunnel",
-        "seed": 2,
+        "seed": 1,
         "text": "She walked it again, the same night. Five hundred and ninety."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_04; voice eval; voice write (take 2, seed 2)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_04; voice eval; voice write (take 1, seed 1)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3418,12 +3464,12 @@
     "voice/you_tunnel/walk_05.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "8cbec22bbab7cf30",
+      "fingerprint": "9e155cde5d5b5933",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "resolve",
+        "emotion": "wary",
         "id": "walk_05",
         "persona": "you_tunnel",
         "seed": 1,
@@ -3445,18 +3491,18 @@
     "voice/you_tunnel/walk_06.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "ccdb8c40b8366292",
+      "fingerprint": "b409e2381efc3d95",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "resolve",
+        "emotion": "wary",
         "id": "walk_06",
         "persona": "you_tunnel",
-        "seed": 3,
+        "seed": 4,
         "text": "She called me that week. First time in a long time."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_06; voice eval; voice write (take 3, seed 3)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_06; voice eval; voice write (take 4, seed 4)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3472,12 +3518,12 @@
     "voice/you_tunnel/walk_07.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "8c9eb1f596219814",
+      "fingerprint": "010ce558fad17bfe",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "wary",
+        "emotion": "dread",
         "id": "walk_07",
         "persona": "you_tunnel",
         "seed": 3,
@@ -3499,7 +3545,7 @@
     "voice/you_tunnel/walk_08.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "bfc79a6cbd4ba6ed",
+      "fingerprint": "5919cb7c2491d6f2",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3507,10 +3553,10 @@
         "emotion": "dread",
         "id": "walk_08",
         "persona": "you_tunnel",
-        "seed": 2,
+        "seed": 1,
         "text": "I didn't laugh. I didn't say anything at all."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_08; voice eval; voice write (take 2, seed 2)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_08; voice eval; voice write (take 1, seed 1)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3526,12 +3572,12 @@
     "voice/you_tunnel/walk_09.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "69ed078a16b797b7",
+      "fingerprint": "682630f461456159",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "wary",
+        "emotion": "dread",
         "id": "walk_09",
         "persona": "you_tunnel",
         "seed": 2,
@@ -3553,7 +3599,7 @@
     "voice/you_tunnel/walk_10.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "30fe61b03f0bde21",
+      "fingerprint": "6d7cb4a4057517c3",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3561,10 +3607,10 @@
         "emotion": "dread",
         "id": "walk_10",
         "persona": "you_tunnel",
-        "seed": 1,
+        "seed": 3,
         "text": "Four forty in the morning. No words. Just the door."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_10; voice eval; voice write (take 1, seed 1)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_10; voice eval; voice write (take 3, seed 3)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3580,18 +3626,18 @@
     "voice/you_tunnel/walk_11.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "83c04e357d0383eb",
+      "fingerprint": "b807dda7c623555b",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "resolve",
+        "emotion": "wary",
         "id": "walk_11",
         "persona": "you_tunnel",
-        "seed": 1,
+        "seed": 4,
         "text": "The police walked it in daylight. Four hundred and eighty-five meters. No door like that."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_11; voice eval; voice write (take 1, seed 1)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_11; voice eval; voice write (take 4, seed 4)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3607,18 +3653,18 @@
     "voice/you_tunnel/walk_12.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "6a25bc1f6aa6b9a7",
+      "fingerprint": "84eacaefaf3102a0",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
       "line": {
-        "emotion": "wary",
+        "emotion": "dread",
         "id": "walk_12",
         "persona": "you_tunnel",
-        "seed": 2,
+        "seed": 4,
         "text": "There was somebody before her. She never told me who."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_12; voice eval; voice write (take 2, seed 2)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_12; voice eval; voice write (take 4, seed 4)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3634,7 +3680,7 @@
     "voice/you_tunnel/walk_13.wav": {
       "authors": "written by coding agents under the developer's direction; the voice designed from a description (no real person's), said by a text-to-speech model",
       "built_with": "mlx-community/chatterbox-fp16 at 4923fcca0908 (mlx 0.32.4, mlx-audio 0.6.4), cloned from the persona's reference (designed by Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign); trimmed, 48 kHz, set to -19 LUFS, true peak under -1 dBTP; by cargo xtask voice",
-      "fingerprint": "3477ea4d3310d0ac",
+      "fingerprint": "d99aca2ec90514b1",
       "generative_model": "ResembleAI/chatterbox",
       "generator": "text-to-speech models, processed by scripts",
       "licence": "MIT",
@@ -3642,10 +3688,10 @@
         "emotion": "dread",
         "id": "walk_13",
         "persona": "you_tunnel",
-        "seed": 1,
+        "seed": 4,
         "text": "Just that he walked it too, at night."
       },
-      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_13; voice eval; voice write (take 1, seed 1)",
+      "rebuild": "cargo xtask voice build --persona you_tunnel --model chatterbox --only walk_13; voice eval; voice write (take 4, seed 4)",
       "reference_model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
       "sources": [
         "assets/src/voice/personas/you_tunnel.toml",
@@ -3656,48 +3702,6 @@
         "tools/voice/models.toml",
         "tools/voice/synth.py",
         "tools/voice/evaluate.py"
-      ]
-    },
-    "textures/steel.jpg": {
-      "authors": "Sisters.seamless (Commons, CC0 1.0); processed by coding agents under the developer's direction",
-      "built_with": "a seamless painted-metal photograph (paint worn to pinpoint rust): its light divided out, a third of its colour kept, the tone the place's grey-green",
-      "fingerprint": "29b718bb9ffc58f0",
-      "generative_model": null,
-      "generator": "photographs, processed by scripts",
-      "licence": "CC0-1.0",
-      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
-      "sources": [
-        "assets/src/textures/build.py",
-        "assets/src/textures/texlib.py",
-        "assets/src/textures/sources.json"
-      ]
-    },
-    "textures/granite.jpg": {
-      "authors": "Sisters.seamless (Commons, CC0 1.0); processed by coding agents under the developer's direction",
-      "built_with": "a seamless grey rough granite photograph (Commons, CC0): its light divided out, the pits and facets of the split face kept",
-      "fingerprint": "e14b032ec71aed5b",
-      "generative_model": null,
-      "generator": "photographs, processed by scripts",
-      "licence": "CC0-1.0",
-      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
-      "sources": [
-        "assets/src/textures/build.py",
-        "assets/src/textures/texlib.py",
-        "assets/src/textures/sources.json"
-      ]
-    },
-    "textures/steel_grain.jpg": {
-      "authors": "Sisters.seamless (Commons, CC0 1.0); processed by coding agents under the developer's direction",
-      "built_with": "the painted-steel photograph's own high frequency: the paint's orange peel, pinpoint rust and hairline scratches, its light divided out",
-      "fingerprint": "d195cfc86705445e",
-      "generative_model": null,
-      "generator": "photographs, processed by scripts",
-      "licence": "CC0-1.0",
-      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
-      "sources": [
-        "assets/src/textures/build.py",
-        "assets/src/textures/texlib.py",
-        "assets/src/textures/sources.json"
       ]
     }
   }

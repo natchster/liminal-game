@@ -53,10 +53,21 @@ never = [
     "a man screaming",
 ]
 
+[references.fear]
+# (W10: his voice in fear, cloned from his own - a panicked self-speech,
+# not the cry's scream; the arc's last band is cloned from this, never a
+# calm clip pushed)
+model = "voxcpm2"
+text = "No, no, no! It's locked! Where's the way out? It was right there!"
+seed = 6
+
 [emotions]
 wary = "quiet and uneasy, talking to himself, unsure of what he is looking at"
 dread = "hushed, low, the words slowing as something in it frightens him"
 resolve = "tired and steady, going over it again, talking himself on"
+# (W10, the arc's last band: cloned from the terrified reference, never a
+# calm clip pushed - a cloning model cannot shout from one)
+fear = "panicked and thin, the words fast and high, a man talking to keep himself moving"
 
 [targets]
 # a man's voice, low and calm

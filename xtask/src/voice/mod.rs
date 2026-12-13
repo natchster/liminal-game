@@ -364,6 +364,9 @@ const LINE: &[(&str, Kind, bool)] = &[
     // what it is said about, within its use (a place, a kind of thing):
     // the game chooses a subject's lines before the use's general ones
     ("subject", Kind::Str, false),
+    // the line's own loudness (LUFS), when the arc rises into it (else the
+    // persona's target): the way in's panic a little over the calm
+    ("loudness_lufs", Kind::Num, false),
 ];
 
 /// The fields that design a persona's voice from its description: a

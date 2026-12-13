@@ -254,14 +254,50 @@ pub fn build(args: &[String]) -> Result<(), String> {
     let mut items = vec![];
     for l in line_ids(&p, args) {
         let id = s(&l, "id").unwrap_or_default();
+        // (a line may set its own loudness - the way in's arc rises a
+        // little into its panic: `W10`)
+        let lufs = {
+            let v = super::num(l.get("loudness_lufs"));
+            if v.is_finite() { v } else { p.target("loudness_lufs") }
+        };
         for k in 1..=l.get("takes").and_then(|v| v.as_integer()).unwrap_or(1) {
             let raw = dir.join("raw").join(&id).join(format!("take{k}.wav"));
             jobs.push(job(&p, &model, &l, k, &raw));
-            items.push(json!({ "src": raw, "dst": dir.join(&id).join(format!("take{k}.wav")), "lufs": p.target("loudness_lufs"), "peak": p.target("peak_dbtp") }));
+            items.push(
+                json!({ "src": raw, "dst": dir.join(&id).join(format!("take{k}.wav")), "lufs": lufs, "peak": p.target("peak_dbtp") }),
+            );
         }
     }
     synthesize(&jobs, &dir.join("jobs.json"))?;
-    let got = clean_all(&items, &dir.join("clean.json"))?;
+    // (a partial build keeps the other lines' cleaning: the list merges, so
+    // the write's loudness gate still sees every line's)
+    let clean_path = dir.join("clean.json");
+    let mut all_items = items.clone();
+    if opt(args, "--only").is_some() {
+        let new_srcs: std::collections::BTreeSet<String> =
+            items.iter().map(|i| i["src"].as_str().unwrap_or_default().to_string()).collect();
+        if let Ok(prev) = serde_json::from_str::<Value>(&std::fs::read_to_string(&clean_path).unwrap_or_default()) {
+            for it in prev["items"].as_array().into_iter().flatten() {
+                if !it["src"].as_str().is_some_and(|d| new_srcs.contains(d)) {
+                    all_items.push(it.clone());
+                }
+            }
+        }
+    }
+    let got = clean_all(&all_items, &clean_path)?;
+    // (what the cleaning achieved, for the write's loudness gate)
+    let mut achieved = got.clone();
+    if opt(args, "--only").is_some()
+        && let Ok(prev) = serde_json::from_str::<Vec<Value>>(&std::fs::read_to_string(dir.join("cleaned.json")).unwrap_or_default())
+    {
+        let new_dsts: std::collections::BTreeSet<String> = achieved.iter().filter_map(|g| g["dst"].as_str().map(str::to_string)).collect();
+        for g in prev {
+            if !g["dst"].as_str().is_some_and(|d| new_dsts.contains(d)) {
+                achieved.push(g);
+            }
+        }
+    }
+    std::fs::write(dir.join("cleaned.json"), serde_json::to_string_pretty(&achieved).unwrap()).map_err(|e| e.to_string())?;
     for (it, g) in items.iter().zip(&got) {
         println!("{}: {g}", it["dst"].as_str().unwrap_or_default());
     }
@@ -316,6 +352,25 @@ pub fn write(args: &[String]) -> Result<(), String> {
     let upstream = |id: &str| ms.iter().find(|m| m.id == id).and_then(|m| m.upstream.clone()).unwrap_or_default();
     let assets = root().join("crates/game/assets");
     let mut thin_lines: Vec<String> = vec![];
+    // the cleaned takes' loudness (a line's own target rises with the arc:
+    // W10) - the chosen take must have reached it (the cleaning may fall
+    // short of a louder target at the true-peak ceiling)
+    let cleaned: std::collections::HashMap<String, f64> = std::fs::read_to_string(dir.join("cleaned.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .map(|c| {
+            c.as_array()
+                .into_iter()
+                .flatten()
+                .map(|it| {
+                    let dst = it["dst"].as_str().unwrap_or_default().to_string();
+                    let parts: Vec<&str> = dst.rsplit('/').collect();
+                    (format!("{}/{}", parts[1], parts[0]), it["lufs"].as_f64().unwrap_or(f64::NAN))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut loud_lines: Vec<String> = vec![];
     for l in &p.lines {
         let id = s(l, "id").unwrap_or_default();
         let take = match (forced_line.get(&id).copied().or(forced_all), &report) {
@@ -332,6 +387,15 @@ pub fn write(args: &[String]) -> Result<(), String> {
         };
         let src = dir.join(&id).join(format!("take{take}.wav"));
         let bytes = std::fs::read(&src).map_err(|e| format!("{}: {e}", src.display()))?;
+        // (the line's own loudness, when it sets one)
+        let target = {
+            let v = super::num(l.get("loudness_lufs"));
+            if v.is_finite() { v } else { p.target("loudness_lufs") }
+        };
+        let got = cleaned.get(&format!("{id}/take{take}.wav")).copied();
+        if let Some(g) = got.filter(|g| (g - target).abs() > 0.6) {
+            loud_lines.push(format!("{id} (take {take}): {g:.1} LUFS, the line's target {target:.1}"));
+        }
         let name = asset_name(&p.id, &id);
         let dst = assets.join(&name);
         std::fs::create_dir_all(dst.parent().unwrap()).map_err(|e| e.to_string())?;
@@ -381,6 +445,9 @@ pub fn write(args: &[String]) -> Result<(), String> {
         {
             thin_lines.push(format!("{id} ({m:+.3})"));
         }
+    }
+    if !loud_lines.is_empty() {
+        return Err(format!("lines whose chosen take missed their loudness (the cleaning's true-peak ceiling): {loud_lines:?}"));
     }
     if !thin_lines.is_empty() {
         println!("{} line(s) pass the gate by a hair (tone margin under {TONE_MARGIN_MIN}): {}", thin_lines.len(), thin_lines.join(", "));
@@ -584,11 +651,64 @@ pub fn selftest(args: &[String]) -> Result<(), String> {
             aside_known.push(Known { name, expect: None });
         }
     }
+    // your voice on the way in (W10, the arc): a calm read of a panicked
+    // line must fail its emotion, a panicked read of a remembering line must
+    // fail it the other way, and a good take of each band must pass
+    let tunnel = Persona::load("you_tunnel").ok();
+    let mut tunnel_judged = vec![];
+    let mut tunnel_known = vec![];
+    if let Some(t) = &tunnel {
+        let find = |id: &str| {
+            t.lines
+                .iter()
+                .find(|l| s(l, "id").as_deref() == Some(id))
+                .cloned()
+                .ok_or_else(|| format!("selftest needs line {id} of you_tunnel"))
+        };
+        let locked = find("locked")?;
+        let look_1 = find("look_1")?;
+        // a calm read of the locked line (cloned from his calm voice, told
+        // calm): judged as the line's fear, its arousal must be too low
+        jobs.push(json!({"model": "voxcpm2", "seed": 3, "text": s(&locked, "text").unwrap_or_default(), "ref_audio": t.reference(), "ref_text": t.voice("reference_text"), "instruct": "calm, relaxed and matter-of-fact, speaking softly and slowly", "out": raw("tunnel_calm_panic")}));
+        tunnel_judged.push(own(
+            "tunnel_calm_panic",
+            s(&locked, "text").unwrap_or_default().as_str(),
+            "fear",
+            super::num(locked.get("intensity")),
+        ));
+        tunnel_known.push(Known { name: "tunnel_calm_panic", expect: Some("emotion") });
+        // a panicked read of the first line (cloned from his terrified
+        // reference): judged as the line's resolve, its arousal must be too
+        // high
+        let (fear_ref, fear_text) = t.clone_from("fear");
+        jobs.push(json!({"model": "voxcpm2", "seed": 4, "text": s(&look_1, "text").unwrap_or_default(), "ref_audio": fear_ref, "ref_text": fear_text, "instruct": t.emotion_words("fear"), "out": raw("tunnel_panic_calm")}));
+        tunnel_judged.push(own(
+            "tunnel_panic_calm",
+            s(&look_1, "text").unwrap_or_default().as_str(),
+            "resolve",
+            super::num(look_1.get("intensity")),
+        ));
+        tunnel_known.push(Known { name: "tunnel_panic_calm", expect: Some("emotion") });
+        // a good take of each band, as the pipeline makes them
+        for (name, l) in [("tunnel_good_remember", &look_1), ("tunnel_good_panic", &locked)] {
+            jobs.push(job(t, t.voice("line_model").as_str(), l, 2, &raw(name)));
+            tunnel_judged.push((
+                name.to_string(),
+                s(l, "text").unwrap_or_default(),
+                s(l, "emotion").unwrap_or_default(),
+                super::num(l.get("intensity")),
+            ));
+            tunnel_known.push(Known { name, expect: None });
+        }
+    }
     synthesize(&jobs, &dir.join("jobs.json"))?;
     let mut wrong = vec![];
     let mut groups = vec![(&p, judged, known, dir.clone())];
     if let Some(a) = &aside {
         groups.push((a, aside_judged, aside_known, dir.join("aside")));
+    }
+    if let Some(t) = &tunnel {
+        groups.push((t, tunnel_judged, tunnel_known, dir.join("tunnel")));
     }
     for (p, judged, known, out) in groups {
         std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;

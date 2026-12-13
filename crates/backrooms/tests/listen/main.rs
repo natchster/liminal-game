@@ -18,6 +18,7 @@ use game::world::assembly::Stage;
 use std::collections::BTreeSet;
 
 mod building;
+mod way_in;
 
 const SR: f64 = 48000.0;
 /// 50 ms
