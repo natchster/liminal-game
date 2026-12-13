@@ -84,8 +84,14 @@ fn audit(seed: u32, level: i32) -> Audit {
         }
     }
     let ends: Vec<_> = p.nodes.iter().filter(|n| n.degree == 1 && (n.x, n.z) != (1, 1)).collect();
-    let holding =
-        ends.iter().filter(|n| things.iter().any(|&(x, z)| (n.x..n.x + PLAT).contains(&x) && (n.z..n.z + PLAT).contains(&z))).count();
+    // (X22: a dead end at the parapet over the well itself pays with the
+    // view — the drop all the way down — and holds nothing)
+    let on_platform =
+        |n: &&game::level::building::Node, t: &(i32, i32)| (n.x..n.x + PLAT).contains(&t.0) && (n.z..n.z + PLAT).contains(&t.1);
+    let holding = ends
+        .iter()
+        .filter(|n| things.iter().any(|&(x, z)| on_platform(n, &(x, z))) || g.view_ends.iter().any(|v| on_platform(n, v)))
+        .count();
     Audit {
         seed,
         level,
@@ -179,7 +185,7 @@ fn the_way_and_what_is_off_it() {
         .collect();
     println!("dead ends with nothing on them: {} floors of {}\n{}", empty.len(), all.len(), empty.join("\n"));
     // what is off the way: a dead end is worth its walk
-    assert!(empty.is_empty(), "a dead end holds something: {empty:#?}");
+    assert!(empty.is_empty(), "a dead end holds something or pays with the view (X22): {empty:#?}");
     let mut short = vec![];
     for a in &all {
         let tag = format!("seed {} L{}", a.seed, a.level);
@@ -985,4 +991,79 @@ fn the_hum_sits_at_a_lamp_of_your_storey() {
     }
     println!("{tiles} tiles; by the plan alone, another storey's lamp at {by_plan_other} of the Building's");
     assert!(by_plan_other > 0, "the plan alone had picked another storey's lamp somewhere");
+}
+
+/// The dead ends that pay with the view (X22): on the Well, an end at the
+/// parapet over the well itself — its tile's inward neighbour is the void —
+/// holds nothing and is owed nothing (a cache or the view, never both owed);
+/// every other end still holds something; the other places never pay with a
+/// view. Deterministic, and over the seeds some Well floors have them.
+#[test]
+fn the_dead_ends_pay_with_a_view_or_a_thing() {
+    use game::level::archgen::{DIRS, GROUND_VOID};
+    let mut wells = 0;
+    let mut views = 0;
+    for seed in 1..=12u32 {
+        for level in [1i32, 2, 3] {
+            let (a, b) = (floor(seed, level), floor(seed, level));
+            assert_eq!(a.view_ends, b.view_ends, "seed {seed} L{level}: the views drawn differently");
+            if level != 1 {
+                assert!(a.view_ends.is_empty(), "seed {seed} L{level}: the {level} place pays with a view");
+                continue;
+            }
+            wells += 1;
+            views += a.view_ends.len();
+            let p = a.building.as_ref().unwrap();
+            let (mx, mz) = (a.w / 2, a.h / 2);
+            for &(tx, tz) in &a.view_ends {
+                // at the parapet over the well: a void neighbour inward
+                let inward = DIRS.iter().any(|&d| {
+                    let n = (tx + d[0], tz + d[1]);
+                    a.in_grid(n.0, n.1)
+                        && a.ground[a.t_idx(n.0, n.1)].kind == GROUND_VOID
+                        && (n.0 - mx).abs() + (n.1 - mz).abs() < (tx - mx).abs() + (tz - mz).abs()
+                });
+                assert!(inward, "seed {seed}: a view end at {tx},{tz} not over the well");
+                // and nothing on it: no pickup, note or secret (a cache or
+                // the view, never both)
+                let thing_at = |x: f64, z: f64| a.tx(x) == tx && a.tz(z) == tz;
+                let at = |g: &engine::scene::Obj| {
+                    let p = g.position();
+                    (p.x, p.z)
+                };
+                assert!(
+                    !a.almonds.iter().any(|p| {
+                        let (x, z) = at(&p.g);
+                        thing_at(x, z)
+                    }),
+                    "seed {seed}: water on a view end"
+                );
+                assert!(
+                    !a.battery_items.iter().any(|p| {
+                        let (x, z) = at(&p.g);
+                        thing_at(x, z)
+                    }),
+                    "seed {seed}: a battery on a view end"
+                );
+                assert!(
+                    !a.lore_notes.iter().any(|n| {
+                        let (x, z) = at(&n.g);
+                        thing_at(x, z)
+                    }),
+                    "seed {seed}: a note on a view end"
+                );
+                assert!(!a.secrets.list.iter().any(|s| s.plan.tile == (tx, tz)), "seed {seed}: a secret on a view end");
+                // the end is a dead end's platform
+                assert!(
+                    p.nodes.iter().any(|n| n.degree == 1 && (n.x..n.x + PLAT).contains(&tx) && (n.z..n.z + PLAT).contains(&tz)),
+                    "seed {seed}: a view at {tx},{tz} on no dead end"
+                );
+            }
+            // every other end holds something (the audit holds that; here:
+            // the ends minus the views are the spots that were kept)
+            let ends = p.nodes.iter().filter(|n| n.degree == 1).count();
+            assert!(a.view_ends.len() <= ends, "seed {seed}: more views than ends");
+        }
+    }
+    assert!(views > 0, "no Well floor paid with a view over 12 seeds ({wells} floors)");
 }

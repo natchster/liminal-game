@@ -985,6 +985,20 @@ impl Game {
             t != plan.exit && t != plan.spawn && g.in_grid(t.0, t.1) && !g.is_wall_tile(t.0, t.1) && g.ground_at(t.0, t.1).walkable()
         };
         let mut spots: Vec<(i32, i32)> = vec![];
+        // (X22: on the Well, a dead end that ends at the parapet over the
+        // well itself pays with the view — the drop all the way down — and
+        // holds nothing: a cache or the view, never both owed. Its spot is
+        // set aside, with no draw; a thing meant for it lands on the next
+        // end or a cell)
+        let mut views: Vec<(i32, i32)> = vec![];
+        let (mx, mz) = (self.w / 2, self.h / 2);
+        let over_the_well = |g: &Game, t: (i32, i32)| {
+            DIRS.iter().any(|&d| {
+                let n = (t.0 + d[0], t.1 + d[1]);
+                let c2 = |t: (i32, i32)| (t.0 - mx).abs() + (t.1 - mz).abs();
+                g.in_grid(n.0, n.1) && g.ground_at(n.0, n.1).kind == GROUND_VOID && c2(n) < c2(t)
+            })
+        };
         for nd in &plan.nodes {
             if nd.degree == 1 && (nd.x, nd.z) != (1, 1) {
                 let t = (nd.x + irand(0, (PLAT - 1) as i64) as i32, nd.z + irand(0, (PLAT - 1) as i64) as i32);
@@ -993,9 +1007,18 @@ impl Game {
                 } else {
                     (0..PLAT).flat_map(|dz| (0..PLAT).map(move |dx| (nd.x + dx, nd.z + dz))).find(|&t| holds(self, t))
                 };
-                spots.extend(t);
+                if let Some(t) = t {
+                    if plan.style == Style::Well && over_the_well(self, t) {
+                        views.push(t);
+                    } else {
+                        spots.push(t);
+                    }
+                }
             }
         }
+        // (the view ends hold nothing and are owed nothing: not among the
+        // spots at all)
+        self.view_ends = views;
         let ends = spots.len();
         let mut cells: Vec<(i32, i32)> = plan.cells.iter().map(|c| c.tile).collect();
         let mut k = cells.len();

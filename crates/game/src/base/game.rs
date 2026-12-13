@@ -546,6 +546,9 @@ pub struct Game {
     pub sway_items: Vec<crate::base::records::SwayItem>,
     /// The rooms' own state draws (X21): what a room's place left, per room
     pub room_states: Vec<f64>,
+    /// The dead ends that pay with the view instead of a thing (X22): on
+    /// the Well, the ends at the parapet over the well itself
+    pub view_ends: Vec<(i32, i32)>,
     /// The Well's washing, flapping and creaking far off (`amb_building_laundry`)
     pub building_laundry_t: f64,
     /// The Well's lift cage, shifting on its cables far off (`amb_building_lift`)
@@ -1144,6 +1147,7 @@ impl Game {
             building_chain_t: 0.0,
             sway_items: vec![],
             room_states: vec![],
+            view_ends: vec![],
             building_laundry_t: 0.0,
             building_lift_t: 0.0,
             building_chains: vec![],
