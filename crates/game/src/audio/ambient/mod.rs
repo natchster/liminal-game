@@ -868,7 +868,7 @@ impl Game {
                     .total_cmp(&hypot2(b.x - self.player.pos.x, b.z - self.player.pos.z))
             }) {
                 let d = hypot2(sp.x - self.player.pos.x, sp.z - self.player.pos.z);
-                let siren = self.building.as_ref().is_some_and(|_| self.assembly.up());
+                let siren = self.building.is_some() && self.assembly.up();
                 let strength = clamp(1.1 - d / 9.0, 0.0, 1.0) * if siren { 0.0 } else { 1.0 };
                 ss.carrier.update(sp.x, sp.y, sp.z, strength);
             } else {

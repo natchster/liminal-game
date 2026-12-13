@@ -661,12 +661,7 @@ impl Hum {
     }
 }
 
-// ================================================================ a machine's hum
-/// A vending machine's hum (`Soundscape::machine_hum`), held from where it
-/// stands while it is lit: its tube's magnetic ballast (120 Hz and its
-/// series, brighter and smaller than a ceiling's), the buzz of the arc
-/// re-striking twice a cycle, the transformer under it at 60 Hz, and the
-/// air of its fan. Its level glides; at 0 it is silent.
+// =============================================================== the PA idle ---
 /// The PA speakers' idle carrier (X23, `MEGASTRUCTURE.md`): the things the
 /// siren will come from are powered all along — a transformer's hum (the
 /// mains' 100 Hz and its harmonics) and a faint hiss of the amplifier's
@@ -728,6 +723,11 @@ impl Carrier {
         }
     }
 }
+/// A vending machine's hum (`Soundscape::machine_hum`), held from where it
+/// stands while it is lit: its tube's magnetic ballast (120 Hz and its
+/// series, brighter and smaller than a ceiling's), the buzz of the arc
+/// re-striking twice a cycle, the transformer under it at 60 Hz, and the
+/// air of its fan. Its level glides; at 0 it is silent.
 pub struct MachineHum {
     ac: AudioContext,
     /// Where it is heard from

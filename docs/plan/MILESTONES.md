@@ -225,7 +225,7 @@ the bench run and the tests made quicker.
 | X21 | The rooms off the walks vary - done |
 | X22 | The dead ends pay with a view - done |
 | X23 | The speakers' idle carrier - done |
-| X24 | Maintenance: review, bench, tests |
+| X24 | Maintenance: review, bench, tests - done |
 | X25 | Evidence and the ledger |
 
 The run as it stands (2026-12-11): since the 23rd the facility run and the
