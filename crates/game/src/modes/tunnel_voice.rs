@@ -21,7 +21,7 @@ use crate::prelude::*;
 pub const PERSONA: &str = "you_tunnel";
 pub const USE: &str = "way_in";
 /// The subjects the way in says lines about (the line files' `subject`).
-pub const SUBJECTS: [&str; 11] = ["look", "walk", "long", "light", "back", "quiet", "locked", "keep", "door", "note", "taken"];
+pub const SUBJECTS: [&str; 12] = ["look", "walk", "long", "light", "back", "quiet", "locked", "keep", "door", "note", "note_read", "taken"];
 /// How loud, in the mix (its WAVs at -19 LUFS; the asides' 0.7)
 pub const GAIN: f64 = 0.8;
 /// The look's lines, at times of its clock (s): on the street, at the
@@ -64,8 +64,13 @@ pub struct Seen {
     pub changed: bool,
     /// the open door is in sight, near
     pub door_seen: bool,
+    /// the open door near enough and faced enough to read as a door on the
+    /// wall (W11: the `door` line's own rule)
+    pub door_reads: bool,
     pub near_note: bool,
     pub note_taken: bool,
+    /// her note being read where it hangs (W11): the lean-in begun
+    pub note_read: bool,
 }
 
 /// The voice's state while you are on the way in.
@@ -132,10 +137,11 @@ impl TunnelVoice {
         }
         let hands_at = *self.hands_at.get_or_insert(self.clock);
         // the reactions, the strongest first, each once, when nothing is said
-        let reactions: [(&'static str, bool); 9] = [
+        let reactions: [(&'static str, bool); 10] = [
             ("taken", self.taken_at.is_some_and(|t| self.clock - t > 1.2)),
             ("note", s.near_note && !s.note_taken),
-            ("door", s.door_seen && !s.note_taken),
+            ("note_read", s.note_read && !s.note_taken),
+            ("door", s.door_reads && !s.note_taken),
             ("locked", s.tried && !s.changed),
             ("back", s.closed && s.back > 40.0),
             ("long", s.along >= 485.0),

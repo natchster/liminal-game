@@ -1138,6 +1138,9 @@ impl Game {
             } else {
                 match view {
                     "-door" | "-open" => ([-0.45, 0.2, door + 2.4], 1.25f64.datan2(2.4), 0.0, view == "-open"),
+                    // (W11: her note read where it hangs - the lean-in's
+                    // end, the camera half a metre before the paper)
+                    "-note" => ([-0.45, 0.2, door + jahamun::NOTE_FROM_DOOR + 0.35], 1.25f64.datan2(2.4), 0.0, true),
                     "-deep" => ([-0.85, 0.2, -200.0], 0.0, 0.0, false),
                     "-back" => ([-0.85, 0.2, -200.0], std::f64::consts::PI, 0.0, false),
                     _ => (crate::modes::tunnel::START, 0.0, 0.0, false),
@@ -1145,6 +1148,13 @@ impl Game {
             };
             self.debug_tunnel(feet, yaw, changed);
             self.player.pitch = pitch;
+            if view == "-note" {
+                // the lean-in, held at its end
+                if let Some(t) = self.tunnel.as_mut() {
+                    t.note_read = 1.0;
+                }
+                self.update_tunnel(0.0);
+            }
             self.tunnel_look();
             return;
         }

@@ -154,6 +154,7 @@ pub static WAVS: &[(&str, &str, &[u8])] = &[
     wav!("you_tunnel", "keep"),
     wav!("you_tunnel", "door"),
     wav!("you_tunnel", "note"),
+    wav!("you_tunnel", "note_read"),
     wav!("you_tunnel", "taken"),
 ];
 

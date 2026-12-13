@@ -829,6 +829,11 @@ impl Game {
         if self.state != "playing" {
             return;
         }
+        // (J while the way in's note is being read takes it (W11); the
+        // journal opens as it otherwise would)
+        if self.tunnel_note_take() {
+            return;
+        }
         self.input.wheel_acc = 0.0;
         self.journal_open = !self.journal_open;
         let open = self.journal_open;

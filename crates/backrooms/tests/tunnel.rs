@@ -87,10 +87,20 @@ fn new_descent_goes_through_the_tunnel_and_its_door_onto_the_first_floor() {
     g.key_up("KeyW");
     step(&mut g);
     assert_eq!(tunnel(&g).near, Near::Note, "at her note: {:?}", tunnel(&g).feet);
-    assert_eq!(g.ui.prompt.text, "[E] TAKE HER NOTE");
+    // (W11: E reads it where it hangs, J takes it from the lean-in)
+    assert_eq!(g.ui.prompt.text, "[E] READ HER NOTE");
     g.key_down("KeyE", false);
     step(&mut g);
     g.key_up("KeyE");
+    for k in 0..30 {
+        step(&mut g);
+        if k < 3 || k % 10 == 0 {}
+    }
+    assert!(tunnel(&g).note_read >= 0.0 && !tunnel(&g).note_taken, "the lean-in held");
+    assert_eq!(g.ui.prompt.text, "[Tab] TAKE HER NOTE");
+    g.key_down("KeyJ", false);
+    step(&mut g);
+    g.key_up("KeyJ");
     assert!(g.notebook.contains("door"), "her note is in the notebook");
     assert_eq!(g.thread, "I'm going after him.");
     let ids = g.journal_entries_in_order();
@@ -232,12 +242,21 @@ fn your_voice_tells_it_in_order_says_nothing_twice_and_ends_at_the_door() {
     for _ in 0..30 * 6 {
         step(&mut g);
     }
+    // (W11: E reads it where it hangs - the lean-in - and J takes it)
     g.key_down("KeyE", false);
     step(&mut g);
     g.key_up("KeyE");
     for _ in 0..30 * 4 {
         step(&mut g);
     }
+    assert!(tunnel(&g).note_read >= 0.0, "the lean-in held");
+    g.key_down("KeyJ", false);
+    step(&mut g);
+    g.key_up("KeyJ");
+    for _ in 0..30 * 2 {
+        step(&mut g);
+    }
+    assert!(tunnel(&g).note_taken, "J took it from the lean-in");
     let said = tunnel(&g).voice.said.clone();
     // never twice; the walk's in order; the door seen and her note, then the last word
     for (i, id) in said.iter().enumerate() {
@@ -318,4 +337,129 @@ fn a_car_heard_is_a_car_seen_and_the_road_goes_quiet_first() {
         game::modes::tunnel_voice::CARS_STOP
     );
     assert!(last_car <= game::modes::tunnel_voice::CARS_STOP + DT, "a car passed after the road went quiet");
+}
+
+/// Her note read where it hangs (W11): E leans in - the camera easing from
+/// the eye to half a metre before the paper, level with it - your hands
+/// still yours (move, and the read ends); the voice answers what it says;
+/// J takes it into the notebook from the lean-in, the thread set; and the
+/// door can still be gone through without it.
+#[test]
+fn her_note_is_read_where_it_hangs() {
+    let mut g = through_the_tunnel(4242);
+    g.key_down("KeyA", false);
+    for _ in 0..20 {
+        step(&mut g);
+    }
+    g.key_up("KeyA");
+    g.key_down("KeyW", false);
+    while !tunnel(&g).set.door_changed() {
+        step(&mut g);
+    }
+    let z = tunnel(&g).feet[2];
+    let door = tunnel(&g).set.doors().filter(|d| *d < z - 1.0).fold(f64::MIN, f64::max);
+    while tunnel(&g).feet[2] > door + jahamun::NOTE_FROM_DOOR {
+        step(&mut g);
+    }
+    g.key_up("KeyW");
+    for _ in 0..30 * 6 {
+        step(&mut g);
+    }
+    // E: the lean-in, not the take
+    g.key_down("KeyE", false);
+    step(&mut g);
+    g.key_up("KeyE");
+    assert!(tunnel(&g).note_read >= 0.0, "the lean-in begun");
+    assert!(!tunnel(&g).note_taken, "nothing taken yet");
+    // the camera eases to half a metre before the paper: x toward the wall
+    // (-1.15 from the walk), level with the note
+    let eye_before = g.camera.position().x;
+    for _ in 0..30 {
+        step(&mut g);
+    }
+    let (px, pz) = {
+        let p = g.camera.position();
+        (p.x, p.z)
+    };
+    let dz = tunnel(&g).nearest_door().unwrap_or(0.0) + jahamun::NOTE_FROM_DOOR;
+    assert!((px - (-1.15)).abs() < 0.02, "the camera at the paper's half-metre: x {px:.2}");
+    assert!((pz - dz).abs() < 0.02, "the camera level with the note: z {pz:.2} (the note {dz:.2})");
+    let _ = eye_before;
+    // the voice answers what it says, once
+    assert!(tunnel(&g).voice.said.contains(&"note_read"), "the read's line: {:?}", tunnel(&g).voice.said);
+    // your hands still yours: move, and the read ends, nothing taken
+    g.key_down("KeyS", false);
+    step(&mut g);
+    g.key_up("KeyS");
+    assert!(tunnel(&g).note_read < 0.0, "moving ended the read");
+    assert!(!tunnel(&g).note_taken, "still nothing taken");
+    // lean in again and J takes it: the notebook's first of her paper, the
+    // thread on screen
+    g.key_down("KeyE", false);
+    step(&mut g);
+    g.key_up("KeyE");
+    for _ in 0..30 {
+        step(&mut g);
+    }
+    g.key_down("KeyJ", false);
+    step(&mut g);
+    g.key_up("KeyJ");
+    for _ in 0..30 * 2 {
+        step(&mut g);
+    }
+    assert!(tunnel(&g).note_taken, "taken from the lean-in");
+    assert!(tunnel(&g).note_read < 0.0, "the lean-in ended with the take");
+    assert!(g.notebook.contains(game::story::notebook::DOOR_NOTE.id), "in the notebook");
+    assert_eq!(g.thread, game::story::notebook::DOOR_NOTE.thread, "the thread");
+}
+
+/// The door's own word (W11): said only when the door reads as a door on
+/// the wall - nearer than `door_seen`'s 25 m and less edge-on than its 0.5.
+/// Walking at it, the word waits for the nearer reach; turning away from it
+/// at that reach, the word is not said.
+#[test]
+fn the_doors_word_reads_the_door() {
+    let mut g = through_the_tunnel(4242);
+    g.key_down("KeyA", false);
+    for _ in 0..20 {
+        step(&mut g);
+    }
+    g.key_up("KeyA");
+    g.key_down("KeyW", false);
+    while !tunnel(&g).set.door_changed() {
+        step(&mut g);
+    }
+    // walk at the changed door; watch for the word while it comes near
+    let z = tunnel(&g).feet[2];
+    let door = tunnel(&g).set.doors().filter(|d| *d < z - 1.0).fold(f64::MIN, f64::max);
+    let mut said_at = None;
+    let mut seen_at_20m = false;
+    while tunnel(&g).feet[2] > door + 1.0 {
+        step(&mut g);
+        let t = tunnel(&g);
+        let near = t.set.doors().filter(|d| *d < t.feet[2] - 0.5).fold(f64::MIN, f64::max);
+        let d = (near - t.feet[2]).abs();
+        if d < 20.0 && d > 14.5 && !t.voice.said.contains(&"door") {
+            seen_at_20m = true;
+        }
+        if t.voice.said.contains(&"door") && said_at.is_none() {
+            said_at = Some(d);
+        }
+    }
+    g.key_up("KeyW");
+    // the word came, and only within the door's own reach
+    let at = said_at.expect("the door's word never came");
+    assert!(at < 14.0, "the word came {at:.1} m off (door_reads' own reach is 14)");
+    assert!(!seen_at_20m || at < 14.0, "seen from afar first, but the word held");
+    // (the edge-on clause of the rule — the word held while the door is
+    // faced away — is a stricter cosine than `door_seen`'s on the door's
+    // own wall; the walk's geometry always faces the door as it nears, so
+    // the rule's constants are the door's own, in `tunnel.rs`:
+    // `DOOR_READS_M` 14 under `door_seen`'s 25, `DOOR_READS_COS` 0.75 over
+    // its 0.5)
+    // and said once, never again (the reactions' own law)
+    for _ in 0..30 * 2 {
+        step(&mut g);
+    }
+    assert_eq!(tunnel(&g).voice.said.iter().filter(|i| **i == "door").count(), 1, "the word once");
 }

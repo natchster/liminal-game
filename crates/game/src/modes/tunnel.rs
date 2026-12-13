@@ -23,7 +23,7 @@ use std::rc::Rc;
 
 use crate::prelude::*;
 use crate::story::notebook::DOOR_NOTE;
-use jahamun::{DOOR_X, Layout, NOTE_FROM_DOOR, Set};
+use jahamun::{DOOR_X, Layout, NOTE_FROM_DOOR, NOTE_Y, Set};
 
 /// Where your hands are given back: a few bays in, facing on in (feet, the
 /// set's frame: the walkway at -x, into the tunnel is -z).
@@ -74,6 +74,27 @@ const UNSEEN_BEHIND: f64 = 8.0;
 const FADE_UP_MS: f64 = 500.0;
 /// How near the wall and along it E reaches the door, or her note.
 const REACH_X: f64 = -0.9;
+/// The door's own word (W11): said within this reach of the wall, and this
+/// far from edge-on (its paint and the paper by it legible)
+const DOOR_READS_M: f64 = 14.0;
+const DOOR_READS_COS: f64 = 0.75;
+/// The lean-in's ease, s (W11)
+const NOTE_EASE: f64 = 0.9;
+/// Half a metre before the paper, at the note's own height: x on the walk
+/// (the wall at DOOR_X = -1.70), the yaw facing it
+const NOTE_AT_X: f64 = -1.15;
+const NOTE_YAW: f64 = PI / 2.0;
+
+/// The shortest signed turn from `a` toward `b`
+fn shortest_angle(a: f64, b: f64) -> f64 {
+    let mut d = (b - a) % (2.0 * PI);
+    if d > PI {
+        d -= 2.0 * PI;
+    } else if d < -PI {
+        d += 2.0 * PI;
+    }
+    d
+}
 const REACH_DOOR: f64 = 0.75;
 const REACH_NOTE: f64 = 0.45;
 
@@ -103,6 +124,10 @@ pub struct Tunnel {
     pub note_taken: bool,
     /// the locked door tried (the voice's)
     pub tried: bool,
+    /// The note read where it hangs (W11): E leans in, the camera easing to
+    /// the paper at half a metre, and J takes it into the notebook from
+    /// there. The ease's progress 0..1; negative when not reading
+    pub note_read: f64,
     /// seconds until the look into the tunnel begins (the camera held on
     /// the street above till then), if it is to come
     pub look_in: Option<f64>,
@@ -138,6 +163,7 @@ impl Tunnel {
             near: Near::Nothing,
             note_taken: false,
             tried: false,
+            note_read: -1.0,
             look_in: None,
             voice: TunnelVoice::default(),
             sound: TunnelSound::default(),
@@ -335,13 +361,15 @@ impl Game {
         });
     }
 
-    /// E in the tunnel: the door tried, gone through, or her note taken.
+    /// E in the tunnel: the door tried, gone through, her note read where
+    /// it hangs (W11: the lean-in), or the read left.
     pub fn tunnel_interact(&mut self) {
         let Some(t) = self.tunnel.as_mut() else { return };
         match t.near {
             Near::Note => {
-                t.note_taken = true;
-                self.take_door_note();
+                // (the lean-in: the camera eases to the paper, the voice
+                // answers what it says, and J takes it from there)
+                t.note_read = 0.0;
             }
             Near::Door if t.set.door_changed() => self.exit_tunnel(),
             Near::Door => {
@@ -351,6 +379,21 @@ impl Game {
             }
             Near::Nothing => {}
         }
+    }
+
+    /// J while the note is being read takes it (W11); false when no read is
+    /// on, so the journal opens as it otherwise would
+    pub fn tunnel_note_take(&mut self) -> bool {
+        let reading = self.tunnel.as_ref().is_some_and(|t| t.note_read >= 0.0 && !t.note_taken);
+        if !reading {
+            return false;
+        }
+        if let Some(t) = self.tunnel.as_mut() {
+            t.note_taken = true;
+            t.note_read = -1.0;
+        }
+        self.take_door_note();
+        true
     }
 
     /// Her note by the door: into the notebook (J), before her pages, its
@@ -379,6 +422,10 @@ impl Game {
         t.look_in = t.look_in.map(|d| d - dt).filter(|_| !start_look);
         let hands = !self.hands_taken() && t.look_in.is_none() && !start_look;
         let (want_crouch, mx, mz, sprint_key) = if hands { self.modes_move_keys() } else { (false, 0.0, 0.0, false) };
+        // (your hands are still yours in the lean-in: move, and it ends)
+        if t.note_read >= 0.0 && (mx != 0.0 || mz != 0.0) {
+            t.note_read = -1.0;
+        }
         if mx == 0.0 && mz == 0.0 {
             self.input.run_latched = false;
         }
@@ -435,6 +482,19 @@ impl Game {
         if t.look_in.is_some() || start_look {
             self.camera.position().set(LOOK_FROM[0], LOOK_FROM[1], LOOK_FROM[2]);
             self.camera.rotation().set(LOOK_PITCH, 0.0, 0);
+        } else if t.note_read >= 0.0 {
+            // (the lean-in (W11): the camera eases from your eye to half a
+            // metre before the paper, level with it)
+            t.note_read = (t.note_read + dt / NOTE_EASE).min(1.0);
+            let dz = t.nearest_door().unwrap_or(t.feet[2]) + NOTE_FROM_DOOR;
+            let e = t.note_read;
+            let e = e * e * (3.0 - 2.0 * e);
+            let from = (t.feet[0], t.feet[1] + eye, t.feet[2]);
+            let to = (NOTE_AT_X, t.feet[1] + NOTE_Y, dz);
+            self.camera.position().set(from.0 + (to.0 - from.0) * e, from.1 + (to.1 - from.1) * e, from.2 + (to.2 - from.2) * e);
+            let yaw = self.player.yaw + shortest_angle(self.player.yaw, NOTE_YAW) * e;
+            let pitch = self.player.pitch * (1.0 - e);
+            self.camera.rotation().set(pitch, yaw, 0);
         } else {
             self.camera.position().set(t.feet[0], t.feet[1] + eye + bob, t.feet[2]);
             self.camera.rotation().set(self.player.pitch, self.player.yaw, 0);
@@ -460,8 +520,15 @@ impl Game {
                 t.near = Near::Door;
             }
         }
+        let journal: String = self
+            .settings
+            .keys(crate::session::input::Act::Journal)
+            .first()
+            .map_or_else(|| "J".into(), |k| crate::session::input::key_label(k));
+        let take_prompt: String = format!("[{journal}] TAKE HER NOTE");
         self.ui.prompt.set_text(match t.near {
-            Near::Note => "[E] TAKE HER NOTE",
+            Near::Note if t.note_read >= 0.0 && !t.note_taken => take_prompt.as_str(),
+            Near::Note => "[E] READ HER NOTE",
             Near::Door if t.set.door_changed() => "[E] GO THROUGH",
             Near::Door => "[E] TRY THE DOOR",
             Near::Nothing => "",
@@ -527,8 +594,19 @@ impl Game {
                     let d = (vx * vx + vz * vz).sqrt().max(1e-6);
                     d < 25.0 && (vx * fx + vz * fz) / d > 0.5
                 }),
+            // (W11: the door's own word said only when the door reads as a
+            // door on the wall - nearer than `door_seen`'s 25 m, and less
+            // edge-on than its 0.5: at 14 m and 0.75 the paint and the paper
+            // by it are legible as a door's own)
+            door_reads: changed
+                && door.is_some_and(|z| {
+                    let (vx, vz) = (DOOR_X - t.feet[0], z - t.feet[2]);
+                    let d = (vx * vx + vz * vz).sqrt().max(1e-6);
+                    d < DOOR_READS_M && (vx * fx + vz * fz) / d > DOOR_READS_COS
+                }),
             near_note: changed && door.is_some_and(|z| (z + NOTE_FROM_DOOR - t.feet[2]).abs() < 2.5 && t.feet[0] < -0.4),
             note_taken: t.note_taken,
+            note_read: t.note_read >= 0.0,
         };
         let say = t.voice.next(dt, &seen);
         let (clock, feet) = (t.voice.clock, t.feet);

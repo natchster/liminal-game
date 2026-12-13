@@ -115,6 +115,13 @@ fn run(seed: u32) -> (Vec<f32>, Vec<(f64, String)>) {
     for _ in 0..4 * 60 {
         hear(&mut g, &ac, &mut pcm, &mut t, &mut said);
     }
+    // (W11: J takes it from the lean-in)
+    g.key_down("KeyJ", false);
+    hear(&mut g, &ac, &mut pcm, &mut t, &mut said);
+    g.key_up("KeyJ");
+    for _ in 0..2 * 60 {
+        hear(&mut g, &ac, &mut pcm, &mut t, &mut said);
+    }
     walk_until(&mut g, &ac, &mut pcm, &mut t, &mut said, &|g| {
         g.tunnel.as_ref().is_some_and(|tr| tr.near == game::modes::tunnel::Near::Door)
     });
