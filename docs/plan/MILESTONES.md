@@ -224,7 +224,7 @@ the bench run and the tests made quicker.
 | X20 | The cells' own state - done |
 | X21 | The rooms off the walks vary - done |
 | X22 | The dead ends pay with a view - done |
-| X23 | The speakers' idle carrier |
+| X23 | The speakers' idle carrier - done |
 | X24 | Maintenance: review, bench, tests |
 | X25 | Evidence and the ledger |
 

@@ -858,6 +858,23 @@ impl Game {
         let zf = self.zone_at_world(self.player.pos.x, self.player.pos.z).and_then(|zi| self.zone_fields(zi));
         ss.set_zone(if dark { "silent" } else { zf.as_ref().map_or("lobby", |z| z.arch) }, 1.2);
         self.note_zone_entry(zf);
+        // the PA speakers' idle carrier (X23): the nearest speaker hums
+        // faintly, the amplifier's noise floor above the lamps' hum — silent
+        // from the moment the siren sounds until the all-clear (the
+        // amplifier given to the siren)
+        if let Some(ss) = &self.audio.soundscape {
+            if let Some(sp) = self.building_speakers.iter().copied().min_by(|a, b| {
+                hypot2(a.x - self.player.pos.x, a.z - self.player.pos.z)
+                    .total_cmp(&hypot2(b.x - self.player.pos.x, b.z - self.player.pos.z))
+            }) {
+                let d = hypot2(sp.x - self.player.pos.x, sp.z - self.player.pos.z);
+                let siren = self.building.as_ref().is_some_and(|_| self.assembly.up());
+                let strength = clamp(1.1 - d / 9.0, 0.0, 1.0) * if siren { 0.0 } else { 1.0 };
+                ss.carrier.update(sp.x, sp.y, sp.z, strength);
+            } else {
+                ss.carrier.silence();
+            }
+        }
         // the hum sits at the nearest live fixture of your storey; re-pick a
         // few times a second
         self.hummer_t -= dt;

@@ -272,3 +272,64 @@ fn the_lift_cage_is_heard_across_the_void() {
     assert!(peak > bed * 2.0, "the cage's shift rises 6 dB over the bed: +{:.1} dB", db(peak / bed));
     assert!(bpeak > band_bed * 1.4, "its cables' creak carries above the lamps' hum: +{:.1} dB", db(bpeak / band_bed));
 }
+/// The PA speakers' idle carrier (X23, `MEGASTRUCTURE.md`): the things the
+/// siren will come from are powered all along — a transformer's hum and the
+/// amplifier's noise floor, in the band above the lamps' hum so it is heard
+/// beside a lamp too — from the nearest speaker on the walk; and from the
+/// moment the siren sounds until the all-clear the carrier is silent (the
+/// amplifier given to the siren).
+#[test]
+fn the_speakers_idle_carrier_is_heard_and_goes_silent() {
+    let mut r = start(4242, 2);
+    r.g.god_mode = true;
+    // the nearest speaker to the arrival
+    let p = r.g.player.pos;
+    let sp =
+        r.g.building_speakers
+            .iter()
+            .copied()
+            .min_by(|a, b| ((a.x - p.x).dpowi(2) + (a.z - p.z).dpowi(2)).total_cmp(&((b.x - p.x).dpowi(2) + (b.z - p.z).dpowi(2))))
+            .expect("a speaker on the floor");
+    println!("the nearest speaker {:.1} m away, at ({:.1}, {:.1})", ((sp.x - p.x).dpowi(2) + (sp.z - p.z).dpowi(2)).sqrt(), sp.x, sp.z);
+    // stand on the walk 3 m from it, on its floor
+    let mut toward = (p.x - sp.x, p.z - sp.z);
+    let tl = (toward.0.dpowi(2) + toward.1.dpowi(2)).sqrt();
+    toward = (toward.0 / tl, toward.1 / tl);
+    let (sx, sz) = (sp.x + toward.0 * 3.0, sp.z + toward.1 * 3.0);
+    let stand = engine::math::Vec3::new(sx, r.g.floor_y_at(sx, sz) + game::prelude::EYE, sz);
+    r.g.player.pos = stand;
+    play(&mut r, 0.2, |g| {
+        hold_creatures(g);
+    });
+    // the placement: the carrier's slot sits at a speaker
+    if let Some(ss) = &r.g.audio.soundscape {
+        let (x, y, z) = (
+            ss.carrier.slot.panner.position_x().value(),
+            ss.carrier.slot.panner.position_y().value(),
+            ss.carrier.slot.panner.position_z().value(),
+        );
+        let near = r.g.building_speakers.iter().any(|s| ((s.x - x).dpowi(2) + (s.z - z).dpowi(2)).sqrt() < 0.1 && (s.y - y).abs() < 0.1);
+        assert!(near, "the carrier sounds from ({x:.1}, {y:.1}, {z:.1}), no speaker there");
+    }
+    // (1) heard: the amplifier's noise floor in its band, 8 s at the stand
+    play(&mut r, 8.0, |g| {
+        hold_creatures(g);
+    });
+    let band = windows_band(&r.pcm, 2200.0, 2600.0);
+    let on = median(&band[40..]);
+    println!("the carrier's band bed {:.1} dB", db(on));
+    // (2) silent once the siren sounds: the stage set to the siren (its
+    // first wail held off, that the band measures the carrier's silence and
+    // not the siren's own breadth), the carrier gone
+    r.g.assembly.stage = Stage::Siren;
+    r.g.assembly.t = game::world::assembly::WARNING;
+    r.g.assembly.wail_t = 1000.0;
+    play(&mut r, 8.0, |g| {
+        hold_creatures(g);
+    });
+    let band2 = windows_band(&r.pcm, 2200.0, 2600.0);
+    let off = median(&band2[40..]);
+    println!("with the siren's stage, the band bed {:.1} dB", db(off));
+    assert!(on > off * 1.25, "the carrier's band bed is the siren's: {:.1} dB over it", db(on / off));
+    save("speakers_carrier_4242_L2", &r.pcm, &[8.0, 16.0]);
+}

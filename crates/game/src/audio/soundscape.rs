@@ -667,6 +667,67 @@ impl Hum {
 /// series, brighter and smaller than a ceiling's), the buzz of the arc
 /// re-striking twice a cycle, the transformer under it at 60 Hz, and the
 /// air of its fan. Its level glides; at 0 it is silent.
+/// The PA speakers' idle carrier (X23, `MEGASTRUCTURE.md`): the things the
+/// siren will come from are powered all along — a transformer's hum (the
+/// mains' 100 Hz and its harmonics) and a faint hiss of the amplifier's
+/// noise floor in the band above the lamps' hum, from the nearest speaker.
+/// While the siren sounds and the fog is up the carrier is silent (the
+/// amplifier given to the siren); at the all-clear it comes back.
+pub struct Carrier {
+    ac: AudioContext,
+    /// The carrier's spatial voice slot (at the nearest speaker)
+    pub slot: VoiceSlot,
+    sum: AudioNode,
+    level: Cell<f64>,
+}
+impl Carrier {
+    fn new(ac: &AudioContext, hrtf: bool, world: &AudioNode, noise: &AudioBuffer) -> Carrier {
+        let slot = VoiceSlot::new(ac, hrtf, world, 5.0);
+        let sum = ac.create_gain();
+        sum.gain().set_value(0.0);
+        sum.connect(&slot.input);
+        // the transformer's hum: the mains' 100 Hz and its next two harmonics
+        for (f, g) in [(100.0, 0.22), (200.0, 0.07), (300.0, 0.03)] {
+            let o = ac.create_oscillator();
+            o.set_type("sine");
+            o.frequency().set_value(f);
+            let gn = ac.create_gain();
+            gn.gain().set_value(g);
+            o.connect(&gn);
+            gn.connect(&sum);
+            o.start(0.0);
+        }
+        // the amplifier's noise floor: a band above the lamps' hum, so the
+        // carrier is heard beside a lamp as well (rules/audio.md)
+        let bz = noise_src(ac, noise, true);
+        let bp = ac.create_biquad_filter();
+        bp.set_type("bandpass");
+        bp.frequency().set_value(2400.0);
+        bp.q().set_value(0.8);
+        let bg = ac.create_gain();
+        bg.gain().set_value(0.55);
+        bz.connect(&bp);
+        bp.connect(&bg);
+        bg.connect(&sum);
+        bz.start(0.0);
+        Carrier { ac: ac.clone(), slot, sum, level: Cell::new(0.0) }
+    }
+    /// Hold the carrier at the nearest speaker, at `strength`: 0 while the
+    /// siren sounds (the amplifier given to it), fading back at the clear
+    pub fn update(&self, x: f64, y: f64, z: f64, strength: f64) {
+        self.slot.at(x, y, z);
+        let level = strength * 0.34;
+        self.level.set(level);
+        self.sum.gain().set_target_at_time(level, self.ac.current_time(), 0.4);
+    }
+    /// Silence it (the siren, or leaving the Building)
+    pub fn silence(&self) {
+        if self.level.get() != 0.0 {
+            self.level.set(0.0);
+            self.sum.gain().set_target_at_time(0.0, self.ac.current_time(), 0.4);
+        }
+    }
+}
 pub struct MachineHum {
     ac: AudioContext,
     /// Where it is heard from
@@ -1044,6 +1105,8 @@ pub struct Soundscape {
     ramp_b: Cell<Ramp>,
     /// The ballast hum
     pub hum: Hum,
+    /// the Building's PA speakers' idle carrier (X23)
+    pub carrier: Carrier,
     shaper: AudioNode,
     pub screech_out: AudioNode,
 }
@@ -1096,6 +1159,7 @@ impl Soundscape {
 
         // ------------------------------------------------------- ballast hum ---
         let hum = Hum::new(ac, &rng, hrtf, &world, &noise);
+        let carrier = Carrier::new(ac, hrtf, &world, &noise);
 
         // The Face: a scream made of radio static — noise ring-modulated by a
         // falling carrier and clipped, the sound the lore's camera feed made.
@@ -1135,6 +1199,7 @@ impl Soundscape {
             ramp_a: Cell::new(z),
             ramp_b: Cell::new(z),
             hum,
+            carrier,
             shaper,
             screech_out,
         }
