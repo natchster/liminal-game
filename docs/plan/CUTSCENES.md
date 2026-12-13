@@ -81,3 +81,39 @@ its own when one needs it:
   the run begins, which the floor's story, trail and arrival views are
   built from. Whether drawing back reads as "going to and entering" is a
   playtest question.
+
+## The way out (2026-12-12)
+
+The work behind W13 ([`WAY_IN.md`](WAY_IN.md), *The way in again*): the
+choice at the door not followed. A cutscene, working name `tunnel_out`,
+that walks you out of the tunnel and ends the run at the title: a second
+ending, the run's other close (hers is the end of her story,
+`story/ending.rs`; this one is at its start).
+
+**What it shows.** Held (the tunnel's world), skippable, a minute or so:
+the walk on with no door coming round; the light coming up to morning
+(the place's first morning: the haze thinned and warmed, the sky outside
+lifted, the lamps still on, as a city tunnel's are by day: a change of
+the place's globals and a grade, not a re-bake); the arch there again
+through the thinning haze (the morning is the tunnel as the police
+walked it, 485 m and no door like that: the wrong thing was the door, and
+you did not take it); the plaza, the stairs, the street above in the
+morning; a card (the investigation stopped, the missed way to her kept
+for years: the words settled with `lore-keeper`); the title. A few lines
+of your voice on it, the way out's (`way_out`, W10's making), on its
+clock as the look's are on theirs.
+
+**What the engine needs.** An end at the title: `then` gains a third
+target beside `back` and `card`, or a card whose key goes to the title
+for this one (decided in the making, the contract holding either). The
+morning state of the place. The long walk's comfort in the contract
+(every key over ground that exists: the outside approach is baked whole,
+the set's README). The run's end and the medal (W13's row in
+[`WAY_IN.md`](WAY_IN.md)): the medal kept in the save though the way in
+itself saves nothing.
+
+**The gates.** The contract suite on its stages (`tunnel:SEED`: played,
+skipped at 20% and 60%, paused, at 30, 60 and 120 frames a second); a
+skip lands where watching does; goldens (the morning walkway, the arch);
+`finally` leaves the run ended and the medal kept however it ends; the
+`add-cutscene` skill's checklist followed end to end.

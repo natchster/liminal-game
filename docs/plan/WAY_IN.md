@@ -143,3 +143,50 @@ the look's contract on its two stages 17.2 s, the listen test 9.2 s, the
 six tunnel tests 7.8 s, the voice's and the ring's unit tests under 0.3 s
 together; in W4's lighter run its tests then were 13.4 s of 1,457 s
 (0.9%). The goldens gained two frames (`tunnel_in_mid`, `tunnel_open`).
+
+## The way in again (2026-12-12)
+
+The prologue's second pass, asked for by the developer: the run's first
+minutes as they should be. W1–W7 built the way in; this pass answers
+what playing it found. It touches no other queue's work: everything
+stays in the tunnel, its set and its voice, except the first moment on
+level 1 (W14). Each step is its own commit, tested, with its evidence.
+
+**What is wrong.** *The place, degraded.* The set's own binary shows a
+photograph of a real tunnel (`crates/jahamun`, its README's *Evidence*);
+the game's tunnel mode draws the same set worse: parts with no thickness
+(the glass panes, the barrier's foot, the pipes, the doors' leaves) and
+polygons showing on the round things (the vault, the arch's ring, the
+balustrade's rail). Which cause it is has not been measured: the meshes
+hold the bake at 8–25 cm; W7 let the highlights past 60 m and the
+balustrade's point lights go; the binary's own lens (the phone's grain
+and cool grade, its headless supersampling: `src/lens.rs`) is the
+binary's, not the mode's. *The voice, level.* The 26 lines pass their
+gates in one register (the asides' calm three: wary, dread, resolve); a
+man walking into what he dreads rises, and from the door on is close to
+panic. *The road, heard only.* The cars are sound (`tunnel_sound`),
+never seen (the set's README lists "the road's traffic seen" among what
+is not there yet), and the road falls quiet 4 s before the voice notices
+(`CARS_STOP` 95 s, the `quiet` line at +4): he could not have missed it.
+*The door's word, early.* `door_seen` (within 25 m, facing 0.5) says the
+`door` line while the door is still a line in the tiled wall. *Her note,
+taken unread.* E takes it into the notebook at once; *Don't come after
+me* is never seen on the wall, and going through the door asks nothing
+of it. *Through the door, nothing.* No choice at it, no shock at what is
+through it, and the door behind you neither shuts nor can be tried,
+though the canon says the way back is gone.
+
+| # | Step | Done when |
+|---|---|---|
+| W8 | **The place as the game draws it.** The same named views rendered by the set's own binary and by the game's tunnel mode (the same engine renderer both: what differs is the mode's mapping, W7's cuts and the lens), what differs listed: the meshes' density, the thin parts' zero thickness, the cuts, the grain and grade. Then mended where the list says: thickness and tessellation in `assets/src/jahamun/set.py`; the mode's mapping of the set's look (the lens, whatever of the cuts the compare shows) restored within the bench. The photoreal program's law and batches apply ([`STYLE.md`](STYLE.md), R1–R9b, `docs/research/photoreal-references.md`): the way in is the one place the game claims to be a photograph of a real place | the pairs read alike to a blind reviewer (`cargo xtask ab`); `--bench-tunnel` within its budgets; the goldens (`tunnel_in_mid`, `tunnel_open`) re-accepted with the reason; the set's own tests unchanged |
+| W9 | **The cars on the road.** Rare traffic behind the glass, a car seen and heard as one event, until the last passes 30 s before the voice notices they stopped (`CARS_STOP` retimed: the road quiet 30 s when the `quiet` line comes). The cars of modern Seoul (a sedan, an SUV, an orange taxi: the kinds decided from the references), photoreal at the distance and speed they are seen, through the barrier's glass at road speed at night: headlamps lit, tail lamps, the road's lamps passing over them; their windows dark enough that no driver is read (a shape at most, never clearly seen). The asset through the pipeline ([`ASSETS.md`](ASSETS.md), *The cars on the road*); drawn live in the set as the highlights pass is, their times a function of the count as the sound's are (no draw) | the dossier's checks (`cargo xtask asset`); a golden at a car's moment and a blind review of the frames a car passes in; `tests/tunnel.rs` (a car heard is a car seen, the last 30 s before the line); the bench |
+| W10 | **The voice rises.** The persona `you_tunnel` re-cut as an arc, remembering then worry then panic: each line's emotion and intensity its place in the order, the loudness rising a little with it, the panic cloned from his terrified reference (V5's law: a calm clone cannot shout). The 26 lines re-made and re-judged, and the new lines made with their steps (W11's note read, W13's way out, W14's shock and shut door). The detail is [`VOICES.md`](VOICES.md), *The way in's voice again* | `voice eval`'s gate on the arc; `voice selftest`'s known answers (a calm read of a panicked line fails, and the reverse); the whole way in said in order in `tests/tunnel.rs`; a listen render for a person; `lore-keeper` on every new line |
+| W11 | **The door's word, and her note read.** The `door` reaction said only when the door reads as a door on the wall: a nearer reach and less edge-on than `door_seen`'s 25 m and 0.5 (the numbers found in the making, held by a test). Her note: E reads it where it hangs, a lean-in with your hands still yours, the camera easing to the paper, her pencil legible at half a metre (*He went through here. I'm going after him. Don't come after me.*), a reaction line to what it says; taking it into the notebook (J) as now, from the lean-in, and you may still go through the door without it, as now | `tests/tunnel.rs` (the word's new rule; the note read where it hangs, taken from the lean-in); a golden of the note read; `lore-keeper` |
+| W12 | **The choice at the door.** E at the open door no longer goes straight through: it asks first, two options hard to decide, the screen naming what she asked (*Don't come after me*). Follow: the door, as `exit_tunnel` does today. Not follow: W13. The screen and its words are [`UI.md`](UI.md), *The choice at the door*; the design written into [`../design/WAY_IN.md`](../design/WAY_IN.md) (*What happens*, the door) and [`../design/UI.md`](../design/UI.md) | the screens' tests (keys, mouse, Esc steps back, the choice kept once answered); `tests/tunnel.rs`; a HUD test frame of the choice up; `lore-keeper` on the words |
+| W13 | **Not following: the way out.** The other choice plays a new cutscene, `tunnel_out`: the walk on with no door coming round, the light coming up to morning, the arch there again (the morning is the tunnel as the police walked it: 485 m, no door like that, the canon's own line), out to the street; the investigation stopped, and the missed way to her kept for years; a card, the medal (the notebook's, as the others: a working name *HER ADVICE*), the title. The cutscene and the engine's needs are [`CUTSCENES.md`](CUTSCENES.md), *The way out*; the canon written into [`../design/LORE.md`](../design/LORE.md) and reviewed | the contract suite on its stages; goldens (the morning walkway, the arch); the medal fires once and is kept through a save round-trip; the run ends at the title |
+| W14 | **Through the door: the shock and the shut door.** The door slams shut the instant you are through, a sound from behind you (posted as a sudden sound near you: the body's catch of breath answers it), and stands there, visible, shut. E tries it: the rattle, no success, a panicked word (an aside, once). And the shock of the place itself: the run's first arrival through the way in keeps its own line, the Building seen for the first time from a door in a tunnel wall (the asides' `shaken`, not the rooms' quiet), said as soon as the card has gone. The canon's *the way back is gone* made physical; written into [`../design/LORE.md`](../design/LORE.md) | `tests/tunnel.rs` and the asides' tests (the slam heard and answered, the door tried once and never opening, the first arrival's own line); a listen render; the first floor's goldens re-accepted where the door stands in view; `lore-keeper` |
+
+The steps are queued in [`MILESTONES.md`](MILESTONES.md) (*The way in
+again*). W9's cars are an asset of the pipeline, W10's arc is the voice
+pipeline's, W12's screen is a screen, W13's ending is a cutscene: each of
+those plans holds its own part, and this one holds the way in whole.

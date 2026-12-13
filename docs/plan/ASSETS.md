@@ -120,3 +120,48 @@ lint prevents.
 | I18 | **The wall stains** (`MILESTONES.md` 24's first item) | the same; the lint passes |
 | I19 | **What else the census found broken in what stays** (the rest of `MILESTONES.md` 24): a bookshelf floating half way up a wall, an emergency light on the floor, a coffee spill's octagon edge, gauges on bare wallpaper, a pipe leaking from nothing, a crib's end and a pinwheel standing on nothing, a skateboard's wheels on its top, a tap with no basin, a chalk arrow lettered like the game's own text, the brown lumps clinging to the cardboard boxes' corners, the census camera framing the wrong thing | each reproduced from its census camera, fixed, judged blind against its old self |
 | I20 | **Evidence and the ledger**: `QUALITY.md`, `content.json`, the placers' notes | the full check passes |
+
+## The cars on the road (2026-12-12)
+
+The work behind W9 ([`WAY_IN.md`](WAY_IN.md), *The way in again*): the
+road behind the glass of the Jahamun Tunnel carrying rare traffic, seen
+and heard, until the last car passes 30 s before the voice notices they
+stopped. The cars are made as the pipeline makes an asset
+([`../design/ASSETS.md`](../design/ASSETS.md)), for a place that is not
+a floor: they belong to the set (`crates/jahamun`), drawn live as the
+walkway's highlights are, and no placer places them.
+
+- **The brief.** The ordinary night traffic of a city tunnel in Seoul: a
+  full-size sedan, an SUV, an orange taxi (working words; the kinds
+  decided from the references). How they came here: the road runs while
+  the city is awake, and thins as the walkway's night goes wrong, so the
+  road going quiet is the first face of the wrong thing (PILLARS 1 and
+  3: a real road, then one thing wrong). What a hand does: nothing; they
+  pass behind the glass, none stops, none is entered, no driver is seen.
+- **The references.** CC0 photographs of cars at night (headlamps and
+  tail lamps, the dark of glass, a wet road's reflections) and the
+  makers' published shapes (a sedan's and an SUV's proportions, the
+  Seoul taxi's livery and roof sign); the free ones kept with their
+  licences and checksums, the rest as notes and links, as the pipeline
+  allows at this step.
+- **The model.** Real dimensions from the numbers (a sedan about
+  4.9 × 1.9 m, an SUV about 4.8 × 1.9; the wheelbase and the glasshouse's
+  rake), built in Blender by the set's own law (made from numbers, no
+  model file), fine enough for what the eye rests on through the barrier
+  at 3–10 m and road speed: the body's silhouette, the lamps' light, the
+  paint's return of the road's lamps. The panel gaps do not matter at
+  that glance.
+- **The surfaces.** Photographed paint and glass; the windows dark (the
+  cars' own tint behind the barrier's milky film: a driver a shape at
+  most, never clearly seen, and not empty, which reads wrong at night);
+  headlamps lit with a little of their light on the road ahead, tail
+  lamps red; the road's lamps passing over them as they pass.
+- **Where they run.** The road's near lane, a car an event seen and
+  heard together (the sound from where the car is), their times a
+  function of the count as the sound's are (`modes::tunnel_sound`'s
+  `car_gap`: no draw of any stream), the ring's carry carrying them as
+  it carries the walls; the last one 30 s before the `quiet` line.
+
+The gates are W9's row in [`WAY_IN.md`](WAY_IN.md); the playtest's
+question for them: does the traffic read as Seoul's, and can no driver
+be seen?

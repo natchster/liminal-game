@@ -82,3 +82,28 @@ Each ends in its tests and evidence and is committed on its own.
 | U6 | `dbe4241` | Death: the killer in your face, black, then one line in the world's voice ("The hum never stops.") and Wake up / Leave for the title; no title banner, no seconds survived, no keys. E, Enter, Space, R or a click anywhere wakes you, once the card is up (1.4 s); before, nothing skips it. Leaving after a death builds the floor again first, so the thing that found you is not standing in the title's view. The card's three native draws are kept. The level card: "Level 4" small at the lower left with the floor's line under it, 4 s, on every arrival (new descent, door, lift, hole, Continue, a retry, the Stairwell's and the Loop's way out, whose recorded trace of the old message is kept). Her last card: "The last camp" over black with the three paragraphs and Go on down; the chord dies, then the master fades to silence over 4 s, and comes back below. The old card painter (title, paragraph, fourteen keys, medals, blinking hint) is gone, and its words left the model. `--screen dead` / `ending`; `tests/menus.rs` (death), the story and playthrough tests read the new card; the HUD test's level-card, dead and ending frames |
 | U7 | `ffa4014` | `ui/paper.rs`: the notebook is a page low on the screen, as tall as its words, the way ahead still in view; no dimming, no buttons. Opening it keeps the pointer: you turn and walk while reading (A/D strafe; the arrows, the wheel and the mouse buttons turn the pages); the ring and verb hide while you read; leaving the window or pausing puts it away. Her pages on ruled cream paper in her hand; the torn notes typed on a greyer photocopy with a torn top, keeping their capitals; the index, medals and epilogue in the building's voice on plain paper. The old parchment panel and its helpers left `draw.rs` (now 1,692 lines). The index lost "Press NEXT to browse individual entries", the empty notebook its "Press J". `--screen notebook` / `notebook-typed`; `reading_keeps_the_view_and_the_walk` |
 | U8 | (this commit) | Two reviews of U1–U7, and what they found fixed. The `code-reviewer`: rebinding Step left / right did nothing (strafing read A/D directly); a trackpad swipe flipped through the whole notebook (the wheel now turns a page per notch of travel); a key's repeat after Command forgot it was a press the recordings missed; J opened the notebook unseen under the pause list (under a list only Mute reaches the game now); leaving for the title from a pause kept the Stairwell or the Loop (and anything chasing you) behind the title (the floor is built again); head bob, shake and press-to-run were not applied in the Stairwell and the Loop; a C crouch, a latched run, an early E or an open notebook carried over into the next life or run (`reset_hands`); the README's last two control rows had fallen out of the table; headless runs read the player's settings (`main.rs` drops them now). The `lore-keeper`: death lines that were tips after the fact ("You should have crouched.") or rules the game lacks ("It remembers you now."), pause lines that stated the Watcher's rule, "NEXT" and "story arcs" and a progress bar in the notebook, the debug key on the Controls page, three names for the light (it is "Light" on every screen), hints that repeated the pickup's noun, and LORE.md's "J". `content.json` gains `ui/*`; `QUALITY.md` grades UI and controls B; `PLAYTEST.md` asks about the hands and the screen. Full check passed |
+
+## The choice at the door (2026-12-12)
+
+The work behind W12 ([`WAY_IN.md`](WAY_IN.md), *The way in again*): at
+the open door, E asks before it opens. Two options, hard to decide, in
+the building's voice; the only choice in the game a run turns on.
+
+**What it is.** A small list over held play (the world stopped as pause
+stops it: the place is still, the HUD at rest), two options and a way
+back (Esc: neither chosen, and the door asks again at the next E); no
+timer and no default, the decision being the point. Keyboard and mouse
+as the title's list takes them; nothing else on the screen. Asked until
+answered; once answered, kept (the door after that needs no second
+asking, and the other road taken is the run's end).
+
+**The words.** The screen names what she asked, then the options.
+Working words, settled with `lore-keeper`: her note's own line if it was
+read (*Don't come after me.*), else what he knows (her last message was
+a photograph of a door, no words); the options "Go after her" / "Do as
+she asked", neither reading as the right one (no colour, no order that
+hints, no recommended). The design written into
+[`../design/UI.md`](../design/UI.md) and
+[`../design/WAY_IN.md`](../design/WAY_IN.md) (*What happens*, the door).
+
+The gates are W12's row in [`WAY_IN.md`](WAY_IN.md).
