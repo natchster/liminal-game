@@ -285,14 +285,17 @@ lit where they start, her paper (`docs/design/MEGASTRUCTURE.md`).
   below). Washing hangs on lines across the well, and now and then a
   cloth flaps in a draught and the line creaks where it runs over its
   pulley; a floor where the residents took their washing in sounds the
-  less for it.
+  less for it. The cloths swing a little on their lines, and a cloth's
+  flap is the line's own air moving it.
 - **The Stair Halls** (level 2). A hall of stone with no far wall: piers
   standing up out of the void, flights of stairs at every height, bridges
   between them, stone balustrades. Chains hang out of the dark, and some
   flights cross the void from nowhere to nowhere with no rail, a level
   landing halfway up each; no walk reaches one. Now and then, far off over
   the void, a chain shifts: links creeping under their own weight, and a
-  link settling on a link.
+  link settling on a link — and when one shifts, it moves: the tall ones
+  swing slowly, their rings turning with them, a metre and a half while
+  the creak dies away.
 - **The Works** (level 3). Floors of dead machinery the size of houses,
   terraces stepping down past shafts, ramps and steel rails painted yellow,
   pipes along the housings, gantries under a ceiling so far up its lamps
@@ -318,13 +321,17 @@ What every floor of the Building has:
   no door opens from a walk into a room cut into the building, closed over
   and under as a cell is, and in it what its place left: in the Well a
   resident's room, its door gone, a table in it and the chair pushed back
-  from it; in the Stair Halls a stone bench along the back of a niche in a
-  pier; in the Works an operator's desk, its screen dead, and a stool. On
-  it, a bottle of almond water or a battery. A few to a floor in the Well,
-  fewer elsewhere and on some floors none, and never one on the way you
-  must take.
+  from it (or gone altogether); in the Stair Halls a stone bench along the
+  back of a niche in a pier (its floor swept, or strewn with chips of the
+  pier's own granite); in the Works an operator's desk, its screen dead,
+  and a stool, the desk's papers left or cleared away with everything
+  else. On the table or the desk, a bottle of almond water or a battery. A
+  few to a floor in the Well, fewer elsewhere and on some floors none, and
+  never one on the way you must take.
 - **Walks that go nowhere** each end on something: almond water, a
-  battery, or one of the Building's torn notes.
+  battery, or one of the Building's torn notes. On the Well, some end at
+  the parapet over the well itself instead, and what they end on is the
+  drop all the way down: a cache or the view, never both.
 - **The door down**, at the foot of its stair tower, whose stairwell windows
   are lit a storey apart all the way up: you see its light across the void
   from where you arrive, long before you find the way to it, and near it the
@@ -806,9 +813,13 @@ Nothing walks the Building's floors. What comes there comes from far off,
 now and then, and every floor of the Building knows it (`world::assembly`):
 
 - **The siren.** It wails from the loudspeakers on the walls, rising, held,
-  falling, every few seconds; you hear the nearest ones. Before it the
-  place holds its breath: in the quiet's last seconds the hum and whatever
-  recurs far off thin and soften, and the silence is the warning.
+  falling, every few seconds; you hear the nearest ones. The loudspeakers
+  are powered all along: the nearest one hums faintly, its amplifier's
+  hiss above the lamps' hum, and from the moment the siren sounds until
+  the all-clear that hum is silent — the amplifier given to the siren.
+  Before the siren the place holds its breath: in the quiet's last seconds
+  the hum and whatever recurs far off thin and soften, and the silence is
+  the warning.
 - **The fog.** Out of the void, far below, a violet fog rises, its surface
   seen from above, the lamps under it going out one by one. It comes up
   among the walks, stands a while at its height (some times over every
@@ -817,7 +828,10 @@ now and then, and every floor of the Building knows it (`world::assembly`):
 - **The cells.** Shelter is a cell: a room cut into the building with a
   hermetic door, its wheel and its number, and a hooded lamp over it; the
   cell itself always the same shape, whether in the building's face or in
-  a block standing up out of the fog beside a walk. Inside, turn the wheel
+  a block standing up out of the fog beside a walk. A floor's cells carry
+  its own state: the bench by the back wall worn pale where that floor's
+  residents sat more, and here and there an older lamp, dimmer and
+  yellowed, its stutter the quicker for it. Inside, turn the wheel
   and the door is shut; it does not come in, though something knocks at
   the door while it rises or stands. Turn the wheel again to go out. There
   is always a cell nearer than the fog. A room off a walk is not one: it
