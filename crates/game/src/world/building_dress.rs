@@ -57,6 +57,10 @@ pub const DRESS_SALT: u64 = 0xB01D_0D2E_55ED_0001;
 /// The rooms off the walks' own stream (`dress_rooms`): dressed last, from
 /// a stream of their own, so the rest of the dressing draws as before
 pub const ROOMS_SALT: u64 = 0xB01D_0D2E_55ED_0002;
+/// The rooms' own state (X21): a stream of its own for what a room's
+/// place left — the chair pushed back or gone, the desk's papers, a niche
+/// swept or strewn — so no draw of the rooms' own stream moves
+pub const ROOMS_STATE_SALT: u64 = 0x9E0F_D1C5_B47A_26E3;
 /// The salt of the stream a floor's condition draws from: what the
 /// residents left, what the cleaners did, what the Works holds. Drawn once
 /// before the dressing's own draws begin, it gates thresholds the passes
@@ -109,6 +113,9 @@ pub struct Condition {
     /// The share of the floor's cell door lamps that are old (X20): dimmer,
     /// a yellower lens, a quicker stutter
     pub cell_old: f64,
+    /// How lived-in the floor's rooms are (X21): what a room's place left
+    /// varies by it, within each place's canon
+    pub rooms: f64,
 }
 
 /// The salt of the stream the Works' machine topworks draw from
@@ -148,6 +155,9 @@ impl Condition {
             // many of its door lamps are old)
             cell_use: r.range(0.3, 1.0),
             cell_old: r.range(0.0, 0.3),
+            // how lived-in the floor's rooms are (X21): the chair more often
+            // kept and the papers more often left
+            rooms: r.range(0.2, 1.0),
         }
     }
 }
@@ -244,8 +254,10 @@ impl Game {
         // (the Stair Halls' chains are this floor's, and only this floor's:
         // the list is rebuilt here whatever place the floor is)
         self.building_chains.clear();
-        // (and the dressing's swaying things likewise: X19)
+        // (and the dressing's swaying things likewise: X19, and the rooms'
+        // state draws: X21)
         self.sway_items.clear();
+        self.room_states.clear();
         self.building_laundry.clear();
         // what stands on a face where a window would be (`world::facade`)
         let mut held: Vec<Held> = vec![];
@@ -404,6 +416,14 @@ impl Game {
         if plan.rooms.is_empty() {
             return;
         }
+        // the rooms' own state (X21): what a room's place left varies by the
+        // floor's condition and the room's own draw — a stream of its own,
+        // drawn first, so no draw of the rooms' own stream moves. (0, 1]:
+        // gone if under a third of it, pushed back if under two thirds
+        let rooms = Condition::of(self.current_seed).rooms;
+        let mut v = SplitMix64::new(self.current_seed, ROOMS_STATE_SALT);
+        let state: Vec<f64> = plan.rooms.iter().map(|_| v.next()).collect();
+        self.room_states = state.clone();
         let mut r = SplitMix64::new(self.current_seed, ROOMS_SALT);
         let wall_mat = self.arch_mat(&format!("{}:1", self.building_wall_kind()));
         let unit = self.unit_box_geo.clone();
@@ -467,12 +487,21 @@ impl Game {
             let on = match plan.style {
                 Style::Well => {
                     // a resident's table, and the chair pushed back from it
+                    // (X21: pushed back the more the floor is lived-in, or
+                    // gone — taken, or never there; gone reads as a room
+                    // the table was left in)
                     let t = back(side * 0.6, -0.75, h);
                     self.room_piece(room_table(), Vec3::new(t.x, h, t.z), yaw);
                     // (turned about the seat's middle)
-                    let seat = back(side * 0.6 - side * 0.2, -1.55, h);
-                    let turn = r.range(-0.4, 0.4);
-                    self.room_piece(room_chair(), Vec3::new(seat.x, h, seat.z), yaw + turn);
+                    let gone = state[i] < 0.33 * (1.3 - rooms);
+                    if !gone {
+                        let pushed = state[i] > 0.6 + 0.2 * rooms;
+                        let out = if pushed { -1.95 } else { -1.55 };
+                        let wide = if pushed { 0.7 } else { 0.4 };
+                        let seat = back(side * 0.6 - side * 0.2, out, h);
+                        let turn = r.range(-wide, wide);
+                        self.room_piece(room_chair(), Vec3::new(seat.x, h, seat.z), yaw + turn);
+                    }
                     Vec3::new(t.x, h + 0.755, t.z)
                 }
                 Style::Halls => {
@@ -482,6 +511,18 @@ impl Game {
                     parts.put(k, boxm(back(0.0, -0.33, h + 0.395), yaw, Vec3::new(2.3, 0.09, 0.52)));
                     for sx in [-0.85, 0.85] {
                         parts.put(k, boxm(back(sx, -0.33, h + 0.175), yaw, Vec3::new(0.18, 0.35, 0.42)));
+                    }
+                    // the niche strewn (X21: the less the floor is lived-in —
+                    // nobody swept it): chips of the pier's own granite on
+                    // its floor, from the room's own state
+                    if state[i] > 0.5 + 0.2 * rooms {
+                        let chip = parts.part(&unit, slab.as_ref().unwrap_or(&wall_mat));
+                        for c in 0..3 + (state[i] * 97.0 % 3.0) as usize {
+                            let a = (state[i] * (31.0 + 17.0 * c as f64)).fract() * 2.0 - 1.0;
+                            let o = (state[i] * (13.0 + 29.0 * c as f64)).fract() * 0.9 - 0.45;
+                            let w = 0.04 + (state[i] * (7.0 + 11.0 * c as f64)).fract() * 0.05;
+                            parts.put(chip, boxm(back(a * 0.8, -0.15 + o, h + w / 2.0), yaw + a, Vec3::new(w, w, w * 1.5)));
+                        }
                     }
                     back(side * 0.7, -0.35, h + 0.44)
                 }
@@ -493,6 +534,20 @@ impl Game {
                     self.room_piece(room_screen(), Vec3::new(sc.x, h + 0.76, sc.z), yaw);
                     let stool = back(side * 0.5 - 0.1, -1.4, h);
                     self.room_piece(room_stool(), Vec3::new(stool.x, h, stool.z), 0.0);
+                    // the desk's papers (X21: left the more the floor is
+                    // lived-in): two sheets, turned as they were dropped
+                    if state[i] < 0.25 + 0.45 * rooms {
+                        let paper = lambert!({ color: 0xd9d5c9 });
+                        for (o, ys) in [(0.08, 0.3), (-0.1, -0.2)] {
+                            let p = mesh(plane_geo!(0.22, 0.3), &paper);
+                            p.rotation().x = -PI / 2.0;
+                            p.rotation().y = yaw + ys;
+                            let at = back(side * 0.5 + o, -0.5 + o, h + 0.758);
+                            p.position().set(at.x, h + 0.758, at.z);
+                            p.user().static_prop = true;
+                            self.world.add(&p);
+                        }
+                    }
                     back(side * 0.5 - 0.3, -0.5, h + 0.76)
                 }
             };

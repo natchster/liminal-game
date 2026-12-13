@@ -376,3 +376,139 @@ fn the_cells_carry_their_floors_condition() {
     assert!(uses.iter().all(|&u| (0.3..=1.0).contains(&u)), "the use share out of band: {uses:?}");
     assert!(olds.iter().all(|&o| (0.0..=0.3).contains(&o)), "the old share out of band: {olds:?}");
 }
+
+/// What a room's place left varies by the floor's condition (X21), within
+/// each place's canon: the Well's chair pushed back the more the floor is
+/// lived-in, or gone; the Works' papers on the desk; the Stair Halls' niche
+/// strewn where nobody swept it. Deterministic (the same floor twice the
+/// same), and over the floors each of the three comes and goes.
+#[test]
+fn the_rooms_vary_by_their_floors_condition() {
+    // (the chairs' wood keeps its colour through the settle: the whole count
+    // of its instances, a chair's worth of parts each)
+    let chair_instances = |g: &Game| {
+        let mut n = 0;
+        g.world.traverse(&mut |o: &engine::scene::Obj| {
+            if !o.is_mesh() || !o.is_instanced() {
+                return;
+            }
+            if o.mats().iter().any(|m| m.r().color.get_hex() == 0x4c3b22) {
+                n += o.instance_count();
+            }
+        });
+        n
+    };
+    let count_plain = |g: &Game, hex: u32| {
+        let mut n = 0;
+        g.world.traverse(&mut |o: &engine::scene::Obj| {
+            if !o.is_mesh() || o.is_instanced() {
+                return;
+            }
+            if o.mats().iter().any(|m| m.r().color.get_hex() == hex) {
+                n += 1;
+            }
+        });
+        n
+    };
+    // the chips of granite in a room's niche: small boxes inside the room's
+    // own tile, at its floor (the bench's blocks are 0.18 wide, the slab 2.3)
+    let count_chips = |g: &Game| {
+        let rooms: Vec<(i32, i32, f64)> =
+            g.building.as_ref().unwrap().rooms.iter().map(|c| (c.tile.0, c.tile.1, g.floor_y_of(c.tile.0, c.tile.1))).collect();
+        let mut n = 0;
+        g.world.traverse(&mut |o: &engine::scene::Obj| {
+            if !o.is_mesh() || !o.is_instanced() {
+                return;
+            }
+            for i in 0..o.instance_count() {
+                let m = o.get_matrix_at(i);
+                if m.e[0].abs() >= 0.15 || m.e[5].abs() >= 0.15 {
+                    continue;
+                }
+                let (x, y, z) = (m.e[12], m.e[13], m.e[14]);
+                if rooms.iter().any(|&(rx, rz, ry)| {
+                    let (wx, wz) = (g.wx(rx), g.wz(rz));
+                    (x - wx).abs() < 8.0 && (z - wz).abs() < 8.0 && (y - ry).abs() < 0.2
+                }) {
+                    n += 1;
+                }
+            }
+        });
+        n
+    };
+    let mut chairs: Vec<(u32, usize, usize, usize)> = vec![]; // (seed, rooms, gone, pushed)
+    let mut per_chair: Vec<usize> = vec![];
+    let mut papers: Vec<(u32, usize, usize)> = vec![];
+    let mut strewn: Vec<(u32, usize, usize)> = vec![];
+    // (the Works and the Halls may hold no room on a floor: more seeds, that
+    // some floor of each place carries one)
+    let seeds: Vec<u32> = SEEDS.iter().copied().chain([1u32, 2, 3, 5, 8, 13, 21, 34]).collect();
+    for seed in seeds {
+        for level in [1i32, 2, 3] {
+            let (a, b) = (floor(seed, level), floor(seed, level));
+            let rooms = a.building.as_ref().unwrap().rooms.len();
+            if rooms == 0 {
+                assert!(a.room_states.is_empty(), "seed {seed} L{level}: states without rooms");
+                continue;
+            }
+            assert_eq!(a.room_states.len(), rooms);
+            assert_eq!(a.room_states, b.room_states, "seed {seed} L{level}: the states drawn differently");
+            assert!(a.room_states.iter().all(|&v| (0.0..1.0).contains(&v)), "a state out of band");
+            let lived = cond_for(seed, level).rooms;
+            match level {
+                1 => {
+                    // the chair, drawn: gone under a third of the floor's
+                    // slack, pushed back over two thirds of its keep. The
+                    // chairs drawn are the rooms kept — a chair's worth of
+                    // instances each, the same count every floor
+                    let total = chair_instances(&a);
+                    let total_b = chair_instances(&b);
+                    assert_eq!(total, total_b, "seed {seed}: the chairs drawn differently");
+                    let gone = a.room_states.iter().filter(|&&v| v < 0.33 * (1.3 - lived)).count();
+                    let kept = rooms - gone;
+                    if kept > 0 {
+                        assert_eq!(total % kept, 0, "seed {seed}: {total} instances over {kept} chairs");
+                        per_chair.push(total / kept);
+                    } else {
+                        assert_eq!(total, 0, "seed {seed}: every chair gone but {total} instances drawn");
+                    }
+                    let pushed = a.room_states.iter().filter(|&&v| v > 0.6 + 0.2 * lived).count();
+                    chairs.push((seed, rooms, gone, pushed));
+                }
+                2 => {
+                    // the niche strewn over half, the more the less lived-in
+                    let on = a.room_states.iter().filter(|&&v| v > 0.5 + 0.2 * lived).count();
+                    let chips = count_chips(&a);
+                    let chips_b = count_chips(&b);
+                    assert_eq!(chips, chips_b, "seed {seed}: the niches strewn differently");
+                    // (the chips: 3-5 a strewn niche; nothing else on these
+                    // floors is as small)
+                    strewn.push((seed, rooms, chips));
+                    assert_eq!(on > 0, chips > 0, "seed {seed}: strewn {on} drawn, {chips} chips");
+                }
+                _ => {
+                    // the papers: two sheets a desk, under half the more
+                    // lived-in
+                    let sheets = count_plain(&a, 0xd9d5c9);
+                    let sheets_b = count_plain(&b, 0xd9d5c9);
+                    assert_eq!(sheets, sheets_b, "seed {seed}: the papers drawn differently");
+                    papers.push((seed, rooms, sheets));
+                }
+            }
+        }
+    }
+    // over the floors: the chairs come and go, the papers come and go, the
+    // niches are swept and strewn
+    assert!(!chairs.is_empty(), "no Well rooms to vary: {chairs:?}");
+    // every floor's chairs are the same chair: one parts-a-chair count
+    assert!(per_chair.iter().all(|&p| p == per_chair[0]), "a chair is a chair: {per_chair:?}");
+    println!("a chair is {} instances", per_chair[0]);
+    assert!(!papers.is_empty(), "no Works rooms to vary: {papers:?}");
+    assert!(!strewn.is_empty(), "no Halls rooms to vary: {strewn:?}");
+    assert!(chairs.iter().any(|&(_, _, g, _)| g > 0), "no floor took a chair: {chairs:?}");
+    assert!(chairs.iter().any(|&(_, _, _, p)| p > 0), "no chair pushed back: {chairs:?}");
+    assert!(papers.iter().any(|&(_, _, s)| s > 0), "no desk left papers: {papers:?}");
+    assert!(papers.iter().any(|&(_, _, s)| s == 0), "every desk left papers: {papers:?}");
+    assert!(strewn.iter().any(|&(_, _, c)| c > 0), "no niche was strewn: {strewn:?}");
+    assert!(strewn.iter().any(|&(_, _, c)| c == 0), "every niche strewn: {strewn:?}");
+}
