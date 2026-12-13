@@ -106,6 +106,13 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
      match its neighbours. No detector measures that.
 6. **The inspector.** Start a fresh `visual-inspector` with `task`
    (`agent_name: "visual-inspector"`).
+   - Two tiers of eyes. A quick look — a `--quick` tour, a small area, a
+     loop still being steered — goes to a fresh reviewer of the session's
+     own family (`glm-vision` for a GLM session); a full round — the
+     record, or after a major change — goes to the `mcode-critic` skill,
+     MiniMax-M4 at `--effort high`, a different family that measures what
+     it sees. Same-model judges share blind spots: what the quick look
+     passes, the full round still reads.
    - It is read-only by its own `tools` line; say so anyway.
    - Give it the repository's root (its docs are named from there) and the
      playtest's folder, `target/xtask/playtest/visual/`. Never tell it

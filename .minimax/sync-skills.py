@@ -111,8 +111,8 @@ REWRITES = {
     ],
     "visual-review": [
         (
-            "then give the `art-critic` subagent only that folder's path and nothing about the change. Ideally also a reviewer on a different model family (same-model judges share blind spots). Save its JSON answers to a file.",
-            'then start a fresh `art-critic` with\n   `task` (`agent_name: "art-critic"`), given only that folder\'s path and\n   nothing about the change. Ideally also a reviewer on a different model\n   family (same-model judges share blind spots; that is the user\'s to\n   choose: ask, or pass `task`\'s `model` when they name one). Save its JSON\n   answers to a file.',
+            "a fresh reviewer of the session's own family — the `glm-vision` reviewer for a GLM session, the `art-critic` subagent for a Claude Code session — answers the pairs; score its answers under that name.",
+            'a fresh\n     `art-critic` with `task` (`agent_name: "art-critic"`) answers the\n     pairs; score its answers under that name.',
         ),
         (
             "add any disagreement with the reviewer, with their reason, to `.claude/agent-memory/art-critic/MEMORY.md`.",

@@ -93,7 +93,7 @@ the brief against the canon to the gates, the evidence and the ledger entry
 | `add-sound` | a sound: synthesis, place, carry, the loudness and listening gates, a person's ears |
 | `tune-pacing` | the director: measure from bot runs, change one parameter, compare distributions |
 | `visual-review` | a blind A/B review of frames with a fresh reviewer, both orders, the verdict logged |
-| `mcode-critic` | a second reviewer from another model family, through MiniMax Code's headless CLI (mcode, MiniMax-M4): the art critic and the playtest inspector as a *measuring* critic — the style's numeric bands, the difference localised to its pixels, the tiling and flatness no detector sees — and the calibration that measures it |
+| `mcode-critic` | the full rounds' reviewer (a fast pass stays in the session's own family), through MiniMax Code's headless CLI (mcode, MiniMax-M4 at high effort): the art critic and the playtest inspector as a *measuring* critic — the style's numeric bands, the difference localised to its pixels, the tiling and flatness no detector sees — and the calibration that measures it |
 | `regen-fixtures` | the only way to re-record reference data, the diff reviewed and the reason kept |
 | `drift-sweep` | the weekly sweep: every gate, the ledger and the scorecard, what people caught turned into checks |
 | `voice-persona` | a voice persona: the canon check, the persona file, its designed reference voice and emotional references |
@@ -155,6 +155,9 @@ its system prompt and a scratch folder outside the repository as its
 evidence (`mcode-critic`). From a Claude Code or other session the
 critic is a reviewer of another model family, which is the point; from
 a MiniMax Code session it is the same family, and the skill says so.
+It is the full rounds' reviewer: a fast pass (a first look, a small
+change) stays in the session's own family — `glm-vision` for a GLM
+session — and the record rounds run MiniMax-M4 at high effort.
 
 ## How they grow with the game
 

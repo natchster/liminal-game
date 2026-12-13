@@ -63,7 +63,9 @@
   M4, headless through the mcode CLI, as a second reviewer of another
   model family — a measuring one, whose addendum holds both sides of a
   pair to the style's numeric bands and hunts the tiling, flatness and
-  speckle no detector measures.
+  speckle no detector measures. It is the full rounds' reviewer, at high
+  effort; a fast pass stays in the session's own family (`glm-vision`
+  for a GLM session).
 * **Blind reviews.** `cargo xtask ab prepare --before DIR --after DIR`
   writes every image pair twice, once in each order, under shuffled names
   (`target/xtask/ab/pairs/`, key hidden in `target/xtask/ab/.key.json`);

@@ -252,12 +252,14 @@ again), and `record-gameplay` (a floor or several recorded, by the bot or a
 person, verified on this build, its frames rendered and looked at), and
 `make-asset` (a prop made or remade from what it is and why it is here:
 its brief, references, model and surfaces, placement rules, and the
-playtest's "why could this be here?"), and `mcode-critic` (a second
-reviewer of another model family through MiniMax Code's headless CLI,
-run as a measuring critic: the art critic's and the inspector's briefs
-on MiniMax-M4, with the style's numeric bands, pixel-localised
-differences and tiling and flatness checks the eye-only critics do not
-make, scored and calibrated like any reviewer). Each ends in its gates, evidence and a `docs/plan/content.json` entry
+playtest's "why could this be here?"), and `mcode-critic` (the full
+rounds' reviewer of another model family through MiniMax Code's headless
+CLI, run as a measuring critic at high effort: the art critic's and the
+inspector's briefs on MiniMax-M4, with the style's numeric bands,
+pixel-localised differences and tiling and flatness checks the eye-only
+critics do not make, scored and calibrated like any reviewer; a fast
+pass stays in the session's own family, `glm-vision` for a GLM
+session). Each ends in its gates, evidence and a `docs/plan/content.json` entry
 (the playtest in `docs/research/playtests/visual/`).
 
 GitHub issues go through `implement-issue`: read an issue only through its

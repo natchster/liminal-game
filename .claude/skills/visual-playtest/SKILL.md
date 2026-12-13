@@ -94,6 +94,13 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
 6. **The inspector.** Brief a fresh general-purpose agent with the body of
    `.claude/agents/visual-inspector.md` (below its front matter) as its
    instructions; the project's agents do not load from the session root.
+   - Two tiers of eyes. A quick look — a `--quick` tour, a small area, a
+     loop still being steered — goes to a fresh reviewer of the session's
+     own family (`glm-vision` for a GLM session); a full round — the
+     record, or after a major change — goes to the `mcode-critic` skill,
+     MiniMax-M4 at `--effort high`, a different family that measures what
+     it sees. Same-model judges share blind spots: what the quick look
+     passes, the full round still reads.
    - Say it is read-only: its `tools` line does not bind a general-purpose
      agent.
    - Give it the repository's root (its docs are named from there) and the

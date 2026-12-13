@@ -31,16 +31,21 @@ writes in its own folder, and says the numbers beside its judgement.
 The two critics run side by side, neither grading the other; the
 frames leave the machine either way, and people have the last word.
 
-1. **When.** A blind review's verdict matters, a playtest's flags want
-   a second reader (`visual-playtest`, step 6), or a reviewer is to be
-   measured (`cargo xtask calibrate`). What it adds over the first
-   critic is the part a question of taste cannot reach: the style's
-   numeric bands held to both sides of a pair, the difference
-   localised to its pixels, and the tiling, flatness and speckle no
-   detector measures. From a MiniMax Code session the critic is of the
-   same family, not another: say so, and let the user choose the model
-   or the in-session reviewer. Never on a MiniMax Code session's own
-   work.
+1. **When.** It is the full rounds' reviewer: a fast pass (a first look,
+   a small change, a loop still being steered) stays in the session's
+   own family — the `glm-vision` reviewer for a GLM session — and when
+   the change matters (the verdict of record, a change of look that will
+   be kept, a playtest's record round), this critic runs, at `--effort
+   high`. A blind review's verdict matters (`visual-review`, its step
+   3), a playtest's flags want a second reader (`visual-playtest`, step
+   6), or a reviewer is to be measured (`cargo xtask calibrate`). What
+   it adds over the first critic is the part a question of taste cannot
+   reach: the style's numeric bands held to both sides of a pair, the
+   difference localised to its pixels, and the tiling, flatness and
+   speckle no detector measures. From a MiniMax Code session the critic
+   is of the same family, not another: say so, and let the user choose
+   the model or the in-session reviewer. Never on a MiniMax Code
+   session's own work.
 2. **The tool.** mcode, installed and signed in (`mcode login`, or
    `mcode login --region global`; the binary sits in the home folder's
    .minimax-code/bin when it is not on the PATH). One reviewer a run,
@@ -59,11 +64,11 @@ frames leave the machine either way, and people have the last word.
    question — fails the run, and that is the read-only guard. The
    account's default model (a Flash variant) is not the reviewer of
    record: pass the model as above. M4's thinking is always on and
-   only its depth moves: `--effort low` for a cheap first pass over
-   many pairs, and the model's own depth for the verdict of record (no
-   temperature or top-p on M4; there is nothing to tune). M4 takes
-   four attachments a message, so a set of frames is read from the
-   folder, not attached. Expect minutes, not seconds: 24 pairs ran
+   only its depth moves: `--effort high` for a full round (the
+   reviewer of record), `--effort low` for a cheap pass over many
+   pairs (no temperature or top-p on M4; there is nothing to tune). M4
+   takes four attachments a message, so a set of frames is read from
+   the folder, not attached. Expect minutes, not seconds: 24 pairs ran
    five to eight minutes and about a million tokens (most cached), a
    floor of 180 views about seven — about twenty cents a run at list.
    At `--effort low` the same pairs judged the same in a sixth of the

@@ -39,14 +39,23 @@ sees one order only, mostly measures its own bias.
    when an image hardly differs: such a pair can only tie, so choose
    cameras where the change shows, or report its ties as "not seen", not
    as "no preference".
-3. **Ask a fresh reviewer**: copy `target/xtask/ab/pairs/` to a neutral
-   folder outside the repository (the key, and the folder names you rendered
-   into, are readable from inside it), then start a fresh `art-critic` with
-   `task` (`agent_name: "art-critic"`), given only that folder's path and
-   nothing about the change. Ideally also a reviewer on a different model
-   family (same-model judges share blind spots; that is the user's to
-   choose: ask, or pass `task`'s `model` when they name one). Save its JSON
-   answers to a file.
+3. **Ask a reviewer — a fast pass, then the full round.** Copy
+   `target/xtask/ab/pairs/` to a neutral folder outside the repository
+   (the key, and the folder names you rendered into, are readable from
+   inside it), and never tell the reviewer which side is new.
+   - The **fast pass** (a first look, a small change, a loop still being
+     steered): a fresh
+     `art-critic` with `task` (`agent_name: "art-critic"`) answers the
+     pairs; score its answers under that name.
+   - The **full round** (the verdict of record, a change of look that
+     will be kept): the `mcode-critic` skill, MiniMax-M4 at `--effort
+     high` — a different family, and a bench: it measures what it sees
+     and holds both sides to the style's numeric bands. Score with
+     `--reviewer mcode-critic`.
+   - Same-model judges share blind spots: when the change matters, the
+     full round runs even after a clean fast pass, and where the two
+     disagree is read first.
+   Save its JSON answers to a file.
 4. **Score:** `cargo xtask ab score ANSWERS.json --reviewer art-critic`.
    Per image, both orders must agree for a preference; otherwise it is a
    tie. The verdicts are appended to

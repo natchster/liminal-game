@@ -112,7 +112,11 @@ never the gate. What the design took:
 5. **Eyes**: a fresh reviewer (`visual-inspector`, by brief) looks at the
    sheets, the flagged first, and names what is wrong in each of the three
    kinds, with the view to reproduce it; detectors find, people (and the
-   inspector) judge.
+   inspector) judge. Two tiers: a quick look is a fresh reviewer of the
+   session's own family (the `glm-vision` reviewer); a full round — the
+   record, or after a major change — is the MiniMax critic at high effort
+   (`mcode-critic`), a different family that measures (tiling, flatness,
+   the style's bands) what no detector does.
 6. **The skill** (`visual-playtest`): an area, a level or a set of levels;
    run, read, inspect, record (`docs/research/playtests/`), reproduce each finding
    with `--shots-at`, fix, tour the place again; and when to run it.
