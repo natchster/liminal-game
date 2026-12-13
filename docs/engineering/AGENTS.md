@@ -93,6 +93,7 @@ the brief against the canon to the gates, the evidence and the ledger entry
 | `add-sound` | a sound: synthesis, place, carry, the loudness and listening gates, a person's ears |
 | `tune-pacing` | the director: measure from bot runs, change one parameter, compare distributions |
 | `visual-review` | a blind A/B review of frames with a fresh reviewer, both orders, the verdict logged |
+| `mcode-critic` | a second reviewer from another model family, through MiniMax Code's headless CLI (mcode, MiniMax-M4): the art critic and the playtest inspector as a *measuring* critic — the style's numeric bands, the difference localised to its pixels, the tiling and flatness no detector sees — and the calibration that measures it |
 | `regen-fixtures` | the only way to re-record reference data, the diff reviewed and the reason kept |
 | `drift-sweep` | the weekly sweep: every gate, the ledger and the scorecard, what people caught turned into checks |
 | `voice-persona` | a voice persona: the canon check, the persona file, its designed reference voice and emotional references |
@@ -147,6 +148,13 @@ pre-edit` and `post-edit`). MiniMax Code stops a hook after 10 seconds: the
 stop check and the after-compaction re-injection are not ported, and a
 session runs `cargo xtask check --fast` itself. Project hooks act only once
 the user enables them in Settings.
+
+The `mcode-critic` skill runs the same reviewers from any session, not
+only MiniMax Code's: `mcode exec` headless, with a reviewer's brief as
+its system prompt and a scratch folder outside the repository as its
+evidence (`mcode-critic`). From a Claude Code or other session the
+critic is a reviewer of another model family, which is the point; from
+a MiniMax Code session it is the same family, and the skill says so.
 
 ## How they grow with the game
 

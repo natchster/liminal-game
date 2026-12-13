@@ -58,7 +58,12 @@
   reviewers (`art-critic` with a checked-in memory of people's verdicts in
   `.claude/agent-memory/art-critic/`, `lore-keeper`, `level-analyst`,
   `audio-analyst`, `code-reviewer`). `tests/structure.rs` checks that the
-  paths they name exist.
+  paths they name exist. A reviewer's brief is not tied to one model: the
+  `mcode-critic` skill runs the art critic and the inspector on MiniMax's
+  M4, headless through the mcode CLI, as a second reviewer of another
+  model family — a measuring one, whose addendum holds both sides of a
+  pair to the style's numeric bands and hunts the tiling, flatness and
+  speckle no detector measures.
 * **Blind reviews.** `cargo xtask ab prepare --before DIR --after DIR`
   writes every image pair twice, once in each order, under shuffled names
   (`target/xtask/ab/pairs/`, key hidden in `target/xtask/ab/.key.json`);
