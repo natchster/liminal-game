@@ -18,6 +18,9 @@ use super::tunnel_sound::TunnelSound;
 use super::tunnel_voice::{Seen, TunnelVoice};
 use crate::base::rng::SplitMix64;
 use crate::cutscene::play::{Anchors, Frame, Pose};
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::prelude::*;
 use crate::story::notebook::DOOR_NOTE;
 use jahamun::{DOOR_X, Layout, NOTE_FROM_DOOR, Set};
@@ -32,6 +35,31 @@ const LOOK_PITCH: f64 = -0.06;
 /// The place is up behind the black this long before the look begins (so
 /// it begins from the camera as it is: the street, not the title).
 pub const LOOK_DELAY: f64 = 0.3;
+
+/// The grain's hash (the set's binary's own, `jahamun::lens`): the tile is
+/// fixed, its place each frame a hash of the frame's number.
+fn grain_hash(i: u64) -> u64 {
+    let mut h = i.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    h ^= h >> 31;
+    h = h.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h ^ (h >> 29)
+}
+
+/// The grain's 256x256 tile: two hashed samples summed, a softer grain
+fn grain_canvas() -> engine::canvas::Canvas {
+    const N: u32 = 256;
+    let mut px = vec![0u8; (N * N * 4) as usize];
+    for (i, p) in px.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let a = (grain_hash(i as u64 * 2 + 1) >> 56) as u32;
+        let b = (grain_hash(i as u64 * 2 + 2) >> 56) as u32;
+        let v = ((a + b) / 2) as u8;
+        *p = [v, v, v, 255];
+    }
+    let mut c = engine::canvas::Canvas::new(N, N);
+    let img = engine::canvas::ImageData { width: N, height: N, data: px };
+    c.put_image_data(&img, 0, 0);
+    c
+}
 /// The far plane: the ring's reach (`jahamun::ring::VIEW`) and a little.
 pub const FAR: f64 = 262.0;
 /// The door's walking time: 60-120 s of moving, the run's own.
@@ -81,6 +109,14 @@ pub struct Tunnel {
     /// your voice on the way in (`tunnel_voice`), and the place's sounds' clocks
     pub voice: TunnelVoice,
     pub sound: TunnelSound,
+    /// The camera's own marks over the frame (W8: the set's lens, mapped
+    /// into the game's mode): a phone's sensor grain, the same tile of
+    /// hashed noise the set's binary lays (`jahamun::lens`), moved each
+    /// frame by a hash of the frame's number - no random stream
+    pub grain: std::rc::Rc<std::cell::RefCell<engine::canvas::Canvas>>,
+    grain_id: u64,
+    /// The frames the mode has drawn (the grain's offset hash)
+    frame: u64,
     step_acc: f64,
 }
 
@@ -105,7 +141,30 @@ impl Tunnel {
             look_in: None,
             voice: TunnelVoice::default(),
             sound: TunnelSound::default(),
+            grain: Rc::new(RefCell::new(grain_canvas())),
+            grain_id: 0x6a61_6861_6d75_6e01,
+            frame: 0,
             step_acc: 0.0,
+        }
+    }
+
+    /// The grain's layer over the frame (a full-screen canvas, tiled and
+    /// offset by the frame's hash): none when the mode is not drawn.
+    pub fn grain_layer(&mut self, w: f64, h: f64) -> crate::ui::model::HudLayer {
+        self.frame += 1;
+        let k = grain_hash(self.frame + 17);
+        let off = [((k & 0xffff) as f32) / 65536.0, (((k >> 16) & 0xffff) as f32) / 65536.0];
+        const N: f64 = 256.0;
+        crate::ui::model::HudLayer::Canvas {
+            canvas: self.grain.clone(),
+            id: self.grain_id,
+            version: 1,
+            rect: [0.0, 0.0, w as f32, h as f32],
+            opacity: 0.075,
+            blend: crate::ui::model::LayerBlend::Overlay,
+            tile: [(w / N / 1.5) as f32, (h / N / 1.5) as f32],
+            offset: off,
+            smooth: true,
         }
     }
 

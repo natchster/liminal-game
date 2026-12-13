@@ -286,7 +286,7 @@ and its evidence; after the last, a code and design review.
 
 | # | Milestone |
 |---|---|
-| W8 | The place as the game draws it: thickness, the round things, W7's cuts, the lens |
+| W8 | The place as the game draws it: thickness, the round things, W7's cuts, the lens - done |
 | W9 | The cars on the road, seen and heard, until 30 s before the voice notices (`ASSETS.md`) |
 | W10 | The voice rises: worry into panic, the lines re-made and judged (`VOICES.md`) |
 | W11 | The door's word timed to the door; her note read where it hangs |

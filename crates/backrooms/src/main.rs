@@ -508,7 +508,15 @@ fn replay_game(flags: &str) -> Game {
 }
 
 fn globals(g: &mut Game) -> RenderGlobals {
-    let scene_filter = g.scene_filter_matrices();
+    let mut scene_filter = g.scene_filter_matrices();
+    // (the way in's own grade, W8: the set's binary's - a little more
+    // contrast, the whites cool, the video's phone under the tunnel's LEDs.
+    // The one place the game claims to be a photograph of a real place)
+    if g.in_tunnel && g.state == "playing" {
+        let cool: [f32; 12] = [0.965, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.035, 0.0];
+        scene_filter.push(engine::render::css_filter::contrast(1.06));
+        scene_filter.push(cool);
+    }
     RenderGlobals {
         scene_filter,
         background: g.background,

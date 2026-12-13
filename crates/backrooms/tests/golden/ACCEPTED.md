@@ -279,3 +279,7 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-09, on top of a0c9257: frames: way_in_mid, 4242_L1_well, 4242_L2_spawn, 4242_L2_stair_halls, 4242_L3_spawn, 4242_L3_works. Reason: I6-I8 made the Building's light honest (hooded door lamps, their fittings, the void's dark clear colour and its far plane) and I9 made the stair tower's lit windows real stairwell windows: the frames move where those changes show - the lamps' wall wash, floor pools and fittings, the void, way_in_mid's far lit window, and in 4242_L2_spawn the tower's windows. Accepted at the maintainer's word.
 
 - 2026-12-13, on top of 9f483cf: frames: 9 shots. Reason: the fourth pass's photographs: the metalwork's picture (X16), the close-range detail over every photographed kind (X17), the chains' sway (X19) and the cells' older lamps (X20) - each error map verified confined to its change; every look band holds
+
+- 2026-12-13, on top of c18e582: frames: tunnel_in_mid, tunnel_open. Reason: W8: the way in's lens - the set's own grade (a little more contrast, the whites cool) and the phone's sensor grain, mapped into the game's tunnel mode; the look anchor moves with the contrast (colourfulness +3.3), the frame with the grain
+
+- 2026-12-13, on top of c18e582: look anchors: tunnel_open. Reason: W8: the way in's lens - the set's grade raises the contrast (the colourfulness anchor follows the grade)

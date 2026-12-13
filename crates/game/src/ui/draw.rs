@@ -1293,6 +1293,15 @@ pub fn hud_layers(g: &mut Game, w: f64, h: f64, dpr: f64) -> Vec<HudLayer> {
     // (the `#gl` canvas filter of body.low-sanity / .crit-sanity belongs to
     // the scene compositor, `crate::visuals::scene_fx` — not a HUD layer)
 
+    // ---- the way in's grain (W8: the set's lens, over the scene and under
+    // the HUD - the phone's own marks, not the game's)
+    if g.in_tunnel
+        && g.state == "playing"
+        && let Some(t) = g.tunnel.as_mut()
+    {
+        f.out.push(t.grain_layer(w, h));
+    }
+
     // ---- z 3: #vignette, #weatherTint
     {
         let el = &d.vignette;

@@ -1130,13 +1130,22 @@ impl Game {
         // in, looking on and looking back
         if let Some(view) = name.strip_prefix("tunnel") {
             let door = -111.0;
-            let (feet, yaw, changed) = match view {
-                "-door" | "-open" => ([-0.45, 0.2, door + 2.4], 1.25f64.datan2(2.4), view == "-open"),
-                "-deep" => ([-0.85, 0.2, -200.0], 0.0, false),
-                "-back" => ([-0.85, 0.2, -200.0], std::f64::consts::PI, false),
-                _ => (crate::modes::tunnel::START, 0.0, false),
+            // (`tunnel@x,y,z,yaw[,pitch]`: any stand, for the compare with
+            // the set's own binary - W8)
+            let (feet, yaw, pitch, changed) = if let Some(v) = view.strip_prefix('@') {
+                let p: Vec<f64> = v.split(',').filter_map(|f| f.trim().parse().ok()).collect();
+                ([p[0], p[1], p[2]], p[3], p.get(4).copied().unwrap_or(0.0), false)
+            } else {
+                match view {
+                    "-door" | "-open" => ([-0.45, 0.2, door + 2.4], 1.25f64.datan2(2.4), 0.0, view == "-open"),
+                    "-deep" => ([-0.85, 0.2, -200.0], 0.0, 0.0, false),
+                    "-back" => ([-0.85, 0.2, -200.0], std::f64::consts::PI, 0.0, false),
+                    _ => (crate::modes::tunnel::START, 0.0, 0.0, false),
+                }
             };
             self.debug_tunnel(feet, yaw, changed);
+            self.player.pitch = pitch;
+            self.tunnel_look();
             return;
         }
         // the Loop's pickups (`core_props::pickups`' parts, instanced): its
