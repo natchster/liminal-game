@@ -288,11 +288,11 @@ and its evidence; after the last, a code and design review.
 |---|---|
 | W8 | The place as the game draws it: thickness, the round things, W7's cuts, the lens - done |
 | W9 | The cars on the road, seen and heard, until 30 s before the voice notices (`ASSETS.md`) — done |
-| W10 | The voice rises: worry into panic, the lines re-made and judged (`VOICES.md`) |
-| W11 | The door's word timed to the door; her note read where it hangs |
-| W12 | The choice at the door (`UI.md`) |
-| W13 | Not following: the way out, the medal, the title (`CUTSCENES.md`) |
-| W14 | Through the door: the shock, the slam, the door that will not open |
+| W10 | The voice rises: worry into panic, the lines re-made and judged (`VOICES.md`) - done |
+| W11 | The door's word timed to the door; her note read where it hangs - done |
+| W12 | The choice at the door (`UI.md`) - done |
+| W13 | Not following: the way out, the medal, the title (`CUTSCENES.md`) - done |
+| W14 | Through the door: the shock, the slam, the door that will not open - done |
 | review W | Code and design review of W8–W14 |
 
 ## Done
