@@ -193,6 +193,7 @@ pub struct UiModel {
     pub storyteller_medal: Element,
     pub completionist_medal: Element,
     pub ironwill_medal: Element,
+    pub her_advice_medal: Element,
     pub achievement_flash: Element,
     pub debug: Element,
     // journal
@@ -229,6 +230,7 @@ impl UiModel {
         d.storyteller_medal.text = "⛧ STORYTELLER".into();
         d.completionist_medal.text = "★ COMPLETIONIST".into();
         d.ironwill_medal.text = "✦ IRONWILL".into();
+        d.her_advice_medal.text = "☾ HER ADVICE".into();
         d.journal_title.text = "JOURNAL".into();
         d.journal_prev.text = "◀ PREV".into();
         d.journal_idx.text = "0 / 0".into();
@@ -278,6 +280,7 @@ impl UiModel {
             "storytellerMedal" => &mut self.storyteller_medal,
             "completionistMedal" => &mut self.completionist_medal,
             "ironwillMedal" => &mut self.ironwill_medal,
+            "herAdviceMedal" => &mut self.her_advice_medal,
             "achievementFlash" => &mut self.achievement_flash,
             "debug" => &mut self.debug,
             "journal" => &mut self.journal,

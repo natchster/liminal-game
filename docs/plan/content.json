@@ -1916,6 +1916,26 @@
         "test:backrooms/menus": true,
         "test:backrooms/replay": true
       }
+    },
+    {
+      "checks": [
+        "test:backrooms/cutscenes",
+        "test:backrooms/tunnel",
+        "shots:tunnel_out_morning",
+        "shots:tunnel_out_arch"
+      ],
+      "id": "cutscene/tunnel_out",
+      "kind": "cutscene",
+      "last_checked": "2026-12-14",
+      "last_human_review": null,
+      "name": "the way out: the walk to the arch and the morning",
+      "notes": "The run's other close (W13): the choice's other answer at the door - the walk on with no door coming round, the light coming up to morning over twenty seconds (the place's own globals eased, the lamps still on), the arch there again through the thinning haze, out across the plaza and up both flights to the street above; then the card, and the title. One stage (way_out:4242, the debug stage that walks the tunnel to its door and answers). The morning's event on the cutscene's clock, on a skip too; your voice's way-out lines (out_1..out_3) at OUT_AT on the same clock. The medal fires however it ends; the save keeps it.",
+      "passes": {
+        "shots:tunnel_out_morning": true,
+        "shots:tunnel_out_arch": true,
+        "test:backrooms/cutscenes": true,
+        "test:backrooms/tunnel": true
+      }
     }
   ]
 }

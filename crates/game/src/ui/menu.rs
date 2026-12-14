@@ -25,6 +25,8 @@ pub enum Screen {
     /// the choice at the door (W12, docs/design/UI.md *The choice at the
     /// door*): the run turns on it, over held play
     DoorChoice,
+    /// the way out's card (W13): the run over, then the title
+    WayOut,
     /// the death card: one line, then Wake up
     Dead,
     /// the end of her story: the card, then on down
@@ -190,6 +192,7 @@ impl Game {
             // (W12: two options, hard to decide - no colour, no order that
             // hints, no recommended; Esc neither)
             Screen::DoorChoice => vec![item("tunnel:follow", "Go after her", ""), item("tunnel:not-follow", "Do as she asked", "")],
+            Screen::WayOut => vec![item("menu:way-out-title", "Go to the title", "")],
             Screen::Dead => vec![item("menu:wake", "Wake up", ""), item("menu:leave-yes", "Leave for the title", "")],
             Screen::Ending => vec![item("menu:go-on", "Go on down", "")],
             Screen::Settings => {
@@ -244,6 +247,10 @@ impl Game {
                 }
             }
             Screen::Pause => m.heading = "Paused".into(),
+            Screen::WayOut => {
+                // (the words are set by `begin_way_out`; the screen only
+                // holds the run over)
+            }
             Screen::DoorChoice => {
                 // (the screen names what she asked: her note's own line if it
                 // was read, else what he knows of her - a photograph of this
@@ -327,7 +334,7 @@ impl Game {
             Screen::Pause | Screen::ConfirmLeave | Screen::DoorChoice => self.state == "paused",
             Screen::Settings | Screen::Controls | Screen::ReplaySettings => self.state == "menu" || self.state == "paused",
             Screen::Dead => self.state == "dead",
-            Screen::Ending => self.state == "ending",
+            Screen::Ending | Screen::WayOut => self.state == "ending",
         };
         ok.then_some(s)
     }
@@ -488,6 +495,7 @@ impl Game {
             "menu:leave-yes" => self.leave_for_title(),
             "tunnel:follow" => self.choose_at_the_door(true),
             "tunnel:not-follow" => self.choose_at_the_door(false),
+            "menu:way-out-title" => self.end_way_out(),
             "menu:quit" => self.want_quit = true,
             _ => {}
         }
