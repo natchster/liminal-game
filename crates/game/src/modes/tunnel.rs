@@ -458,6 +458,9 @@ impl Game {
         self.schedule(1400.0, |g| {
             // (the card the run kept for the way in is the door's now)
             g.way_in_card = None;
+            // (W14: this run came through the way in - its first floor keeps
+            // what the way in left there)
+            g.came_by_way_in = true;
             g.enter_level(1, crate::session::anchor::How::Door);
         });
     }

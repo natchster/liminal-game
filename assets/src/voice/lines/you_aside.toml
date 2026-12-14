@@ -11,6 +11,29 @@ persona = "you_aside"
 
 # ---- arriving: a few seconds after your first steps on a floor
 
+# the run's first floor through the way in (W14): the Building seen for the
+# first time from a door in a tunnel wall — the asides' shaken, not the
+# rooms' quiet, said as soon as the card has gone
+[[line]]
+id = "arrive_door_in_real"
+text = "It's real. It's all real."
+emotion = "shaken"
+intensity = 0.5
+use = "arrive"
+subject = "door_in"
+levels = [1, 1]
+takes = 4
+
+[[line]]
+id = "arrive_door_in_how"
+text = "How is this here?"
+emotion = "shaken"
+intensity = 0.55
+use = "arrive"
+subject = "door_in"
+levels = [1, 1]
+takes = 4
+
 # the Well: the first floor, the first words of a run
 [[line]]
 id = "arrive_well_keeps_going"
@@ -362,6 +385,17 @@ intensity = 0.4
 use = "answered"
 subject = "note"
 levels = [1, 3]
+takes = 4
+
+# the way in's door, tried and never opening (W14): a panicked word, once
+[[line]]
+id = "uncanny_shut_door_no"
+text = "No. No, it's shut. It's shut."
+emotion = "startled"
+intensity = 0.65
+use = "uncanny"
+subject = "shut_door"
+levels = [1, 1]
 takes = 4
 
 # a door the cleaners marked knocks back, in your own rhythm

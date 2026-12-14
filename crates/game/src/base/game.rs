@@ -789,6 +789,15 @@ pub struct Game {
     pub title_place: Option<(u32, i32)>,
     /// the level card's line, kept for the end of the way in
     pub way_in_card: Option<String>,
+    /// This run came through the way in (`modes::tunnel`), and its first
+    /// floor keeps what the way in left there: the shut door, the slam, the
+    /// arrival's own line (W14)
+    pub came_by_way_in: bool,
+    /// The shut door the way in left (`core_props::build_way_in_door`): where
+    /// it stands, for the slam at the entry
+    pub way_in_door: Option<Vec3>,
+    /// The word at the shut door said (once, W14)
+    pub way_in_door_word: bool,
     /// native draws the cutscene engine made last frame (its cues' sounds and events not counted: tests)
     pub cut_engine_draws: u64,
     /// ... and those its cues made
@@ -1348,6 +1357,9 @@ impl Game {
             cut_end: None,
             title_place: None,
             way_in_card: None,
+            came_by_way_in: false,
+            way_in_door: None,
+            way_in_door_word: false,
             cut_engine_draws: 0,
             cut_cue_draws: 0,
             showcase_company: false,

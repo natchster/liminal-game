@@ -404,6 +404,15 @@ impl Game {
                 self.show_level_card(&title);
                 self.scp_arrival();
                 self.ui.fade.set_opacity(0.0);
+                // the way in's door slams shut the instant you are through
+                // (W14): a sound from behind you, posted as a sudden sound
+                // near you — the body's catch of breath answers it
+                if self.came_by_way_in && n == 1 {
+                    if let Some(d) = self.way_in_door {
+                        self.play_from(d.x, d.y + 1.0, d.z, 6.0, 1.0, 0.0, |g| g.sfx_door_slam());
+                    }
+                    self.aside(crate::audio::asides::Use::Startle, "bang");
+                }
             }
             How::Lift => {
                 self.init_level(n);

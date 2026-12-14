@@ -14,6 +14,8 @@ you_aside	answered_note	answered	note	1	3	0.4	wary	Somebody slid that out.
 you_aside	arrive_deep_how_far	arrive	deep	10	99	0.4	dread	How far down am I?
 you_aside	arrive_deep_nobody	arrive	deep	10	99	0.4	dread	Nobody's coming. Are they.
 you_aside	arrive_deep_tired	arrive	deep	10	99	0.35	resolve	I'm so tired.
+you_aside	arrive_door_in_how	arrive	door_in	1	1	0.55	shaken	How is this here?
+you_aside	arrive_door_in_real	arrive	door_in	1	1	0.5	shaken	It's real. It's all real.
 you_aside	arrive_halls_should	arrive	stair_halls	2	2	0.4	wary	None of this should be standing.
 you_aside	arrive_halls_walls	arrive	stair_halls	2	2	0.4	wary	Where are the walls?
 you_aside	arrive_house_lives	arrive	house	5	99	0.4	wary	Does someone live here?
@@ -82,6 +84,7 @@ you_aside	uncanny_hole	uncanny	hole	2	99	0.6	startled	I felt that.
 you_aside	uncanny_knock_back	uncanny	knock_back	1	3	0.55	dread	That was my knock.
 you_aside	uncanny_lift	uncanny	lift	5	99	0.45	wary	Where is it going?
 you_aside	uncanny_pane	uncanny	pane	5	99	0.5	startled	The window ticked.
+you_aside	uncanny_shut_door_no	uncanny	shut_door	1	1	0.65	startled	No. No, it's shut. It's shut.
 you_aside	used_lift_dead_like	used	lift_dead	5	99	0.35	resolve	Dead, like everything else.
 you_aside	used_lift_dead_worth	used	lift_dead	5	99	0.3	resolve	Worth a try.
 you_aside	used_phone_ring	used	phone	4	99	0.45	dread	Why would it ring for me?

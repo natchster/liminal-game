@@ -2259,3 +2259,40 @@ fn each_lamp_hums_its_own() {
     assert!(bay.0 / bay.1 > tube.0 / tube.1 * 1.5, "the high-bay's hum no heavier than a tube's");
     assert!(bulk.0 < tube.0, "the filament's sing no fainter than a tube's ballast");
 }
+
+/// The way in's door, shut behind you (W14): the slam as you come through —
+/// a sound from behind you, a metre off, the body's catch of breath
+/// answering it — and the latch tried and not giving. Above the bed both,
+/// and each fails with its sound at gain 0. No person has listened to them.
+#[test]
+fn the_way_ins_door_slams_and_rattles() {
+    seed_native(0xCE11_0014);
+    let mut r = start(4242, 1);
+    // the door a metre behind the player, as the way in leaves it
+    let (x, z) = (r.g.player.pos.x - 1.0, r.g.player.pos.z);
+    let h = r.g.player.pos.y - game::prelude::EYE;
+    r.g.player.yaw = 0.0;
+    r.g.way_in_door = Some(engine::math::Vec3::new(x, h, z));
+    play(&mut r, 3.0, |_| {});
+    let w = windows(&r.pcm);
+    let bed = median(&w[30..]);
+    let marks = vec![3.0];
+    // the slam: the door's own sound, played from the door as the entry does
+    r.g.play_from(x, h + 1.0, z, 6.0, 1.0, 0.0, |g| g.sfx_door_slam());
+    play(&mut r, 1.2, |_| {});
+    let w = windows(&r.pcm);
+    let slam = w[60..].iter().copied().fold(0.0f64, |m, v| m.max(v));
+    // the rattle: the latch tried and not giving, at the door
+    let t1 = r.pcm.len() as f64 / 2.0 / SR;
+    r.g.play_from(x, h + 1.1, z, 3.0, 1.0, 0.0, |g| g.sfx_door_rattle());
+    play(&mut r, 1.2, |_| {});
+    let w = windows(&r.pcm);
+    let i = (t1 / 0.05) as usize;
+    let rattle = w[i..].iter().copied().fold(0.0f64, |m, v| m.max(v));
+    println!("the slam {:.1} dB over the bed, the rattle {:.1} dB", db(slam / bed), db(rattle / bed));
+    save("way_in_door_4242_L1", &r.pcm, &marks);
+    assert!(slam > bed * 3.0, "the slam is heard: {:.1} dB over the bed", db(slam / bed));
+    assert!(rattle > bed * 2.5, "the rattle is heard: {:.1} dB over the bed", db(rattle / bed));
+    // the slam answers as a sudden sound: the body's catch of breath is the
+    // asides' own tests' (`tests/asides.rs`)
+}

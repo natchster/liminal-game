@@ -610,4 +610,43 @@ fn the_choice_at_the_door() {
     assert_eq!(g2.menu.note, "Her last message was a photograph of this door. No words with it.");
     answer_the_door(&mut g2, true);
     assert_eq!(g2.state, "transition", "follow goes through");
+    // (W14: through the door - the slam, the shut door, the arrival's own
+    // line. The schedule's 1.4 s, then the first floor)
+    for _ in 0..120 {
+        step(&mut g2);
+    }
+    assert_eq!(g2.level_num, 1, "the first floor begun");
+    assert!(g2.came_by_way_in, "the run came through the way in");
+    // the door slams shut the instant you are through: a sound from behind
+    // you, posted as a sudden sound - the body's catch of breath answers it
+    assert!(g2.asides.log.iter().any(|l| l.1.contains("startle:bang")), "the slam startled the body: {:?}", g2.asides.log);
+    // the door stands there, shut, at the arrival's back
+    let door = g2.way_in_door.expect("the shut door stands");
+    // a few steps: the arrival's own line, the asides' shaken
+    g2.player.pos.x += 4.0;
+    for _ in 0..240 {
+        step(&mut g2);
+    }
+    assert!(g2.asides.log.iter().any(|l| l.1.contains("arrive:door_in")), "the first arrival's own line: {:?}", g2.asides.log);
+    // E tries the door: the latch rattles, no success, and the word with it
+    // once
+    g2.player.pos.x = door.x - 1.0;
+    g2.player.pos.y = g2.floor_y_at(door.x, door.z) + game::prelude::EYE;
+    g2.player.pos.z = door.z;
+    g2.key_down("KeyE", false);
+    step(&mut g2);
+    g2.key_up("KeyE");
+    assert!(g2.asides.log.iter().any(|l| l.1.contains("uncanny:shut_door")), "the word at the door: {:?}", g2.asides.log);
+    // and only once: a second try rattles again, the word never asked again
+    // (the aside system's own retries of an unsaid line are not the door's
+    // asking)
+    let posts = g2.asides.log.iter().filter(|l| l.1.contains("wait:uncanny:shut_door")).count();
+    g2.key_down("KeyE", false);
+    step(&mut g2);
+    g2.key_up("KeyE");
+    for _ in 0..90 {
+        step(&mut g2);
+    }
+    let posts2 = g2.asides.log.iter().filter(|l| l.1.contains("wait:uncanny:shut_door")).count();
+    assert_eq!(posts, posts2, "the word asked once");
 }

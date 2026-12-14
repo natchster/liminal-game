@@ -543,6 +543,38 @@ impl Game {
     /// green light). The doors are the asset pipeline's (`core_props::doors`;
     /// `assets/src/props/exit_door/`, `steel_door/`), held to their rules
     /// (`place_by_layout`, "way down").
+    /// The door the way in came through, shut behind you on the Building's
+    /// first floor (W14): a steel door in the mass wall at the arrival's
+    /// back, no sign and no light over it — not a way down. It never opens:
+    /// E tries it, the latch rattles, and once the word with it.
+    pub(crate) fn build_way_in_door(&mut self, spot: &WallSpot) {
+        let dg = group();
+        dg.position().copy(&spot.pos);
+        dg.rotation().y = spot.yaw;
+        doors::steel_door(&dg, doors::SteelSide::Service);
+        self.world.add(&dg);
+        let at = spot.pos + spot.normal * 0.9;
+        let use_at = Vec3::new(at.x, spot.pos.y + EYE, at.z);
+        self.way_in_door = Some(use_at);
+        let rattle_at = Vec3::new(spot.pos.x, spot.pos.y + 1.1, spot.pos.z);
+        self.interact(
+            use_at,
+            1.7,
+            "[E] TRY THE DOOR",
+            |_| true,
+            move |g| {
+                // the latch rattles, the door does not give (`sfx_door_rattle`)
+                g.play_from(rattle_at.x, rattle_at.y, rattle_at.z, 3.0, 1.0, 0.0, |g| g.sfx_door_rattle());
+                // the word with it, once (a man says it once; after that he
+                // only rattles)
+                if !g.way_in_door_word {
+                    g.way_in_door_word = true;
+                    g.aside(crate::audio::asides::Use::Uncanny, "shut_door");
+                }
+            },
+        );
+    }
+
     pub(crate) fn build_exit_door(&mut self, spot: &WallSpot) {
         let g = self;
         let to_stairs = level_has_stairwell(g, g.level_num);

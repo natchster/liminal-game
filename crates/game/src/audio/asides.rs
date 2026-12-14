@@ -207,6 +207,7 @@ impl Use {
             // (and the Stairwell, entered from its floor; not the Loop, where
             // a word would point at its door)
             Use::Arrive => &[
+                "door_in",
                 "well",
                 "stair_halls",
                 "works",
@@ -236,7 +237,7 @@ impl Use {
             // figure across the void turns its back; the hole's touch, a dead
             // machine's flap and the print on its glass, a lift's car going
             // by, a candle's two notes, a window's pane ticking
-            Use::Uncanny => &["knock_back", "figure", "hole", "flap", "lift", "candle", "pane"],
+            Use::Uncanny => &["knock_back", "figure", "hole", "flap", "lift", "candle", "pane", "shut_door"],
             // someone else's camp, the first time you come near one; a note
             // picked up; one of the Showroom's beds come upon
             Use::Found => &["camp", "note", "bed"],
@@ -670,6 +671,10 @@ impl Game {
     /// What a floor's arrival is said about: its place
     pub fn arrival_subject(&self) -> &'static str {
         match (self.level_num, self.level_scp.as_deref()) {
+            // the run's first floor through the way in keeps its own line
+            // (W14): the Building seen for the first time from a door in a
+            // tunnel wall — the asides' shaken, not the rooms' quiet
+            (1, _) if self.came_by_way_in => "door_in",
             (1, _) => "well",
             (2, _) => "stair_halls",
             (3, _) => "works",

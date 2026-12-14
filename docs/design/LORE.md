@@ -214,7 +214,11 @@ know (`docs/design/WAY_IN.md`; the place itself, `crates/jahamun`).
   through without it. Through the door is
   the Building, the first of its floors, and the way back is gone. Whether
   the tunnel was ever longer than 485 m, or only for her, and for you, is
-  never said.
+  never said. The door you came through shuts behind you — a slam from
+  the wall at your back, a metre off, as you come through — and it never
+  opens again: you can try it, the latch rattles and the door does not
+  give, and you say the word for it once. This is the way back being
+  gone, made a thing you can stand in front of.
 - The way in is not a level: no number, no card, no creature, no danger.
   It comes once a run, from the title.
 - **The way out** (`WAY_IN.md` W13). The door asks, and the other answer

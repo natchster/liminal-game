@@ -497,6 +497,17 @@ impl Game {
         self.blip(rand2(900.0, 1400.0), 0.06, "sine", 0.08, None, 0.0, 0.0);
         self.blip(rand2(200.0, 400.0), 0.15, "sine", 0.05, None, 0.03, 0.0);
     }
+    /// A door's latch tried and not giving (the way in's shut door, W14):
+    /// the handle forced against its stop, the leaf shifting a hand's width
+    /// in its frame and coming back, the latch's clack — and no give
+    pub fn sfx_door_rattle(&self) {
+        self.noise_burst(0.04, rand2(1500.0, 2400.0), 7.0, 0.16, "bandpass", None, 0.0, 0.0);
+        self.blip(rand2(140.0, 190.0), 0.09, "sine", 0.16, None, 0.05, 0.0);
+        self.noise_burst(0.05, rand2(1200.0, 2000.0), 6.0, 0.12, "bandpass", None, 0.28, 0.0);
+        self.blip(rand2(120.0, 170.0), 0.1, "sine", 0.14, None, 0.33, 0.0);
+        self.noise_burst(0.03, rand2(2200.0, 3200.0), 8.0, 0.14, "bandpass", None, 0.42, 0.0);
+        self.blip(rand2(1600.0, 2200.0), 0.02, "square", 0.06, None, 0.46, 0.0);
+    }
     /// The Building's own far-off sounds (`BUILDING_EVENTS`): nothing walks
     /// there (`LORE.md`), so what recurs is the place itself. A groan of
     /// the structure under load: two detuned low voices gliding down, and

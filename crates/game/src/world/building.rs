@@ -958,6 +958,14 @@ impl Game {
             yaw: (-fx).datan2(-fz),
         };
         self.build_exit_door(&spot);
+        // the door you came through, shut behind you (W14): in the mass wall
+        // at the arrival's back, steel, its face to the spawn — visible, shut,
+        // and never opening again (the way back is gone, made physical)
+        if self.came_by_way_in {
+            let (sx, sz) = plan.spawn;
+            let pos = Vec3::new(self.wx(sx) - CELL / 2.0 + 0.06, self.floor_y_of(sx, sz), self.wz(sz));
+            self.build_way_in_door(&WallSpot { pos, normal: Vec3::new(1.0, 0.0, 0.0), yaw: PI / 2.0 });
+        }
         // the Works' door, the last of the Building's: small in its wall, and
         // the rooms' yellow round it, warm (her page there: "a small door that
         // was warm behind it")
