@@ -1,6 +1,6 @@
 ---
 name: mcode-critic
-description: Run MiniMax Code's CLI (mcode) headless, on MiniMax-M4, as a second reviewer from another model family that measures what it sees - the art critic on blind A/B pairs with the style's numeric bands, the visual playtest inspector hunting tiling and flatness, and the known-answer calibration that measures it. Use it when a blind review wants a second family's eyes or a playtest a second inspector; never on a MiniMax Code session's own work.
+description: Run MiniMax Code's CLI (mcode) headless, on MiniMax-M4, as a second reviewer from another model family that looks first and measures second - the art critic on blind A/B pairs held to the genre's bar (cheap assets, varied and real textures, light that belongs to the place) and the style's numeric bands, the visual playtest inspector hunting tiling and flatness, and the known-answer calibration that measures it. Use it when a blind review wants a second family's eyes or a playtest a second inspector; never on a MiniMax Code session's own work.
 ---
 
 # The MiniMax critic
@@ -22,12 +22,15 @@ A reviewer under `.claude/agents/` is a brief; any model can hold it.
 MiniMax Code — mcode — is a coding agent of another model family whose
 CLI runs one task headless, so from this session it is the second
 reviewer `visual-review` step 3 asks for (same-model judges share blind
-spots) and a second inspector over a visual playtest. It is a bench
-where the Claude critic is an eye: M4's documented strength is
-verifying rendered output programmatically, frame by frame and pixel by
-pixel, and it interleaves thinking with tool calls — so it measures
-what it sees (colour, light, tiling, flatness, sharpness) with code it
-writes in its own folder, and says the numbers beside its judgement.
+spots) and a second inspector over a visual playtest. It is a vision
+model that looks first and measures second: M4 takes images and video
+natively, and its documented strength is verifying rendered output
+programmatically, frame by frame and pixel by pixel — so it sees the
+frame, then computes what it saw (colour, light, tiling, flatness,
+sharpness) with code it writes in its own folder, and says the numbers
+beside its judgement. It is held, as any reviewer, to the genre's bar:
+no cheap assets, textures varied and real, light that belongs to the
+place, a frame that would pass in a good liminal-horror game.
 The two critics run side by side, neither grading the other; the
 frames leave the machine either way, and people have the last word.
 
@@ -36,13 +39,18 @@ frames leave the machine either way, and people have the last word.
    own family — the `glm-vision` reviewer for a GLM session — and when
    the change matters (the verdict of record, a change of look that will
    be kept, a playtest's record round), this critic runs, at `--effort
-   high`. A blind review's verdict matters (`visual-review`, its step
-   3), a playtest's flags want a second reader (`visual-playtest`, step
-   6), or a reviewer is to be measured (`cargo xtask calibrate`). What
+   high`. Below both tiers, a frame that is merely broken while
+   iterating is not a review at all: it is triage (`triage-shot`,
+   seconds, unblinded, the picture only) — never this critic. A blind
+   review's verdict matters (`visual-review`, its step 3), a
+   playtest's flags want a second reader (`visual-playtest`, step 6),
+   or a reviewer is to be measured (`cargo xtask calibrate`). What
    it adds over the first critic is the part a question of taste cannot
-   reach: the style's numeric bands held to both sides of a pair, the
-   difference localised to its pixels, and the tiling, flatness and
-   speckle no detector measures. From a MiniMax Code session the critic
+   reach: the genre's bar — whether a frame would pass in a good
+   liminal-horror game, with the cheap assets, unvaried textures and
+   light that does not belong named — the style's numeric bands held
+   to both sides of a pair, the difference localised to its pixels,
+   and the tiling, flatness and speckle no detector measures. From a MiniMax Code session the critic
    is of the same family, not another: say so, and let the user choose
    the model or the in-session reviewer. Never on a MiniMax Code
    session's own work.
@@ -68,7 +76,12 @@ frames leave the machine either way, and people have the last word.
    reviewer of record), `--effort low` for a cheap pass over many
    pairs (no temperature or top-p on M4; there is nothing to tune). M4
    takes four attachments a message, so a set of frames is read from
-   the folder, not attached. Expect minutes, not seconds: 24 pairs ran
+   the folder, not attached — and it takes video as well as images: a
+   sequence whose motion or light over time is the question (a
+   cutscene, a recorded walk) goes in as one file, an mp4 built from
+   its frames (ffmpeg -framerate 10 -i DIR/frame_%04d.png clip.mp4,
+   under 50 MB a file) and passed with `--file`; the addendum's
+   criteria apply to it frame by frame. Expect minutes, not seconds: 24 pairs ran
    five to eight minutes and about a million tokens (most cached), a
    floor of 180 views about seven — about twenty cents a run at list.
    At `--effort low` the same pairs judged the same in a sixth of the
@@ -107,29 +120,48 @@ frames leave the machine either way, and people have the last word.
    The addendum, verbatim:
 
    ```text
-   You are also a bench, not only an eye. Your strength is measuring
-   what you see: write and run code in this folder, and let the
-   numbers stand beside your judgement.
+   You are a vision model: the eye comes first, the bench second.
+   Look at every image before any script runs, and say what you see;
+   the numbers follow the eyes, they never replace them. Write and run
+   code in this folder to measure, and let the numbers stand beside
+   your judgement.
 
    For every pair, and every frame you judge:
 
-   1. Measure each side: colourfulness (Hasler-Susstrunk on 8-bit sRGB,
-      the scale of the style's ceilings), mean relative luminance
-      (0-1, linear), deep-shadow share (pixels under a sixteenth of
-      full brightness), contrast (the spread of luminance), and
-      sharpness (variance of the Laplacian) where a side looks soft.
-      Say the numbers in your evidence.
-   2. Localise the difference: pixel-diff the two sides (the share of
+   1. The genre's bar. Ask of the whole frame whether it would pass as
+      a frame from a good liminal-horror game - the genre's corridor,
+      its yellow rooms done well, the empty-places photography it
+      comes from - and name what would give it away as a cheap one:
+      - a cheap asset: a thing that looks bought, not made - a
+        plastic primitive, a prop of one flat colour with no wear, an
+        asset-store silhouette among photographed surfaces;
+      - texture variety and realism: the same map on two
+        neighbouring things, a repeat that shows within one glance,
+        grime that repeats identically, a texture too
+        low-resolution for how close it is, a seam in a photograph;
+      - light: whether it belongs to the place - one direction, a
+        falloff, contact shadows where things stand, real darkness
+        kept, nothing glowing that should not, no flat wash that
+        kills the depth.
+      Say, for each frame you judge, where it stands against that
+      bar: on par, or what keeps it off it.
+   2. Measure each side: colourfulness (Hasler-Susstrunk on 8-bit
+      sRGB, the scale of the style's ceilings), mean relative
+      luminance (0-1, linear), deep-shadow share (pixels under a
+      sixteenth of full brightness), contrast (the spread of
+      luminance), and sharpness (variance of the Laplacian) where a
+      side looks soft. Say the numbers in your evidence.
+   3. Localise the difference: pixel-diff the two sides (the share of
       pixels changed, the mean delta, the region where it sits). A pair
       that differs only in a small region is judged on that region; a
       pair that differs nowhere is a tie, whatever the question hopes.
-   3. Hold every side to the style's bands: docs/design/STYLE.md ends
+   4. Hold every side to the style's bands: docs/design/STYLE.md ends
       with a JSON block of look bands (a colourfulness ceiling for any
       frame, a luminance ceiling for level views, a band per zone
       purpose). A side over a ceiling is named in your evidence, even
       when the question is about something else. The numeric look gate,
       not you, is the authority on drift.
-   4. Hunt what an eye alone misses on a big surface:
+   5. Hunt what an eye alone misses on a big surface:
       - tiling: autocorrelate the far surfaces at short offsets; a
         periodic peak (a blotch grid, a seam rhythm) where a surface
         should be unrepeated is a fault;
@@ -140,7 +172,7 @@ frames leave the machine either way, and people have the last word.
         nothing rendered;
       - speckle: noise at a vanishing point or along a hard edge is
         aliasing, not texture.
-   5. The verdict does not change: the brief's answer (A, B or tie),
+   6. The verdict does not change: the brief's answer (A, B or tie),
       the brief's JSON at the end. The numbers are evidence, not the
       verdict: a side may measure better and still lose to the
       brief's question, and you say so.

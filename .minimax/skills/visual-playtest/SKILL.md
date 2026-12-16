@@ -112,7 +112,9 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
      record, or after a major change — goes to the `mcode-critic` skill,
      MiniMax-M4 at `--effort high`, a different family that measures what
      it sees. Same-model judges share blind spots: what the quick look
-     passes, the full round still reads.
+     passes, the full round still reads. Below both, a frame that is
+     merely broken while you fix (step 9's loop) is triage, not
+     inspection (`triage-shot`: seconds, the picture only).
    - It is read-only by its own `tools` line; say so anyway.
    - Give it the repository's root (its docs are named from there) and the
      playtest's folder, `target/xtask/playtest/visual/`. Never tell it

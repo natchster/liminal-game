@@ -94,6 +94,7 @@ the brief against the canon to the gates, the evidence and the ledger entry
 | `tune-pacing` | the director: measure from bot runs, change one parameter, compare distributions |
 | `visual-review` | a blind A/B review of frames with a fresh reviewer, both orders, the verdict logged |
 | `mcode-critic` | the full rounds' reviewer (a fast pass stays in the session's own family), through MiniMax Code's headless CLI (mcode, MiniMax-M4 at high effort): the art critic and the playtest inspector as a *measuring* critic — the style's numeric bands, the difference localised to its pixels, the tiling and flatness no detector sees — and the calibration that measures it |
+| `triage-shot` | a frame that looks wrong while iterating, triaged in seconds: one mcode call on MiniMax-M4 at low effort with the frames attached (or the session's own eyes, same prompt) — broken, where in the picture, what kind, one thing to check; debugging, never a verdict |
 | `regen-fixtures` | the only way to re-record reference data, the diff reviewed and the reason kept |
 | `drift-sweep` | the weekly sweep: every gate, the ledger and the scorecard, what people caught turned into checks |
 | `voice-persona` | a voice persona: the canon check, the persona file, its designed reference voice and emotional references |

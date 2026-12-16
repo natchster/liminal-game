@@ -133,6 +133,11 @@ cargo run --release -- --screenshot out.png --from-save FILE.ocsave [--frames 30
 cargo run --release -- --tour DIR --seed 4242 --levels 1,2,3 [--tour-budget 180] [--tour-area x0,z0,x1,z1] --width 640 --height 400   # the visual playtest's renders: the edges' views, gaps and flicker (DIR/L<n>/views.tsv)
 ```
 
+A frame that comes out looking wrong is triaged in seconds, before any
+slower review (`triage-shot`): one call on the frames (up to four), what
+is broken and where in the picture, one thing to check — debugging your
+own render, not a verdict.
+
 Re-recording reference data (only after an intended change; say why in the commit):
 
 ```sh
@@ -259,7 +264,9 @@ inspector's briefs on MiniMax-M4, with the style's numeric bands,
 pixel-localised differences and tiling and flatness checks the eye-only
 critics do not make, scored and calibrated like any reviewer; a fast
 pass stays in the session's own family, `glm-vision` for a GLM
-session). Each ends in its gates, evidence and a `docs/plan/content.json` entry
+session). Below both, a frame that is merely broken while iterating is
+triage, not review (`triage-shot`: seconds, unblinded, one frame's
+picture) — this critic is never that. Each ends in its gates, evidence and a `docs/plan/content.json` entry
 (the playtest in `docs/research/playtests/visual/`).
 
 GitHub issues go through `implement-issue`: read an issue only through its

@@ -6,7 +6,7 @@ generated from it, and the reviewers are copied from here to the machine.
 
 | Here | What | Kept in step by |
 |---|---|---|
-| `skills/<name>/SKILL.md` | the 19 skills. MiniMax Code reads this folder in preference to `.claude/skills/` (same names, the higher-priority root) | `python3 .minimax/sync-skills.py` copies each skill and rewrites the few steps that name Claude Code's agents; `--check` exits 1 when a copy is stale |
+| `skills/<name>/SKILL.md` | the 20 skills. MiniMax Code reads this folder in preference to `.claude/skills/` (same names, the higher-priority root) | `python3 .minimax/sync-skills.py` copies each skill and rewrites the few steps that name Claude Code's agents; `--check` exits 1 when a copy is stale |
 | `agents/<name>/agent.md` | the seven reviewers, read-only | `sh .minimax/install-agents.sh` copies them to `~/.minimax/agents/<name>/agent.md` (`MINIMAX_DATA_DIR` overrides the data directory). MiniMax Code has no project agents, so this is once a machine |
 | `hooks.json`, `hooks/` | the two edit hooks | the user enables them in Settings → Hooks → Project; they run `cargo xtask hook pre-edit` and `post-edit` through `hooks/minimax-hook.sh` |
 

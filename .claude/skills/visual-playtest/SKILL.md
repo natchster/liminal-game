@@ -100,7 +100,9 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
      record, or after a major change — goes to the `mcode-critic` skill,
      MiniMax-M4 at `--effort high`, a different family that measures what
      it sees. Same-model judges share blind spots: what the quick look
-     passes, the full round still reads.
+     passes, the full round still reads. Below both, a frame that is
+     merely broken while you fix (step 9's loop) is triage, not
+     inspection (`triage-shot`: seconds, the picture only).
    - Say it is read-only: its `tools` line does not bind a general-purpose
      agent.
    - Give it the repository's root (its docs are named from there) and the
