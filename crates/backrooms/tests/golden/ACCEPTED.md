@@ -293,3 +293,7 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-14, on top of 192f3cb: frames: tunnel_out_morning, tunnel_out_arch. Reason: the way out's two frames (W13, the tunnel_out cutscene): the walkway under the morning coming up, and the arch from inside as the haze thins
 
 - 2026-12-14, on top of 192f3cb: look anchors: tunnel_out_morning, tunnel_out_arch. Reason: the way out's two frames, with the morning's own bands
+
+- 2026-12-15, on top of 780dba8: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the road's traffic remade (W15): both lanes, whole-road cars, the lofted bodies with their lamps' pools - the tunnel's frames carry the new traffic where the old box cars stood
+
+- 2026-12-16, on top of 780dba8: frames: tunnel_out_morning, tunnel_out_arch. Reason: the cars' lofted ring switched to the house's own dpowf (the deterministic pow) — the bodies' sections a hair different, the traffic the same

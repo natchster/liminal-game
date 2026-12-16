@@ -2296,3 +2296,91 @@ fn the_way_ins_door_slams_and_rattles() {
     // the slam answers as a sudden sound: the body's catch of breath is the
     // asides' own tests' (`tests/asides.rs`)
 }
+
+/// A car passes you on the way in (W15, the road's traffic): the pass is the
+/// kind's own note with the Doppler of its passing — the engine's tone a
+/// step up as it comes and down as it goes (at lane speed past the glass's
+/// distance, about a semitone), the tyres' hiss and the body's rush under
+/// it, the whole a few seconds. The note's fall is measured in the band
+/// under 130 Hz (the engine's own), the low half against the high: the
+/// second half of the pass sits lower than the first. `target/listen/
+/// car_pass_4242.wav` is for a person's ears. No person has listened.
+#[test]
+fn a_car_passes_with_its_own_note_and_the_doppler() {
+    seed_native(0xC5A2_0015);
+    let mut r = start(4242, 1);
+    r.g.debug_tunnel(game::modes::tunnel::START, 0.0, false);
+    // walk on: the traffic runs its own schedule, and a pass sounds when a
+    // car crosses you. Catch the first one's time on the clock.
+    let mut at_pass = 0.0f64;
+    let mut first = 0u32;
+    play(&mut r, 18.0, |g| {
+        g.keys.insert("KeyW".into());
+        if at_pass == 0.0
+            && let Some(t) = g.tunnel.as_ref()
+            && t.sound.passed() > 0
+        {
+            at_pass = t.voice.clock;
+            first = t.sound.passed();
+        }
+    });
+    assert!(at_pass > 0.0, "no car passed in 18 s");
+    // the pass's own 5 s, centred on the crossing (2 s before to 3 after:
+    // it is heard before it is seen abreast and long after)
+    let w0 = ((at_pass - 2.0).max(0.0) / 0.05) as usize;
+    let w1 = ((at_pass + 3.0) / 0.05) as usize;
+    let hi = windows_band(&r.pcm, 60.0, 250.0);
+    let bed = median(&hi[..(w0.saturating_sub(6)).max(3)]);
+    let peak = hi[w0..w1.min(hi.len())].iter().copied().fold(0.0f64, |m, v| m.max(v));
+    // the engine's note: its frequency tracked through the pass (the band
+    // 70-115 Hz's power-weighted centroid, 0.2 s windows at 5 Hz bins): a
+    // step up as the car comes and down as it goes — the Doppler at lane
+    // speed past the glass, about a semitone, laid into the sweep
+    let centroid = |from: f64, to: f64| -> f64 {
+        let (n, hop) = (9600usize, 4800usize);
+        let hann: Vec<f64> = (0..n).map(|i| 0.5 - 0.5 * (2.0 * std::f64::consts::PI * i as f64 / n as f64).dcos()).collect();
+        let (mut cw, mut ce) = (0.0f64, 0.0f64);
+        let mut at = (from * SR) as usize * 2;
+        while at + n * 2 <= r.pcm.len() && at < (to * SR) as usize * 2 {
+            let c = &r.pcm[at..at + n * 2];
+            let x: Vec<f64> = (0..n).map(|i| (c[2 * i] + c[2 * i + 1]) as f64 * 0.5 * hann[i]).collect();
+            for k in 14..=23 {
+                let f = k as f64 * SR / n as f64;
+                if !(70.0..115.0).contains(&f) {
+                    continue;
+                }
+                let (mut re, mut im) = (0.0, 0.0);
+                for (i, &v) in x.iter().enumerate() {
+                    re += v * (2.0 * std::f64::consts::PI * (k * i) as f64 / n as f64).dcos();
+                    im -= v * (2.0 * std::f64::consts::PI * (k * i) as f64 / n as f64).dsin();
+                }
+                let p = re * re + im * im;
+                cw += f * p;
+                ce += p;
+            }
+            at += hop * 2;
+        }
+        if ce > 1e-12 { cw / ce } else { 0.0 }
+    };
+    // (the pass's own sound: the approach's note at its loudest — the
+    // first moments, before the one-shot's decay — then the receding's,
+    // past the closest approach)
+    let t_start = at_pass + 0.05;
+    let t_end = at_pass + 0.7;
+    let t_mid = at_pass + 1.35;
+    let t_end2 = at_pass + 2.0;
+    let early = centroid(t_start, t_end);
+    let late = centroid(t_mid, t_end2);
+    println!("pass {first} at {:.1} s: {:.1} dB over the bed; the note {:.0} Hz then {:.0} Hz", at_pass, db(peak / bed), early, late);
+    if std::env::var("CENTROID_TRACE").is_ok() {
+        let mut at = 0.0f64;
+        while at < 4.0 {
+            let c = centroid(at, at + 0.25);
+            println!("  {:.2}-{:.2} s: {:.0} Hz", at, at + 0.25, c);
+            at += 0.25;
+        }
+    }
+    save("car_pass_4242", &r.pcm, &[at_pass]);
+    assert!(peak > bed * 2.0, "the pass is heard ({:.1} dB over the bed)", db(peak / bed));
+    assert!(early > 92.0 && late < early - 6.0, "the note did not fall across the pass ({early:.0} Hz then {late:.0} Hz)");
+}

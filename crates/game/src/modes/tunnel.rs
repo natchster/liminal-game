@@ -750,19 +750,11 @@ impl Game {
             }
         }
         self.tunnel_sound(clock, feet, open_door);
-        // the cars are seen as they are heard (W9: one event - the visual
-        // car takes the road from `PASS` before its pass to `PASS` after,
-        // the sound's own schedule and place)
-        if let Some(t) = self.tunnel.as_mut() {
-            let next = t.sound.next_car(); // (starts the schedule, sound or not)
-            let k = t.sound.cars + 1;
-            if next > 0.0 && t.sound.cars_seen < k && clock >= next - jahamun::cars::PASS && clock < super::tunnel_voice::CARS_STOP {
-                t.sound.cars_seen = k;
-                let z_pass = t.sound.car_z(k, feet);
-                t.set.car_pass(k, z_pass, 1.0, next, clock);
-            }
-            t.set.update_cars(clock);
-        }
+        // the road's traffic is driven in `tunnel_sound` (each lane's cars
+        // taken onto the road at their entry ends as their times come, the
+        // set placing and driving them, the passes sounding as they happen:
+        // a car one event, seen and heard together, and on the road from
+        // one end to the other — W15)
         if start_look {
             self.start_tunnel_look();
         }

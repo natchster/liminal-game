@@ -207,6 +207,11 @@ struct App {
     /// quit after this many frames (a smoke test of the window)
     quit_after: Option<u64>,
     started: std::time::Instant,
+    /// the road's traffic, driven here as the game's mode drives it: the
+    /// clock and each lane's next car (the entry times)
+    clock: f64,
+    next: [f64; 2],
+    counts: [u32; 2],
 }
 
 impl App {
@@ -261,6 +266,22 @@ impl AppHandler for App {
         let (w, h) = ctx.physical_size();
         set_lens(&self.camera, 62.0, w as f64 / h.max(1) as f64);
         look(&self.camera, eye, self.yaw, self.pitch);
+        // the road's traffic (the game's own schedule, here for the walk and
+        // the set's renders: a car every few seconds a lane, whole-road)
+        self.clock += dt;
+        for (li, lane) in [jahamun::cars::Lane::Near, jahamun::cars::Lane::Far].into_iter().enumerate() {
+            if self.clock >= self.next[li] {
+                self.counts[li] += 1;
+                let k = self.counts[li];
+                let speed = 13.0 + ((k * 31 + 7) % 7) as f64 * 0.35;
+                // (the car takes the road at its entry end now, and drives
+                // it whole; a pass sounds when it crosses the eye)
+                self.set.car_take_road(lane, k, speed, lane.entry(), self.clock, self.clock);
+                let base = if self.clock < 50.0 { 5.0 } else { 5.0 + (self.clock - 50.0).min(40.0) * 0.22 };
+                self.next[li] = self.clock + base * (0.7 + 0.6 * (k as f64 * 0.618_034).fract());
+            }
+        }
+        let _ = self.set.update_cars(self.clock, eye[2]);
         self.set.update(Vec3::new(eye[0], eye[1], eye[2]));
         if self.shot {
             self.shot = false;
@@ -339,6 +360,62 @@ impl AppHandler for App {
     }
 }
 
+/// (the game's `tunnel_sound` own functions, mirrored here for the set's
+/// pre-roll renders: the schedule is the game's, but a shot of the set
+/// drives the same road)
+fn underway(lane: usize) -> Vec<(u32, f64)> {
+    let base = if lane == 0 { 5.0 } else { 9.0 };
+    let transit = (jahamun::cars::ROAD_Z1 - jahamun::cars::ROAD_Z0) / 13.6;
+    let under = (transit / base) as u32;
+    (1..=under).map(|k| (k, -((under.saturating_sub(k)) as f64) * base)).collect()
+}
+
+fn flow(t: f64) -> f64 {
+    13.6 + 0.7 * (t / 61.0).dsin()
+}
+
+/// The road's traffic driven to the clock `t0` (a shot's or a bench's own
+/// pre-roll): the schedule the game's `tunnel_sound` runs, mirrored — each
+/// lane's cars already under way when the road is first drawn, back-dated
+/// from their entry ends, then each new car as its time comes, the set
+/// driving them to the clock.
+fn drive_traffic(set: &mut jahamun::Set, t0: f64, eye_z: f64) {
+    let mut clock = 0.0f64;
+    let mut next = [f64::MAX, f64::MAX];
+    let mut counts = [0u32; 2];
+    for li in 0..2 {
+        for (k, entered) in underway(li) {
+            let speed = flow(entered) + ((k * 13 + 5) % 11) as f64 * 0.02;
+            set.car_take_road(
+                if li == 0 { jahamun::cars::Lane::Near } else { jahamun::cars::Lane::Far },
+                k,
+                speed,
+                if li == 0 { jahamun::cars::ROAD_Z0 } else { jahamun::cars::ROAD_Z1 },
+                entered,
+                clock,
+            );
+            counts[li] = counts[li].max(k);
+        }
+        let base = if li == 0 { 5.0 } else { 9.0 };
+        next[li] = base * 0.7;
+    }
+    while clock < t0 {
+        clock += 1.0 / 60.0;
+        for (li, lane) in [jahamun::cars::Lane::Near, jahamun::cars::Lane::Far].into_iter().enumerate() {
+            if clock >= next[li] {
+                counts[li] += 1;
+                let k = counts[li];
+                let speed = flow(clock) + ((k * 13 + 5) % 11) as f64 * 0.02;
+                set.car_take_road(lane, k, speed, lane.entry(), clock, clock);
+                let base = if clock < 50.0 { 5.0 } else { 5.0 + (clock - 50.0).min(40.0) * 0.22 };
+                let b = if li == 0 { base } else { base * 1.8 };
+                next[li] = clock + b * (0.7 + 0.6 * (k as f64 * 0.618_034).fract());
+            }
+        }
+        let _ = set.update_cars(clock, eye_z);
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if flag(&args, "--help") || flag(&args, "-h") {
@@ -393,6 +470,11 @@ fn main() {
         if let Some(f) = arg(&args, "--fov").and_then(|f| f.parse().ok()) {
             v.fov = f;
         }
+        // (the road's traffic runs before the frame, `--t SECONDS` in: a car
+        // is on the road from one end to the other, so a shot taken cold
+        // would show none)
+        let t0 = arg(&args, "--t").and_then(|t| t.parse::<f64>().ok()).unwrap_or(0.0);
+        drive_traffic(&mut set, t0, v.eye[2]);
         let mut r = renderer();
         let img = render(&mut r, &mut set, &scene, &camera, &v);
         write_png(&path, &img);
@@ -415,6 +497,9 @@ fn main() {
         let lens = Lens::new();
         for (name, mut v) in views() {
             (v.w, v.h) = (1920, 1080);
+            // (the road carries its traffic for the bench as for a shot: the
+            // cars' bodies, lamps and lights cost what a real frame's do)
+            drive_traffic(&mut set, 12.0, v.eye[2]);
             let _ = render(&mut r, &mut set, &scene, &camera, &v);
             let target = r.offscreen_target(v.w, v.h);
             let t = std::time::Instant::now();
@@ -479,6 +564,9 @@ fn main() {
         frame: 0,
         quit_after: arg(&args, "--frames").and_then(|n| n.parse().ok()),
         started: std::time::Instant::now(),
+        clock: 0.0,
+        next: [4.0, 9.0],
+        counts: [0, 0],
     };
     app.go(arg(&args, "--spawn").as_deref().unwrap_or("top"));
     engine::app::run(
