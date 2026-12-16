@@ -142,15 +142,17 @@ impl Car {
     /// A car of `kind` built: the lofted body, the glasshouse, the wheels
     /// with their rims, the mirrors, the lamps and their light
     fn build(kind: Kind) -> (Obj, Obj, Obj) {
-        // the kind's own numbers: its length, its roof's height, its width
-        // (the paint is the kit's colormap's own, the night tinting it)
-        let (len, roof, w) = match kind {
+        // the kind's own numbers: its length, its roof's height, its width,
+        // and its night paint over the kit's colormap (the colour a whisper
+        // the lamps catch: a grey-blue sedan, a near-black SUV - half the
+        // cars on any Korean road - and the city's orange taxi)
+        let (len, roof, w, paint_hex) = match kind {
             // (a full-size sedan: a Grandeur's proportions)
-            Kind::Sedan => (4.95, 1.44, 0.95),
+            Kind::Sedan => (4.95, 1.44, 0.95, 0xb4bac2),
             // (an SUV: a Sorento's — taller, its rails in the model)
-            Kind::Suv => (4.8, 1.74, 0.99),
-            // (the taxi: the sedan's body)
-            Kind::Taxi => (4.95, 1.44, 0.95),
+            Kind::Suv => (4.8, 1.74, 0.99, 0x767c84),
+            // (the taxi: the sedan's body in the city's orange)
+            Kind::Taxi => (4.95, 1.44, 0.95, 0xd9902f),
         };
         let g = group();
         let nose = -len / 2.0;
@@ -174,7 +176,7 @@ impl Car {
             let colr = Canvas::from_jpeg(crate::assets::texture("car_colormap.jpg").expect("the cars' colormap"))
                 .expect("the cars' colormap is not a JPEG")
                 .to_tex();
-            let paint = phong!({ map: colr.clone(), color: 0x949aa2, specular: 0xdfe4e8, shininess: 110.0, emissive: Color::rgb_linear(0.05, 0.052, 0.056) });
+            let paint = phong!({ map: colr.clone(), color: paint_hex, specular: 0xdfe4e8, shininess: 110.0, emissive: Color::rgb_linear(0.05, 0.052, 0.056) });
             let glass = phong!({ color: 0x1a232c, specular: 0xd8e2ea, shininess: 200.0, emissive: Color::rgb_linear(0.02, 0.022, 0.026) });
             let tyre = phong!({ map: colr, color: 0x555a60, specular: 0x505860, shininess: 70.0 });
             let rim = phong!({ color: 0x2a2e33, specular: 0xc8d0d6, shininess: 160.0 });
@@ -379,6 +381,7 @@ impl crate::Set {
         let z0 = z_enter + lane.dir() * speed * (t_now - t_enter);
         root.position().z = z0;
         let car = Car { kind: Kind::of(k), lane, root, light, fill, speed, z_enter, t_enter, z_prev: z0, crossed: false };
+
         self.root.add(&car.root);
         self.cars.push(car);
     }

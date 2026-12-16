@@ -301,3 +301,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-17, on top of 197d63e: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars remade again (W16): the Blender-modelled bodies with the kit's colormap paint, the lamp-wash fill, the softer pools and shadows - the tunnel's frames carry them where the lofted cars stood
 
 - 2026-12-17, on top of 197d63e: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars' final material state (W16): the night tint on the kit's colormap paint, the lamp-wash fill's level, the mirrors out, the glows halved
+
+- 2026-12-17, on top of 512a032: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars' per-kind night paints over a neutral flake colormap (W16): the grey-blue sedan, the near-black SUV, the orange taxi with its lit Korean roof sign
