@@ -297,3 +297,7 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-15, on top of 780dba8: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the road's traffic remade (W15): both lanes, whole-road cars, the lofted bodies with their lamps' pools - the tunnel's frames carry the new traffic where the old box cars stood
 
 - 2026-12-16, on top of 780dba8: frames: tunnel_out_morning, tunnel_out_arch. Reason: the cars' lofted ring switched to the house's own dpowf (the deterministic pow) — the bodies' sections a hair different, the traffic the same
+
+- 2026-12-17, on top of 197d63e: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars remade again (W16): the Blender-modelled bodies with the kit's colormap paint, the lamp-wash fill, the softer pools and shadows - the tunnel's frames carry them where the lofted cars stood
+
+- 2026-12-17, on top of 197d63e: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars' final material state (W16): the night tint on the kit's colormap paint, the lamp-wash fill's level, the mirrors out, the glows halved

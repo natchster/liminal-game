@@ -294,6 +294,7 @@ and its evidence; after the last, a code and design review.
 | W13 | Not following: the way out, the medal, the title (`CUTSCENES.md`) - done |
 | W14 | Through the door: the shock, the slam, the door that will not open - done |
 | W15 | The cars on the road, remade: the lofted bodies, both lanes, the whole road, the Doppler'd pass - done |
+| W16 | The cars modelled in the local Blender: the wells, the spoked rims, the kit's colormap, the lamp-wash - done |
 | review W | Code and design review of W8–W14 |
 
 ## Done

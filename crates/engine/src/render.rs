@@ -1370,27 +1370,40 @@ impl Renderer {
         if let Some(p) = &m.portal {
             mu.portal = p.borrow().f;
         }
-        // light list: lights whose reach touches this object
+        // light list: lights whose reach touches this object, the nearest
+        // 96 of them (a scene can hold more lights than a draw's list: the
+        // set's bars are hundreds, and a thing that carries its own - a car
+        // its headlamps' wash - must not lose them to the count)
         let mut ll = LightListU { count: 0, pad: [0; 3], idx: [0; 96] };
         if key.v.kind == 1 || key.v.kind == 2 {
             let (c, r) = (it.sphere.center, it.sphere.radius);
+            let mut near: Vec<(f64, u16)> = vec![];
             for (i, (p, d)) in lights.0.iter().enumerate() {
                 if *d < 0.0 {
                     continue;
                 }
-                if (d.is_infinite() || r < 0.0 || p.distance_to(&c) <= d + r) && (ll.count as usize) < 96 {
-                    ll.idx[ll.count as usize] = i as u16;
-                    ll.count += 1;
+                if d.is_infinite() || r < 0.0 || p.distance_to(&c) <= d + r {
+                    near.push((p.distance_to(&c), i as u16));
                 }
             }
+            let mut near_s: Vec<(f64, u16)> = vec![];
             for (i, (p, d)) in lights.1.iter().enumerate() {
                 if *d < 0.0 {
                     continue;
                 }
-                if (d.is_infinite() || r < 0.0 || p.distance_to(&c) <= d + r) && (ll.count as usize) < 96 {
-                    ll.idx[ll.count as usize] = 32768 + i as u16;
-                    ll.count += 1;
+                if d.is_infinite() || r < 0.0 || p.distance_to(&c) <= d + r {
+                    near_s.push((p.distance_to(&c), i as u16));
                 }
+            }
+            near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            near_s.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for (_, i) in near.into_iter().take(96) {
+                ll.idx[ll.count as usize] = i;
+                ll.count += 1;
+            }
+            for (_, i) in near_s.into_iter().take((96 - ll.count as usize).min(96)) {
+                ll.idx[ll.count as usize] = 32768 + i;
+                ll.count += 1;
             }
         }
         unsafe {
