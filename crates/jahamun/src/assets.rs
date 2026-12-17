@@ -65,28 +65,27 @@ pub fn car_parts(bin: &[u8]) -> Vec<CarPart> {
     let magic = take(&mut at, 4);
     assert_eq!(magic, b"CARM", "not a car model file");
     let version = u32::from_le_bytes(take(&mut at, 4).try_into().unwrap());
-    assert_eq!(version, 3);
+    assert_eq!(version, 2);
     let count = u32::from_le_bytes(take(&mut at, 4).try_into().unwrap()) as usize;
     for _ in 0..count {
         let name = String::from_utf8_lossy(take(&mut at, 16)).trim_end_matches('\0').to_string();
         let n = u32::from_le_bytes(take(&mut at, 4).try_into().unwrap()) as usize;
-        let mut g = engine::geometry::Geometry::default();
-        g.params = engine::geometry::GeoParams::Buffer;
-        g.id = engine::geometry::next_id();
-        let f32s = |n: usize, at: &mut usize| -> Vec<f32> {
-            let b = take(at, n * 4);
-            b.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect()
-        };
-        g.position = f32s(n * 3, &mut at);
-        g.normal = f32s(n * 3, &mut at);
-        g.uv = f32s(n * 2, &mut at);
-        // the flat triangles indexed (the renderer draws by index)
-        g.index = Some((0..n as u32).collect());
+        let tri = u32::from_le_bytes(take(&mut at, 4).try_into().unwrap()) as usize;
         let geo = Geo::new();
-        geo.set_position(g.position.clone());
-        geo.set_normal(g.normal.clone());
-        geo.set_uv(g.uv.clone());
-        geo.set_index((0..n as u32).collect::<Vec<u32>>());
+        {
+            let mut ge = geo.0.borrow_mut();
+            ge.params = engine::geometry::GeoParams::Buffer;
+            ge.id = engine::geometry::next_id();
+            let f32s = |n: usize, at: &mut usize| -> Vec<f32> {
+                let b = take(at, n * 4);
+                b.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect()
+            };
+            ge.position = f32s(n * 3, &mut at);
+            ge.normal = f32s(n * 3, &mut at);
+            ge.uv = f32s(n * 2, &mut at);
+            let idx: Vec<u32> = take(&mut at, tri * 2).as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c) as u32).collect();
+            ge.index = Some(idx);
+        }
         geo.compute_bounding_sphere();
         out.push(CarPart { name, geo });
     }

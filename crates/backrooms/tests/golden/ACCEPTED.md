@@ -303,3 +303,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-17, on top of 197d63e: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars' final material state (W16): the night tint on the kit's colormap paint, the lamp-wash fill's level, the mirrors out, the glows halved
 
 - 2026-12-17, on top of 512a032: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars' per-kind night paints over a neutral flake colormap (W16): the grey-blue sedan, the near-black SUV, the orange taxi with its lit Korean roof sign
+
+- 2026-12-17, on top of e90c6c1c: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars' triage round (W17): the rounded bumper and tail, the shutline creases, the wheel wells above the road, the widths tuned, the lamps and glows dimmed off the clip, the wheels' rims lifted to visibility

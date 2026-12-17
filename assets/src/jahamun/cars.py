@@ -95,16 +95,32 @@ def body_cage(L, WB, belt, roof, W, arch_r=0.44):
         for i in range(n):
             a, b = si * n + i, si * n + (i + 1) % n
             faces.append((a, b, b + n, a + n))
-    # close the nose and the tail
-    for si, out in ((0, True), (stations - 1, False)):
-        mid = (sum(verts[si * n + k][0] for k in range(n)) / n,
-               ys[si],
-               sum(verts[si * n + k][2] for k in range(n)) / n)
-        base = len(verts)
+    # the ends closed not flat but rounded: three stations of shrinking
+    # rings each - the bumper's face and the tail's own - then a small cap
+    ends = [
+        [(-L / 2.0 - 0.09, 0.66, 0.33, 0.64), (-L / 2.0 - 0.17, 0.38, 0.38, 0.52), (-L / 2.0 - 0.22, 0.12, 0.42, 0.46)],
+        [(L / 2.0 + 0.09, 0.66, 0.33, 0.64), (L / 2.0 + 0.17, 0.38, 0.38, 0.52), (L / 2.0 + 0.22, 0.12, 0.42, 0.46)],
+    ]
+    for (ei, sts) in enumerate(ends):
+        prev = (stations - 1) * n
+        for (k, (y, ws, foot, top)) in enumerate(sts):
+            r = ring(W * ws, foot, top)
+            base = len(verts)
+            for (x, z) in r:
+                verts.append((x, y, z))
+            p0 = prev if k == 0 else base - n
+            for i in range(n):
+                a, b = p0 + i, p0 + (i + 1) % n
+                faces.append((a, b, base + (i + 1) % n, base + i))
+            prev = base
+        # the last ring capped
+        base = len(verts) - n
+        mid = (0.0, y, (foot + top) / 2.0)
+        ci = len(verts)
         verts.append(mid)
         for i in range(n):
-            a, b = si * n + i, si * n + (i + 1) % n
-            faces.append((base, a, b) if out else (base, b, a))
+            a, b = base + i, base + (i + 1) % n
+            faces.append((ci, a, b) if ei == 0 else (ci, b, a))
     return verts, faces
 
 def glass_cage(L, belt, roof, W):
@@ -221,20 +237,34 @@ def bake(ob, name):
 
 def build_kind(kind):
     (L, WB, belt, roof, W) = {
-        'sedan': (4.95, 2.9, 0.94, 1.44, 0.95),
-        'suv': (4.80, 2.8, 1.02, 1.74, 0.99),
-        'taxi': (4.95, 2.9, 0.94, 1.44, 0.95),
+        'sedan': (4.95, 2.9, 0.94, 1.44, 1.06),
+        'suv': (4.80, 2.8, 1.02, 1.74, 0.86),
+        'taxi': (4.95, 2.9, 0.94, 1.44, 1.06),
     }[kind]
     parts = []
     # the body: the cage, subsurf, the boolean wells, smooth, UVs
     bv, bf = body_cage(L, WB, belt, roof, W)
     body = mesh_from(bv, bf, 'body')
+    # the shutlines creased: the edge loops at the hood's, the doors' and
+    # the trunk's boundaries - the panel gaps a car's shading reads by
+    stations = 10
+    crease = body.data.attributes.get('crease_edge')
+    if crease is None:
+        crease = body.data.attributes.new('crease_edge', 'FLOAT', 'EDGE')
+    for f_line in (0.18, 0.33, 0.44, 0.55, 0.80):
+        si = round(f_line * (stations - 1))
+        y_line = -L / 2.0 + L * si / (stations - 1)
+        for ei, e in enumerate(body.data.edges):
+            v0, v1 = e.vertices
+            y0, y1 = body.data.vertices[v0].co.y, body.data.vertices[v1].co.y
+            if abs(y0 - y_line) < 0.02 and abs(y1 - y_line) < 0.02:
+                crease.data[ei].value = 1.0
     md = body.modifiers.new('subsurf', 'SUBSURF')
     md.levels = 2
     md.subdivision_type = 'CATMULL_CLARK'
     body = bake(body, 'body_s')
     for wy in (-L / 2.0 + L / 2.0 - WB / 2.0, -L / 2.0 + L / 2.0 + WB / 2.0):
-        bpy.ops.mesh.primitive_cylinder_add(location=(0.0, wy, 0.345), rotation=(0, math.pi / 2, 0), radius=0.47, depth=W * 2 + 0.3)
+        bpy.ops.mesh.primitive_cylinder_add(location=(0.0, wy, 0.40), rotation=(0, math.pi / 2, 0), radius=0.42, depth=W * 2 + 0.3)
         cutter = bpy.context.active_object
         mod = body.modifiers.new('well', 'BOOLEAN')
         mod.operation = 'DIFFERENCE'

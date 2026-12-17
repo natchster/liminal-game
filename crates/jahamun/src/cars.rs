@@ -178,8 +178,8 @@ impl Car {
                 .to_tex();
             let paint = phong!({ map: colr.clone(), color: paint_hex, specular: 0xdfe4e8, shininess: 110.0, emissive: Color::rgb_linear(0.05, 0.052, 0.056) });
             let glass = phong!({ color: 0x1a232c, specular: 0xd8e2ea, shininess: 200.0, emissive: Color::rgb_linear(0.02, 0.022, 0.026) });
-            let tyre = phong!({ map: colr, color: 0x555a60, specular: 0x505860, shininess: 70.0 });
-            let rim = phong!({ color: 0x2a2e33, specular: 0xc8d0d6, shininess: 160.0 });
+            let tyre = phong!({ color: 0x1e2126, specular: 0x30363c, shininess: 40.0, emissive: Color::rgb_linear(0.03, 0.031, 0.034) });
+            let rim = phong!({ color: 0x868e96, specular: 0xd8e0e6, shininess: 160.0, emissive: Color::rgb_linear(0.13, 0.134, 0.14) });
             for part in parts {
                 let mat = match part.name.as_str() {
                     "body" => paint.clone(),
@@ -202,20 +202,20 @@ impl Car {
         // nose toward -z: the light ahead of it. The bars stand proud of
         // the body's faces, at the ends' own planes.)
         for sx in [-1.0, 1.0] {
-            let h = mesh(box_geo!(0.38, 0.07, 0.09), basic_mat!({ color: 0xfff3d8, fog: false }));
+            let h = mesh(box_geo!(0.38, 0.07, 0.09), basic_mat!({ color: 0xd8c8a4, fog: false }));
             h.position().set(sx * (w - 0.34), 0.62, nose - 0.045);
             g.add(&h);
-            let drl = mesh(box_geo!(0.30, 0.025, 0.04), basic_mat!({ color: 0xeef6ff, fog: false }));
+            let drl = mesh(box_geo!(0.30, 0.025, 0.04), basic_mat!({ color: 0xa8b4be, fog: false }));
             drl.position().set(sx * (w - 0.30), 0.55, nose - 0.035);
             g.add(&drl);
             let t = mesh(box_geo!(0.34, 0.06, 0.08), basic_mat!({ color: 0xff2014, fog: false }));
             t.position().set(sx * (w - 0.36), 0.68, -nose + 0.045);
             g.add(&t);
             // the lamp's glow, seen a way off
-            let hg = mesh(plane_geo!(0.62, 0.24), glow_mat(0xffedc4));
+            let hg = mesh(plane_geo!(0.62, 0.24), glow_mat(0xd0b888));
             hg.position().set(sx * (w - 0.34), 0.62, nose - 0.14);
             g.add(&hg);
-            let tg = mesh(plane_geo!(0.5, 0.2), glow_mat(0xff2008));
+            let tg = mesh(plane_geo!(0.5, 0.2), glow_mat(0xc01808));
             tg.position().set(sx * (w - 0.36), 0.68, -nose + 0.14);
             g.add(&tg);
         }
@@ -331,7 +331,9 @@ fn shadow_mat() -> Mat {
 
 /// A lamp's glow at a distance: a small additive plane
 fn glow_mat(hex: u32) -> Mat {
-    basic_mat!({ color: hex, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, opacity: 0.85, side: DoubleSide })
+    // a lamp's halo, not a rectangle: dim, additive, seen a way off (the
+    // near car's own lamp boxes carry the light up close)
+    basic_mat!({ color: hex, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, opacity: 0.4, side: DoubleSide })
 }
 
 /// The taxi's lit vacant sign: the lit box, 빈차 (vacant) on its faces, as
