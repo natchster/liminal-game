@@ -35,7 +35,7 @@ commands and gates. One asset at a time: its dossier is
    assets props --write`; `REGEN=1 cargo test --release -p game --test asset_lint`.
    A model of more than one part carries its own two traps, and both are
    caught before anything else runs: **bake the transforms** — an object
-   placed at its corner and exported from its local vertices lands all
+   placed at its corner and exported in its local vertices lands all
    its copies at the origin (the cars' wheels sat inside the body this
    way while their scenes looked right; `bake` must apply
    `matrix_world`), and **audit the shipped file's part bounds** —
