@@ -37,6 +37,7 @@ const TOOLS: &[&str] = &[
     "xtask",
     "listen",
     "cartt",
+    "proof",
     "voice",
     "texture-sources",
     "asset-refs",
