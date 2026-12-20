@@ -60,13 +60,18 @@ settings in [`docs/design/UI.md`](docs/design/UI.md).
 
 ## The harness
 
-The game is written by coding agents (Claude Code), and the harness they work
-in is part of the project and grows with it: a skill for each kind of content,
-hooks and rules that hold the game's invariants, read-only reviewers that each
-judge one kind of evidence, and gates that every change passes
-([`docs/engineering/AGENTS.md`](docs/engineering/AGENTS.md)). `.minimax/` holds
-the same skills, reviewers and hooks in MiniMax Code's formats, generated
-from `.claude/`. `CLAUDE.md` is the map an agent reads first.
+The game is written by coding agents, and the harness they work in is part
+of the project and grows with it: hooks and rules that hold the game's
+invariants, a skill for each kind of content and each round of its review,
+read-only reviewers that each judge one kind of evidence, and gates that
+every change passes
+([`docs/engineering/AGENTS.md`](docs/engineering/AGENTS.md)). More than one
+model family works in it: GLM and Claude Code sessions write the game (a
+GLM session runs over ACP in Zed, its question tool `acp-ask`), and MiniMax
+Code's M4 is the other family's critic for the rounds of record — no family
+grades its own work. `.minimax/` holds the same skills, reviewers and hooks
+in MiniMax Code's formats, generated from `.claude/`. `CLAUDE.md` is the map
+an agent reads first.
 
 ### The game loop
 

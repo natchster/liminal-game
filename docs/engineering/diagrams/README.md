@@ -3,9 +3,10 @@
 The two pictures of the front page's *The harness* (`README.md`): the
 game loop (a floor's build, one frame's order, the directors) and the
 pipelines (assets, changes and playtests, the gates, the steering loop).
-Each is a hand-written SVG with its own dark ground, so it reads the same
-on a light or a dark page, with system fonts only, a `<title>` and a
-`<desc>` for a reader that cannot see it, no script and nothing fetched.
+Each is a hand-written SVG: a white ground, one ink, system fonts only,
+plain boxes and plain arrows — no rounded cards, no colour beyond the ink
+and the grey of its captions — with a `<title>` and a `<desc>` for a
+reader that cannot see it, no script and nothing fetched.
 
 What they draw is told at length in [`../ARCHITECTURE.md`](../ARCHITECTURE.md)
 (*One frame*, *Building a level*, *Creatures and pacing*),
