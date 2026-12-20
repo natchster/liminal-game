@@ -76,9 +76,14 @@ nothing it says is scored or recorded.
    the picture's fault and stops. What it finds repeatedly (the same
    fault across frames and fixes) is a finding for the record rounds —
    the visual playtest, the blind review — not something to keep
-   triaging around. And when a frame is triaged `fine` but still feels
-   wrong, that is the eye's question, not triage's: take it up the
-   ladder in step 1.
+   triaging around. And when a scene of a multi-part thing looks wrong
+   in a way no single frame can name (`suspect` frames that never get
+   better, a thing that reads whole but hollow), the fault may be
+   beneath the picture — a part misplaced, never drawn where it belongs:
+   take the asset out of the scene and assess it from all sides (the
+   `assess-asset` skill) rather than triaging the dark around it. When
+   a frame is triaged `fine` but still feels wrong, that is the eye's
+   question, not triage's: take it up the ladder in step 1.
 6. **Gates.** None of its own: nothing scored, nothing in a ledger, no
    record. The gates it serves are the ones already in the loop —
    `cargo xtask check --fast` after the fix, evidence for what changed,
