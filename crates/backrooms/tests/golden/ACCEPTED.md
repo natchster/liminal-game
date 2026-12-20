@@ -309,3 +309,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-20, on top of 4b0e4b3e: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars' wheels at their corners (W19): the bake's matrix_world applied - the fatal fault the all-sides assessment found, fixed by the workflow it taught; the wheels housed in their cut arches, the rims and spokes drawn
 
 - 2026-12-20, on top of 01db082b: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars remade from the open models (W21): the Kia K5 sedan and the Kia Sportage SUV at their full detail, the parts by the model's own materials, the wheels transplanted to the K5 - the tunnel's frames carry them
+
+- 2026-12-20, on top of 3fa7ce49: frames: tunnel_in_mid, tunnel_open, tunnel_out_morning, tunnel_out_arch. Reason: the cars' facing and lamps righted (W22): the K5's nose sign fixed (its rear lamps at its -y, the nose at +y - it ran backward), the tail lamps at the model's own housings proud of the body's tail face, the paint a flat even tint

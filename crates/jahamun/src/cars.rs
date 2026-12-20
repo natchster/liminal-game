@@ -114,6 +114,32 @@ pub struct Car {
     crossed: bool,
 }
 
+/// The place of every part of one name in a loaded car, as (y0, y1, z1,
+/// x_mid): where the model keeps that thing — the lamp housings' own
+/// place, for the lit boxes the game adds to them
+fn parts_bounds_yz(parts: &[crate::assets::CarPart], name: &str) -> Option<(f64, f64, f64, f64)> {
+    let mut y0 = f64::MAX;
+    let mut y1 = f64::MIN;
+    let mut z1 = f64::MIN;
+    let mut xa = 0.0f64;
+    let mut any = false;
+    for p in parts {
+        if p.name != name {
+            continue;
+        }
+        any = true;
+        let pos = p.geo.0.borrow().position.clone();
+        for i in (0..pos.len()).step_by(3) {
+            let (x, y, z) = (pos[i] as f64, pos[i + 1] as f64, pos[i + 2] as f64);
+            y0 = y0.min(y);
+            y1 = y1.max(y);
+            z1 = z1.max(z);
+            xa = xa.max(x.abs());
+        }
+    }
+    any.then_some((y0, y1, z1, xa))
+}
+
 impl Car {
     /// Where it is at the way in's clock `t`
     pub fn z_at(&self, t: f64) -> f64 {
@@ -142,17 +168,18 @@ impl Car {
     /// A car of `kind` built: the lofted body, the glasshouse, the wheels
     /// with their rims, the mirrors, the lamps and their light
     fn build(kind: Kind) -> (Obj, Obj, Obj) {
-        // the kind's own numbers: its length, its roof's height, its width,
-        // and its night paint over the kit's colormap (the colour a whisper
-        // the lamps catch: a grey-blue sedan, a near-black SUV - half the
-        // cars on any Korean road - and the city's orange taxi)
+        // the kind's own numbers: its length, its roof's height, its
+        // half-width, and its night paint (the colour a whisper the lamps
+        // catch: a grey-blue sedan, a near-black SUV - half the cars on any
+        // Korean road - and the city's orange taxi). The lengths and widths
+        // are the models' own, so the lamp boxes sit at the real ends
         let (len, roof, w, paint_hex) = match kind {
-            // (a full-size sedan: a Grandeur's proportions)
-            Kind::Sedan => (4.95, 1.44, 0.95, 0xb4bac2),
-            // (an SUV: a Sorento's — taller, its rails in the model)
-            Kind::Suv => (4.8, 1.74, 0.99, 0x767c84),
+            // (the K5's model: 4.84 m, 1.86 across, its roof at 1.44)
+            Kind::Sedan => (4.84, 1.44, 0.93, 0xb4bac2),
+            // (the Sportage's model: 4.32 m, 1.74 across, its roof at 1.74)
+            Kind::Suv => (4.32, 1.74, 0.87, 0x767c84),
             // (the taxi: the sedan's body in the city's orange)
-            Kind::Taxi => (4.95, 1.44, 0.95, 0xd9902f),
+            Kind::Taxi => (4.84, 1.44, 0.93, 0xd9902f),
         };
         let g = group();
         let nose = -len / 2.0;
@@ -164,19 +191,24 @@ impl Car {
         // lighting them (the paint's flake and grime a texture on the
         // body's own UVs, the glass dark and high-gloss, the tyres black,
         // the rims metallic)
-        {
-            let parts = crate::assets::car_parts(crate::assets::car_bin(match kind {
+        let tail_lamp: Option<(f64, f64, f64, f64)> = {
+            let pp = crate::assets::car_parts(crate::assets::car_bin(match kind {
                 Kind::Sedan => "sedan",
                 Kind::Suv => "suv",
                 Kind::Taxi => "taxi",
             }));
-            // the kit's own colormap (the body's panels, the windows dark,
-            // the wheels' rims grey) under the Phong: its own colours, the
-            // night lighting of the place doing the rest
-            let colr = Canvas::from_jpeg(crate::assets::texture("car_colormap.jpg").expect("the cars' colormap"))
-                .expect("the cars' colormap is not a JPEG")
-                .to_tex();
-            let paint = phong!({ map: colr.clone(), color: paint_hex, specular: 0xdfe4e8, shininess: 110.0, emissive: Color::rgb_linear(0.05, 0.052, 0.056) });
+            parts_bounds_yz(&pp, "lamp")
+        };
+        {
+            let parts_car = crate::assets::car_parts(crate::assets::car_bin(match kind {
+                Kind::Sedan => "sedan",
+                Kind::Suv => "suv",
+                Kind::Taxi => "taxi",
+            }));
+            let parts: Vec<(String, Geo)> = parts_car.iter().map(|p| (p.name.clone(), p.geo.clone())).collect();
+            // (the paint a flat night tint: the models' own scan UVs vary in
+            // scale, so a grain map reads uneven on them)
+            let paint = phong!({ color: paint_hex, specular: 0xe2e6ea, shininess: 110.0, emissive: Color::rgb_linear(0.05, 0.052, 0.056) });
             let glass = phong!({ color: 0x1a232c, specular: 0xd8e2ea, shininess: 200.0, emissive: Color::rgb_linear(0.02, 0.022, 0.026) });
             let tyre = phong!({ color: 0x1e2126, specular: 0x30363c, shininess: 40.0, emissive: Color::rgb_linear(0.03, 0.031, 0.034) });
             // the lamp housings: a dark bezel the game's lit lamps sit in;
@@ -184,11 +216,11 @@ impl Car {
             // interior: dark shapes behind the glass
             let lamp_house = phong!({ color: 0x15171b, specular: 0x585f66, shininess: 90.0 });
             let plate = phong!({ color: 0xc8c4ba, specular: 0x909090, shininess: 60.0 });
-            let chrome = phong!({ color: 0x8c9298, specular: 0xe0e6ea, shininess: 150.0, emissive: Color::rgb_linear(0.05, 0.052, 0.056) });
+            let chrome = phong!({ color: 0x565c62, specular: 0xd0d6da, shininess: 150.0, emissive: Color::rgb_linear(0.02, 0.021, 0.023) });
             let interior = phong!({ color: 0x14151a, specular: 0x2a2e34, shininess: 10.0 });
             let rim = phong!({ color: 0x868e96, specular: 0xd8e0e6, shininess: 160.0, emissive: Color::rgb_linear(0.13, 0.134, 0.14) });
-            for part in parts {
-                let mat = match part.name.as_str() {
+            for (name, geo) in &parts {
+                let mat = match name.as_str() {
                     "body" => paint.clone(),
                     "glass" => glass.clone(),
                     "tyre" => tyre.clone(),
@@ -201,8 +233,8 @@ impl Car {
                     "interior" => interior.clone(),
                     _ => rim.clone(),
                 };
-                let m = mesh(part.geo, &mat);
-                m.set_name(&format!("car_{}", part.name));
+                let m = mesh(geo.clone(), &mat);
+                m.set_name(&format!("car_{name}"));
                 g.add(&m);
             }
         }
@@ -215,6 +247,15 @@ impl Car {
         // under each), the tail lamps' red at the tail. (The car is drawn
         // nose toward -z: the light ahead of it. The bars stand proud of
         // the body's faces, at the ends' own planes.)
+        // the tail lamps at the model's own housings: the 'lamp' parts'
+        // bounds say where the real car keeps them (the K5's band across
+        // the tail, the Sportage's clusters) - the lit boxes sit in them,
+        // proud of their faces, the red where the model puts it
+        // the lit boxes proud of the body's own tail face (the model's
+        // lamp housings sit recessed into it - at their own z the body
+        // overhangs the light), their height and side from the housings
+        let (ty, tx) = tail_lamp.map(|b| ((b.0 + b.1) / 2.0, b.3)).unwrap_or((0.68, w - 0.36));
+        let tz = -nose + 0.02;
         for sx in [-1.0, 1.0] {
             let h = mesh(box_geo!(0.38, 0.07, 0.09), basic_mat!({ color: 0xd8c8a4, fog: false }));
             h.position().set(sx * (w - 0.34), 0.62, nose - 0.045);
@@ -223,14 +264,14 @@ impl Car {
             drl.position().set(sx * (w - 0.30), 0.55, nose - 0.035);
             g.add(&drl);
             let t = mesh(box_geo!(0.34, 0.06, 0.08), basic_mat!({ color: 0xff2014, fog: false }));
-            t.position().set(sx * (w - 0.36), 0.68, -nose + 0.045);
+            t.position().set(sx * tx, ty, tz + 0.03);
             g.add(&t);
             // the lamp's glow, seen a way off
             let hg = mesh(plane_geo!(0.62, 0.24), glow_mat(0xd0b888));
             hg.position().set(sx * (w - 0.34), 0.62, nose - 0.14);
             g.add(&hg);
-            let tg = mesh(plane_geo!(0.5, 0.2), glow_mat(0xc01808));
-            tg.position().set(sx * (w - 0.36), 0.68, -nose + 0.14);
+            let tg = mesh(plane_geo!(0.5, 0.2), glow_mat(0xe01408));
+            tg.position().set(sx * tx, ty, tz + 0.12);
             g.add(&tg);
         }
         // the taxi's lit vacant sign on the roof: the lit box, its two
@@ -347,7 +388,7 @@ fn shadow_mat() -> Mat {
 fn glow_mat(hex: u32) -> Mat {
     // a lamp's halo, not a rectangle: dim, additive, seen a way off (the
     // near car's own lamp boxes carry the light up close)
-    basic_mat!({ color: hex, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, opacity: 0.4, side: DoubleSide })
+    basic_mat!({ color: hex, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, opacity: 0.55, side: DoubleSide })
 }
 
 /// The taxi's lit vacant sign: the lit box, 빈차 (vacant) on its faces, as

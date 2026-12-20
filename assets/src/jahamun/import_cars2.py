@@ -80,7 +80,7 @@ print(f'scale {scale:.5f} (the real {REAL[KIND][0]} m; the model {L:.1f} x {Wd:.
 # the model's nose: the K5's at -y (the lamps at y -140), the Sportage at
 # +y? measure: the sportage's big-body mesh y -8..168 — the hood/lamps?
 # use the given nose sign per source
-NOSE = +1 if 'f15205' in os.path.basename(SRC) else -1
+NOSE = +1  # both models' own rear lamps sit at their -y, the nose at +y
 
 # ------------------------------------------------------- merge by material --
 groups = {}
