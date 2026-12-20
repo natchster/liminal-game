@@ -179,12 +179,20 @@ impl Car {
             let paint = phong!({ map: colr.clone(), color: paint_hex, specular: 0xdfe4e8, shininess: 110.0, emissive: Color::rgb_linear(0.05, 0.052, 0.056) });
             let glass = phong!({ color: 0x1a232c, specular: 0xd8e2ea, shininess: 200.0, emissive: Color::rgb_linear(0.02, 0.022, 0.026) });
             let tyre = phong!({ color: 0x1e2126, specular: 0x30363c, shininess: 40.0, emissive: Color::rgb_linear(0.03, 0.031, 0.034) });
+            // the lamp housings: a dark bezel the lit lamps sit in; the
+            // plate: a pale slab at the tail
+            let lamp_house = phong!({ color: 0x15171b, specular: 0x585f66, shininess: 90.0 });
+            let plate = phong!({ color: 0xc8c4ba, specular: 0x909090, shininess: 60.0 });
             let rim = phong!({ color: 0x868e96, specular: 0xd8e0e6, shininess: 160.0, emissive: Color::rgb_linear(0.13, 0.134, 0.14) });
             for part in parts {
                 let mat = match part.name.as_str() {
                     "body" => paint.clone(),
                     "glass" => glass.clone(),
                     "tyre" => tyre.clone(),
+                    // the lamp housings (the game's lit lamps sit in them)
+                    // and the plate, their own surfaces
+                    "lamp" => lamp_house.clone(),
+                    "plate" => plate.clone(),
                     _ => rim.clone(),
                 };
                 let m = mesh(part.geo, &mat);

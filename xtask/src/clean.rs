@@ -36,6 +36,7 @@ const CARGO: &[&str] =
 const TOOLS: &[&str] = &[
     "xtask",
     "listen",
+    "cartt",
     "voice",
     "texture-sources",
     "asset-refs",

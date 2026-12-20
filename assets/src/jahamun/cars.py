@@ -66,17 +66,26 @@ def ring(w, foot, top, n=18):
         pts.append((ww * cw, z))
     return pts
 
+def plan_taper(L):
+    """The body's plan width at a fraction of its length: fuller through
+    the middle (a car's waist does not pinch between its axles), falling
+    away at the nose and the tail to the bumpers' own width."""
+    def at(f):
+        return 0.88 + 0.12 * math.sqrt(max(0.0, min((f - 0.10) * (0.90 - f), 0.5)) * 2.0)
+    return at
+
 def body_cage(L, WB, belt, roof, W, arch_r=0.44):
     """The body's cage: stations along y (the nose at -y), each a ring at
-    its height. Returns (verts, faces): (x, y, z)."""
-    stations = 10
+    its height. Twenty stations — enough that a creased shutline keeps its
+    neighbours and the subsurf holds it crisp. Returns (verts, faces):
+    (x, y, z)."""
+    stations = 20
+    taper = plan_taper(L)
     ys = [-L / 2.0 + L * i / (stations - 1) for i in range(stations)]
     verts, faces = [], []
     n = len(ring(W, 0.3, 1.0))
     for y in ys:
         f = (y + L / 2.0) / L
-        # the plan taper: narrow at the ends, full at the wheels
-        taper = 0.80 + 0.20 * min(1.0, math.sqrt(max(0.0, min((f - 0.12) * (0.88 - f), 0.5)) * 2.0))
         if f < 0.10:
             top = 0.72 + 0.14 * smooth(f / 0.10)
         elif f > 0.90:
@@ -88,7 +97,7 @@ def body_cage(L, WB, belt, roof, W, arch_r=0.44):
             d = (y - wy) / arch_r
             if abs(d) < 1.0:
                 lift = max(lift, math.sqrt(1.0 - d * d) * 0.38)
-        r = ring(W * taper, 0.30 + lift, top)
+        r = ring(W * taper(f), 0.30 + lift, top)
         for (x, z) in r:
             verts.append((x, y, z))
     for si in range(stations - 1):
@@ -123,14 +132,17 @@ def body_cage(L, WB, belt, roof, W, arch_r=0.44):
             faces.append((ci, a, b) if ei == 0 else (ci, b, a))
     return verts, faces
 
-def glass_cage(L, belt, roof, W):
+def glass_cage(L, belt, roof, W, taper_at):
     """The glasshouse: from the windshield's foot to the rear glass's, the
-    A-pillar's rake up to the roof, the roof, the rear glass's rake."""
-    y0, y1 = -L / 2.0 + L * 0.30, -L / 2.0 + L * 0.72
-    stations = 8
+    A-pillar's rake up to the roof, the roof, the rear glass's rake. Its
+    width tracks the body's own ring at each station (the same taper) less
+    a hair, so the glass sits flush in the body's shoulder — no lip, no
+    seam, the panes reading as the body's own surfaces."""
+    y0, y1 = -L / 2.0 + L * 0.28, -L / 2.0 + L * 0.74
+    stations = 10
     ys = [y0 + (y1 - y0) * i / (stations - 1) for i in range(stations)]
     verts, faces = [], []
-    n = 20
+    n = 26
     for y in ys:
         f = (y - y0) / (y1 - y0)
         if f < 0.38:
@@ -139,21 +151,33 @@ def glass_cage(L, belt, roof, W):
             top = belt + (roof - belt) * smooth((1.0 - f) / 0.28)
         else:
             top = roof
-        gw = W * (0.96 - 0.08 * min(abs(f - 0.45) * 2.0, 1.0))
-        r = ring(gw, belt - 0.02, top, n)
+        gw = W * taper_at((y + L / 2.0) / L) * 0.985
+        r = ring(gw, belt - 0.005, top, n)
         for (x, z) in r:
             verts.append((x, y, z))
     for si in range(stations - 1):
         for i in range(n):
             a, b = si * n + i, si * n + (i + 1) % n
             faces.append((a, b, b + n, a + n))
-    for si, out in ((0, True), (stations - 1, False)):
-        mid = (0.0, ys[si], (belt + (roof if si == 0 else belt)) / 2.0)
-        base = len(verts)
-        verts.append(mid)
+    # the ends closed by shrinking rings (the windshield's foot, the rear
+    # glass's), each a third and a tenth of the last ring's width, so no
+    # flat fan's triangle stands off the glass
+    for (ei, k) in ((0, 0), (1, 0)):
+        prev = ei * (stations - 1) * n
+        for (frac, dy) in ((0.45, 0.05), (0.10, 0.09)):
+            base = len(verts)
+            for i in range(n):
+                (x, z) = verts[prev + i][0] * frac, (verts[prev + i][2] - verts[prev + n // 2][2]) * frac + verts[prev + n // 2][2]
+                verts.append((x, ys[ei * (stations - 1)] + (dy if ei == 1 else -dy), z))
+            for i in range(n):
+                a, b = prev + i, prev + (i + 1) % n
+                faces.append((a, b, base + (i + 1) % n, base + i))
+            prev = base
+        ci = len(verts)
+        verts.append((0.0, ys[ei * (stations - 1)] + (0.1 if ei == 1 else -0.1), verts[prev + n // 2][2]))
         for i in range(n):
-            a, b = si * n + i, si * n + (i + 1) % n
-            faces.append((base, a, b) if out else (base, b, a))
+            a, b = prev + i, prev + (i + 1) % n
+            faces.append((ci, a, b) if ei == 0 else (ci, b, a))
     return verts, faces
 
 def lathe(profile, seg=22):
@@ -222,13 +246,26 @@ def mesh_from(verts, faces, name, loc=(0, 0, 0)):
     ob.location = loc
     return ob
 
+def box(w, h, d, name, loc):
+    """A box mesh centred at loc: (x across, y the length, z up)."""
+    (x, y, z) = loc
+    hw, hh, hd = w / 2.0, h / 2.0, d / 2.0
+    vs = [(-hw, -hh, -hd), (hw, -hh, -hd), (-hw, hh, -hd), (hw, hh, -hd),
+          (-hw, -hh, hd), (hw, -hh, hd), (-hw, hh, hd), (hw, hh, hd)]
+    fs = [(0, 1, 2), (0, 2, 3), (4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)]
+    return mesh_from(vs, fs, name, loc=(x, y, z))
+
 def bake(ob, name):
-    """Apply the object's modifiers and transforms into a fresh mesh."""
+    """Apply the object's modifiers AND its world transform into a fresh
+    mesh — the vertices come out where the object sits (a wheel placed at
+    its corner stays there; exporting local vertices lands every copy at
+    the origin, the fault the all-sides assessment found in the cars)."""
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     me = ob.evaluated_get(dg).to_mesh()
+    mw = ob.matrix_world
     m = bpy.data.meshes.new(name)
-    m.from_pydata([v.co[:] for v in me.vertices], [], [p.vertices[:] for p in me.polygons])
+    m.from_pydata([(mw @ v.co)[:] for v in me.vertices], [], [p.vertices[:] for p in me.polygons])
     m.update()
     n = bpy.data.objects.new(name, m)
     bpy.context.collection.objects.link(n)
@@ -260,9 +297,14 @@ def build_kind(kind):
             if abs(y0 - y_line) < 0.02 and abs(y1 - y_line) < 0.02:
                 crease.data[ei].value = 1.0
     md = body.modifiers.new('subsurf', 'SUBSURF')
-    md.levels = 2
+    md.levels = 1
     md.subdivision_type = 'CATMULL_CLARK'
     body = bake(body, 'body_s')
+    # the wheel wells cut while the mesh is clean (a decimated mesh is
+    # non-manifold and the boolean fails silently - the wheels then sit on
+    # unbroken sides); the decimate is not used at all: the subsurf at one
+    # level on a twenty-station cage is coarse enough for the game's
+    # distance (the level-2 mesh once shimmered at 3-30 m)
     for wy in (-L / 2.0 + L / 2.0 - WB / 2.0, -L / 2.0 + L / 2.0 + WB / 2.0):
         bpy.ops.mesh.primitive_cylinder_add(location=(0.0, wy, 0.40), rotation=(0, math.pi / 2, 0), radius=0.42, depth=W * 2 + 0.3)
         cutter = bpy.context.active_object
@@ -270,14 +312,10 @@ def build_kind(kind):
         mod.operation = 'DIFFERENCE'
         mod.object = cutter
         mod.solver = 'EXACT'
+        before = len(body.data.vertices)
         body = bake(body, 'body_w')
+        print(f'  well at wy={wy:.2f}: {before} -> {len(body.data.vertices)} verts')
         bpy.data.objects.remove(cutter, do_unlink=True)
-    # coarser for the game's distance: the fine subsurf triangles alias to
-    # a shimmer at 3-30 m; the smooth normals keep the shape
-    dec = body.modifiers.new('decimate', 'DECIMATE')
-    dec.ratio = 0.45
-    
-    body = bake(body, 'body_d')
     for p in body.data.polygons:
         p.use_smooth = True
     bpy.ops.object.select_all(action='DESELECT')
@@ -288,26 +326,32 @@ def build_kind(kind):
     bpy.ops.object.mode_set(mode='OBJECT')
     parts.append(('body', body))
     # the glasshouse
-    gv, gf = glass_cage(L, belt, roof, W)
+    gv, gf = glass_cage(L, belt, roof, W, plan_taper(L))
     glass = mesh_from(gv, gf, 'glass')
     md = glass.modifiers.new('subsurf', 'SUBSURF')
-    md.levels = 2
+    md.levels = 1
     md.subdivision_type = 'CATMULL_CLARK'
     for p in glass.data.polygons:
         p.use_smooth = True
     parts.append(('glass', glass))
     # the wheels
+    # the ends' massing: the lamp housings (the game's lit lamps sit in
+    # them) and the rear plate, their own parts
+    for sx in (1.0, -1.0):
+        parts.append(('lamp', bake(box(0.38, 0.12, 0.09, 'housel', (sx * W * 0.62, -L / 2.0 - 0.02, 0.62)), 'housel')))
+        parts.append(('lamp', bake(box(0.34, 0.11, 0.08, 'houset', (sx * W * 0.64, L / 2.0 + 0.02, 0.68)), 'houset')))
+    parts.append(('plate', bake(box(0.48, 0.02, 0.13, 'plate', (0.0, L / 2.0 - 0.02, 0.42)), 'plate')))
     tyre, rim, (sp_v, sp_f) = wheel_parts()
     for wy in (-L / 2.0 + L / 2.0 - WB / 2.0, -L / 2.0 + L / 2.0 + WB / 2.0):
         for sx in (1.0, -1.0):
             t = mesh_from(tyre[0], tyre[1], 'tyre')
-            t.location = (sx * (W - 0.16), wy, 0.345)
+            t.location = (sx * (W - 0.20), wy, 0.345)
             parts.append(('tyre', bake(t, 'tyre')))
             r_ = mesh_from(rim[0], rim[1], 'rim')
-            r_.location = (sx * (W - 0.16), wy, 0.345)
+            r_.location = (sx * (W - 0.20), wy, 0.345)
             parts.append(('rim', bake(r_, 'rim')))
             s = mesh_from(sp_v, sp_f, 'spokes')
-            s.location = (sx * (W - 0.10) - (0.06 if sx > 0 else -0.06), wy, 0.345)
+            s.location = (sx * (W - 0.13) - (0.05 if sx > 0 else -0.05), wy, 0.345)
             parts.append(('rim', bake(s, 'spokes')))
     return parts
 
