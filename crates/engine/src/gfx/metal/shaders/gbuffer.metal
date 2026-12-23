@@ -1,0 +1,75 @@
+struct GBufOut {
+    float4 pos [[position]];
+    float3 world_pos;
+    float3 world_normal;
+    float2 uv;
+};
+
+vertex GBufOut gbuf_vs(uint vid [[vertex_id]], device const float* verts [[buffer(0)]], constant ObjectU& obj [[buffer(1)]], constant FrameU& f [[buffer(2)]]) {
+    device const float* v = verts + vid * 8;
+    float3 p = float3(v[0], v[1], v[2]);
+    float3 n = float3(v[3], v[4], v[5]);
+    float2 uv = float2(v[6], v[7]);
+    float4 wp = obj.model * float4(p, 1.0);
+    float3x3 nm = float3x3(obj.n0.xyz, obj.n1.xyz, obj.n2.xyz);
+    GBufOut o;
+    o.pos = f.proj * (f.view * wp);
+    o.world_pos = wp.xyz;
+    o.world_normal = nm * n;
+    o.uv = uv;
+    return o;
+}
+
+struct GBufFrag {
+    float4 albedo [[color(0)]];
+    float4 normal [[color(1)]];
+    float4 emissive [[color(2)]];
+};
+
+fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffer(0)]],
+    texture2d<float> base_tex [[texture(0)]],
+    texture2d<float> nrm_tex [[texture(1)]],
+    texture2d<float> orm_tex [[texture(2)]],
+    texture2d<float> emis_tex [[texture(3)]],
+    sampler samp0 [[sampler(0)]],
+    sampler samp1 [[sampler(1)]],
+    sampler samp2 [[sampler(2)]],
+    sampler samp3 [[sampler(3)]]) {
+    float2 uv = in.uv * m.uv.xy + m.uv.zw;
+    float3 albedo = base_tex.sample(samp0, uv).rgb * m.base_color.rgb;
+    float3 orm = orm_tex.sample(samp2, uv).rgb;
+    float roughness = clamp(orm.g * m.params.x, 0.04, 1.0);
+    float metallic = clamp(orm.b * m.params.y, 0.0, 1.0);
+    float occlusion = clamp(orm.r * m.params.z, 0.0, 1.0);
+    float3 N = normalize(in.world_normal);
+    float3 nm = nrm_tex.sample(samp1, uv).xyz * 2.0 - 1.0;
+    nm.xy *= m.emissive.a;
+    float3 dp1 = dfdx(in.world_pos);
+    float3 dp2 = dfdy(in.world_pos);
+    float2 du1 = dfdx(uv);
+    float2 du2 = dfdy(uv);
+    float3 dp2perp = cross(dp2, N);
+    float3 dp1perp = cross(N, dp1);
+    float3 T = dp2perp * du1.x + dp1perp * du2.x;
+    float3 B = dp2perp * du1.y + dp1perp * du2.y;
+    float invmax = rsqrt(max(dot(T, T), dot(B, B)) + 1e-12);
+    float3x3 tbn = float3x3(T * invmax, B * invmax, N);
+    N = normalize(tbn * nm);
+    float3 emis = m.emissive.rgb * emis_tex.sample(samp3, uv).rgb;
+    GBufFrag o;
+    o.albedo = float4(albedo, roughness);
+    o.normal = float4(N, metallic);
+    o.emissive = float4(emis, occlusion);
+    return o;
+}
+
+struct ShadowOut {
+    float4 pos [[position]];
+};
+
+vertex ShadowOut shadow_vs(uint vid [[vertex_id]], device const float* verts [[buffer(0)]], constant ObjectU& obj [[buffer(1)]], constant float4x4& vp [[buffer(2)]]) {
+    device const float* v = verts + vid * 8;
+    ShadowOut o;
+    o.pos = vp * (obj.model * float4(v[0], v[1], v[2], 1.0));
+    return o;
+}

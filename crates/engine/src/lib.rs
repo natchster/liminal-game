@@ -18,6 +18,7 @@ pub mod disk;
 pub mod dmath;
 pub mod earcut;
 pub mod geometry;
+pub mod gfx;
 pub mod material;
 pub mod math;
 pub mod png;
