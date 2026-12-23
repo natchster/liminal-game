@@ -21,17 +21,8 @@ fn rel(root: &Path, path: &Path) -> String {
     path.strip_prefix(root).unwrap_or(path).to_string_lossy().replace('\\', "/")
 }
 
-const PLATFORM_TOKENS: [&str; 9] = [
-    "objc2",
-    "MTL",
-    "CAMetalLayer",
-    "NSString",
-    "NSError",
-    "winit",
-    "CoreGraphics",
-    "CoreAudio",
-    "raw_window_handle",
-];
+const PLATFORM_TOKENS: [&str; 9] =
+    ["objc2", "MTL", "CAMetalLayer", "NSString", "NSError", "winit", "CoreGraphics", "CoreAudio", "raw_window_handle"];
 
 /// Check the code of a source file, ignoring its line comments: a neutral file
 /// may document where the platform backend lives, but must never use it.

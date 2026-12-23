@@ -417,11 +417,7 @@ impl Scene {
         }
         // Stable, deterministic order: opaque by material id then mesh id then name.
         items.sort_by(|a, b| {
-            a.material
-                .id
-                .cmp(&b.material.id)
-                .then(a.mesh.id.cmp(&b.mesh.id))
-                .then_with(|| a.material.name.cmp(&b.material.name))
+            a.material.id.cmp(&b.material.id).then(a.mesh.id.cmp(&b.mesh.id)).then_with(|| a.material.name.cmp(&b.material.name))
         });
 
         // Lights: directional first, then local; shadow slots go to the first
@@ -439,10 +435,7 @@ impl Scene {
                     }
                     let d = normalize(*direction);
                     let to_light = Vec3::new(-d.x, -d.y, -d.z);
-                    lights.suns.push(GpuSun {
-                        dir: [to_light.x as f32, to_light.y as f32, to_light.z as f32, 0.0],
-                        color_intensity,
-                    });
+                    lights.suns.push(GpuSun { dir: [to_light.x as f32, to_light.y as f32, to_light.z as f32, 0.0], color_intensity });
                 }
                 LightKind::Point => {
                     if lights.local.len() >= MAX_LOCAL_LIGHTS {
@@ -566,8 +559,7 @@ mod tests {
         let mut scene = Scene::new();
         scene.add_light(Light::point(Vec3::new(0.0, 1.0, 0.0), [1.0; 3], 4.0, 8.0));
         scene.add_light(
-            Light::spot(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 0.0, 0.0), [1.0, 0.9, 0.8], 10.0, 12.0, 20.0, 35.0)
-                .with_shadow(true),
+            Light::spot(Vec3::new(0.0, 2.0, 0.0), Vec3::new(0.0, 0.0, 0.0), [1.0, 0.9, 0.8], 10.0, 12.0, 20.0, 35.0).with_shadow(true),
         );
         scene.add_light(Light::directional(Vec3::new(0.0, -1.0, 0.0), [0.5; 3], 0.2));
         let settings = FrameSettings::default();

@@ -24,11 +24,12 @@ pub mod metal;
 
 pub use backend::{Backend, GfxError, ImageRgba, RenderTargetId};
 pub use frame::{
-    Camera, CameraFrame, DrawItem, Environment, FrameSettings, FrameStats, GpuLight, GpuSun, LightFrame, MAX_LIGHTS_PER_TILE, MAX_LOCAL_LIGHTS,
-    MAX_SHADOWS, MAX_SUNS, PostSettings, RenderFrame, ShadowFrame, TILE_SIZE, TILE_STRIDE,
+    Camera, CameraFrame, DrawItem, Environment, FrameSettings, FrameStats, GpuLight, GpuSun, LightFrame, MAX_LIGHTS_PER_TILE,
+    MAX_LOCAL_LIGHTS, MAX_SHADOWS, MAX_SUNS, PostSettings, RenderFrame, ShadowFrame, TILE_SIZE, TILE_STRIDE,
 };
 pub use scene::{
-    Instance, Light, LightKind, Material, Mesh, MeshVertex, ParticleEffect, ParticleSystem, Scene, Texture, TextureAddress, TextureFormat, srgb8,
+    Instance, Light, LightKind, Material, Mesh, MeshVertex, ParticleEffect, ParticleSystem, Scene, Texture, TextureAddress, TextureFormat,
+    srgb8,
 };
 
 use std::collections::HashMap;
@@ -87,7 +88,13 @@ impl Renderer {
     }
 
     /// Prepare `scene` for `camera` and draw it into `target`.
-    pub fn render(&mut self, scene: &Scene, camera: &Camera, settings: &FrameSettings, target: RenderTargetId) -> Result<FrameStats, GfxError> {
+    pub fn render(
+        &mut self,
+        scene: &Scene,
+        camera: &Camera,
+        settings: &FrameSettings,
+        target: RenderTargetId,
+    ) -> Result<FrameStats, GfxError> {
         let (w, h) = self.sizes.get(&target).copied().ok_or_else(|| GfxError::Target(format!("unknown target {}", target.0)))?;
         let frame = scene.prepare(camera, settings, w, h);
         self.backend.render(&frame, target)

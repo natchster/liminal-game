@@ -82,7 +82,15 @@ fn metal_backend_renders_deferred_pbr_deterministically() {
     assert_eq!(img.data, img2.data, "the Metal backend must be deterministic for identical frames");
 
     // Turning the effect switches off must change the picture.
-    let plain = FrameSettings { time: 1.25, shadow_resolution: 256, shadows: false, ssao: false, ssr: false, volumetric_fog: false, ..FrameSettings::default() };
+    let plain = FrameSettings {
+        time: 1.25,
+        shadow_resolution: 256,
+        shadows: false,
+        ssao: false,
+        ssr: false,
+        volumetric_fog: false,
+        ..FrameSettings::default()
+    };
     renderer.render(&scene, &cam, &plain, target).expect("plain render");
     let img3 = renderer.read_target(target).expect("third readback");
     assert_ne!(img.data, img3.data, "shadows/SSAO/SSR/fog contribute to the frame");

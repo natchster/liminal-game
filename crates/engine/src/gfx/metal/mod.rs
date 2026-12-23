@@ -81,9 +81,7 @@ fn make_tex(device: &Dev, w: u32, h: u32, fmt: MTLPixelFormat, usage: MTLTexture
         let d = MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(fmt, w as usize, h as usize, false);
         d.setUsage(usage);
         d.setStorageMode(storage);
-        device
-            .newTextureWithDescriptor(&d)
-            .ok_or_else(|| GfxError::Backend(format!("failed to allocate a {w}x{h} texture")))
+        device.newTextureWithDescriptor(&d).ok_or_else(|| GfxError::Backend(format!("failed to allocate a {w}x{h} texture")))
     }
 }
 
@@ -111,7 +109,8 @@ fn upload_texture(device: &Dev, queue: &ProtocolObject<dyn MTLCommandQueue>, t: 
     };
     let mips = t.mipmaps && t.width > 1 && t.height > 1;
     let tex = unsafe {
-        let d = MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(fmt, t.width as usize, t.height as usize, mips);
+        let d =
+            MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(fmt, t.width as usize, t.height as usize, mips);
         d.setUsage(MTLTextureUsage::ShaderRead);
         d.setStorageMode(MTLStorageMode::Shared);
         device
@@ -169,9 +168,7 @@ fn make_shadow_sampler(device: &Dev) -> Result<Sampler, GfxError> {
 fn upload_mesh(device: &Dev, mesh: &Mesh) -> Result<GpuMesh, GfxError> {
     let mut vb: Vec<f32> = Vec::with_capacity(mesh.vertices.len() * 8);
     for v in &mesh.vertices {
-        vb.extend_from_slice(&[
-            v.position[0], v.position[1], v.position[2], v.normal[0], v.normal[1], v.normal[2], v.uv[0], v.uv[1],
-        ]);
+        vb.extend_from_slice(&[v.position[0], v.position[1], v.position[2], v.normal[0], v.normal[1], v.normal[2], v.uv[0], v.uv[1]]);
     }
     let verts = alloc_buffer(device, vb.len() * 4)?;
     unsafe {
@@ -225,9 +222,7 @@ fn render_pipe(
             }
         }
     }
-    device
-        .newRenderPipelineStateWithDescriptor_error(&pd)
-        .map_err(|e| GfxError::Pipeline(format!("{vs}/{fs}: {}", nserr(&e))))
+    device.newRenderPipelineStateWithDescriptor_error(&pd).map_err(|e| GfxError::Pipeline(format!("{vs}/{fs}: {}", nserr(&e))))
 }
 
 fn shadow_pipe(device: &Dev, lib: &ProtocolObject<dyn MTLLibrary>) -> Result<Pipe, GfxError> {
@@ -235,16 +230,12 @@ fn shadow_pipe(device: &Dev, lib: &ProtocolObject<dyn MTLLibrary>) -> Result<Pip
     let pd = MTLRenderPipelineDescriptor::new();
     pd.setVertexFunction(Some(&vf));
     pd.setDepthAttachmentPixelFormat(MTLPixelFormat::Depth32Float);
-    device
-        .newRenderPipelineStateWithDescriptor_error(&pd)
-        .map_err(|e| GfxError::Pipeline(format!("shadow_vs: {}", nserr(&e))))
+    device.newRenderPipelineStateWithDescriptor_error(&pd).map_err(|e| GfxError::Pipeline(format!("shadow_vs: {}", nserr(&e))))
 }
 
 fn compute_pipe(device: &Dev, lib: &ProtocolObject<dyn MTLLibrary>, name: &str) -> Result<CompPipe, GfxError> {
     let f = lib.newFunctionWithName(&ns(name)).ok_or_else(|| GfxError::Shader(format!("missing kernel {name}")))?;
-    device
-        .newComputePipelineStateWithFunction_error(&f)
-        .map_err(|e| GfxError::Pipeline(format!("{name}: {}", nserr(&e))))
+    device.newComputePipelineStateWithFunction_error(&f).map_err(|e| GfxError::Pipeline(format!("{name}: {}", nserr(&e))))
 }
 
 struct Pipelines {
@@ -386,22 +377,16 @@ pub struct MetalBackend {
 impl MetalBackend {
     pub fn new() -> Result<MetalBackend, GfxError> {
         let device = MTLCreateSystemDefaultDevice().ok_or_else(|| GfxError::Device("no Metal device is available".into()))?;
-        let queue = device
-            .newCommandQueue()
-            .ok_or_else(|| GfxError::Device("could not create a Metal command queue".into()))?;
+        let queue = device.newCommandQueue().ok_or_else(|| GfxError::Device("could not create a Metal command queue".into()))?;
         let opts = MTLCompileOptions::new();
         #[expect(deprecated, reason = "setMathMode needs macOS 15; keeping fast math off keeps frames reproducible on macOS 12+")]
         opts.setFastMathEnabled(false);
-        let lib = device
-            .newLibraryWithSource_options_error(&ns(SHADERS), Some(&opts))
-            .map_err(|e| GfxError::Shader(nserr(&e)))?;
+        let lib = device.newLibraryWithSource_options_error(&ns(SHADERS), Some(&opts)).map_err(|e| GfxError::Shader(nserr(&e)))?;
         let pipes = Pipelines::new(&device, &lib)?;
         let ds = MTLDepthStencilDescriptor::new();
         ds.setDepthCompareFunction(MTLCompareFunction::LessEqual);
         ds.setDepthWriteEnabled(true);
-        let depth_rw = device
-            .newDepthStencilStateWithDescriptor(&ds)
-            .ok_or_else(|| GfxError::Pipeline("depth state".into()))?;
+        let depth_rw = device.newDepthStencilStateWithDescriptor(&ds).ok_or_else(|| GfxError::Pipeline("depth state".into()))?;
         let white = one_pixel(&device, [255, 255, 255, 255])?;
         let flat_normal = one_pixel(&device, [128, 128, 255, 255])?;
         let shadow_cmp = make_shadow_sampler(&device)?;
@@ -533,9 +518,7 @@ fn fs_pass(
         ca.setLoadAction(load);
         ca.setStoreAction(MTLStoreAction::Store);
     }
-    let enc = cb
-        .renderCommandEncoderWithDescriptor(&rp)
-        .ok_or_else(|| GfxError::Backend("failed to create a render encoder".into()))?;
+    let enc = cb.renderCommandEncoderWithDescriptor(&rp).ok_or_else(|| GfxError::Backend("failed to create a render encoder".into()))?;
     enc.setRenderPipelineState(pipe);
     enc.setCullMode(MTLCullMode::None);
     encode(&enc)?;
@@ -571,9 +554,7 @@ fn compute_dispatch(
     threads: (u32, u32),
     setup: impl FnOnce(&ProtocolObject<dyn MTLComputeCommandEncoder>),
 ) -> Result<(), GfxError> {
-    let enc = cb
-        .computeCommandEncoder()
-        .ok_or_else(|| GfxError::Backend("failed to create a compute encoder".into()))?;
+    let enc = cb.computeCommandEncoder().ok_or_else(|| GfxError::Backend("failed to create a compute encoder".into()))?;
     enc.setComputePipelineState(pipe);
     setup(&enc);
     enc.dispatchThreadgroups_threadsPerThreadgroup(
@@ -673,9 +654,7 @@ impl Backend for MetalBackend {
                 da.setLoadAction(MTLLoadAction::Clear);
                 da.setStoreAction(MTLStoreAction::Store);
                 da.setClearDepth(1.0);
-                let enc = cb
-                    .renderCommandEncoderWithDescriptor(&rp)
-                    .ok_or_else(|| GfxError::Backend("shadow encoder".into()))?;
+                let enc = cb.renderCommandEncoderWithDescriptor(&rp).ok_or_else(|| GfxError::Backend("shadow encoder".into()))?;
                 enc.setRenderPipelineState(&self.pipes.shadow);
                 enc.setDepthStencilState(Some(&self.depth_rw));
                 enc.setCullMode(MTLCullMode::None);
@@ -725,9 +704,7 @@ impl Backend for MetalBackend {
                 da.setStoreAction(MTLStoreAction::Store);
                 da.setClearDepth(1.0);
             }
-            let enc = cb
-                .renderCommandEncoderWithDescriptor(&rp)
-                .ok_or_else(|| GfxError::Backend("gbuffer encoder".into()))?;
+            let enc = cb.renderCommandEncoderWithDescriptor(&rp).ok_or_else(|| GfxError::Backend("gbuffer encoder".into()))?;
             enc.setRenderPipelineState(&self.pipes.gbuffer);
             enc.setDepthStencilState(Some(&self.depth_rw));
             enc.setFrontFacingWinding(MTLWinding::CounterClockwise);
@@ -764,34 +741,28 @@ impl Backend for MetalBackend {
         }
 
         // 3. Tile light culling (16x16 tiles, one thread per tile).
-        compute_dispatch(&cb, &self.pipes.tile_cull, (frame.tiles_x, frame.tiles_y), (8, 8), |enc| {
-            unsafe {
-                enc.setBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 0);
-                enc.setBuffer_offset_atIndex(Some(&self.lights_buf), 0, 1);
-                enc.setBuffer_offset_atIndex(Some(&self.grid_buf), 0, 2);
-                enc.setTexture_atIndex(Some(&*p.depth), 0);
-            }
+        compute_dispatch(&cb, &self.pipes.tile_cull, (frame.tiles_x, frame.tiles_y), (8, 8), |enc| unsafe {
+            enc.setBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 0);
+            enc.setBuffer_offset_atIndex(Some(&self.lights_buf), 0, 1);
+            enc.setBuffer_offset_atIndex(Some(&self.grid_buf), 0, 2);
+            enc.setTexture_atIndex(Some(&*p.depth), 0);
         })?;
         passes += 1;
 
         // 4. SSAO and its bilateral blur.
         if ssao_on {
             let groups = (frame.width.div_ceil(8), frame.height.div_ceil(8));
-            compute_dispatch(&cb, &self.pipes.ssao, groups, (8, 8), |enc| {
-                unsafe {
-                    enc.setBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 0);
-                    enc.setTexture_atIndex(Some(&*p.depth), 0);
-                    enc.setTexture_atIndex(Some(&*p.normal), 1);
-                    enc.setTexture_atIndex(Some(&*p.ao), 2);
-                }
+            compute_dispatch(&cb, &self.pipes.ssao, groups, (8, 8), |enc| unsafe {
+                enc.setBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 0);
+                enc.setTexture_atIndex(Some(&*p.depth), 0);
+                enc.setTexture_atIndex(Some(&*p.normal), 1);
+                enc.setTexture_atIndex(Some(&*p.ao), 2);
             })?;
-            compute_dispatch(&cb, &self.pipes.ssao_blur, groups, (8, 8), |enc| {
-                unsafe {
-                    enc.setBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 0);
-                    enc.setTexture_atIndex(Some(&*p.depth), 0);
-                    enc.setTexture_atIndex(Some(&*p.ao), 1);
-                    enc.setTexture_atIndex(Some(&*p.ao_blur), 2);
-                }
+            compute_dispatch(&cb, &self.pipes.ssao_blur, groups, (8, 8), |enc| unsafe {
+                enc.setBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 0);
+                enc.setTexture_atIndex(Some(&*p.depth), 0);
+                enc.setTexture_atIndex(Some(&*p.ao), 1);
+                enc.setTexture_atIndex(Some(&*p.ao_blur), 2);
             })?;
             passes += 2;
         }
@@ -838,11 +809,9 @@ impl Backend for MetalBackend {
             let mut base = 0u32;
             for ps in &frame.particles {
                 let pu = ParticleU::new(ps, frame.settings.time, base);
-                compute_dispatch(&cb, &self.pipes.particle_gen, (ps.count.div_ceil(64), 1), (64, 1), |enc| {
-                    unsafe {
-                        enc.setBytes_length_atIndex(bytes_ptr(&pu), std::mem::size_of::<ParticleU>(), 0);
-                        enc.setBuffer_offset_atIndex(Some(&self.particle_buf), 0, 1);
-                    }
+                compute_dispatch(&cb, &self.pipes.particle_gen, (ps.count.div_ceil(64), 1), (64, 1), |enc| unsafe {
+                    enc.setBytes_length_atIndex(bytes_ptr(&pu), std::mem::size_of::<ParticleU>(), 0);
+                    enc.setBuffer_offset_atIndex(Some(&self.particle_buf), 0, 1);
                 })?;
                 base += ps.count;
                 passes += 1;
@@ -853,12 +822,7 @@ impl Backend for MetalBackend {
                     enc.setVertexBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 1);
                     enc.setFragmentBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 1);
                     enc.setFragmentTexture_atIndex(Some(&*p.depth), 0);
-                    enc.drawPrimitives_vertexStart_vertexCount_instanceCount(
-                        MTLPrimitiveType::Triangle,
-                        0,
-                        6,
-                        total_particles as usize,
-                    );
+                    enc.drawPrimitives_vertexStart_vertexCount_instanceCount(MTLPrimitiveType::Triangle, 0, 6, total_particles as usize);
                 }
                 Ok(())
             })?;
@@ -951,10 +915,7 @@ impl Backend for MetalBackend {
             t.texture.getBytes_bytesPerRow_fromRegion_mipmapLevel(
                 ptr,
                 (w as usize) * 4,
-                MTLRegion {
-                    origin: MTLOrigin { x: 0, y: 0, z: 0 },
-                    size: MTLSize { width: w as usize, height: h as usize, depth: 1 },
-                },
+                MTLRegion { origin: MTLOrigin { x: 0, y: 0, z: 0 }, size: MTLSize { width: w as usize, height: h as usize, depth: 1 } },
                 0,
             );
         }

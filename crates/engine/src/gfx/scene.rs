@@ -102,9 +102,7 @@ impl Texture {
     /// Whether the pixel payload is the size the header promises.
     pub fn is_valid(&self) -> bool {
         let bpp = self.bytes_per_pixel();
-        self.width > 0
-            && self.height > 0
-            && self.data.len() == self.width as usize * self.height as usize * bpp
+        self.width > 0 && self.height > 0 && self.data.len() == self.width as usize * self.height as usize * bpp
     }
 }
 
@@ -326,9 +324,15 @@ pub struct Instance {
 pub enum LightKind {
     Point,
     /// Direction the cone points (from `position` toward the target), inner and outer cone half-angles in degrees.
-    Spot { direction: Vec3, inner_deg: f32, outer_deg: f32 },
+    Spot {
+        direction: Vec3,
+        inner_deg: f32,
+        outer_deg: f32,
+    },
     /// Direction the light travels (from the sun toward the scene).
-    Directional { direction: Vec3 },
+    Directional {
+        direction: Vec3,
+    },
 }
 
 /// A light in the scene. `color` is linear RGB; `intensity` is in scene units
@@ -355,14 +359,7 @@ impl Light {
         let mut d = target;
         d.sub(&position);
         d.normalize();
-        Light {
-            kind: LightKind::Spot { direction: d, inner_deg, outer_deg },
-            position,
-            color,
-            intensity,
-            range,
-            casts_shadow: false,
-        }
+        Light { kind: LightKind::Spot { direction: d, inner_deg, outer_deg }, position, color, intensity, range, casts_shadow: false }
     }
 
     /// A directional light travelling along `direction` (from the source into the scene).
