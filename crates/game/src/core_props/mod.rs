@@ -231,17 +231,52 @@ fn home_for(g: &Game, cx: &PropsCtx, home: Option<&Home>) -> Option<Vec<bool>> {
     if rnd() < h.elsewhere { None } else { Some(vec![]) }
 }
 
-/// `take` restricted to the `home` zones (and to tiles beside a wall with `wall`)
-fn take_home(g: &Game, cx: &mut PropsCtx, home: Option<&[bool]>, wall: bool) -> Option<Cand> {
+/// `take` restricted to the `home` zones (and to tiles beside a wall with
+/// `wall`, the way kept open for a prop that must keep it)
+fn take_home(g: &Game, cx: &mut PropsCtx, home: Option<&[bool]>, wall: bool, way: bool) -> Option<Cand> {
+    // (the way check, a flood fill over the floor, last: most candidates
+    // fail the cheaper tests, and only a prop at home can close a way)
+    let open = |c: &Cand| way_open(g, c, way);
     match home {
         None if !wall => cx.take(None),
-        None => cx.take(Some(&|c: &Cand| has_wall_n(g, c))),
+        None => cx.take(Some(&|c: &Cand| has_wall_n(g, c) && open(c))),
         Some([]) => None,
         Some(zones) => {
             let l = g.layout.as_ref()?;
-            cx.take(Some(&|c: &Cand| (!wall || has_wall_n(g, c)) && zones[l.zone_of[g.t_idx(c.x, c.z)] as usize]))
+            cx.take(Some(&|c: &Cand| (!wall || has_wall_n(g, c)) && zones[l.zone_of[g.t_idx(c.x, c.z)] as usize] && open(c)))
         }
     }
+}
+
+/// Whether a prop that keeps the way open may take this tile: with the tile
+/// closed — as a barricade closes its opening's — the way from spawn to the
+/// exit, every open tile and every pickup's tile must stay in reach, so the
+/// prop never seals a corridor or a wing of the floor. (A vending machine in
+/// a narrow tunnels corridor or across a junction once sealed it to a hair's
+/// width, the almond water behind it out of reach; the nightly level sweep
+/// found it, 2026-12-20. A plant zone's ring of five sealed a niche's
+/// one-tile mouth the same way, 2026-12-17.)
+pub(crate) fn way_open(g: &Game, c: &Cand, way: bool) -> bool {
+    if !way {
+        return true;
+    }
+    let spawn = (g.tx(g.spawn_pos.x), g.tz(g.spawn_pos.z));
+    let blocked = [g.t_idx(c.x, c.z)];
+    if let Some(e) = g.exit_data.as_ref()
+        && !seam::s_alt_path_exists(g, spawn.0, spawn.1, g.tx(e.pos.x), g.tz(e.pos.z), &blocked)
+    {
+        return false;
+    }
+    let mut want: Vec<(i32, i32)> = vec![];
+    for z in 0..g.h {
+        for x in 0..g.w {
+            if (x != c.x || z != c.z) && !g.is_wall_tile(x, z) {
+                want.push((x, z));
+            }
+        }
+    }
+    want.extend(g.pickup_tiles());
+    g.all_reached(spawn, &blocked, &want)
 }
 
 /// `scatter` options
@@ -256,6 +291,10 @@ struct ScatterOpts<'a> {
     on_placed: Option<&'a dyn Fn(&mut Game, &Built, &SpotInfo)>,
     /// where it belongs (None: anywhere)
     home: Option<Home>,
+    /// the prop keeps the way open: it stops a body as the walls do (not
+    /// furniture, whose sealed corners are by design), so the tile it takes
+    /// must close nothing (see `way_open`)
+    way: bool,
     /// up to this many stand side by side, `spacing` metres apart: a row
     /// against the wall, or a line on the floor (only where it is at home)
     row: i32,
@@ -278,7 +317,7 @@ fn scatter(g: &mut Game, cx: &mut PropsCtx, builder: Builder, count: i32, opts: 
     let mut row: Option<Row> = None;
     for _i in 0..count {
         let in_row = row.as_ref().is_some_and(|r| r.left > 0);
-        let c = if in_row { row.as_ref().map(|r| r.c) } else { take_home(g, cx, home.as_deref(), opts.wall) };
+        let c = if in_row { row.as_ref().map(|r| r.c) } else { take_home(g, cx, home.as_deref(), opts.wall, opts.way) };
         let Some(c) = c else { return };
         let built = builder(g, cx);
         let bg = built.g.clone();
@@ -481,7 +520,7 @@ impl Game {
                     &mut cx,
                     vending::build_vending,
                     1,
-                    &ScatterOpts { on_placed: Some(&vending::placed), ..wall(vending::model::D / 2.0 + 0.05, VENDING, 1, 0.0) },
+                    &ScatterOpts { on_placed: Some(&vending::placed), way: true, ..wall(vending::model::D / 2.0 + 0.05, VENDING, 1, 0.0) },
                 )
             );
         }
@@ -503,9 +542,11 @@ impl Game {
         kind!(g, "fluorescent_tube", scatter(g, &mut cx, build_fluorescent_tube, 3, &floor(WORKS, 3, 0.35)));
         kind!(g, "tv_on_floor", scatter(g, &mut cx, build_tv_on_floor, 1, &floor(LIVING, 1, 0.0)));
         kind!(g, "pile", scatter(g, &mut cx, build_pile, 2, &floor(STORAGE, 1, 0.0)));
-        // scattered single plants — signs someone cared once
-        kind!(g, "potted_plant", scatter(g, &mut cx, build_potted_plant, 3, &floor(GREENERY, 1, 0.0)));
-        kind!(g, "floor_plant", scatter(g, &mut cx, build_floor_plant, 1, &floor(GREENERY, 1, 0.0)));
+        // scattered single plants — signs someone cared once (they keep the
+        // way open as the machine does: a plant stood in a one-tile passage
+        // is furniture sealing a room, which the props' own rule forbids)
+        kind!(g, "potted_plant", scatter(g, &mut cx, build_potted_plant, 3, &ScatterOpts { way: true, ..floor(GREENERY, 1, 0.0) }));
+        kind!(g, "floor_plant", scatter(g, &mut cx, build_floor_plant, 1, &ScatterOpts { way: true, ..floor(GREENERY, 1, 0.0) }));
         cx
     }
 
@@ -662,7 +703,7 @@ impl Game {
         let g = self;
         let home = home_for(g, cx, Some(&SEATING));
         for i in 0..3 {
-            let Some(c) = take_home(g, cx, home.as_deref(), false) else { break };
+            let Some(c) = take_home(g, cx, home.as_deref(), false, false) else { break };
             let ch = build_detailed_chair(g);
             let px = g.wx(c.x) + rand2(-0.8, 0.8);
             let pz = g.wz(c.z) + rand2(-0.8, 0.8);
@@ -681,7 +722,7 @@ impl Game {
     fn props_crt_tv(&mut self, cx: &mut PropsCtx) {
         let g = self;
         let home = home_for(g, cx, Some(&LIVING));
-        let Some(c) = take_home(g, cx, home.as_deref(), true) else { return };
+        let Some(c) = take_home(g, cx, home.as_deref(), true, false) else { return };
         let spot = props_wall_adj_spot(g, c.x, c.z);
         let tg = group();
         let px = match spot {
@@ -727,7 +768,7 @@ impl Game {
     fn props_wall_clock(&mut self, cx: &mut PropsCtx) {
         let g = self;
         let home = home_for(g, cx, Some(&CLOCK_WALL));
-        let Some(c) = take_home(g, cx, home.as_deref(), true) else { return };
+        let Some(c) = take_home(g, cx, home.as_deref(), true, false) else { return };
         let Some(spot) = props_wall_adj_spot(g, c.x, c.z) else { return };
         let cg = group();
         cg.position().copy(&spot.pos).add_scaled_vector(&spot.normal, 0.05);

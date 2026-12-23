@@ -434,8 +434,10 @@ Levels must be a pure function of `(run_seed, level)`:
   reached, and a level built after another is the same as one built alone.
   Failing cases are saved in `tests/level_sweep.proptest-regressions`
   (commit it). The ignored helpers `census` (pocket statistics over fixed
-  seeds, or `SEED=… LEVEL=…`) and `show_pocket` (an ASCII map around a
-  tile) help when it fails. `tests/barricades.rs` holds each barricade to
+  seeds, or `SEED=… LEVEL=…`), `show_pocket` (an ASCII map around a
+  tile) and `dump_tiles` (what each part of `circle_hits_wall` says at
+  probed points, and the tile grid, prop blocks, solids or sweep cells of
+  a region) help when it fails. `tests/barricades.rs` holds each barricade to
   its opening (it seals it, fits under the ceiling, and the floor stays
   whole round it).
 * `crates/backrooms/tests/structure.rs` checks the conventions mechanically

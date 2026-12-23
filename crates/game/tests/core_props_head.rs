@@ -109,6 +109,12 @@ fn setup(c: &Value) -> (Game, Vec<i32>) {
     let dist: Vec<i32> = c["dist"].as_array().unwrap().iter().map(|v| v.as_i64().unwrap() as i32).collect();
     g.level_num = cs["levelNum"].as_i64().unwrap() as i32;
     g.level_scp = cs["levelScp"].as_str().map(|s| s.to_string());
+    // the level's spawn, where `dist` is 0: the way check reads it, and a
+    // bare game's (0, 0) is the grid's middle — a wall
+    if let Some(k) = dist.iter().position(|&d| d == 0) {
+        let (x, z) = ((k as i32) % g.w, (k as i32) / g.w);
+        g.spawn_pos = Vec3::new(g.wx(x), 0.0, g.wz(z));
+    }
     for (k, st, lt) in [("smiler", "wander", 3.0), ("watcher", "wander", 2.0), ("hound", "hunt", 5.0)] {
         let mut e = Entity::new(k, group());
         e.state = st.into();

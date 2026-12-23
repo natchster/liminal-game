@@ -341,6 +341,8 @@ const ALWAYS: &[(u32, i32, &str)] = &[
     (928196632, 4, "a loop level with three barricaded pockets, a pickup locked in one"),
     (7, 21, "a floor named for the pit halls (FACILITY F12)"),
     (11, 21, "a floor named for the pit halls (FACILITY F12)"),
+    (1662281899, 6, "a vending machine that sealed a tunnels corridor to a hair's width (found by the nightly sweep, 2026-12-20)"),
+    (550581563, 7, "the same, a machine's front no body could pass (the nightly sweep, 2026-12-17)"),
 ];
 
 #[test]
@@ -404,6 +406,141 @@ fn show_pocket() {
         println!("{row}");
     }
     println!("tile ({tx},{tz}) at world ({:.1}, {:.1}); wall tile: {}", g.wx(tx), g.wz(tz), g.is_wall_tile(tx, tz));
+}
+
+/// `SEED=… LEVEL=…` with any of `PROBE=x,z;…`, `AREA=x0,z0,x1,z1`,
+/// `KINDS=…`, `PROPS=…`, `BOXES=…` or `CELLS=…` (the area bounds as
+/// x0,z0,x1,z1) looks into one level: what each part of `circle_hits_wall`
+/// says at the points probed, the tile grid of an area (wall, stair,
+/// barricade, drop), and the objects, prop blocks, solid boxes or sweep
+/// cells of a region — what a walkability failure is made of.
+#[test]
+#[ignore]
+fn dump_tiles() {
+    let env = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<i64>().ok()).unwrap_or_else(|| panic!("set {k}"));
+    let (seed, level) = (env("SEED") as u32, env("LEVEL") as i32);
+    let mut g = new_game();
+    build(&mut g, seed, level);
+    if let Ok(probes) = std::env::var("PROBE") {
+        for p in probes.split(';') {
+            let n: Vec<f64> = p.split(',').map(|v| v.parse().unwrap()).collect();
+            let (x, z) = (n[0], n[1]);
+            let (tx, tz) = (g.tx(x), g.tz(z));
+            let fy = g.floor_y_of(tx, tz);
+            let sol_hit = g
+                .solids
+                .as_ref()
+                .map(|s| game::level::archgen::circle_hits(s, g.to_u(x), g.to_v(z), PLAYER_R / 4.0, fy + 1.8))
+                .unwrap_or(false);
+            println!(
+                "probe ({x},{z}): tile ({tx},{tz}) wall {} zone {:?} arch {} prop {} SOLIDS {} vend {} blast {} barric {} barricTile {} stairs {}",
+                g.is_wall_tile(tx, tz),
+                g.zone_ref(tx, tz).map(|z| z.arch),
+                g.circle_hits_arch(x, z, PLAYER_R),
+                g.circle_hits_wall(x, z, PLAYER_R),
+                sol_hit,
+                g.hits_vending(x, z, PLAYER_R),
+                g.blast_doors.iter().any(|d| d.hits(x, z, PLAYER_R)),
+                g.barricades.iter().any(|b| b.hits(x, z, PLAYER_R)),
+                g.barricade_tiles.contains(&g.t_idx(tx, tz)),
+                g.is_stair_tile(tx, tz),
+            );
+        }
+    }
+    if let Ok(area) = std::env::var("AREA") {
+        let n: Vec<i64> = area.split(',').map(|v| v.parse().unwrap()).collect();
+        for tz in n[1]..n[3] {
+            let row: String = (n[0]..n[2])
+                .map(|tx| {
+                    if g.is_wall_tile(tx as i32, tz as i32) {
+                        'X'
+                    } else if g.is_stair_tile(tx as i32, tz as i32) {
+                        'S'
+                    } else if g.barricade_tiles.contains(&g.t_idx(tx as i32, tz as i32)) {
+                        'B'
+                    } else if g.is_drop_tile(tx as i32, tz as i32) {
+                        'D'
+                    } else {
+                        '.'
+                    }
+                })
+                .collect();
+            println!("{tz:4} {row}");
+        }
+    }
+    if let Ok(parea) = std::env::var("KINDS") {
+        let n: Vec<f64> = parea.split(',').map(|v| v.parse().unwrap()).collect();
+        let d = g.level_dump();
+        for o in d["objects"].as_array().unwrap() {
+            let f = |k: &str, i: usize| o[k][i].as_f64().unwrap();
+            if f("max", 0) > n[0] && f("min", 0) < n[2] && f("max", 2) > n[1] && f("min", 2) < n[3] {
+                println!(
+                    "obj {} by {} at ({:.1},{:.1}) x [{:.2},{:.2}] z [{:.2},{:.2}]",
+                    o["kind"],
+                    o["placer"],
+                    f("pos", 0),
+                    f("pos", 2),
+                    f("min", 0),
+                    f("max", 0),
+                    f("min", 2),
+                    f("max", 2)
+                );
+            }
+        }
+    }
+    if let Ok(parea) = std::env::var("PROPS") {
+        let n: Vec<f64> = parea.split(',').map(|v| v.parse().unwrap()).collect();
+        for (i, b) in g.prop_blocks.iter().enumerate() {
+            if b[2] > n[0] && b[0] < n[2] && b[3] > n[1] && b[1] < n[3] {
+                println!("prop {i}: x [{:.2},{:.2}] z [{:.2},{:.2}] y [{:.2},{:.2}]", b[0], b[2], b[1], b[3], b[4], b[5]);
+            }
+        }
+    }
+    if let Ok(boxes) = std::env::var("BOXES") {
+        let n: Vec<f64> = boxes.split(',').map(|v| v.parse().unwrap()).collect();
+        let (bx0, bz0, bx1, bz1) = (n[0], n[1], n[2], n[3]);
+        if let Some(s) = g.solids.as_ref() {
+            for b in 0..s.count {
+                let q = s.box_at(b);
+                let (x0, z0, x1, z1) = (
+                    (q[0] as f64 - g.w as f64 / 2.0) * 4.0,
+                    (q[1] as f64 - g.h as f64 / 2.0) * 4.0,
+                    (q[2] as f64 - g.w as f64 / 2.0) * 4.0,
+                    (q[3] as f64 - g.h as f64 / 2.0) * 4.0,
+                );
+                if x1 > bx0 && x0 < bx1 && z1 > bz0 && z0 < bz1 {
+                    println!("box {b}: x [{x0:.2},{x1:.2}] z [{z0:.2},{z1:.2}] y [{:.2},{:.2}] kind {}", q[4], q[5], q[7]);
+                }
+            }
+        }
+    }
+    if let Ok(cells) = std::env::var("CELLS") {
+        let n: Vec<i64> = cells.split(',').map(|v| v.parse().unwrap()).collect();
+        let gw = g.w as i64 * FINE as i64;
+        let x0 = g.wx(0) - 2.0;
+        let z0 = g.wz(0) - 2.0;
+        let r = sweep(&g);
+        for j in n[1]..n[3] {
+            let mut row = format!("{j:4} ");
+            for i in n[0]..n[2] {
+                let k = (j * gw + i) as usize;
+                let c = if r.reached[k] {
+                    '.'
+                } else if r.state[k] == 1 {
+                    'o'
+                } else if r.state[k] == 2 {
+                    '#'
+                } else {
+                    ' '
+                };
+                row.push(c);
+            }
+            let z = z0 + (j as f64 + 0.5) * 0.25;
+            println!("{row}  z={z:.2}");
+        }
+        let i0 = n[0];
+        println!("      x from {:.2} step 0.25", x0 + (i0 as f64 + 0.5) * 0.25);
+    }
 }
 
 /// `cargo test --release -p backrooms --test level_sweep -- --ignored --nocapture census`:

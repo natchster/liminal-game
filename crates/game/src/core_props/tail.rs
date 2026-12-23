@@ -1021,8 +1021,10 @@ impl Game {
     }
 
     /// PLANT ZONE: a "greenhouse" tile, a big plant ringed by five small ones
+    /// (a tile that closes nothing: the ring spreads past its tile, so a
+    /// zone stood at a one-tile passage would be furniture sealing a room)
     fn tail_plant_zone(&mut self, cx: &mut PropsCtx) {
-        let Some(c) = s_take(self, cx, false) else { return };
+        let Some(c) = s_take_way(self, cx) else { return };
         let big = s_build(self, cx, TailBuild::FloorPlant);
         big.g.set_pos(self.wx(c.x), 0, self.wz(c.z));
         self.world.add(&big.g);

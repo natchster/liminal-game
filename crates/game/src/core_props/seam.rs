@@ -117,6 +117,11 @@ macro_rules! with_hook {
 pub(crate) fn s_take(g: &Game, cx: &mut PropsCtx, wall: bool) -> Option<Cand> {
     if wall { cx.take(Some(&|c: &Cand| has_wall_n(g, c))) } else { cx.take(None) }
 }
+/// `take()` for a prop that keeps the way open: its tile must close nothing
+/// (see `way_open`)
+pub(crate) fn s_take_way(g: &Game, cx: &mut PropsCtx) -> Option<Cand> {
+    cx.take(Some(&|c: &Cand| way_open(g, c, true)))
+}
 /// `wall_adj_spot(x, z)` (one `choice` draw) — core_props' hookable version
 pub(crate) fn s_wall_adj_spot(g: &Game, x: i32, z: i32) -> Option<WallSpot> {
     props_wall_adj_spot(g, x, z)

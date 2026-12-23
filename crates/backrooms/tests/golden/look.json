@@ -258,34 +258,34 @@
     "shadow": 0.2386
   },
   "glass_0m": {
-    "colourfulness": 15.94,
-    "contrast": 0.0961,
-    "luminance": 0.3016,
-    "shadow": 0.0063
+    "colourfulness": 17.58,
+    "contrast": 0.1196,
+    "luminance": 0.3576,
+    "shadow": 0.0035
   },
   "glass_32m": {
-    "colourfulness": 12.8,
-    "contrast": 0.0773,
-    "luminance": 0.254,
-    "shadow": 0.0053
+    "colourfulness": 18.03,
+    "contrast": 0.1065,
+    "luminance": 0.348,
+    "shadow": 0.0067
   },
   "glass_8m": {
-    "colourfulness": 12.53,
-    "contrast": 0.0784,
-    "luminance": 0.2471,
-    "shadow": 0.0129
+    "colourfulness": 17.49,
+    "contrast": 0.1071,
+    "luminance": 0.3378,
+    "shadow": 0.0098
   },
   "glass_death": {
-    "colourfulness": 14.81,
-    "contrast": 0.1201,
-    "luminance": 0.2487,
-    "shadow": 0.0111
+    "colourfulness": 18.94,
+    "contrast": 0.1238,
+    "luminance": 0.3005,
+    "shadow": 0.0378
   },
   "glass_in": {
-    "colourfulness": 18.9,
-    "contrast": 0.0868,
-    "luminance": 0.2163,
-    "shadow": 0.0451
+    "colourfulness": 20.07,
+    "contrast": 0.093,
+    "luminance": 0.2716,
+    "shadow": 0.0426
   },
   "hound_2m": {
     "colourfulness": 20.49,
