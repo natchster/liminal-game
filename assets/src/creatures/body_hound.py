@@ -118,7 +118,11 @@ def build(kit):
     P = kit.to_game_np(kit.verts_np(o))
     N = kit.to_game_np(kit.vnormals(o))
     limbs = [b['name'] for b in posed.bones if b['name'].split('.')[0] in LIMBS]
-    P = A.waste(P, posed, limbs, 0.22, joint_keep=0.07)
+    # The trailing left leg is not merely posed back: disuse has wasted it
+    # further, while the right forearm takes more of the crawling load.
+    waste = {n: 0.22 for n in limbs}
+    waste.update({'thigh.L': 0.29, 'shin.L': 0.27, 'forearm.R': 0.24})
+    P = A.waste(P, posed, limbs, waste, joint_keep=0.07)
     # the shoulders starved to the bone: the deltoid's round gone, the
     # point of the shoulder standing out under the skin
     for side in ('.L', '.R'):
@@ -260,12 +264,30 @@ def build(kit):
         sores.append((c + np.array([0, 0.012, 0]), 0.016))
     sores.append((sacrum + np.array([0, 0.01, 0]), 0.014))
     sores.append((H('chest') + np.array([0, 0.03, 0]), 0.01))
+    # Old scars cross the newer contact wounds. They are shallow, off-white
+    # cords rather than decorative stripes, and worse down the dragged leg.
+    scar = np.zeros(len(P))
+    scar_lines = []
+    for side in ('.L', '.R'):
+        knee, ankle = H('shin' + side), T('shin' + side)
+        out = unit(knee - (H('thigh' + side) + ankle) / 2)
+        scar_lines.append((knee + out * 0.035 + np.array([-0.025, 0, -0.018]),
+                           knee + out * 0.04 + np.array([0.028, 0.006, 0.024]), 0.0014 if side == '.L' else 0.0009))
+        hip = H('thigh' + side)
+        scar_lines.append((hip + np.array([-0.035, 0.025, -0.045]),
+                           hip + np.array([0.042, 0.012, 0.038]), 0.0010 if side == '.L' else 0.0006))
+    for a, b, amp in scar_lines:
+        P += A.cord(P, N, a, b, amp, 0.0026, side=up, side_min=-0.2, ends=0.08)
+        t_sc, d_sc, _ = A.seg_param(P, a, b)
+        scar = np.maximum(scar, np.exp(-(d_sc / 0.0045) ** 2)
+                          * np.clip(np.minimum(t_sc, 1 - t_sc) / 0.08, 0, 1))
     wound = np.zeros(len(P))
     for k, (c, r) in enumerate(sores):
         off, w = A.sore(P, N, c, r, 0.0028, seed=200 + k)
         P = P + off
         wound = np.maximum(wound, w)
     wound_P = P.copy()
+    scar_P = P.copy()
     # loose old skin over all of it, and a little unevenness
     P = P + N * (0.0010 * kit.fbm(P, 40.0, 3, seed=11) + 0.0006 * kit.fbm(P, 140.0, 2, seed=12))[:, None]
     kit.set_verts_np(o, kit.to_bl_np(P))
@@ -415,6 +437,7 @@ def build(kit):
         occ = A.occlusion(P, Nv, 0.05)
         own = np.array([posed.bones[i]['name'].split('.')[0] for i in A.nearest_bones(P, posed)[0]])
         sore_k = A.carry_values(kit, wound_P, wound, o)
+        scar_k = A.carry_values(kit, scar_P, scar, o)
         base_col = np.array(kit.srgb('#665b4a'))            # old skin, sallow, unwashed
         sick = np.array(kit.srgb('#555743'))
         grey = np.array(kit.srgb('#5f5a53'))
@@ -454,15 +477,22 @@ def build(kit):
                              ('finger31' + side, 0.03), ('finger41' + side, 0.03), ('finger51' + side, 0.025)):
                 d = np.linalg.norm(P - H(joint), axis=1)
                 k = np.exp(-(d / r) ** 2)
-                col = col + (bruise - col) * k[:, None] * 0.55
+                side_w = 1.15 if side == '.L' and joint.startswith('shin') else 0.9
+                col = col + (bruise - col) * k[:, None] * 0.55 * side_w
                 rough = np.clip(k * (0.5 + kit.fbm(P, 70.0, 2, seed=27)), 0, 1)
-                col = col + (scab - col) * rough[:, None] * 0.7
+                col = col + (scab - col) * rough[:, None] * 0.7 * side_w
+                # The thick, grey-yellow callus around a contact point is
+                # distinct from the raw centre and catches a dry edge light.
+                callus = np.exp(-((d - r * 0.72) / (r * 0.24)) ** 2) * (1 - rough)
+                col = col + (np.array(kit.srgb('#82745b')) - col) * (callus * 0.32)[:, None]
         # the sores: raw red-brown, crusted black at their middles, yellowed at the edges
         mid = np.clip((sore_k - 0.55) * 2.5, 0, 1)
         edge = np.clip(sore_k * 2.0, 0, 1) * (1 - mid)
         col = col + (slough - col) * (edge * 0.55)[:, None]
         col = col + (raw - col) * (np.clip(sore_k * 1.4, 0, 1) * 0.8)[:, None]
         col = col + (scab - col) * (mid * np.clip(0.4 + kit.fbm(P, 120.0, 1, seed=28), 0, 1))[:, None]
+        old_scar = np.clip(scar_k * 1.4 - sore_k, 0, 1)
+        col = col + (np.array(kit.srgb('#8b7c65')) - col) * (old_scar * 0.55)[:, None]
         # the face: the sockets bruised dark, the slits of the shut lids and
         # the mouth's gape black, the lips dried brown
         sk, sl, gp, lp, _ = face_marks(P)

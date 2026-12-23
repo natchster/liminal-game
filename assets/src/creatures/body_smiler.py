@@ -118,10 +118,17 @@ def sculpt_face(Q, N, eyes, arch, bite, gum_u, gum_l):
     hole = inside - gums
     target = np.where(gums > 0, front + 0.0008, front - 0.009)
     Q[:, 2] -= inside * np.clip(Q[:, 2] - target, 0, 0.03)
-    # the lips' torn rim, drawn tight back toward the teeth
+    # the lips' torn rim, drawn tight back toward the teeth; the dried edge
+    # is ragged and one corner is pulled higher, never a clean black oval
     rim = smooth01(1 + d / 0.004) * (d < 0) * ahead
+    fray = 0.72 + 0.28 * np.sin(Q[:, 0] * 730 + np.sin(Q[:, 1] * 410))
+    rim = rim * np.clip(fray, 0.25, 1.0)
     Q[:, 2] -= 0.6 * rim * np.clip(Q[:, 2] - (front + 0.004), 0, 0.02)
-    return Q, gums, hole
+    for sx in (-1, 1):
+        corner = np.exp(-((x - sx * Wo * 0.88) / 0.008) ** 2
+                        - ((Q[:, 1] - bite - lift) / 0.018) ** 2) * ahead
+        Q += N * (0.0012 * corner * (0.4 if sx < 0 else 1.0))[:, None]
+    return Q, gums, hole, rim
 
 
 TORSO = ('hips', 'spine', 'chest', 'upperchest')
@@ -201,7 +208,7 @@ def build(kit):
     to_posed, to_rest, R = frame('head')
     # (the jaw keeps its place under the head: its teeth are where they were)
     print(f'[smiler] the jaw moved its teeth {np.abs(to_rest(tl_v) - tl_rest).max() * 1000:.1f} mm against the head')
-    Q, gums, hole = sculpt_face(to_rest(P), N @ R, eyes0, arch_u, bite, gum_u, gum_l)
+    Q, gums, hole, rictus = sculpt_face(to_rest(P), N @ R, eyes0, arch_u, bite, gum_u, gum_l)
     kit.set_verts_np(o, kit.to_bl_np(to_posed(Q)))
     def sink(E):
         c = E.mean(0)
@@ -307,14 +314,16 @@ def build(kit):
                     seed=211, inner=ahead)
     # ---- the crust: dried black, cracked into plates (two sizes), the
     # plates' edges lifted a little where they part; finer on the face and hands
-    d1, d2 = A.worley(P, 0.034, seed=401)
+    plates = P.copy()
+    plates[:, 0] *= np.where(P[:, 0] > 0, 1.10, 0.96)
+    d1, d2 = A.worley(plates, 0.034, seed=401)
     e1 = d2 - d1
     d1b, d2b = A.worley(P, 0.011, seed=402)
     e2 = d2b - d1b
     crack = np.exp(-(e1 / 0.0022) ** 2)
     fine = np.exp(-(e2 / 0.0011) ** 2) * np.clip(0.3 + kit.fbm(P, 6.0, 2, seed=403) * 1.5, 0, 1)
     curl = np.exp(-(e1 / 0.006) ** 2) - crack
-    P = P + N * (-0.0011 * crack - 0.0005 * fine + 0.0004 * curl + 0.00035 * kit.fbm(P, 70.0, 2, seed=404))[:, None]
+    P = P + N * (-0.0014 * crack - 0.0005 * fine + 0.00055 * curl + 0.00035 * kit.fbm(P, 70.0, 2, seed=404))[:, None]
     crack_k = np.clip(crack + 0.6 * fine, 0, 1)
     kit.set_verts_np(o, kit.to_bl_np(P))
     full = kit.to_game_np(kit.verts_np(o))
@@ -322,15 +331,17 @@ def build(kit):
     kit.decimate(o, 56000)
     gums_far = A.carry_values(kit, full, gums, o_far)
     hole_far = A.carry_values(kit, full, hole, o_far)
+    rictus_far = A.carry_values(kit, full, rictus, o_far)
     gums = A.carry_values(kit, full, gums, o)
     hole = A.carry_values(kit, full, hole, o)
+    rictus = A.carry_values(kit, full, rictus, o)
     crack_far = A.carry_values(kit, full, crack_k, o_far)
     crack_k = A.carry_values(kit, full, crack_k, o)
     nV, nF, nB, nS = A.nails(full, posed, [f'finger{f}3{s}' for s in ('.L', '.R') for f in range(1, 6)],
                              length=0.014, width=0.0095, thick=0.0016, curl=0.35, seed=71, ragged=0.45)
 
     # ---- tar-black, dry and cracked: never quite black, never one black
-    def paint(o, gums, hole, crack_k):
+    def paint(o, gums, hole, crack_k, rictus):
         P = kit.to_game_np(kit.verts_np(o))
         cav = kit.cavity(o)
         Nv = kit.to_game_np(kit.vnormals(o))
@@ -364,10 +375,12 @@ def build(kit):
         # the gums, dried dark red-brown, where the lips are gone; black behind the teeth
         gum = np.array(kit.srgb('#3d1d16'))
         col = col + (gum - col) * np.clip(gums * 1.5, 0, 1)[:, None]
+        torn = np.array(kit.srgb('#512a20'))
+        col = col + (torn - col) * (np.clip(rictus, 0, 1) * 0.48)[:, None]
         col = col * (1 - 0.8 * np.clip(hole * 1.5, 0, 1))[:, None]
         return np.clip(col, 0.01, 0.85)
-    col = paint(o, gums, hole, crack_k)
-    col_far = paint(o_far, gums_far, hole_far, crack_far)
+    col = paint(o, gums, hole, crack_k, rictus)
+    col_far = paint(o_far, gums_far, hole_far, crack_far, rictus_far)
 
     # ---- teeth and eyes on their bones
     def mesh(name, V, F):

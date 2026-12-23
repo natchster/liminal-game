@@ -35,7 +35,7 @@ use crate::entities::creature::*;
 use crate::entities::motion::Mind;
 use crate::entities::motion::anim::{Anim, Drive, Pick};
 use crate::entities::motion::retarget::{Gains, turn_global};
-use crate::entities::{EntVoice, with_skin_detail, wrap_pi};
+use crate::entities::{EntVoice, with_skin, with_skin_detail, wrap_pi};
 use crate::prelude::*;
 
 pub const DATA: KindData = KindData {
@@ -94,7 +94,7 @@ pub fn material(slot: &str) -> Mat {
                 }
                 "eye" => phong!({ color: 0xffffff, vertexColors: true, specular: 0x555555, shininess: 90 }),
                 "teeth" => lambert!({ color: 0xffffff, vertexColors: true }),
-                _ => with_skin_detail(phong!({ color: 0xffffff, vertexColors: true, specular: 0x2a2826, shininess: 26 }), 3.2, 1.0),
+                _ => with_skin(phong!({ color: 0xffffff, vertexColors: true, specular: 0x24211f, shininess: 18 }), 3.2, 1.0, 0.10, 0.0),
             })
             .clone()
     })

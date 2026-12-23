@@ -287,7 +287,22 @@ def build(kit):
     # ghost, E10)
     # (the standing face's marks: every pose's together were blots)
     mk = cloth.sample(np.repeat(deep_at[0][:, None], 3, axis=1), fx, fz, fxs, fzs, uv)[:, 0]
-    col = col * (1 - 0.8 * np.clip(mk * 1.6, 0, 1))[:, None]
+    stain = np.array(kit.srgb('#655d50'))
+    col = col + (stain - col) * (np.clip(mk * 1.4, 0, 1) * 0.35)[:, None]
+    col = col * (1 - 0.76 * np.clip(mk * 1.6, 0, 1))[:, None]
+    # Watcher-only linen detail (the shared furniture linen is unchanged):
+    # coarse warp/weft, occasional slubs, and a paired woven selvedge. The
+    # same flat-cloth UVs carry this through every pose and morph.
+    warp = np.sin(uv[:, 0] * (2 * np.pi / 0.036) + 0.3 * np.sin(uv[:, 1] * 5.0))
+    weft = np.sin(uv[:, 1] * (2 * np.pi / 0.041) + 0.2 * np.sin(uv[:, 0] * 4.0))
+    weave = 0.97 + 0.035 * warp * weft + 0.018 * np.sin(uv[:, 0] * 17.0)
+    U = np.stack([uv[:, 0], np.zeros(len(uv)), uv[:, 1]], axis=1)
+    slub = np.clip((kit.fbm(U * np.array([1.0, 1.0, 1.7]), 19.0, 2, seed=75) - 0.32) * 2.0, 0, 1)
+    col = col * (weave - 0.07 * slub)[:, None]
+    edge = np.abs(np.abs(uv[:, 0]) - w / 2)
+    selvedge = np.exp(-(edge / 0.018) ** 2) + 0.5 * np.exp(-((edge - 0.036) / 0.007) ** 2)
+    col = col * (1 - 0.12 * np.clip(selvedge, 0, 1))[:, None]
+    col = np.clip(col, 0.02, 0.95)
 
     # one bone: it never moves a limb where you can see; and two marks that
     # move nothing, where its face is standing and bent over you (the

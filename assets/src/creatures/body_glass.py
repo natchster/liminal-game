@@ -117,7 +117,7 @@ def make_hood(kit, bpy, o, coat, posed, bn, fc, face_fwd, neck):
     dist = np.linalg.norm(rel, axis=1)
     dirs = rel / dist[:, None]
     y_col = neck[1] - 0.045
-    n_a, n_tube, n_dome = 72, 14, 18
+    n_a, n_tube, n_dome = 80, 16, 22
     az = 2 * np.pi * np.arange(n_a) / n_a
 
     def horiz(a):
@@ -132,6 +132,10 @@ def make_hood(kit, bpy, o, coat, posed, bn, fc, face_fwd, neck):
     V = []
     R0 = np.array([star(horiz(a)) for a in az])
     R0 = np.maximum(R0, 0.085)
+    # A sewn hood follows a skull through a smoothed pattern, not a set of
+    # radial boxes. Keep the back peak, but soften the sampled silhouette.
+    for _ in range(3):
+        R0 = (np.roll(R0, 1) + 2 * R0 + np.roll(R0, -1)) / 4
     rows = []
     for j in range(n_dome):
         e = np.radians(88.0) * j / (n_dome - 1)
@@ -141,6 +145,10 @@ def make_hood(kit, bpy, o, coat, posed, bn, fc, face_fwd, neck):
             r = max(star(d), 0.085) + 0.026 + 0.012 * np.cos(e)
             back = max(0.0, -np.cos(a))
             r += 0.028 * back ** 1.5 * np.sin(2 * e) ** 2   # its peak, on the back of the head
+            # Small gathered creases radiate from the crown seam; they fade
+            # at the pole and are shallower over the face opening.
+            gather = (np.sin(7 * a + 0.8 * e) + 0.4 * np.sin(13 * a - 0.5 * e))
+            r += 0.0022 * gather * np.sin(e) ** 1.5 * (1 - 0.6 * max(0.0, np.cos(a)))
             ring.append(c + d * r)
         rows.append(ring)
     # the hang below, to the collar
@@ -151,7 +159,7 @@ def make_hood(kit, bpy, o, coat, posed, bn, fc, face_fwd, neck):
         ring = []
         for i, a in enumerate(az):
             front = max(0.0, np.cos(a)) ** 2
-            hang = (R0[i] + 0.038) * (1 + 0.32 * t ** 1.6)
+            hang = (R0[i] + 0.038) * (1 + 0.23 * t ** 1.6)
             # under the chin it is drawn in toward the throat
             band = P[(np.abs(P[:, 1] - y) < 0.02) & np.isin(bn, ['neck', 'head', 'upperchest', 'clavicle'])]
             hv = band - c
@@ -159,6 +167,10 @@ def make_hood(kit, bpy, o, coat, posed, bn, fc, face_fwd, neck):
             lat = np.abs(hv @ (np.cross(up, horiz(a))))
             sk = proj[lat < 0.03].max() if (lat < 0.03).any() else 0.05
             r = (1 - front * t) * hang + front * t * max(sk + 0.035, 0.78 * hang)
+            # Vertical gathers below the ears and a longer fold at the back;
+            # the throat remains drawn in and the face opening untouched.
+            side_gather = np.sin(a * 8 + t * 2.2) + 0.35 * np.sin(a * 15 - t)
+            r += 0.0035 * side_gather * np.sin(np.pi * t) * (1 - 0.75 * front)
             ring.append(np.array([c[0], y, c[2]]) + horiz(a) * r)
         tube.append(ring)
     grid = list(reversed(tube)) + rows
@@ -215,7 +227,7 @@ def make_hood(kit, bpy, o, coat, posed, bn, fc, face_fwd, neck):
     H, _ = cloth.off_the_skin(H, cloth.nearest(C), kit.to_game_np(kit.vnormals(coat)), gap=0.008, reach=0.06)
     kit.set_verts_np(hood, kit.to_bl_np(H))
     kit.smooth(hood, 1, 0.3)
-    kit.decimate(hood, 1300)
+    kit.decimate(hood, 1500)
     hood['n_outer'] = len(hood.data.vertices)
     kit.apply_mod(hood, 'SOLIDIFY', thickness=0.006, offset=-1.0, use_rim=True)
     for q in hood.data.polygons:
@@ -334,6 +346,22 @@ def build(kit):
     kit.smooth(coat, 3, 0.5)
     import cloth
     C, _ = cloth.off_the_skin(kit.to_game_np(kit.verts_np(coat)), cloth.nearest(P), N, gap=0.014, reach=0.06)
+    # Rubberised cotton holds broad, wet creases rather than the body's
+    # small anatomy. A little diagonal drag gathers toward the belt; the
+    # shoulders and collar remain quiet so the silhouette stays familiar.
+    Cn = kit.to_game_np(kit.vnormals(coat))
+    cbc, _ = A.nearest_bones(C, posed)
+    ccn = np.array([posed.bones[i]['name'].split('.')[0] for i in cbc])
+    low = np.isin(ccn, ['hips', 'spine', 'chest']) & (C[:, 1] < neck[1] - 0.12)
+    thc = np.arctan2(C[:, 0] - hips[0], C[:, 2] - hips[2])
+    wet_fold = (np.sin(thc * 7 + (waist - C[:, 1]) * 18 + kit.fbm(C, 7.0, 2, seed=74))
+                + 0.45 * np.sin(thc * 13 - C[:, 1] * 11))
+    C += Cn * (0.0032 * wet_fold * low)[:, None]
+    for side in ('.L', '.R'):
+        elbow = posed.head('forearm' + side)
+        C += A.folds(C, Cn, elbow, posed.tail('forearm' + side) - elbow,
+                     0.0020, 0.028, 0.075, seed=75 + (side == '.R'))
+    C, _ = cloth.off_the_skin(C, cloth.nearest(P), N, gap=0.013, reach=0.04)
     kit.set_verts_np(coat, kit.to_bl_np(C))
 
     # ---- its skirt: a tube of the coat's cloth from the waist to below the
@@ -403,6 +431,16 @@ def build(kit):
     bpy.data.objects.remove(lo)
     tree = cloth.nearest(Pl)
     S, _ = cloth.off_the_skin(S, tree, kit.to_game_np(kit.vnormals(o))[legs], gap=0.016, reach=0.12)
+    # Unequal rain-heavy fluting grows below the seat; the pinned belt and
+    # upper skirt stay taut. This also breaks the old straight lower tube.
+    ths = np.arctan2(S[:, 0] - hips[0], S[:, 2] - hips[2])
+    rs = np.stack([np.sin(ths), np.zeros(len(S)), np.cos(ths)], axis=1)
+    below = smooth01((seat_y - S[:, 1]) / max(seat_y - hem, 1e-6))
+    wet = (np.sin(ths * 9 + below * 2.7 + 0.6 * np.sin(ths * 3))
+           + 0.4 * np.sin(ths * 17 - below * 4.0))
+    S += rs * (0.007 * wet * below * (0.6 + 0.4 * below))[:, None]
+    S[:, 1] += 0.004 * np.sin(ths * 5 + 0.8) * smooth01((below - 0.9) / 0.1)
+    S, _ = cloth.off_the_skin(S, tree, kit.to_game_np(kit.vnormals(o))[legs], gap=0.014, reach=0.06)
     kit.set_verts_np(skirt, kit.to_bl_np(S))
     skirt.vertex_groups.clear()
     for q in skirt.data.polygons:
@@ -517,6 +555,23 @@ def build(kit):
     # its inside (the solidified shell's second half) in shadow
     inner = np.arange(len(H)) >= hood.get('n_outer', len(H))
     hood_col = np.where(inner[:, None], hood_col * 0.55, hood_col)
+    # A narrow storm placket, its stitching, and the hood's rolled rim catch
+    # just enough light to describe the construction without bright piping.
+    front_c = C[:, 2] > hips[2] + 0.025
+    placket = np.exp(-((C[:, 0] - hips[0]) / 0.011) ** 2) * front_c
+    stitch = np.exp(-((np.abs(C[:, 0] - hips[0]) - 0.016) / 0.0025) ** 2) * front_c
+    coat_col = coat_col * (1 - 0.13 * placket + 0.07 * stitch)[:, None]
+    f_h = face_fwd - np.array([0.0, 1.0, 0.0]) * face_fwd[1]
+    f_h /= np.linalg.norm(f_h)
+    sd_h = np.cross(np.array([0.0, 1.0, 0.0]), f_h)
+    rh = H - fc
+    kh = np.hypot((rh @ sd_h) / 0.064, (rh @ np.array([0.0, 1.0, 0.0]) + 0.005) / 0.098)
+    rim = np.exp(-((kh - 1.0) / 0.11) ** 2) * (rh @ f_h > -0.025) * ~inner
+    hood_col = hood_col * (1 + 0.10 * rim)[:, None]
+    SKc = kit.to_game_np(kit.verts_np(skirt))
+    skirt_seam = np.exp(-(np.abs((np.arctan2(SKc[:, 0] - hips[0], SKc[:, 2] - hips[2]) - np.pi + np.pi)
+                             % (2 * np.pi) - np.pi) / 0.018) ** 2)
+    skirt_col = skirt_col * (1 - 0.08 * skirt_seam)[:, None]
     trousers_col = np.tile(np.array(kit.srgb('#2f2e2c')), (len(trousers.data.vertices), 1))
     Bt = kit.to_game_np(kit.verts_np(boots))
     boots_col = np.array(kit.srgb('#262a24')) * (1 + 0.15 * kit.fbm(Bt, 12.0, 2, seed=131))[:, None]

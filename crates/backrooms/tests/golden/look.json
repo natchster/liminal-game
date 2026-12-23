@@ -246,10 +246,10 @@
     "shadow": 0.0549
   },
   "corner_death": {
-    "colourfulness": 17.93,
-    "contrast": 0.2512,
-    "luminance": 0.4441,
-    "shadow": 0.0037
+    "colourfulness": 17.34,
+    "contrast": 0.2301,
+    "luminance": 0.4187,
+    "shadow": 0.0063
   },
   "death_fall": {
     "colourfulness": 14.33,

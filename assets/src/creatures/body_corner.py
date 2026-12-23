@@ -212,17 +212,44 @@ def build(kit):
     bpy.data.objects.remove(fl)
     o.modifiers.clear()
     tree = cloth.nearest(P)
-    S, _ = cloth.off_the_skin(S, tree, kit.to_game_np(kit.vnormals(o)), gap=0.014, reach=0.12)
+    skin_n = kit.to_game_np(kit.vnormals(o))
+    S, _ = cloth.off_the_skin(S, tree, skin_n, gap=0.014, reach=0.12)
+    # The old shirt fell as an almost perfect cylinder. Keep that long,
+    # anonymous outline, but let the neck gathering continue into a sloped
+    # shoulder and break the hanging folds into unequal, slightly diagonal
+    # creases. These are offsets on the same simulated grid, not a new rig.
+    around = np.tile(np.arange(n_round) / n_round, n_down)
+    down = np.repeat(np.linspace(0, 1, n_down), n_round)
+    theta = around * 2 * np.pi
+    radial = np.stack([np.sin(theta), np.zeros(len(theta)), np.cos(theta)], axis=1)
+    shoulder = np.exp(-down / 0.065)
+    reach_out = np.linalg.norm(S[:, [0, 2]] - np.array([nk[0], hp[2]]), axis=1)
+    S[:, 1] -= 0.038 * shoulder * smooth01((reach_out - 0.075) / 0.13)
+    gathers = np.sin(theta * 17 + 0.7 * np.sin(theta * 3)) * shoulder
+    long_fold = (np.sin(theta * 9 + down * 3.1 + 0.8 * np.sin(theta * 2))
+                 + 0.45 * np.sin(theta * 17 - down * 5.3))
+    broken = 0.55 + 0.45 * np.clip(kit.fbm(S, 5.0, 2, seed=84) + 0.5, 0, 1)
+    fold_amp = (0.0035 * gathers + 0.0055 * long_fold * broken * smooth01(down / 0.13))
+    S = S + radial * fold_amp[:, None]
+    # A washed, much-worn hem does not remain machine-level.
+    hem_w = smooth01((down - 0.88) / 0.12)
+    S[:, 1] += hem_w * (0.006 * np.sin(theta * 5 + 0.4) + 0.003 * np.sin(theta * 13 - 0.7))
+    S, _ = cloth.off_the_skin(S, tree, skin_n, gap=0.012, reach=0.08)
     kit.set_verts_np(shirt, kit.to_bl_np(S))
     shirt.vertex_groups.clear()
     for p in shirt.data.polygons:
         p.use_smooth = True
-    # faded cream flannel, pale blue stripes down it, greyer toward the hem
-    around = np.tile(np.arange(n_round) / n_round, n_down)
-    down = np.repeat(np.linspace(0, 1, n_down), n_round)
-    st = (np.sin(around * 2 * np.pi * 18) > 0.55).astype(float)
-    shirt_col = cream + (stripe - cream) * st[:, None] * 0.55
-    shirt_col = shirt_col * (1 - 0.22 * smooth01((down - 0.7) / 0.3))[:, None]
+    # Faded cream flannel: blue warp stripes with a faint crosswise weft,
+    # a back seam and a darker gathered neckline. The weave is deliberately
+    # irregular at vertex scale; the native cloth detail supplies the fibre.
+    warp = np.clip((np.sin(theta * 18 + 0.10 * np.sin(theta * 3)) - 0.28) * 1.8, 0, 1)
+    weft = np.clip((np.sin(down * 2 * np.pi * 16 + 0.35 * np.sin(theta * 2)) - 0.6) * 1.5, 0, 1)
+    shirt_col = cream + (stripe - cream) * (warp * 0.52 + weft * 0.10)[:, None]
+    worn = np.clip(0.5 + kit.fbm(S, 13.0, 3, seed=85), 0, 1)
+    shirt_col = shirt_col * (0.88 + 0.17 * worn)[:, None]
+    back_seam = np.exp(-(np.abs((around - 0.5 + 0.5) % 1.0 - 0.5) / 0.009) ** 2)
+    shirt_col = shirt_col * (1 - 0.13 * back_seam - 0.16 * np.exp(-down / 0.018))[:, None]
+    shirt_col = shirt_col * (1 - 0.28 * smooth01((down - 0.68) / 0.32))[:, None]
 
     # ---- eyes and teeth on their bones
     def mesh(name, Vv, Ff):

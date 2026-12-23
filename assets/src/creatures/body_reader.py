@@ -160,6 +160,22 @@ def build(kit):
     A.hull_slices(kit, trousers, seat, give=0.2)
     kit.smooth(cardigan, 3, 0.5)
     kit.smooth(trousers, 3, 0.5)
+    # Loose knit collects in a few unequal creases below the stooped chest
+    # and at the elbows; it should not read as a second, polished skin.
+    C = kit.to_game_np(kit.verts_np(cardigan))
+    Cn = kit.to_game_np(kit.vnormals(cardigan))
+    cb, _ = A.nearest_bones(C, posed)
+    cbn = np.array([posed.bones[i]['name'].split('.')[0] for i in cb])
+    low_knit = np.isin(cbn, ['hips', 'spine', 'chest']) & (C[:, 1] < v_low)
+    th = np.arctan2(C[:, 0] - hips[0], C[:, 2] - hips[2])
+    crease = (np.sin(th * 8 + (v_low - C[:, 1]) * 24 + kit.fbm(C, 9.0, 2, seed=65))
+              + 0.45 * np.sin(th * 15 - C[:, 1] * 19))
+    C += Cn * (0.0028 * crease * low_knit)[:, None]
+    for side in ('.L', '.R'):
+        el = posed.head('forearm' + side)
+        axis = posed.tail('forearm' + side) - el
+        C += A.folds(C, Cn, el, axis, 0.0022, 0.024, 0.065, seed=66 + (side == '.R'))
+    kit.set_verts_np(cardigan, kit.to_bl_np(C))
 
     kit.decimate(o, 10000)
     kit.decimate(cardigan, 5200)
@@ -280,16 +296,65 @@ def build(kit):
         ob = kit.link(bpy.data.objects.new(name, me))
         kit.triangulate(ob)
         return ob
+    # Real dull horn buttons make the wrong buttoning readable in silhouette
+    # and at conversation distance. The left front is the dropped one above;
+    # every button follows its surface rather than forming a straight row.
+    Pk = kit.to_game_np(kit.verts_np(cardigan))
+    BV, BF, BC = [], [], []
+    horn = np.array(kit.srgb('#51483a'))
+    horn_worn = np.array(kit.srgb('#756951'))
+    hole_col = np.array(kit.srgb('#211d18'))
+    for k, yy in enumerate(np.linspace(v_low - 0.045, hem + 0.065, 5)):
+        y = yy - 0.04 * smooth01((v_low - yy) / max(v_low - hem, 1e-6))
+        near = Pk[(np.abs(Pk[:, 0] - 0.018) < 0.055) & (np.abs(Pk[:, 1] - y) < 0.055) & (Pk[:, 2] > hips[2])]
+        if not len(near):
+            continue
+        z = near[:, 2].max() + 0.004
+        centre = np.array([0.018, y, z])
+        tint = horn + (horn_worn - horn) * (0.22 + 0.10 * (k % 3))
+        start = len(BV)
+        n = 12
+        BV.append(centre + np.array([0.0, 0.0, 0.003]))
+        BC.append(tint)
+        for radius, dz in ((0.0075, 0.0015), (0.0082, -0.001)):
+            for i in range(n):
+                a = 2 * np.pi * i / n
+                BV.append(centre + np.array([radius * np.cos(a), radius * np.sin(a), dz]))
+                BC.append(tint)
+        for i in range(n):
+            j = (i + 1) % n
+            BF.append((start, start + 1 + i, start + 1 + j))
+            BF.append((start + 1 + i, start + 1 + n + i, start + 1 + n + j, start + 1 + j))
+        # Four dark sewing holes, inset into the button's face.
+        for dx, dy in ((-0.002, -0.002), (-0.002, 0.002), (0.002, -0.002), (0.002, 0.002)):
+            h0 = len(BV)
+            hc = centre + np.array([dx, dy, 0.0031])
+            BV.append(hc)
+            BC.append(hole_col)
+            for i in range(6):
+                a = 2 * np.pi * i / 6
+                BV.append(hc + np.array([0.0008 * np.cos(a), 0.0008 * np.sin(a), 0.0]))
+                BC.append(hole_col)
+            for i in range(6):
+                BF.append((h0, h0 + 1 + i, h0 + 1 + (i + 1) % 6))
+    buttons = mesh('buttons', np.array(BV), BF)
+
     paper_white, paper_old = np.array(kit.srgb('#d8d2c0')), np.array(kit.srgb('#bdb39a'))
-    type_grey = np.array(kit.srgb('#77736a'))
+    type_grey = np.array(kit.srgb('#5f5b52'))
 
     def paper_col(V, uv, seed, printed=True, age=0.4):
         col = paper_white + (paper_old - paper_white) * np.clip(age + 0.5 * kit.fbm(V, 18.0, 2, seed=seed), 0, 1)[:, None]
         if printed:
-            # a page of type: grey lines inside the margins
+            # Broken word-length runs, not a ruled page. At close range the
+            # denser held-page grid resolves ragged paragraphs and margins.
             inside = (uv[:, 0] > 0.1) & (uv[:, 0] < 0.9) & (uv[:, 1] > 0.08) & (uv[:, 1] < 0.9)
-            line = (np.sin(uv[:, 1] * np.pi * 2 * 22) > 0.2) & inside
-            col = col + (type_grey - col) * (line * 0.35)[:, None]
+            row = np.floor(uv[:, 1] * 22)
+            line = (np.sin(uv[:, 1] * np.pi * 2 * 22) > 0.12) & inside
+            words = (np.sin(uv[:, 0] * np.pi * 2 * 10 + row * 1.73) > -0.35)
+            words &= (np.sin(uv[:, 0] * np.pi * 2 * 23 + row * 0.61) > -0.7)
+            paragraph = (row % 6 != 5) | (uv[:, 0] < 0.48)
+            ink_m = line & words & paragraph
+            col = col + (type_grey - col) * (ink_m * 0.42)[:, None]
         return np.clip(col, 0.03, 0.85)
     # the page against the long fingers' pads, on the side of its eyes: the
     # fingers behind it, the thumbs before it, as one holds a page to read
@@ -315,7 +380,7 @@ def build(kit):
         across = -across
     # (held by its lower half; `sheet` faces right x up: the print to its eyes)
     held_c = c0 + to_eyes * (np.percentile((Fg - c0) @ to_eyes, 80) + 0.004) + page_up * 0.04
-    Vh, Fh, uvh = sheet(held_c, across, page_up, 0.21, 0.297, 9, 12, bow=-0.012)
+    Vh, Fh, uvh = sheet(held_c, across, page_up, 0.21, 0.297, 33, 48, bow=-0.012)
     held = mesh('sheet', Vh, Fh)
     held_col = paper_col(kit.to_game_np(kit.verts_np(held)), uvh, 71, True, 0.25)
     # down its front, in the V, under the cardigan
@@ -397,4 +462,5 @@ def build(kit):
     body.rigid('teeth.upper', 'teeth', 'head', tu, colors=tooth_col(tu))
     body.rigid('teeth.lower', 'teeth', 'jaw', tl, colors=tooth_col(tl))
     body.rigid('sheet', 'paper', 'sheet', held, colors=held_col)
+    body.rigid('buttons', 'button', 'chest', buttons, colors=np.array(BC))
     return body
