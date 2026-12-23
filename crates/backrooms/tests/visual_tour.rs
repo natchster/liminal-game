@@ -164,6 +164,15 @@ fn toured(name: &str, level: i32, extra: &[&str]) -> Vec<Row> {
         .collect()
 }
 
+/// Several tours, their rows in the order given: the pool runs one tour
+/// test beside another, so one test's tours go one after another (a tour
+/// renders and reads its frames on the CPU; several at once from each of
+/// several tests starved them all). A failure in one is raised here, as
+/// the test's.
+fn tours(jobs: &[(&str, i32, &[&str])]) -> Vec<Vec<Row>> {
+    jobs.iter().map(|&(name, level, extra)| toured(name, level, extra)).collect()
+}
+
 /// The detectors' known answers (`docs/engineering/VISUAL_PLAYTEST.md` VP2): a hole
 /// cut where the tour's first stand faces the architecture is found in one
 /// of its looks (the nearest thing half a metre ahead is not always the
@@ -174,23 +183,26 @@ fn toured(name: &str, level: i32, extra: &[&str]) -> Vec<Row> {
 /// as built are clean
 #[test]
 fn a_planted_hole_and_fight_are_found_and_the_clean_views_are_not() {
-    let clean = toured("clean", 5, &["--tour-budget", "6"]);
-    let hole = toured("hole", 5, &["--tour-budget", "6", "--tour-plant", "hole"]);
-    let fight = toured("fight", 5, &["--tour-budget", "6", "--tour-plant", "fight"]);
+    let rows = tours(&[
+        ("clean", 5, &["--tour-budget", "6"]),
+        ("hole", 5, &["--tour-budget", "6", "--tour-plant", "hole"]),
+        ("fight", 5, &["--tour-budget", "6", "--tour-plant", "fight"]),
+    ]);
+    let (clean, hole, fight) = (&rows[0], &rows[1], &rows[2]);
     let view = |rows: &[Row], look: &str| rows.iter().find(|r| r.look == look).map(|r| (r.name.clone(), r.gaps, r.flicker)).unwrap();
     for look in ["at", "up"] {
-        let (c, h, f) = (view(&clean, look), view(&hole, look), view(&fight, look));
+        let (c, h, f) = (view(clean, look), view(hole, look), view(fight, look));
         println!("{look}: clean {c:?} hole {h:?} fight {f:?}");
         assert!(c.1 < FLAG_PX && c.2 < FLAG_PX, "the clean view: {c:?}");
     }
-    let stand = view(&hole, "at").0;
+    let stand = view(hole, "at").0;
     let stand = stand.rsplit_once('_').map_or(stand.clone(), |(s, _)| s.to_string());
     assert!(
         hole.iter().filter(|r| r.name.starts_with(&stand)).any(|r| r.gaps >= FLAG_PX),
         "the hole is not found at the first stand: {:?}",
         hole.iter().filter(|r| r.name.starts_with(&stand)).collect::<Vec<_>>()
     );
-    assert!(view(&fight, "up").2 >= FLAG_PX, "the fight is not found: {:?}", view(&fight, "up"));
+    assert!(view(fight, "up").2 >= FLAG_PX, "the fight is not found: {:?}", view(fight, "up"));
 }
 
 /// Looking over a parapet into the void, the background shows (nothing is
@@ -227,10 +239,12 @@ fn findings(name: &str, level: i32) -> Vec<(String, String, usize, bool)> {
 /// squares are a coplanar pair; none of these is in the floor as built
 #[test]
 fn a_box_round_the_eye_a_flat_box_and_a_coplanar_pair_are_named() {
-    let clean = toured("things_clean", 5, &["--tour-budget", "6"]);
-    let _ = toured("things_inside", 5, &["--tour-budget", "6", "--tour-plant", "inside"]);
-    let _ = toured("things_flat", 5, &["--tour-budget", "6", "--tour-plant", "flat"]);
-    let _ = toured("things_fight", 5, &["--tour-budget", "6", "--tour-plant", "fight"]);
+    let rows = tours(&[
+        ("things_clean", 5, &["--tour-budget", "6"]),
+        ("things_inside", 5, &["--tour-budget", "6", "--tour-plant", "inside"]),
+        ("things_flat", 5, &["--tour-budget", "6", "--tour-plant", "flat"]),
+        ("things_fight", 5, &["--tour-budget", "6", "--tour-plant", "fight"]),
+    ]);
     let has = |run: &str, kind: &str, label: &str| findings(run, 5).iter().any(|f| f.0 == kind && f.1.contains(label));
     assert!(has("things_inside", "clip", "tour_plant_inside"), "{:?}", findings("things_inside", 5));
     assert!(has("things_inside", "body", "tour_plant_inside"), "{:?}", findings("things_inside", 5));
@@ -252,6 +266,7 @@ fn a_box_round_the_eye_a_flat_box_and_a_coplanar_pair_are_named() {
         "{:?}",
         findings("things_clean", 5)
     );
+    let clean = &rows[0];
     assert_eq!(clean.len(), 6);
 }
 
@@ -299,21 +314,24 @@ fn things_keep_their_names_and_coplanar_findings_stand_near_the_tour() {
 /// it was never found)
 #[test]
 fn a_hole_and_a_dark_fight_in_the_well_are_found() {
-    let clean = toured("well_clean", 1, &["--tour-budget", "6"]);
-    let hole = toured("well_hole", 1, &["--tour-budget", "6", "--tour-plant", "hole"]);
-    let fight = toured("well_darkfight", 1, &["--tour-budget", "6", "--tour-plant", "darkfight"]);
+    let rows = tours(&[
+        ("well_clean", 1, &["--tour-budget", "6"]),
+        ("well_hole", 1, &["--tour-budget", "6", "--tour-plant", "hole"]),
+        ("well_darkfight", 1, &["--tour-budget", "6", "--tour-plant", "darkfight"]),
+    ]);
+    let (clean, hole, fight) = (&rows[0], &rows[1], &rows[2]);
     let at = |rows: &[Row], look: &str| rows.iter().find(|r| r.look == look).map(|r| (r.name.clone(), r.gaps, r.flicker)).unwrap();
     println!(
         "clean {:?} {:?}\nhole {:?}\nfight {:?} {:?}",
-        at(&clean, "at"),
-        at(&clean, "up"),
-        at(&hole, "at"),
-        at(&fight, "at"),
-        at(&fight, "up")
+        at(clean, "at"),
+        at(clean, "up"),
+        at(hole, "at"),
+        at(fight, "at"),
+        at(fight, "up")
     );
-    assert!(at(&clean, "at").1 < FLAG_PX && at(&clean, "at").2 < FLAG_PX && at(&clean, "up").2 < FLAG_PX, "{clean:?}");
-    assert!(at(&hole, "at").1 >= FLAG_PX, "the Building's hole is not found: {hole:?}");
-    assert!(at(&fight, "up").2 >= FLAG_PX || at(&fight, "at").2 >= FLAG_PX, "the dark fight is not found: {fight:?}");
+    assert!(at(clean, "at").1 < FLAG_PX && at(clean, "at").2 < FLAG_PX && at(clean, "up").2 < FLAG_PX, "{clean:?}");
+    assert!(at(hole, "at").1 >= FLAG_PX, "the Building's hole is not found: {hole:?}");
+    assert!(at(fight, "up").2 >= FLAG_PX || at(fight, "at").2 >= FLAG_PX, "the dark fight is not found: {fight:?}");
 }
 
 /// The stairs are toured (review A: a walk whose floor changed on the way

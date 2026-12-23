@@ -654,69 +654,99 @@ fn drops_stop_a_body_and_their_catwalks_are_walked() {
 /// floor of a few runs that has drops.
 #[test]
 fn nothing_is_put_on_a_drop_or_hung_on_its_edge() {
-    let mut levels = 0;
-    let mut problems = vec![];
-    for seed in [7u32, 77, 202, 4242, 11, 23, 31, 58, 99, 130] {
-        for level in [5, 6, 8, 9, 11, 13, 16] {
-            let mut g = new_game();
-            build(&mut g, seed, level);
-            if g.drops.is_empty() {
+    // the floors side by side, a chunk of them each: a floor does not
+    // depend on another (the sweep's own repeatable check), and as many
+    // are held at once as there are threads
+    let jobs: Vec<(u32, i32)> =
+        [7u32, 77, 202, 4242, 11, 23, 31, 58, 99, 130].iter().flat_map(|&s| [5, 6, 8, 9, 11, 13, 16].map(move |l| (s, l))).collect();
+    let found: Vec<(bool, Vec<String>)> = chunks(&jobs, |seed, level| {
+        let mut g = new_game();
+        build(&mut g, seed, level);
+        if g.drops.is_empty() {
+            return (false, vec![]);
+        }
+        let mut problems = vec![];
+        let d = g.level_dump();
+        let (w, h) = (g.w as f64, g.h as f64);
+        let rects: Vec<(f64, f64, f64, f64)> = g
+            .drops
+            .iter()
+            .map(|p| {
+                (
+                    (p.x0 as f64 - w / 2.0) * 4.0,
+                    (p.z0 as f64 - h / 2.0) * 4.0,
+                    (p.x1 as f64 + 1.0 - w / 2.0) * 4.0,
+                    (p.z1 as f64 + 1.0 - h / 2.0) * 4.0,
+                )
+            })
+            .collect();
+        let meets =
+            |x0: f64, z0: f64, x1: f64, z1: f64| rects.iter().any(|r| x1 > r.0 - 0.1 && x0 < r.2 + 0.1 && z1 > r.1 - 0.1 && z0 < r.3 + 0.1);
+        for o in d["objects"].as_array().unwrap() {
+            let f = |k: &str, i: usize| o[k][i].as_f64().unwrap();
+            if f("min", 1) > 2.0 {
                 continue;
             }
-            levels += 1;
-            let d = g.level_dump();
-            let (w, h) = (g.w as f64, g.h as f64);
-            let rects: Vec<(f64, f64, f64, f64)> = g
-                .drops
-                .iter()
-                .map(|p| {
-                    (
-                        (p.x0 as f64 - w / 2.0) * 4.0,
-                        (p.z0 as f64 - h / 2.0) * 4.0,
-                        (p.x1 as f64 + 1.0 - w / 2.0) * 4.0,
-                        (p.z1 as f64 + 1.0 - h / 2.0) * 4.0,
-                    )
-                })
-                .collect();
-            let meets = |x0: f64, z0: f64, x1: f64, z1: f64| {
-                rects.iter().any(|r| x1 > r.0 - 0.1 && x0 < r.2 + 0.1 && z1 > r.1 - 0.1 && z0 < r.3 + 0.1)
-            };
-            for o in d["objects"].as_array().unwrap() {
-                let f = |k: &str, i: usize| o[k][i].as_f64().unwrap();
-                if f("min", 1) > 2.0 {
-                    continue;
-                }
-                if meets(f("min", 0), f("min", 2), f("max", 0), f("max", 2)) {
-                    problems.push(format!(
-                        "seed {seed} L{level}: {} by {} at ({:.1}, {:.1})",
-                        o["kind"],
-                        o["placer"],
-                        f("pos", 0),
-                        f("pos", 2)
-                    ));
-                }
-            }
-            for e in d["entities"].as_array().unwrap() {
-                // (the one behind the glass stands beyond its window, in the
-                // outside it shows, drawn through its portal: not on this floor)
-                if e["type"] == "glass" {
-                    continue;
-                }
-                let (x, z) = (e["x"].as_f64().unwrap(), e["z"].as_f64().unwrap());
-                if meets(x, z, x, z) {
-                    problems.push(format!("seed {seed} L{level}: a {} starts at a drop ({x:.1}, {z:.1})", e["type"]));
-                }
-            }
-            for &t in &g.barricade_tiles {
-                let (x, z) = ((t as i32) % g.w, (t as i32) / g.w);
-                if g.is_drop_tile(x, z) {
-                    problems.push(format!("seed {seed} L{level}: a barricade on a drop's tile ({x}, {z})"));
-                }
+            if meets(f("min", 0), f("min", 2), f("max", 0), f("max", 2)) {
+                problems.push(format!(
+                    "seed {seed} L{level}: {} by {} at ({:.1}, {:.1})",
+                    o["kind"],
+                    o["placer"],
+                    f("pos", 0),
+                    f("pos", 2)
+                ));
             }
         }
-    }
+        for e in d["entities"].as_array().unwrap() {
+            // (the one behind the glass stands beyond its window, in the
+            // outside it shows, drawn through its portal: not on this floor)
+            if e["type"] == "glass" {
+                continue;
+            }
+            let (x, z) = (e["x"].as_f64().unwrap(), e["z"].as_f64().unwrap());
+            if meets(x, z, x, z) {
+                problems.push(format!("seed {seed} L{level}: a {} starts at a drop ({x:.1}, {z:.1})", e["type"]));
+            }
+        }
+        for &t in &g.barricade_tiles {
+            let (x, z) = ((t as i32) % g.w, (t as i32) / g.w);
+            if g.is_drop_tile(x, z) {
+                problems.push(format!("seed {seed} L{level}: a barricade on a drop's tile ({x}, {z})"));
+            }
+        }
+        (true, problems)
+    });
+    let levels = found.iter().filter(|f| f.0).count();
+    let problems: Vec<String> = found.into_iter().flat_map(|f| f.1).collect();
     assert!(levels >= 8, "floors with drops: {levels}");
     assert!(problems.is_empty(), "{} on or at a drop:\n{}", problems.len(), problems.join("\n"));
+}
+
+/// `f` on every job, the jobs run on a few threads, a chunk of them each:
+/// four games held at once (the suite's pool is as wide as the machine
+/// already; more games than that squeeze the other tests), what each gave,
+/// in the order of the jobs. A failure in one is raised here, as the test's.
+fn chunks<T: Send>(jobs: &[(u32, i32)], each: impl Fn(u32, i32) -> T + Sync) -> Vec<T> {
+    let n = jobs.len();
+    let workers = std::thread::available_parallelism().map_or(4, |c| c.get()).clamp(1, 4);
+    let per = n.div_ceil(workers);
+    std::thread::scope(|sc| {
+        let mut hs = vec![];
+        for w in 0..workers {
+            let (jobs, each) = (jobs, &each);
+            let (lo, hi) = ((w * per).min(n), ((w + 1) * per).min(n));
+            if lo == hi {
+                continue;
+            }
+            hs.push(
+                std::thread::Builder::new()
+                    .stack_size(64 << 20)
+                    .spawn_scoped(sc, move || jobs[lo..hi].iter().map(|&(s, l)| each(s, l)).collect::<Vec<_>>())
+                    .unwrap(),
+            );
+        }
+        hs.into_iter().flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    })
 }
 
 /// A drop changes no wall but its own: the solids of a floor with drops,
@@ -802,39 +832,42 @@ fn nothing_pokes_through_a_vaults_arch() {
 #[test]
 fn a_vaults_draught_leans_toward_a_closed_end() {
     use game::world::vaults::DOOR_CLEAR;
-    let mut vaults = 0;
-    let mut problems = vec![];
-    for seed in [1u32, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233] {
-        for level in [9, 12, 13, 16] {
-            let mut g = new_game();
-            build(&mut g, seed, level);
-            for v in &g.vaults {
-                vaults += 1;
-                let Some(t) = v.toward else {
-                    problems.push(format!("seed {seed} L{level}: a vault with no draught"));
-                    continue;
-                };
-                let end = if t > 0.0 { v.g.a1 + 1 } else { v.g.a0 - 1 };
-                let whole = (v.g.c0..=v.g.c1).all(|c| if v.g.along_x { g.is_wall_tile(end, c) } else { g.is_wall_tile(c, end) });
-                if !whole {
-                    problems.push(format!("seed {seed} L{level}: its draught leans toward an open end"));
-                }
-                let a = g.vault_geom(v);
-                let e = if t > 0.0 { a.hi } else { a.lo };
-                let mut doors: Vec<(f64, f64)> =
-                    g.layout_things.iter().filter(|d| d.asset.ends_with("_door")).map(|d| (d.x, d.z)).collect();
-                if let Some(x) = g.exit_data.as_ref() {
-                    doors.push((x.pos.x, x.pos.z));
-                }
-                for (x, z) in doors {
-                    let (u, s) = if a.along_x { (x, z - a.mid) } else { (z, x - a.mid) };
-                    if s.abs() < a.half + 1.0 && (u - e).abs() < DOOR_CLEAR {
-                        problems.push(format!("seed {seed} L{level}: a door at ({x:.1}, {z:.1}) by the end it leans to"));
-                    }
+    // the floors side by side, a chunk of them each (see `chunks`)
+    let jobs: Vec<(u32, i32)> =
+        [1u32, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233].iter().flat_map(|&s| [9, 12, 13, 16].map(move |l| (s, l))).collect();
+    let found: Vec<(usize, Vec<String>)> = chunks(&jobs, |seed, level| {
+        let mut vaults = 0;
+        let mut problems = vec![];
+        let mut g = new_game();
+        build(&mut g, seed, level);
+        for v in &g.vaults {
+            vaults += 1;
+            let Some(t) = v.toward else {
+                problems.push(format!("seed {seed} L{level}: a vault with no draught"));
+                continue;
+            };
+            let end = if t > 0.0 { v.g.a1 + 1 } else { v.g.a0 - 1 };
+            let whole = (v.g.c0..=v.g.c1).all(|c| if v.g.along_x { g.is_wall_tile(end, c) } else { g.is_wall_tile(c, end) });
+            if !whole {
+                problems.push(format!("seed {seed} L{level}: its draught leans toward an open end"));
+            }
+            let a = g.vault_geom(v);
+            let e = if t > 0.0 { a.hi } else { a.lo };
+            let mut doors: Vec<(f64, f64)> = g.layout_things.iter().filter(|d| d.asset.ends_with("_door")).map(|d| (d.x, d.z)).collect();
+            if let Some(x) = g.exit_data.as_ref() {
+                doors.push((x.pos.x, x.pos.z));
+            }
+            for (x, z) in doors {
+                let (u, s) = if a.along_x { (x, z - a.mid) } else { (z, x - a.mid) };
+                if s.abs() < a.half + 1.0 && (u - e).abs() < DOOR_CLEAR {
+                    problems.push(format!("seed {seed} L{level}: a door at ({x:.1}, {z:.1}) by the end it leans to"));
                 }
             }
         }
-    }
+        (vaults, problems)
+    });
+    let vaults: usize = found.iter().map(|f| f.0).sum();
+    let problems: Vec<String> = found.into_iter().flat_map(|f| f.1).collect();
     assert!(vaults >= 20, "vaults: {vaults}");
     assert!(problems.is_empty(), "{}:\n{}", problems.len(), problems.join("\n"));
 }
@@ -873,76 +906,83 @@ fn a_pit_halls_tanks_are_wet_above_their_water() {
     let mut halls = 0;
     let mut tanks = 0;
     let mut problems = vec![];
-    for seed in [7u32, 77, 202, 4242] {
-        for level in [9, 12, 13, 16] {
-            let mut g = new_game();
-            build(&mut g, seed, level);
-            let Some(l) = g.layout.as_ref() else { continue };
-            let pits: Vec<usize> =
-                l.zones.iter().enumerate().filter(|(_, z)| z.arch == game::level::archgen::PITS).map(|(i, _)| i).collect();
-            if pits.is_empty() {
-                continue;
+    // the floors side by side, a chunk of them each (see `chunks`)
+    let jobs: Vec<(u32, i32)> = [7u32, 77, 202, 4242].iter().flat_map(|&s| [9, 12, 13, 16].map(move |l| (s, l))).collect();
+    let found: Vec<(usize, usize, Vec<String>)> = chunks(&jobs, |seed, level| {
+        let (mut halls, mut tanks) = (0, 0);
+        let mut problems = vec![];
+        let mut g = new_game();
+        build(&mut g, seed, level);
+        let Some(l) = g.layout.as_ref() else { return (halls, tanks, problems) };
+        let pits: Vec<usize> = l.zones.iter().enumerate().filter(|(_, z)| z.arch == game::level::archgen::PITS).map(|(i, _)| i).collect();
+        if pits.is_empty() {
+            return (halls, tanks, problems);
+        }
+        halls += 1;
+        let tag = format!("seed {seed} L{level}");
+        for d in g.drops.iter() {
+            let Some(t) = d.tank.as_ref() else { continue };
+            tanks += 1;
+            if t.wet < 0.1 || t.wet < WET[0] - 1e-9 || t.wet > WET[1] + 1e-9 {
+                problems.push(format!("{tag}: a tank wet {:.2} m above its water", t.wet));
             }
-            halls += 1;
-            let tag = format!("seed {seed} L{level}");
-            for d in g.drops.iter() {
-                let Some(t) = d.tank.as_ref() else { continue };
-                tanks += 1;
-                if t.wet < 0.1 || t.wet < WET[0] - 1e-9 || t.wet > WET[1] + 1e-9 {
-                    problems.push(format!("{tag}: a tank wet {:.2} m above its water", t.wet));
+            if t.water < WATER[0] - 1e-9 || t.water > WATER[1] + 1e-9 {
+                problems.push(format!("{tag}: a tank's water {:.2} m down", t.water));
+            }
+            let (x0, z0) = (g.wx(d.x0) - 2.0, g.wz(d.z0) - 2.0);
+            let (x1, z1) = (g.wx(d.x1) + 2.0, g.wz(d.z1) + 2.0);
+            if t.columns.is_empty() {
+                problems.push(format!("{tag}: a tank with no column"));
+            }
+            for &(cx, cz) in &t.columns {
+                let rim = (cx - x0).min(x1 - cx).min(cz - z0).min(z1 - cz);
+                if rim < 1.0 + COLUMN_W / 2.0 {
+                    problems.push(format!("{tag}: a column at ({cx}, {cz}) {rim:.2} m from its tank's rim"));
                 }
-                if t.water < WATER[0] - 1e-9 || t.water > WATER[1] + 1e-9 {
-                    problems.push(format!("{tag}: a tank's water {:.2} m down", t.water));
-                }
-                let (x0, z0) = (g.wx(d.x0) - 2.0, g.wz(d.z0) - 2.0);
-                let (x1, z1) = (g.wx(d.x1) + 2.0, g.wz(d.z1) + 2.0);
-                if t.columns.is_empty() {
-                    problems.push(format!("{tag}: a tank with no column"));
-                }
-                for &(cx, cz) in &t.columns {
-                    let rim = (cx - x0).min(x1 - cx).min(cz - z0).min(z1 - cz);
-                    if rim < 1.0 + COLUMN_W / 2.0 {
-                        problems.push(format!("{tag}: a column at ({cx}, {cz}) {rim:.2} m from its tank's rim"));
+                if let Some((along_x, k)) = d.catwalk {
+                    let off = if along_x { (cz - g.wz(k)).abs() } else { (cx - g.wx(k)).abs() };
+                    if off < CATWALK_W / 2.0 + COLUMN_W / 2.0 + 0.5 {
+                        problems.push(format!("{tag}: a column at ({cx}, {cz}) {off:.2} m from its catwalk's middle"));
                     }
-                    if let Some((along_x, k)) = d.catwalk {
-                        let off = if along_x { (cz - g.wz(k)).abs() } else { (cx - g.wx(k)).abs() };
-                        if off < CATWALK_W / 2.0 + COLUMN_W / 2.0 + 0.5 {
-                            problems.push(format!("{tag}: a column at ({cx}, {cz}) {off:.2} m from its catwalk's middle"));
-                        }
-                    }
-                }
-            }
-            for i in 0..g.tiles.len() {
-                if !pits.contains(&(l.zone_of[i] as usize)) {
-                    continue;
-                }
-                let flags = g.region_info[g.region_map[i] as usize].flags;
-                if flags & (RF_DARK | RF_MOSS) != 0 {
-                    problems.push(format!("{tag}: a pit hall's tile {i} dark or papered ({flags})"));
-                    break;
-                }
-            }
-            if let Some(p) = g.pool_plan.as_ref() {
-                let i = g.t_idx(p.x, p.z);
-                if pits.contains(&(l.zone_of[i] as usize)) {
-                    problems.push(format!("{tag}: the pool in a pit hall"));
-                }
-            }
-            let d = g.level_dump();
-            for o in d["objects"].as_array().unwrap() {
-                let placer = o["placer"].as_str().unwrap_or("");
-                let f = |k: &str, i: usize| o[k][i].as_f64().unwrap();
-                let (x, z) = ((f("min", 0) + f("max", 0)) / 2.0, (f("min", 2) + f("max", 2)) / 2.0);
-                if WET_PLACERS.contains(&placer) && g.in_pit_hall(x, z) {
-                    problems.push(format!("{tag}: {placer}'s thing at ({x:.1}, {z:.1}) in a pit hall"));
-                }
-            }
-            for p in g.pp.puddle_positions.iter().chain(&g.pp.drain_grate_positions) {
-                if g.in_pit_hall(p.x, p.z) {
-                    problems.push(format!("{tag}: a puddle's or a drain's sound at ({:.1}, {:.1}) in a pit hall", p.x, p.z));
                 }
             }
         }
+        for i in 0..g.tiles.len() {
+            if !pits.contains(&(l.zone_of[i] as usize)) {
+                continue;
+            }
+            let flags = g.region_info[g.region_map[i] as usize].flags;
+            if flags & (RF_DARK | RF_MOSS) != 0 {
+                problems.push(format!("{tag}: a pit hall's tile {i} dark or papered ({flags})"));
+                break;
+            }
+        }
+        if let Some(p) = g.pool_plan.as_ref() {
+            let i = g.t_idx(p.x, p.z);
+            if pits.contains(&(l.zone_of[i] as usize)) {
+                problems.push(format!("{tag}: the pool in a pit hall"));
+            }
+        }
+        let d = g.level_dump();
+        for o in d["objects"].as_array().unwrap() {
+            let placer = o["placer"].as_str().unwrap_or("");
+            let f = |k: &str, i: usize| o[k][i].as_f64().unwrap();
+            let (x, z) = ((f("min", 0) + f("max", 0)) / 2.0, (f("min", 2) + f("max", 2)) / 2.0);
+            if WET_PLACERS.contains(&placer) && g.in_pit_hall(x, z) {
+                problems.push(format!("{tag}: {placer}'s thing at ({x:.1}, {z:.1}) in a pit hall"));
+            }
+        }
+        for p in g.pp.puddle_positions.iter().chain(&g.pp.drain_grate_positions) {
+            if g.in_pit_hall(p.x, p.z) {
+                problems.push(format!("{tag}: a puddle's or a drain's sound at ({:.1}, {:.1}) in a pit hall", p.x, p.z));
+            }
+        }
+        (halls, tanks, problems)
+    });
+    for f in found {
+        halls += f.0;
+        tanks += f.1;
+        problems.extend(f.2);
     }
     assert!(halls >= 5 && tanks >= 30, "pit halls: {halls}, tanks: {tanks}");
     assert!(problems.is_empty(), "{}:\n{}", problems.len(), problems.join("\n"));

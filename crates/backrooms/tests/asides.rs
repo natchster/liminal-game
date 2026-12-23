@@ -314,30 +314,42 @@ fn the_lamp_dying_in_the_dark_and_the_stairwell_tell_your_asides() {
 /// by its place), the first always, and no line is said twice in the run.
 #[test]
 fn a_run_down_ten_floors_arrives_with_a_word_on_many_and_never_says_one_twice() {
-    for seed in [4242u32, 77, 9001] {
-        let (mut g, ac) = start(seed, 4);
-        let mut arrived = vec![];
-        for level in 4..=13 {
-            if level > 4 {
-                g.init_level(level);
-                g.state = "playing".into();
-            }
-            let before = g.asides.memory.said.len();
-            play(&mut g, &ac, 40.0, true);
-            let new: Vec<String> = g.asides.memory.said[before..].to_vec();
-            arrived.push(new.iter().any(|id| id.starts_with("arrive_")));
-            println!("seed {seed} L{level} ({}): {new:?}", g.arrival_subject());
+    // the three runs side by side, each a game of its own (a run's memory
+    // is its own; its sound renders on its own offline graph)
+    std::thread::scope(|sc| {
+        let hs: Vec<_> = [4242u32, 77, 9001]
+            .iter()
+            .map(|&seed| std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(sc, move || one_run_down_ten_floors(seed)).unwrap())
+            .collect();
+        hs.into_iter().for_each(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
+    });
+}
+
+/// One run down the ten floors: its asserts fail in its own thread and are
+/// raised here, as the test's
+fn one_run_down_ten_floors(seed: u32) {
+    let (mut g, ac) = start(seed, 4);
+    let mut arrived = vec![];
+    for level in 4..=13 {
+        if level > 4 {
+            g.init_level(level);
+            g.state = "playing".into();
         }
-        let ids = &g.asides.memory.said;
-        let mut unique = ids.clone();
-        unique.sort();
-        unique.dedup();
-        assert_eq!(unique.len(), ids.len(), "seed {seed}: a line said twice in the run: {ids:?}");
-        assert!(arrived[0], "seed {seed}: the run's first floor here has its word");
-        let n = arrived.iter().filter(|a| **a).count();
-        println!("seed {seed}: an arrival on {n} of 10 floors");
-        assert!(n >= 4, "seed {seed}: an arrival on only {n} of 10 floors: {arrived:?}");
+        let before = g.asides.memory.said.len();
+        play(&mut g, &ac, 40.0, true);
+        let new: Vec<String> = g.asides.memory.said[before..].to_vec();
+        arrived.push(new.iter().any(|id| id.starts_with("arrive_")));
+        println!("seed {seed} L{level} ({}): {new:?}", g.arrival_subject());
     }
+    let ids = &g.asides.memory.said;
+    let mut unique = ids.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), ids.len(), "seed {seed}: a line said twice in the run: {ids:?}");
+    assert!(arrived[0], "seed {seed}: the run's first floor here has its word");
+    let n = arrived.iter().filter(|a| **a).count();
+    println!("seed {seed}: an arrival on {n} of 10 floors");
+    assert!(n >= 4, "seed {seed}: an arrival on only {n} of 10 floors: {arrived:?}");
 }
 
 /// Whether your asides were told of `k` (`use:subject`): weighed, or owed

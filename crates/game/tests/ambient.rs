@@ -329,85 +329,98 @@ fn run(g: &mut Game, minutes: f64, seen: &mut Seen) {
 
 #[test]
 fn every_weather_for_minutes() {
-    let causes = ["knock", "door", "ding", "voice", "static", "shift", "pattern", "skip"];
-    let mut settle_any = false;
-    let mut halluc_any = false;
-    let mut halluc_msg_any = false;
-    for wi in 0..WEATHER_BIASES.len() {
-        let wk = WEATHER_BIASES[wi].key;
-        let mut g = live_level(1000 + wi as u32, wi);
-        // the level drew its signature sounds
-        assert!((3..=4).contains(&g.amb_signatures.len()), "{wk}: {} signatures", g.amb_signatures.len());
-        due_soon(&mut g);
-        let mut seen = Seen::default();
-        game::base::rng::with_seed(0xA11CE + wi as u32, || run(&mut g, 8.0, &mut seen));
-
-        // every prop sound fired (all have a prop in earshot), and every bed of this weather, none of another
-        for c in CADENCES {
-            match bed_weather(c.tag) {
-                Some(w) if w == wk => assert!(fired(&g, c.tag), "{wk}: bed {} never fired", c.tag),
-                Some(w) => assert!(!fired(&g, c.tag), "{wk}: {w}'s bed {} fired", c.tag),
-                None if is_prop(c.tag) => assert!(fired(&g, c.tag), "{wk}: prop sound {} never fired", c.tag),
-                None => {}
-            }
-        }
-        // no birds, crickets, frogs, owls, wolves or leaves in the Backrooms
-        for w in WILDLIFE {
-            assert!(!fired(&g, w), "{wk}: {w}");
-        }
-        // the signatures sounded, from their anchors
-        let sig_tags: BTreeSet<&String> = g.ambient_tally.keys().filter(|k| k.starts_with("sig-")).collect();
-        assert!(!sig_tags.is_empty(), "{wk}: no signature sound in 8 minutes");
-        for t in &sig_tags {
-            assert!(g.amb_signatures.iter().any(|s| format!("sig-{}", s.name) == **t), "{wk}: {t} is not a signature");
-        }
-        // every rare-event class fired, tallied under this weather
-        for c in causes {
-            let n = g.rare_event_tally.get(c).and_then(|m| m.get(wk)).copied().unwrap_or(0.0);
-            assert!(n >= 1.0, "{wk}: rare event {c} never fired");
-        }
-        assert!(g.rare_event_tally["knock"][wk] >= 3.0, "{wk}: re-armed knock should fire again");
-        assert!(seen.shift && seen.pattern && seen.skip && seen.knock_tint, "{wk}: rare envelopes {seen:?}");
-        assert!(seen.lfo_bent, "{wk}: reality shift never bent the safe-room LFO");
+    // every weather at once, each a game and a thread of its own: each seeds
+    // its own streams, so a run is the same wherever it plays, and the set
+    // takes one weather's minutes, not six
+    let seens: Vec<Seen> = std::thread::scope(|sc| {
+        let hs: Vec<_> = (0..WEATHER_BIASES.len())
+            .map(|wi| std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(sc, move || one_weather(wi)).unwrap())
+            .collect();
+        hs.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
+    let (mut settle_any, mut halluc_any, mut halluc_msg_any) = (false, false, false);
+    for seen in &seens {
         settle_any |= seen.settle;
-        // sanity crossings both ways, the breakdown and the pull-back
-        assert!(g.sanity_impaired_tally >= 1.0 && g.sanity_breaking_tally >= 1.0, "{wk}: downward sanity chimes");
-        assert!(g.sanity_recovery_tally >= 1.0 && g.sanity_mini_tally >= 1.0, "{wk}: upward sanity chimes");
-        assert!(seen.chime_flash && g.chime_flash_color.is_some(), "{wk}: chime flash");
         halluc_any |= seen.halluc;
         halluc_msg_any |= seen.halluc_msg;
-        // glitch, flicker wave (timeouts ran and set panel flicker), ghost steps
-        assert!(seen.glitch && seen.glitch_msg, "{wk}: reality glitch");
-        assert!(g.panels.iter().any(|p| p.flicker > 0.0), "{wk}: flicker wave never reached a panel");
-        assert!(fired(&g, "ghost-steps"), "{wk}: no ghost steps in 8 minutes of walking");
-        // the motion sensor clicked; the hum found a live panel
-        assert!(g.motion_sensor_last_click_t > 0.0, "{wk}: motion sensor");
-        assert!(seen.hum_panel, "{wk}: hum panel");
-        // Room tone settled on the weather's target
-        let rt = game::base::tables::room_tone_by_weather(wk).unwrap();
-        assert!((g.room_tone_cur_gain - rt.gain).abs() < 1e-4 && (g.room_tone_cur_lp - rt.lp).abs() < 1.0, "{wk}: room tone");
-        // the sprite pools: sparks / splashes / drain bubbles use the scuffs everywhere
-        assert!(seen.scuff, "{wk}: scuff sprites");
-        match wk {
-            "wet" => assert!(seen.ripple && seen.splash_flash && seen.thunder_flash && seen.rain_hiss, "wet: {seen:?}"),
-            "electric" => assert!(seen.surge, "electric: surge"),
-            _ => assert!(!seen.ripple && !seen.thunder_flash && !seen.rain_hiss, "{wk}: wet-only effects: {seen:?}"),
-        }
-        assert!(g.ambient_tally.len() > 80, "{wk}: only {} ambient tags logged", g.ambient_tally.len());
-        assert!(g.ambient_log.len() <= 3);
-        // the graph rendered through it all, and renders on: its clock moves
-        // as far as it is rendered
-        let ac = g.ac.as_ref().unwrap();
-        let nodes = ac.create_gain().id();
-        let t0 = ac.current_time();
-        render(ac, 4800);
-        eprintln!("{wk}: {nodes} audio nodes; {t0:.2} s of audio rendered");
-        assert!(t0 > 1.0, "{wk}: only {t0} s of audio rendered");
-        assert!((ac.current_time() - t0 - 0.1).abs() < 0.003, "{wk}: the clock moved {} s over 0.1 s rendered", ac.current_time() - t0);
     }
     assert!(settle_any, "no settle chord in any weather");
     assert!(halluc_any, "no hallucination in any weather");
     assert!(halluc_msg_any, "no hallucination whisper text in any weather");
+}
+
+/// One weather's minutes of the run, and what it saw (its asserts fail in
+/// its own thread and are raised here as the test's)
+fn one_weather(wi: usize) -> Seen {
+    let causes = ["knock", "door", "ding", "voice", "static", "shift", "pattern", "skip"];
+    let wk = WEATHER_BIASES[wi].key;
+    let mut g = live_level(1000 + wi as u32, wi);
+    // the level drew its signature sounds
+    assert!((3..=4).contains(&g.amb_signatures.len()), "{wk}: {} signatures", g.amb_signatures.len());
+    due_soon(&mut g);
+    let mut seen = Seen::default();
+    game::base::rng::with_seed(0xA11CE + wi as u32, || run(&mut g, 8.0, &mut seen));
+
+    // every prop sound fired (all have a prop in earshot), and every bed of this weather, none of another
+    for c in CADENCES {
+        match bed_weather(c.tag) {
+            Some(w) if w == wk => assert!(fired(&g, c.tag), "{wk}: bed {} never fired", c.tag),
+            Some(w) => assert!(!fired(&g, c.tag), "{wk}: {w}'s bed {} fired", c.tag),
+            None if is_prop(c.tag) => assert!(fired(&g, c.tag), "{wk}: prop sound {} never fired", c.tag),
+            None => {}
+        }
+    }
+    // no birds, crickets, frogs, owls, wolves or leaves in the Backrooms
+    for w in WILDLIFE {
+        assert!(!fired(&g, w), "{wk}: {w}");
+    }
+    // the signatures sounded, from their anchors
+    let sig_tags: BTreeSet<&String> = g.ambient_tally.keys().filter(|k| k.starts_with("sig-")).collect();
+    assert!(!sig_tags.is_empty(), "{wk}: no signature sound in 8 minutes");
+    for t in &sig_tags {
+        assert!(g.amb_signatures.iter().any(|s| format!("sig-{}", s.name) == **t), "{wk}: {t} is not a signature");
+    }
+    // every rare-event class fired, tallied under this weather
+    for c in causes {
+        let n = g.rare_event_tally.get(c).and_then(|m| m.get(wk)).copied().unwrap_or(0.0);
+        assert!(n >= 1.0, "{wk}: rare event {c} never fired");
+    }
+    assert!(g.rare_event_tally["knock"][wk] >= 3.0, "{wk}: re-armed knock should fire again");
+    assert!(seen.shift && seen.pattern && seen.skip && seen.knock_tint, "{wk}: rare envelopes {seen:?}");
+    assert!(seen.lfo_bent, "{wk}: reality shift never bent the safe-room LFO");
+    // sanity crossings both ways, the breakdown and the pull-back
+    assert!(g.sanity_impaired_tally >= 1.0 && g.sanity_breaking_tally >= 1.0, "{wk}: downward sanity chimes");
+    assert!(g.sanity_recovery_tally >= 1.0 && g.sanity_mini_tally >= 1.0, "{wk}: upward sanity chimes");
+    assert!(seen.chime_flash && g.chime_flash_color.is_some(), "{wk}: chime flash");
+    // glitch, flicker wave (timeouts ran and set panel flicker), ghost steps
+    assert!(seen.glitch && seen.glitch_msg, "{wk}: reality glitch");
+    assert!(g.panels.iter().any(|p| p.flicker > 0.0), "{wk}: flicker wave never reached a panel");
+    assert!(fired(&g, "ghost-steps"), "{wk}: no ghost steps in 8 minutes of walking");
+    // the motion sensor clicked; the hum found a live panel
+    assert!(g.motion_sensor_last_click_t > 0.0, "{wk}: motion sensor");
+    assert!(seen.hum_panel, "{wk}: hum panel");
+    // Room tone settled on the weather's target
+    let rt = game::base::tables::room_tone_by_weather(wk).unwrap();
+    assert!((g.room_tone_cur_gain - rt.gain).abs() < 1e-4 && (g.room_tone_cur_lp - rt.lp).abs() < 1.0, "{wk}: room tone");
+    // the sprite pools: sparks / splashes / drain bubbles use the scuffs everywhere
+    assert!(seen.scuff, "{wk}: scuff sprites");
+    match wk {
+        "wet" => assert!(seen.ripple && seen.splash_flash && seen.thunder_flash && seen.rain_hiss, "wet: {seen:?}"),
+        "electric" => assert!(seen.surge, "electric: surge"),
+        _ => assert!(!seen.ripple && !seen.thunder_flash && !seen.rain_hiss, "{wk}: wet-only effects: {seen:?}"),
+    }
+    assert!(g.ambient_tally.len() > 80, "{wk}: only {} ambient tags logged", g.ambient_tally.len());
+    assert!(g.ambient_log.len() <= 3);
+    // the graph rendered through it all, and renders on: its clock moves
+    // as far as it is rendered
+    let ac = g.ac.as_ref().unwrap();
+    let nodes = ac.create_gain().id();
+    let t0 = ac.current_time();
+    render(ac, 4800);
+    eprintln!("{wk}: {nodes} audio nodes; {t0:.2} s of audio rendered");
+    assert!(t0 > 1.0, "{wk}: only {t0} s of audio rendered");
+    assert!((ac.current_time() - t0 - 0.1).abs() < 0.003, "{wk}: the clock moved {} s over 0.1 s rendered", ac.current_time() - t0);
+    seen
 }
 
 /// The Building's floors draw their signature sounds from the place's own

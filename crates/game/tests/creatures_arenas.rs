@@ -457,8 +457,7 @@ fn smiler_counter(h: &Heard, light_here: f64) -> Gait {
 
 fn sweep(kind: &str, setup: Setup) -> Sweep {
     let mut w = Sweep::default();
-    for s in 0..SEEDS {
-        let o = trial(kind, setup, 1000 + s);
+    for o in trials(kind, setup) {
         if o.contacts == 0 {
             w.untouched += 1.0;
         }
@@ -483,6 +482,32 @@ fn sweep(kind: &str, setup: Setup) -> Sweep {
     w.across /= n;
     w.used /= n;
     w
+}
+
+/// The sweep's trials side by side, a chunk of the seeds each: every trial
+/// seeds its own per-frame stream, so it plays the same on any thread (its
+/// game and its caches are thread-local, as on a level). A panic in one is
+/// raised here, as the test's.
+fn trials(kind: &str, setup: Setup) -> Vec<Outcome> {
+    let n = SEEDS as usize;
+    let workers = std::thread::available_parallelism().map_or(4, |c| c.get()).clamp(1, 8);
+    let per = n.div_ceil(workers);
+    std::thread::scope(|sc| {
+        let mut hs = vec![];
+        for w in 0..workers {
+            let (lo, hi) = ((w * per).min(n), ((w + 1) * per).min(n));
+            if lo == hi {
+                continue;
+            }
+            hs.push(
+                std::thread::Builder::new()
+                    .stack_size(64 << 20)
+                    .spawn_scoped(sc, move || (lo..hi).map(|s| trial(kind, setup, 1000 + s as u64)).collect::<Vec<_>>())
+                    .unwrap(),
+            );
+        }
+        hs.into_iter().flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    })
 }
 
 #[derive(Debug, Default)]

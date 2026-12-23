@@ -67,31 +67,37 @@ fn every_door_of(seed: u32, level: i32) {
 
 #[test]
 fn no_door_of_the_well_is_walked_into() {
-    for seed in [4242, 7] {
-        every_door_of(seed, 1);
-    }
+    each_floor(&[(4242, 1), (7, 1)], every_door_of);
 }
 
 #[test]
 fn no_door_of_the_stair_halls_is_walked_into() {
-    for seed in [4242, 7] {
-        every_door_of(seed, 2);
-    }
+    each_floor(&[(4242, 2), (7, 2)], every_door_of);
 }
 
 #[test]
 fn no_door_of_the_works_is_walked_into() {
-    for seed in [4242, 7] {
-        every_door_of(seed, 3);
-    }
+    each_floor(&[(4242, 3), (7, 3)], every_door_of);
 }
 
 #[test]
 fn no_door_of_the_rooms_is_walked_into() {
     // the Lobby's lifts, a floor with the Stairwell's door, an exit door
-    for (seed, level) in [(4242, 4), (4242, 5), (4242, 9)] {
-        every_door_of(seed, level);
-    }
+    each_floor(&[(4242, 4), (4242, 5), (4242, 9)], every_door_of);
+}
+
+/// `f` on each of the floors side by side, each on a thread of its own: a
+/// floor seeds its own per-frame stream, so it plays the same on any
+/// thread. A failure in one is raised here, as the test's.
+fn each_floor(jobs: &[(u32, i32)], f: impl Fn(u32, i32) + Sync) {
+    std::thread::scope(|sc| {
+        let f = &f;
+        let hs: Vec<_> = jobs
+            .iter()
+            .map(|&(seed, level)| std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(sc, move || f(seed, level)).unwrap())
+            .collect();
+        hs.into_iter().for_each(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
+    });
 }
 
 #[test]

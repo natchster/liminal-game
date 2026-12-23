@@ -160,22 +160,47 @@ fn the_bay_repeats() {
 /// No floor before the level, none where a drop or the pool took the hall
 #[test]
 fn no_bay_before_its_level_or_over_a_drop() {
-    for n in 1..=4 {
-        let g = build(n, 4242);
-        assert!(g.sunken.is_none(), "rooms level {n}");
-    }
-    for seed in 4242u32..4242 + 12 {
-        for n in 5..=14 {
-            let g = build(n, seed);
-            let Some(b) = &g.sunken else { continue };
-            for z in b.z0..=b.z1 {
-                for x in b.x0..=b.x1 {
-                    assert!(!g.is_drop_tile(x, z), "the bay over a drop at ({x}, {z})");
-                    if let Some(p) = g.pool_plan {
-                        assert!(x < p.x || x >= p.x + p.pw || z < p.z || z >= p.z + p.ph, "the bay over the pool");
-                    }
-                }
+    // the floors side by side, a chunk of them each: a build does not
+    // depend on another (its seed is its own stream), and four are held at
+    // once (the suite's pool is as wide as the machine already). A failure
+    // in one is raised here, as the test's.
+    let jobs: Vec<(i32, u32)> =
+        (1..=4).map(|n| (n, 4242u32)).chain((4242u32..4242 + 12).flat_map(|seed| (5..=14).map(move |n| (n, seed)))).collect();
+    let workers = std::thread::available_parallelism().map_or(4, |c| c.get()).clamp(1, 4);
+    let per = jobs.len().div_ceil(workers);
+    std::thread::scope(|sc| {
+        let mut hs = vec![];
+        for w in 0..workers {
+            let jobs = &jobs;
+            let (lo, hi) = ((w * per).min(jobs.len()), ((w + 1) * per).min(jobs.len()));
+            if lo == hi {
+                continue;
             }
+            hs.push(
+                std::thread::Builder::new()
+                    .stack_size(64 << 20)
+                    .spawn_scoped(sc, move || {
+                        for &(n, seed) in &jobs[lo..hi] {
+                            let g = build(n, seed);
+                            // the rooms' first floors (the jobs of level 1-4)
+                            if n <= 4 {
+                                assert!(g.sunken.is_none(), "rooms level {n}");
+                                continue;
+                            }
+                            let Some(b) = &g.sunken else { continue };
+                            for z in b.z0..=b.z1 {
+                                for x in b.x0..=b.x1 {
+                                    assert!(!g.is_drop_tile(x, z), "the bay over a drop at ({x}, {z})");
+                                    if let Some(p) = g.pool_plan {
+                                        assert!(x < p.x || x >= p.x + p.pw || z < p.z || z >= p.z + p.ph, "the bay over the pool");
+                                    }
+                                }
+                            }
+                        }
+                    })
+                    .unwrap(),
+            );
         }
-    }
+        hs.into_iter().for_each(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
+    });
 }
