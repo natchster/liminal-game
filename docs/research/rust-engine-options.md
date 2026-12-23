@@ -171,6 +171,34 @@ Ratings are 1–5, judged from the evidence above (5 = strongest fit for this ga
 
 ## Recommended plan: custom engine upgrade
 
+**Progress on branch `engine-upgrade` (2026-12-23).** A first vertical slice of
+this plan is implemented behind the existing game, not yet wired into it:
+
+- **Step 2/3/4/5 foundations (R1, `5f2abc02`):** `engine::gfx` — a
+  platform-neutral scene/frame layer and `Backend` trait with the macOS
+  implementation confined to `crates/engine/src/gfx/metal/**` (the boundary
+  is enforced by `crates/engine/tests/gfx_backend_boundary.rs`). The Metal
+  backend is a new deferred pipeline: PBR G-buffer (albedo/roughness, world
+  normal/metalness, emissive/occlusion), tile light culling, SSAO + bilateral
+  blur, GGX/Lambert deferred lighting with hemisphere ambient, up to 4 spot
+  shadow maps with 3×3 PCF, screen-space reflections, stateless compute
+  particles (dust, embers, steam, sparks), half-resolution volumetric fog
+  with shadow shafts, bloom, and ACES composite. An offscreen Metal test
+  checks the pipeline and pixel-level determinism.
+- **Demo app and visual evidence (R2):** `lab/engine-demo` (a separate lab
+  workspace crate depending only on `engine` + `game`) builds four sets from
+  the game's prop part meshes and photographed surfaces (flattened to
+  PBR-friendly base colour plus derived normal and ORM maps) — a lobby, a
+  wet facility, a material showroom and a seeded gallery — and renders
+  thirteen stills plus a contact sheet to untracked
+  `target/scratch/engine-demo/`. Same seed → byte-identical PNGs.
+- **Not done yet:** the game still runs `engine::render`; there is no
+  compressed/ASTC texture pipeline or `MaterialV2` in the game, no baked
+  indirect lighting/reflection probes, no audio v2, no set-piece generation
+  model, no wgpu backend, and no budgets measured for the new path. Steps
+  6–8 remain as planned below, and the legacy renderer cannot retire until
+  the new path reaches parity on the game's levels.
+
 The order is deliberate: prove the foundation, build the asset/material substrate, then lighting, then the features that depend on lighting, then content tooling, then harden. Steps 5–7 can partly overlap after Step 2. Effort ranges are indicative for one senior graphics engineer with existing tooling/agent support; each step ends in evidence and a repository gate, and no step may change level-generation streams silently.
 
 ### Step 1 — Baseline, budgets and a hard-gated rendering spike (2–3 weeks)
