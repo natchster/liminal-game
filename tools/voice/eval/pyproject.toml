@@ -9,7 +9,7 @@ dependencies = [
     "jiwer",
     "torch==2.13.0",
     "torchaudio==2.11.0",
-    "transformers",
+    "transformers>=5.25.0",
     "speechbrain",
     "funasr",
     "praat-parselmouth",
