@@ -3,7 +3,7 @@
 # them; the game's build, its check and its fixtures never see it.
 [workspace]
 resolver = "3"
-members = ["viewer"]
+members = ["viewer", "engine-demo"]
 
 [workspace.package]
 version = "0.1.0"

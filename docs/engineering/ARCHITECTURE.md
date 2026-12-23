@@ -36,7 +36,18 @@ engine  ←  jahamun  ←  game  ←  placers_kit  ←  placers_<theme> (10)  �
   * `render`: the Metal renderer (below); `app`: the winit window, the
     CAMetalLayer, raw mouse input and pointer capture; `png`: PNG encoding;
     `disk`: how much of a disk is free (`statvfs`), for the recordings
-    (`REPLAYS.md`, *Room on the disk*).
+    (`REPLAYS.md`, *Room on the disk*);
+  * `gfx`: the neutral graphics layer of the new renderer (below):
+    `backend::Backend`, the platform seam (offscreen targets, `render`,
+    `read_target`); a platform-neutral scene and frame model (`scene`:
+    PBR materials, meshes, lights, particle fields; `frame`: camera,
+    environment, post settings, frustum culling, light packing, shadow
+    matrices); the `Renderer` front-end; and the platform-selected default
+    backend. Only `gfx/metal/**` (Metal, `objc2`, MSL shaders) names a
+    platform API — `tests/gfx_backend_boundary.rs` holds that rule
+    mechanically, and it also checks that `lab/engine-demo` stays neutral.
+    The game still renders through `render`; `gfx` is the foundation for the
+    upgrade in `docs/research/rust-engine-options.md`.
 * **`game`** is the game itself, with no platform code: it runs headless,
   which is how every test drives it.
 * **`placers_<theme>`** hold the ~440 decoration placers (`place_*`
@@ -391,6 +402,52 @@ affects a level's build.
 
 GPU resources are cached by id and version and released through weak
 references when the scene drops them.
+
+### The gfx layer and the deferred Metal backend
+
+`engine::gfx` is a second, separate rendering path built behind a narrow
+platform seam so that a future backend (a wgpu port, another OS) does not
+require rewriting the scene or frame code:
+
+- `gfx/backend.rs` — the object-safe `Backend` trait: create an offscreen
+  target, draw a prepared `RenderFrame` into it, read it back as sRGB RGBA8.
+  `gfx/mod.rs` owns target ids and prepares frames (`Scene::prepare` in
+  `gfx/frame.rs`: camera matrices, world-space frustum culling, deterministic
+  draw order, light packing up to 64 local lights and 4 suns, up to 4 spot
+  shadow slots, tile grid and particle lists). Nothing there names Metal.
+- `gfx/metal/` — the macOS backend: one MSL source concatenated from
+  `shaders/{common,gbuffer,tile,ssao,lighting,ssr,particles,fog,post}.metal`
+  (compiled with fast math off), a pipeline set (shadow, G-buffer with three
+  RGBA16Float targets + Depth32Float, tile light culling compute, SSAO and
+  bilateral blur compute, deferred lighting, SSR, stateless compute particles
+  drawn as additive billboards with soft depth fade, half-resolution
+  volumetric fog raymarch with shadow shafts, combine, bloom extract/blur,
+  composite with ACES tonemap, contrast/saturation/temperature and vignette),
+  and caches for meshes, textures, samplers, targets, passes and shadow maps.
+  Read-back uses `getBytes`; `FrameStats` reports draw calls, triangles,
+  lights, shadow maps, particles and passes.
+- **Determinism:** scene preparation, particle generation and all post math
+  are pure functions of the scene, camera, frame settings and `time`; the
+  same inputs produce pixel-identical targets (asserted by
+  `crates/engine/tests/gfx_metal.rs`, which runs a small lit scene offscreen
+  and skips when no Metal device is present).
+- **Demo:** `lab/engine-demo` (a separate lab workspace crate, never built by
+  the game's check or bundled) builds four sets — a lobby, a facility, a
+  material showroom and a seeded gallery — from the game's own prop part
+  meshes and photographed surfaces, renders thirteen stills offscreen and
+  writes PNGs, a contact sheet and a manifest to the untracked
+  `target/scratch/engine-demo/`:
+
+  ```sh
+  cd lab
+  cargo run --release -p engine-demo                  # all four sets, 1600x900
+  cargo run --release -p engine-demo -- --set gallery --seed 7
+  cargo run --release -p engine-demo -- --list
+  ```
+
+  The demo depends only on `engine` and `game` (no `objc2`, no windowing
+  crate) and reads the game's asset files as data. The legacy `engine::render`
+  path is untouched and still what the game runs.
 
 ## UI
 

@@ -157,3 +157,11 @@ And one for E14, when both bodies still read as dolls
 | Note | What it covers |
 |---|---|
 | [`creature-horror-references.md`](creature-horror-references.md) | Why a creature reads as a doll or a mannequin and not a monster (one smooth gloss, clean colour, symmetry; what films and games changed to fix it: filth, mottling, the skeleton first); the Hound's and the Smiler's references in horror film and games (what each shows, what to take, what not to copy); skin, tar and dust as a renderer sees them (roughness and shininess, albedo floors, specular at normal incidence); triangles and levels of detail in shipped games; what it asks of each body |
+
+One more was gathered on 2026-12-23 for the next engine phase (the step up
+in lighting, textures, procedural sets, complex assets, soundscapes and
+particles):
+
+| Note | What it covers |
+|---|---|
+| [`rust-engine-options.md`](rust-engine-options.md) | Rust engines and libraries as of December 2026 (Bevy 0.20.1, Fyrox 1.0.1, Hanabi, Kira, wgpu), what each can and cannot do for a Mac-only procedural horror game; the audited baseline of this engine; Bevy switch versus in-place custom engine upgrade, pros, contras and a 1–5 head-to-head; the recommended 8-step custom upgrade plan (render graph, PBR and compressed textures, clustered shadows, indirect light and atmosphere, GPU particles, soundscape v2, set pieces and complex assets, hardening) with an initial go/no-go spike, risks and triggers that would reopen the engine choice; sources and what stayed unverified |
