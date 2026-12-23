@@ -1,0 +1,17 @@
+[package]
+name = "engine-demo"
+description = "The Backrooms engine demo: four sets built from the game's assets (props and photographed surfaces) showing the neutral gfx layer's PBR lighting, shadows, reflections, fog, particles and post"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license-file = "../../LICENSE"
+
+[[bin]]
+name = "engine-demo"
+path = "src/main.rs"
+
+[dependencies]
+# the engine's platform-neutral graphics layer, canvas JPEG decoding and PNG writer
+engine = { path = "../../crates/engine" }
+# read-only: the game's embedded prop part meshes (prop_meshes.bin) and their decoder
+game = { path = "../../crates/game" }

@@ -1,13 +1,17 @@
-# The lab: creature motion and plants
+# The lab: creature motion, plants and the engine demo
 
 A workspace of its own for **the creatures' motion** (an open motion model on
-this Mac, retargeted onto their bodies) and **generated plants** (the
-office's potted plants, alive, dying and dead), each made and looked at here
-first. The creatures' motion has gone into the game: the clips the pipeline
-makes are copied into `crates/game/assets/motion/` and the game plays them
+this Mac, retargeted onto their bodies), **generated plants** (the
+office's potted plants, alive, dying and dead) and **the engine demo**
+(`engine::gfx`, the neutral graphics layer, shown on four sets built from
+the game's assets), each made and looked at here first. The creatures'
+motion has gone into the game: the clips the pipeline makes are copied into
+`crates/game/assets/motion/` and the game plays them
 (`entities::motion`, `docs/design/ENTITIES.md` §6); the lab's viewer calls the
 game's own code, so what it shows is what the game does. The plants are
-still the lab's alone. The game's build, its check and its fixtures never
+still the lab's alone, and the engine demo is the proving ground for the new
+renderer (`docs/engineering/ARCHITECTURE.md`, *The gfx layer and the deferred
+Metal backend*). The game's build, its check and its fixtures never
 read this folder; the lab reads the game's crates and changes nothing in them.
 
 The research behind it: [`../docs/research/character-motion.md`](../docs/research/character-motion.md)
@@ -21,6 +25,7 @@ The research behind it: [`../docs/research/character-motion.md`](../docs/researc
 | `motion/` | the pipeline (Python, uv): briefs → NVIDIA Kimodo on MLX → each creature's clip library |
 | `motion/clips/` | what it made: `<kind>.motion` (the clips) and `<kind>.md` (each clip's candidates and scores) |
 | `viewer/` | `creature-lab` (Rust, the game's Metal renderer): every creature moved by the game's code, the old animation beside it, the plants; a window, or frames offscreen |
+| `engine-demo/` | `engine-demo` (Rust, `engine::gfx`): four sets built from the game's prop parts and photographed surfaces, rendered offscreen through the platform-neutral gfx layer and its Metal backend |
 
 ## The viewer
 
@@ -55,6 +60,39 @@ beat, when). `LAB_TRACE=kind:beat` prints each frame of a beat (its clip, pace, 
 each foot's lock and where it is); `LAB_POSE=kind` the bones its first
 second turns furthest from rest; `LAB_REST=1` with `--metrics` the bones
 that move while it stands.
+
+## The engine demo
+
+`engine-demo` shows what the new `engine::gfx` layer can do, on assets
+taken from the game itself: its Blender-modelled prop parts (the lockers
+and their handles, exit and blast doors, CRT, table lamps, radiator, trash
+cans, the vending machine and its hardware) and its photographed
+surfaces (`crates/game/assets/textures/`, turned into PBR base colour plus
+derived normal and ORM maps). It depends only on `engine` and `game` — no
+platform API, no windowing crate — and renders stills offscreen:
+
+```sh
+cd lab
+cargo run --release -p engine-demo                  # every set, 1600x900
+cargo run --release -p engine-demo -- --set gallery --seed 7
+cargo run --release -p engine-demo -- --set facility --width 1280 --height 720
+cargo run --release -p engine-demo -- --list
+```
+
+| Set | What it shows |
+|---|---|
+| `lobby` | twotone walls and carpet, ceiling panels, table lamp and CRT (glow, contact shadows), lockers, exit door and green sign, radiator, boxes; a shadowed spot over the table and dust in the air |
+| `facility` | wet concrete with SSR puddles, blast door in a brick wall, ceiling pipe runs and a red valve wheel, high-bay sodium spot with volumetric shaft, red emergency spot, generator vents with embers, steam column, barrels |
+| `materials` | six PBR spheres (clay, gloss dielectric, gold, textured steel, copper, emissive) on a plinth, eight surface panels (carpet, plaster, twotone, concrete, brick, steel, panel, paper), shadowed key and rim spots and floor reflections |
+| `gallery` | a seeded dressing of the same props: lockers (count and colours from the seed), the vending machine assembled from its parts, two tables with lamps and CRTs, exit door, side table and vase, boxes, radiator, trash cans, ceiling panels and a seeded accent light colour |
+
+Every run writes `<shot>.png`, `contact_sheet.png` and `manifest.txt` to
+`../target/scratch/engine-demo/` (untracked; `--out DIR` chooses another
+folder) and prints each shot's draw calls, triangles, lights, shadow maps,
+particles, passes and frame time. Rendering is deterministic: the same seed
+and options reproduce the same pixels, and the gallery's layout, locker
+counts and colours, ceiling jitter, box placement and accent light colour all
+come from `--seed`.
 
 ## The motion pipeline
 
