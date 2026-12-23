@@ -2,16 +2,11 @@
 //! would, and the floor stays whole round it.
 //!
 //!   cargo test --release -p backrooms --test barricades -- --nocapture
+mod common;
+use common::new_game;
+
 use engine::dmath::DMath;
 use game::Game;
-
-fn new_game() -> Game {
-    let mut g = Game::new_bare();
-    placers::register_all(&mut g.placers);
-    g.launch_flags = "nosound".into();
-    g.boot();
-    g
-}
 
 /// Every floor of the rooms these seeds build, and what the test reads
 const SEEDS: [u32; 6] = [4242, 77, 202, 303, 7, 1999];

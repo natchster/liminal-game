@@ -284,8 +284,9 @@ Levels must be a pure function of `(run_seed, level)`:
   side on threads of its own (`beatable`'s runs, `usable`'s floors,
   `glass`'s floors and trials, the arenas' trials, the weathers of a run,
   the sweep's floors, the doors' floors, the asides' runs), each floor and
-  trial seeding its per-frame stream so it plays the same on any thread — a few threads, a chunk of
-  the jobs each (`building_floors`'s `chunks`): one thread a job held 72
+  trial seeding its per-frame stream so it plays the same on any thread —
+  a few threads, a chunk of the jobs each, the helpers shared in
+  `tests/common` (`chunks`, `each_floor`, `new_game`): one thread a job held 72
   built levels at once, the suite's peak of memory (9 GB) for no speed
   (8 threads and 72 jobs run it in half the time, at 2.5 GB). A test that
   holds whole games holds four at most, where it holds them at all (the

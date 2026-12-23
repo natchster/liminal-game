@@ -6,16 +6,11 @@
 //!   ones not yet read (`Game::fit_lore_notes`).
 //!
 //!   cargo test --release -p backrooms --test story
+mod common;
+use common::new_game;
+
 use engine::dmath::DMath;
 use game::Game;
-
-fn new_game() -> Game {
-    let mut g = Game::new_bare();
-    placers::register_all(&mut g.placers);
-    g.launch_flags = "nosound".into();
-    g.boot();
-    g
-}
 
 /// Build `level` of run `seed` (or rebuild it through `f`), tracing its draws.
 fn build(g: &mut Game, f: impl FnOnce(&mut Game)) {

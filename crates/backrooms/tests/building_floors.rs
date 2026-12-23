@@ -109,34 +109,10 @@ fn audit(seed: u32, level: i32) -> Audit {
     }
 }
 
-/// The `(seed, level)` jobs run on a few threads, a chunk of them each: as
-/// many floors held at once as there are threads, not one a job (72 built
-/// levels at once was the suite's peak of memory; the chunks are as fast,
-/// and the results come back in the jobs' order)
-fn chunks<T: Send>(jobs: Vec<(u32, i32)>, each: impl Fn(u32, i32) -> T + Sync) -> Vec<T> {
-    let n = jobs.len();
-    let workers = std::thread::available_parallelism().map_or(4, |c| c.get()).clamp(1, 8);
-    let per = n.div_ceil(workers);
-    std::thread::scope(|sc| {
-        let mut hs = vec![];
-        for w in 0..workers {
-            let (jobs, each) = (&jobs, &each);
-            let (lo, hi) = ((w * per).min(n), ((w + 1) * per).min(n));
-            hs.push(
-                std::thread::Builder::new()
-                    .stack_size(64 << 20)
-                    .spawn_scoped(sc, move || jobs[lo..hi].iter().map(|&(s, l)| each(s, l)).collect::<Vec<_>>())
-                    .unwrap(),
-            );
-        }
-        hs.into_iter().flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    })
-}
-
 /// Every floor of levels 1-3 of `SEEDS`, built side by side
 fn audits() -> Vec<Audit> {
     let jobs: Vec<(u32, i32)> = SEEDS.flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
-    chunks(jobs, audit)
+    common::chunks(&jobs, audit)
 }
 
 fn median(mut v: Vec<f64>) -> f64 {
@@ -223,7 +199,7 @@ fn the_way_and_what_is_off_it() {
 #[test]
 fn the_rooms_off_the_walks() {
     let jobs: Vec<(u32, i32)> = SEEDS.flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
-    let floors: Vec<(i32, usize, Vec<String>)> = chunks(jobs, rooms_of);
+    let floors: Vec<(i32, usize, Vec<String>)> = common::chunks(&jobs, rooms_of);
     let mut wrong = vec![];
     for level in 1..=3 {
         let mut c: Vec<usize> = floors.iter().filter(|f| f.0 == level).map(|f| f.1).collect();
@@ -302,7 +278,7 @@ fn the_flights_treads_are_in_step() {
     use game::base::config::CELL;
     use game::level::archgen::{DIRS, GROUND_STAIR};
     let jobs: Vec<(u32, i32)> = (1..=24u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
-    let wrong: Vec<Vec<String>> = chunks(jobs, |seed, level| {
+    let wrong: Vec<Vec<String>> = common::chunks(&jobs, |seed, level| {
         let g = floor(seed, level);
         let l = g.layout.as_ref().unwrap();
         let idx = |x: i32, z: i32| (z * l.w + x) as usize;
@@ -367,7 +343,7 @@ fn the_flights_treads_are_in_step() {
 #[test]
 fn the_cells_benches_are_worn_furniture() {
     let jobs: Vec<(u32, i32)> = (1..=6u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
-    let bad: Vec<Vec<String>> = chunks(jobs, |seed, level| {
+    let bad: Vec<Vec<String>> = common::chunks(&jobs, |seed, level| {
         let g = floor(seed, level);
         let cells = g.building.as_ref().unwrap().cells.len();
         // the bench's concrete, before the settle: 0x8f8f89
@@ -425,7 +401,7 @@ fn the_cells_benches_are_worn_furniture() {
 #[test]
 fn a_rooms_front_stops_a_body_beside_its_doorway() {
     let jobs: Vec<(u32, i32)> = (1..=8u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
-    let found: Vec<(usize, Vec<String>)> = chunks(jobs, fronts_of);
+    let found: Vec<(usize, Vec<String>)> = common::chunks(&jobs, fronts_of);
     let rooms: usize = found.iter().map(|f| f.0).sum();
     assert!(rooms >= 8, "rooms enough to try ({rooms})");
     let wrong: Vec<String> = found.into_iter().flat_map(|f| f.1).collect();
@@ -481,7 +457,7 @@ fn fronts_of(seed: u32, level: i32) -> (usize, Vec<String>) {
 #[test]
 fn the_lamps_stand_apart_and_the_rooms_are_darker_than_their_walks() {
     let jobs: Vec<(u32, i32)> = (1..=8u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
-    let found: Vec<(usize, Vec<String>)> = chunks(jobs, lamps_and_rooms);
+    let found: Vec<(usize, Vec<String>)> = common::chunks(&jobs, lamps_and_rooms);
     let rooms: usize = found.iter().map(|f| f.0).sum();
     assert!(rooms >= 8, "rooms enough to try ({rooms})");
     let wrong: Vec<String> = found.into_iter().flat_map(|f| f.1).collect();
@@ -540,7 +516,7 @@ fn a_door_lamps_light_goes_out_and_down_the_walk_onto_the_door_and_not_the_wall_
     use game::level::building::{CELL_DOOR, CELL_DOOR_H};
     use game::world::building::{HOOD_CONE, HOOD_PENUMBRA, HOOD_TILT};
     let jobs: Vec<(u32, i32)> = (1..=8u32).flat_map(|seed| (1..=3).map(move |level| (seed, level))).collect();
-    let wrong: Vec<String> = chunks(jobs, |seed, level| {
+    let wrong: Vec<String> = common::chunks(&jobs, |seed, level| {
         let g = floor(seed, level);
         let p = g.building.as_ref().unwrap();
         let mut wrong = vec![];

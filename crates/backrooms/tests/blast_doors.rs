@@ -3,16 +3,11 @@
 //! an open one a doorway a body walks through, its leaf swung clear.
 //!
 //!   cargo test --release -p backrooms --test blast_doors -- --nocapture
+mod common;
+use common::new_game;
+
 use game::Game;
 use game::core_props::blast_door::{self as bd, BlastDoor};
-
-fn new_game() -> Game {
-    let mut g = Game::new_bare();
-    placers::register_all(&mut g.placers);
-    g.launch_flags = "nosound".into();
-    g.boot();
-    g
-}
 
 const SEEDS: [u32; 6] = [4242, 77, 202, 303, 7, 1999];
 const LEVELS: [i32; 13] = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];

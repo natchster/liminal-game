@@ -5,15 +5,8 @@
 //! (`world::station_runs`), in its corridors.
 //!
 //!   cargo test --release -p backrooms --test plant_runs -- --nocapture
-use game::Game;
-
-fn new_game() -> Game {
-    let mut g = Game::new_bare();
-    placers::register_all(&mut g.placers);
-    g.launch_flags = "nosound".into();
-    g.boot();
-    g
-}
+mod common;
+use common::new_game;
 
 /// Each run recorded at "hall" stands in a bare Habitable Zone hall, under
 /// a slab of 5 m or more, at least 4 m from any of the hall's columns (a bay's

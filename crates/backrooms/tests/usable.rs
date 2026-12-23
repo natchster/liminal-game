@@ -4,16 +4,10 @@
 //! taken (GitHub issue #12).
 //!
 //!   cargo test --release -p backrooms --test usable -- --nocapture
+mod common;
+use common::new_game;
 use engine::dmath::DMath;
 use game::Game;
-
-fn new_game() -> Game {
-    let mut g = Game::new_bare();
-    placers::register_all(&mut g.placers);
-    g.launch_flags = "nosound".into();
-    g.boot();
-    g
-}
 
 fn floor(seed: u32, l: i32) -> Game {
     // the per-frame stream from the floor, not the clock: a creature's rough
@@ -44,19 +38,12 @@ fn use_it(g: &mut Game, i: usize) {
 const SEEDS: [u32; 4] = [4242, 77, 202, 7];
 
 /// `f` on every floor of `levels` of every seed, the floors side by side
-/// (each on a thread of its own, built from nothing there: a floor does not
-/// depend on another); what each gave, in order of seed, then level. A
-/// failure in one is raised here, as the test's.
+/// (`common::each_floor`, each on a thread of its own, built from nothing
+/// there: a floor does not depend on another); what each gave, in order of
+/// seed, then level. A failure in one is raised here, as the test's.
 fn each_floor<T: Send>(levels: &[i32], f: impl Fn(u32, i32) -> T + Sync) -> Vec<T> {
-    let f = &f;
-    std::thread::scope(|sc| {
-        let handles: Vec<_> = SEEDS
-            .iter()
-            .flat_map(|&seed| levels.iter().map(move |&l| (seed, l)))
-            .map(|(seed, l)| std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(sc, move || f(seed, l)).unwrap())
-            .collect();
-        handles.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    })
+    let jobs: Vec<(u32, i32)> = SEEDS.iter().flat_map(|&seed| levels.iter().map(move |&l| (seed, l))).collect();
+    common::each_floor(&jobs, f)
 }
 
 /// Every box stack, bin and book stack of a floor of the rooms has its verb,

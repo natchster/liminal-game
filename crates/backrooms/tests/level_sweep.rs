@@ -22,6 +22,8 @@
 //! The cases come from proptest; failing seeds are stored in
 //! `tests/level_sweep.proptest-regressions` and replayed first (commit that
 //! file). `SWEEP_CASES=500` runs a longer sweep (the nightly one).
+mod common;
+use common::{chunks, new_game};
 use game::Game;
 use game::base::config::PLAYER_R;
 use proptest::prelude::*;
@@ -51,14 +53,6 @@ struct Report {
     /// pickups no body can get within `PICKUP_REACH` of: (what, x, z)
     lost_pickups: Vec<(&'static str, f64, f64)>,
     scp: Option<String>,
-}
-
-fn new_game() -> Game {
-    let mut g = Game::new_bare();
-    placers::register_all(&mut g.placers);
-    g.launch_flags = "nosound".into();
-    g.boot();
-    g
 }
 
 fn build(g: &mut Game, run_seed: u32, level: i32) {
@@ -720,33 +714,6 @@ fn nothing_is_put_on_a_drop_or_hung_on_its_edge() {
     let problems: Vec<String> = found.into_iter().flat_map(|f| f.1).collect();
     assert!(levels >= 8, "floors with drops: {levels}");
     assert!(problems.is_empty(), "{} on or at a drop:\n{}", problems.len(), problems.join("\n"));
-}
-
-/// `f` on every job, the jobs run on a few threads, a chunk of them each:
-/// four games held at once (the suite's pool is as wide as the machine
-/// already; more games than that squeeze the other tests), what each gave,
-/// in the order of the jobs. A failure in one is raised here, as the test's.
-fn chunks<T: Send>(jobs: &[(u32, i32)], each: impl Fn(u32, i32) -> T + Sync) -> Vec<T> {
-    let n = jobs.len();
-    let workers = std::thread::available_parallelism().map_or(4, |c| c.get()).clamp(1, 4);
-    let per = n.div_ceil(workers);
-    std::thread::scope(|sc| {
-        let mut hs = vec![];
-        for w in 0..workers {
-            let (jobs, each) = (jobs, &each);
-            let (lo, hi) = ((w * per).min(n), ((w + 1) * per).min(n));
-            if lo == hi {
-                continue;
-            }
-            hs.push(
-                std::thread::Builder::new()
-                    .stack_size(64 << 20)
-                    .spawn_scoped(sc, move || jobs[lo..hi].iter().map(|&(s, l)| each(s, l)).collect::<Vec<_>>())
-                    .unwrap(),
-            );
-        }
-        hs.into_iter().flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    })
 }
 
 /// A drop changes no wall but its own: the solids of a floor with drops,

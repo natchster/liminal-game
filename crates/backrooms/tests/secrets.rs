@@ -2,17 +2,12 @@
 //! taking them does.
 //!
 //!   cargo test --release -p backrooms --test secrets -- --nocapture
+mod common;
+use common::new_game;
+
 use engine::dmath::DMath;
 use game::Game;
 use game::secrets::{RUN_FLOORS, SPECIAL, Thing, run_things};
-
-fn new_game() -> Game {
-    let mut g = Game::new_bare();
-    placers::register_all(&mut g.placers);
-    g.launch_flags = "nosound".into();
-    g.boot();
-    g
-}
 
 fn level(seed: u32, level: i32) -> Game {
     let mut g = new_game();
