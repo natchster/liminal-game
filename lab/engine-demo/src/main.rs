@@ -191,7 +191,7 @@ fn build_manifest(opts: &Options, renderer: &Renderer, rendered: &[Rendered]) ->
     s.push_str("sources: game prop part meshes (prop_meshes.bin) and photographed surfaces (crates/game/assets/textures/*.jpg) with derived normal and ORM maps\n");
     s.push_str("\nshots:\n");
     for (i, r) in rendered.iter().enumerate() {
-        s.push_str(&format!("{}. {} [{}]\n   {}\n   {} — {}\n", i + 1, r.name, r.set, r.stats_line, "file", r.note));
+        s.push_str(&format!("{}. {} [{}]\n   {}\n   {}.png — {}\n", i + 1, r.name, r.set, r.stats_line, r.name, r.note));
     }
     s.push_str("\ngallery seed variation: locker count/colours, ceiling panel jitter, box layout, central spot placement and the accent light colour (amber / teal / magenta) all come from the seed; the same seed reproduces the same pixels.\n");
     s
