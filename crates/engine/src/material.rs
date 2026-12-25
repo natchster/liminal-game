@@ -49,7 +49,7 @@ pub const AdditiveBlending: Blending = Blending::Additive;
 pub const SubtractiveBlending: Blending = Blending::Subtractive;
 pub const MultiplyBlending: Blending = Blending::Multiply;
 
-/// Shader patches the game installs on a material (variants of the uber shader).
+/// Shader patches the game installs on a material (variants of the game's surface shader).
 #[derive(Clone, Debug, PartialEq, Default)]
 pub enum Patch {
     #[default]

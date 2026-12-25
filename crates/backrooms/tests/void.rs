@@ -39,7 +39,7 @@ fn close(a: &Color, b: &Color) -> bool {
 
 /// What the frame draws of a clear colour (written encoded, `render.rs`) and
 /// of a fog (mixed into the frame after the encode: its linear value,
-/// `shaders.metal`), 0–255
+/// `crates/engine/src/gfx/metal/shaders/legacy.metal`), 0–255
 fn drawn_clear(c: &Color) -> [f64; 3] {
     [linear_to_srgb(c.r) * 255.0, linear_to_srgb(c.g) * 255.0, linear_to_srgb(c.b) * 255.0]
 }

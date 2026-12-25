@@ -15,16 +15,18 @@
 //! 9. bloom (threshold, half-resolution separable blur twice),
 //! 10. ACES tonemap, grade, vignette and sRGB encode into the target.
 
+mod legacy;
 mod uniforms;
 
-use super::backend::{Backend, GfxError, ImageRgba, RenderTargetId};
+use super::backend::{Backend, GfxError, ImageRgba, NativeTexture, RenderTargetId};
 use super::frame::{FrameStats, RenderFrame, TILE_STRIDE};
+use super::overlay::OverlayOp;
 use super::scene::{Mesh, Texture, TextureAddress, TextureFormat};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_foundation::{NSError, NSString};
 use objc2_metal::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::ptr::NonNull;
 use std::time::Instant;
@@ -48,6 +50,9 @@ const SHADERS: &str = concat!(
     include_str!("shaders/particles.metal"),
     include_str!("shaders/fog.metal"),
     include_str!("shaders/post.metal"),
+    include_str!("shaders/legacy_common.metal"),
+    include_str!("shaders/legacy.metal"),
+    include_str!("shaders/overlay.metal"),
 );
 
 const FRAME_U_SIZE: usize = std::mem::size_of::<FrameU>();
@@ -98,7 +103,7 @@ fn one_pixel(device: &Dev, rgba: [u8; 4]) -> Result<MTex, GfxError> {
     Ok(tex)
 }
 
-fn upload_texture(device: &Dev, queue: &ProtocolObject<dyn MTLCommandQueue>, t: &Texture) -> Result<MTex, GfxError> {
+fn upload_texture(device: &Dev, t: &Texture) -> Result<MTex, GfxError> {
     if !t.is_valid() {
         return Err(GfxError::Backend(format!("texture {}x{} has an invalid payload", t.width, t.height)));
     }
@@ -128,28 +133,53 @@ fn upload_texture(device: &Dev, queue: &ProtocolObject<dyn MTLCommandQueue>, t: 
             t.width as usize * t.bytes_per_pixel(),
         );
     }
-    if mips {
-        let cb = queue.commandBuffer().ok_or_else(|| GfxError::Backend("no blit command buffer".into()))?;
-        if let Some(bl) = cb.blitCommandEncoder() {
-            bl.generateMipmapsForTexture(&tex);
-            bl.endEncoding();
-        }
-        cb.commit();
-        cb.waitUntilCompleted();
-    }
     Ok(tex)
 }
 
-fn make_sampler(device: &Dev, repeat: bool, mips: bool) -> Result<Sampler, GfxError> {
+/// Key of a cached sampler state.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub(super) struct SamplerKey {
+    pub(super) addr: u8,
+    pub(super) mips: bool,
+    pub(super) nearest: bool,
+    pub(super) mip_nearest: bool,
+    pub(super) aniso: u8,
+}
+
+pub(super) fn sampler_key(t: &Texture) -> SamplerKey {
+    let mips = t.mipmaps && t.width > 1 && t.height > 1;
+    SamplerKey {
+        addr: match t.address {
+            TextureAddress::ClampToEdge => 0,
+            TextureAddress::Repeat => 1,
+            TextureAddress::Mirror => 2,
+        },
+        mips,
+        nearest: t.nearest,
+        mip_nearest: t.mip_nearest,
+        aniso: if mips { t.anisotropy.clamp(1, 16) as u8 } else { 1 },
+    }
+}
+
+fn make_sampler_state(device: &Dev, key: SamplerKey) -> Result<Sampler, GfxError> {
     let d = MTLSamplerDescriptor::new();
-    d.setMinFilter(MTLSamplerMinMagFilter::Linear);
-    d.setMagFilter(MTLSamplerMinMagFilter::Linear);
-    d.setMipFilter(if mips { MTLSamplerMipFilter::Linear } else { MTLSamplerMipFilter::NotMipmapped });
-    let addr = if repeat { MTLSamplerAddressMode::Repeat } else { MTLSamplerAddressMode::ClampToEdge };
+    let filter = if key.nearest { MTLSamplerMinMagFilter::Nearest } else { MTLSamplerMinMagFilter::Linear };
+    d.setMinFilter(filter);
+    d.setMagFilter(filter);
+    d.setMipFilter(if key.mips {
+        if key.mip_nearest { MTLSamplerMipFilter::Nearest } else { MTLSamplerMipFilter::Linear }
+    } else {
+        MTLSamplerMipFilter::NotMipmapped
+    });
+    let addr = match key.addr {
+        1 => MTLSamplerAddressMode::Repeat,
+        2 => MTLSamplerAddressMode::MirrorRepeat,
+        _ => MTLSamplerAddressMode::ClampToEdge,
+    };
     d.setSAddressMode(addr);
     d.setTAddressMode(addr);
-    if mips {
-        d.setMaxAnisotropy(4);
+    if key.mips {
+        d.setMaxAnisotropy(key.aniso as usize);
     }
     device.newSamplerStateWithDescriptor(&d).ok_or_else(|| GfxError::Pipeline("sampler state".into()))
 }
@@ -165,28 +195,71 @@ fn make_shadow_sampler(device: &Dev) -> Result<Sampler, GfxError> {
     device.newSamplerStateWithDescriptor(&d).ok_or_else(|| GfxError::Pipeline("shadow sampler".into()))
 }
 
-fn upload_mesh(device: &Dev, mesh: &Mesh) -> Result<GpuMesh, GfxError> {
+pub(super) fn mesh_vertex_bytes(mesh: &Mesh) -> Vec<f32> {
     let mut vb: Vec<f32> = Vec::with_capacity(mesh.vertices.len() * 8);
     for v in &mesh.vertices {
         vb.extend_from_slice(&[v.position[0], v.position[1], v.position[2], v.normal[0], v.normal[1], v.normal[2], v.uv[0], v.uv[1]]);
     }
+    vb
+}
+
+pub(super) fn mesh_rest_bytes(mesh: &Mesh) -> Vec<f32> {
+    let n = mesh.vertices.len();
+    let mut rb: Vec<f32> = Vec::with_capacity(n * 6);
+    for i in 0..n {
+        let v = &mesh.vertices[i];
+        let p = mesh.rest_positions.as_ref().and_then(|r| r.get(i)).copied().unwrap_or(v.position);
+        let nr = mesh.rest_normals.as_ref().and_then(|r| r.get(i)).copied().unwrap_or(v.normal);
+        rb.extend_from_slice(&[p[0], p[1], p[2], nr[0], nr[1], nr[2]]);
+    }
+    rb
+}
+
+pub(super) fn mesh_color_bytes(mesh: &Mesh) -> Option<Vec<f32>> {
+    let colors = mesh.colors.as_ref()?;
+    let mut cb: Vec<f32> = Vec::with_capacity(mesh.vertices.len() * 4);
+    for i in 0..mesh.vertices.len() {
+        let c = colors.get(i).copied().unwrap_or([1.0, 1.0, 1.0, 1.0]);
+        cb.extend_from_slice(&c);
+    }
+    Some(cb)
+}
+
+fn write_f32(buf: &Buf, data: &[f32]) {
+    unsafe {
+        if !data.is_empty() {
+            std::ptr::copy_nonoverlapping(data.as_ptr() as *const u8, buf.contents().as_ptr() as *mut u8, data.len() * 4);
+        }
+    }
+}
+
+fn write_u32(buf: &Buf, data: &[u32]) {
+    unsafe {
+        if !data.is_empty() {
+            std::ptr::copy_nonoverlapping(data.as_ptr() as *const u8, buf.contents().as_ptr() as *mut u8, data.len() * 4);
+        }
+    }
+}
+
+fn build_gpu_mesh(device: &Dev, mesh: &Mesh) -> Result<GpuMesh, GfxError> {
+    let vb = mesh_vertex_bytes(mesh);
+    let rb = mesh_rest_bytes(mesh);
+    let cb = mesh_color_bytes(mesh);
     let verts = alloc_buffer(device, vb.len() * 4)?;
-    unsafe {
-        if !vb.is_empty() {
-            std::ptr::copy_nonoverlapping(vb.as_ptr() as *const u8, verts.contents().as_ptr() as *mut u8, vb.len() * 4);
-        }
-    }
+    let rest = alloc_buffer(device, rb.len() * 4)?;
     let indices = alloc_buffer(device, mesh.indices.len() * 4)?;
-    unsafe {
-        if !mesh.indices.is_empty() {
-            std::ptr::copy_nonoverlapping(
-                mesh.indices.as_ptr() as *const u8,
-                indices.contents().as_ptr() as *mut u8,
-                mesh.indices.len() * 4,
-            );
+    write_f32(&verts, &vb);
+    write_f32(&rest, &rb);
+    write_u32(&indices, &mesh.indices);
+    let colors = match &cb {
+        Some(data) => {
+            let b = alloc_buffer(device, data.len() * 4)?;
+            write_f32(&b, data);
+            Some(b)
         }
-    }
-    Ok(GpuMesh { verts, indices, index_count: mesh.indices.len() })
+        None => None,
+    };
+    Ok(GpuMesh { verts, rest, indices, colors, has_colors: cb.is_some(), index_count: mesh.indices.len(), revision: mesh.revision })
 }
 
 fn render_pipe(
@@ -249,6 +322,9 @@ struct Pipelines {
     bloom_extract: Pipe,
     blur: Pipe,
     composite: Pipe,
+    legacy_gbuffer: Pipe,
+    legacy_lighting: Pipe,
+    legacy_composite: Pipe,
     tile_cull: CompPipe,
     ssao: CompPipe,
     ssao_blur: CompPipe,
@@ -269,6 +345,17 @@ impl Pipelines {
             bloom_extract: render_pipe(device, lib, "fullscreen_vs", "bloom_extract_fs", &[rt], None, false)?,
             blur: render_pipe(device, lib, "fullscreen_vs", "blur_fs", &[rt], None, false)?,
             composite: render_pipe(device, lib, "fullscreen_vs", "composite_fs", &[MTLPixelFormat::RGBA8Unorm], None, false)?,
+            legacy_gbuffer: render_pipe(
+                device,
+                lib,
+                "legacy_vs",
+                "legacy_gbuf_fs",
+                &[rt, rt, rt, rt, rt],
+                Some(MTLPixelFormat::Depth32Float),
+                false,
+            )?,
+            legacy_lighting: render_pipe(device, lib, "fullscreen_vs", "legacy_lighting_fs", &[MTLPixelFormat::RGBA8Unorm], None, false)?,
+            legacy_composite: render_pipe(device, lib, "fullscreen_vs", "legacy_composite_fs", &[MTLPixelFormat::RGBA8Unorm], None, false)?,
             tile_cull: compute_pipe(device, lib, "tile_cull")?,
             ssao: compute_pipe(device, lib, "ssao_main")?,
             ssao_blur: compute_pipe(device, lib, "ssao_blur")?,
@@ -283,10 +370,25 @@ struct GpuTarget {
     height: u32,
 }
 
+#[derive(Clone)]
 struct GpuMesh {
     verts: Buf,
+    rest: Buf,
     indices: Buf,
+    colors: Option<Buf>,
+    has_colors: bool,
     index_count: usize,
+    revision: u64,
+}
+
+#[derive(Clone)]
+struct GpuTexture {
+    tex: MTex,
+    revision: u64,
+    width: u32,
+    height: u32,
+    format: TextureFormat,
+    mips: bool,
 }
 
 /// Every size-dependent intermediate texture of the deferred pipeline.
@@ -307,6 +409,9 @@ struct PassTextures {
     fog: MTex,
     bloom_a: MTex,
     bloom_b: MTex,
+    legacy_spec: MTex,
+    legacy_aux: MTex,
+    legacy_scene: MTex,
 }
 
 impl PassTextures {
@@ -333,6 +438,9 @@ impl PassTextures {
             fog: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
             bloom_a: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
             bloom_b: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
+            legacy_spec: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
+            legacy_aux: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
+            legacy_scene: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, rt, MTLStorageMode::Private)?,
         })
     }
 }
@@ -351,6 +459,7 @@ struct PreparedDraw {
 pub struct MetalBackend {
     device: Retained<Dev>,
     queue: Retained<ProtocolObject<dyn MTLCommandQueue>>,
+    lib: Retained<ProtocolObject<dyn MTLLibrary>>,
     pipes: Pipelines,
     depth_rw: DepthState,
     targets: HashMap<RenderTargetId, GpuTarget>,
@@ -359,8 +468,8 @@ pub struct MetalBackend {
     shadow_maps: Vec<MTex>,
     shadow_cmp: Sampler,
     lin_clamp: Sampler,
-    samplers: HashMap<(bool, bool), Sampler>,
-    textures: HashMap<u64, MTex>,
+    samplers: HashMap<SamplerKey, Sampler>,
+    textures: HashMap<u64, GpuTexture>,
     meshes: HashMap<u64, GpuMesh>,
     white: MTex,
     flat_normal: MTex,
@@ -372,11 +481,30 @@ pub struct MetalBackend {
     grid_cap: usize,
     particle_buf: Buf,
     particle_cap: usize,
+    depth_states: HashMap<(bool, bool), DepthState>,
+    legacy_forward: HashMap<legacy::LegacyPipeKey, Pipe>,
+    composite_pipes: HashMap<u8, Pipe>,
+    /// Textures created without their mip chain yet; one blit command buffer
+    /// generates all their chains before the frame that samples them.
+    pending_mips: Vec<MTex>,
+    overlay_pipes: HashMap<legacy::OverlayPipeKey, Pipe>,
+    overlay_texs: HashMap<u64, legacy::OverlayTex>,
+    insts: HashMap<u64, legacy::GpuInst>,
+    mat_table_buf: Buf,
+    mat_table_cap: usize,
+    dummy_buf: Buf,
+    program_count: u32,
 }
 
 impl MetalBackend {
     pub fn new() -> Result<MetalBackend, GfxError> {
         let device = MTLCreateSystemDefaultDevice().ok_or_else(|| GfxError::Device("no Metal device is available".into()))?;
+        MetalBackend::new_with_device(device)
+    }
+
+    /// Build a backend on an already acquired Metal device (the legacy renderer
+    /// facade shares the device with the application).
+    pub fn new_with_device(device: Retained<Dev>) -> Result<MetalBackend, GfxError> {
         let queue = device.newCommandQueue().ok_or_else(|| GfxError::Device("could not create a Metal command queue".into()))?;
         let opts = MTLCompileOptions::new();
         #[expect(deprecated, reason = "setMathMode needs macOS 15; keeping fast math off keeps frames reproducible on macOS 12+")]
@@ -390,14 +518,20 @@ impl MetalBackend {
         let white = one_pixel(&device, [255, 255, 255, 255])?;
         let flat_normal = one_pixel(&device, [128, 128, 255, 255])?;
         let shadow_cmp = make_shadow_sampler(&device)?;
-        let lin_clamp = make_sampler(&device, false, false)?;
+        let lin_clamp = make_sampler_state(&device, SamplerKey { addr: 0, mips: false, nearest: false, mip_nearest: false, aniso: 1 })?;
         let lights_buf = alloc_buffer(&device, 16)?;
         let suns_buf = alloc_buffer(&device, 16)?;
         let grid_buf = alloc_buffer(&device, 16)?;
         let particle_buf = alloc_buffer(&device, 16)?;
+        let mat_table_buf = alloc_buffer(&device, 16)?;
+        let dummy_buf = alloc_buffer(&device, 256)?;
+        unsafe {
+            std::ptr::write_bytes(dummy_buf.contents().as_ptr() as *mut u8, 0, 256);
+        }
         Ok(MetalBackend {
             device,
             queue,
+            lib,
             pipes,
             depth_rw,
             targets: HashMap::new(),
@@ -419,6 +553,17 @@ impl MetalBackend {
             grid_cap: 16,
             particle_buf,
             particle_cap: 16,
+            depth_states: HashMap::new(),
+            legacy_forward: HashMap::new(),
+            composite_pipes: HashMap::new(),
+            pending_mips: Vec::new(),
+            overlay_pipes: HashMap::new(),
+            overlay_texs: HashMap::new(),
+            insts: HashMap::new(),
+            mat_table_buf,
+            mat_table_cap: 16,
+            dummy_buf,
+            program_count: 17,
         })
     }
 
@@ -443,34 +588,76 @@ impl MetalBackend {
         Ok(())
     }
 
-    fn gpu_texture(&mut self, t: &Texture) -> Result<(MTex, Sampler), GfxError> {
+    pub(super) fn sampler_for(&mut self, key: SamplerKey) -> Result<Sampler, GfxError> {
+        if let Some(s) = self.samplers.get(&key) {
+            return Ok(s.clone());
+        }
+        let s = make_sampler_state(&self.device, key)?;
+        self.samplers.insert(key, s.clone());
+        Ok(s)
+    }
+
+    pub(super) fn gpu_texture(&mut self, t: &Texture) -> Result<(MTex, Sampler), GfxError> {
         let mips = t.mipmaps && t.width > 1 && t.height > 1;
-        let tex = if let Some(tex) = self.textures.get(&t.id) {
-            tex.clone()
-        } else {
-            let tex = upload_texture(&self.device, &self.queue, t)?;
-            self.textures.insert(t.id, tex.clone());
-            tex
+        let reuse = self
+            .textures
+            .get(&t.id)
+            .filter(|e| e.revision == t.revision && e.width == t.width && e.height == t.height && e.format == t.format && e.mips == mips)
+            .map(|e| e.tex.clone());
+        let tex = match reuse {
+            Some(tex) => tex,
+            None => {
+                let tex = upload_texture(&self.device, t)?;
+                if mips {
+                    self.pending_mips.push(tex.clone());
+                }
+                self.textures.insert(
+                    t.id,
+                    GpuTexture { tex: tex.clone(), revision: t.revision, width: t.width, height: t.height, format: t.format, mips },
+                );
+                tex
+            }
         };
-        let key = (t.address == TextureAddress::Repeat, mips);
-        let sampler = if let Some(s) = self.samplers.get(&key) {
-            s.clone()
-        } else {
-            let s = make_sampler(&self.device, key.0, key.1)?;
-            self.samplers.insert(key, s.clone());
-            s
-        };
+        let key = sampler_key(t);
+        let sampler = self.sampler_for(key)?;
         Ok((tex, sampler))
+    }
+
+    /// Generate the mip chains of every texture uploaded since the last
+    /// frame in one blit pass. The render command buffer is committed to the
+    /// same queue after this one, so it runs after the chains are ready.
+    pub(super) fn flush_mips(&mut self) -> Result<(), GfxError> {
+        if self.pending_mips.is_empty() {
+            return Ok(());
+        }
+        let cb = self.queue.commandBuffer().ok_or_else(|| GfxError::Backend("no blit command buffer".into()))?;
+        let mips = std::mem::take(&mut self.pending_mips);
+        if let Some(bl) = cb.blitCommandEncoder() {
+            for t in &mips {
+                bl.generateMipmapsForTexture(t);
+            }
+            bl.endEncoding();
+        }
+        cb.commit();
+        Ok(())
+    }
+
+    pub(super) fn sync_mesh(&mut self, mesh: &Mesh) -> Result<(), GfxError> {
+        if let Some(e) = self.meshes.get(&mesh.id)
+            && e.revision == mesh.revision
+        {
+            return Ok(());
+        }
+        let gm = build_gpu_mesh(&self.device, mesh)?;
+        self.meshes.insert(mesh.id, gm);
+        Ok(())
     }
 
     fn prepare_draws(&mut self, frame: &RenderFrame<'_>) -> Result<(Vec<PreparedDraw>, u64), GfxError> {
         let mut draws = Vec::with_capacity(frame.items.len());
         let mut triangles = 0u64;
         for it in &frame.items {
-            if !self.meshes.contains_key(&it.mesh.id) {
-                let mesh = upload_mesh(&self.device, it.mesh)?;
-                self.meshes.insert(it.mesh.id, mesh);
-            }
+            self.sync_mesh(it.mesh)?;
             triangles += it.mesh.triangle_count();
             let m = it.material;
             let (t0, s0) = match &m.base_color_map {
@@ -490,7 +677,7 @@ impl MetalBackend {
                 None => (self.white.clone(), self.lin_clamp.clone()),
             };
             draws.push(PreparedDraw {
-                object: ObjectU::new(&it.model, &it.normal),
+                object: ObjectU::new(&it.model, &it.normal, [1.0, 1.0, 0.0, 0.0], [0.5, 0.5, 0.0, 0.0]),
                 material: MaterialU::new(m),
                 mesh_id: it.mesh.id,
                 cast_shadow: it.cast_shadow,
@@ -595,11 +782,16 @@ impl Backend for MetalBackend {
                 target.0, tw, th, frame.width, frame.height
             )));
         }
+        if frame.settings.style == super::frame::FrameStyle::Legacy {
+            return self.render_legacy_target(frame, target);
+        }
+        let programs = self.program_count;
         self.ensure_passes(frame.width, frame.height)?;
         let shadow_res = frame.settings.shadow_resolution.clamp(256, 4096);
         self.ensure_shadow_maps(shadow_res)?;
         let frame_u = FrameU::new(frame, shadow_res);
         let (draws, triangles) = self.prepare_draws(frame)?;
+        self.flush_mips()?;
 
         // Upload the light lists, the tile grid capacity and the particle buffer.
         let lights = &frame.lights.local;
@@ -895,15 +1087,39 @@ impl Backend for MetalBackend {
             return Err(GfxError::Backend(format!("command buffer failed: {}", nserr(&e))));
         }
 
+        let gpu_ms = (cb.GPUEndTime() - cb.GPUStartTime()) * 1000.0;
         Ok(FrameStats {
             frame_ms: started.elapsed().as_secs_f64() * 1000.0,
+            gpu_ms,
             draw_calls: draws.len() as u32,
             triangles,
+            points: 0,
+            lines: 0,
             lights: (lights.len() + suns.len()) as u32,
             shadow_maps: if shadows_on { shadow_count as u32 } else { 0 },
             particles: total_particles,
             passes,
+            programs,
         })
+    }
+
+    fn render_overlays(&mut self, target: RenderTargetId, overlays: &[OverlayOp<'_>], width: u32, height: u32) -> Result<(), GfxError> {
+        self.render_overlays_impl(target, overlays, width, height)
+    }
+
+    unsafe fn render_native(
+        &mut self,
+        frame: &RenderFrame<'_>,
+        overlays: &[OverlayOp<'_>],
+        native: NativeTexture,
+    ) -> Result<FrameStats, GfxError> {
+        unsafe { self.render_native_impl(frame, overlays, native) }
+    }
+
+    fn retain_resources(&mut self, meshes: &HashSet<u64>, textures: &HashSet<u64>, instances: &HashSet<u64>) {
+        self.meshes.retain(|id, _| meshes.contains(id));
+        self.textures.retain(|id, _| textures.contains(id));
+        self.insts.retain(|id, _| instances.contains(id));
     }
 
     fn read_target(&self, target: RenderTargetId) -> Result<ImageRgba, GfxError> {

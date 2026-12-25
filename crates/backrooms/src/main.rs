@@ -4,13 +4,12 @@
 //!                   [--screenshot out.png [--frames N] [--level L] [--seed S] [--play]]`
 use engine::app::{AppConfig, AppCtx, AppHandler, Input, run};
 use engine::dmath::DMath;
-use engine::render::{LocalLight, OBlend, OverlayImage, OverlayOp, RenderGlobals, Renderer};
+use engine::render::{FrameDone, LocalLight, OBlend, OverlayImage, OverlayOp, RenderGlobals, Renderer};
 use game::Game;
 use game::replay::disk::{self, Disk};
 use game::ui::model::{HudLayer, LayerBlend};
-use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2_metal::{MTLCommandBuffer, MTLCreateSystemDefaultDevice, MTLTexture};
+use objc2_metal::{MTLCreateSystemDefaultDevice, MTLTexture};
 use std::time::Instant;
 
 mod replays;
@@ -556,13 +555,7 @@ fn blend(b: LayerBlend) -> OBlend {
 }
 
 /// Render the game's scene and its HUD layers into `target`.
-fn draw(
-    g: &mut Game,
-    r: &mut Renderer,
-    target: &ProtocolObject<dyn objc2_metal::MTLTexture>,
-    w_px: usize,
-    h_px: usize,
-) -> Retained<ProtocolObject<dyn MTLCommandBuffer>> {
+fn draw(g: &mut Game, r: &mut Renderer, target: &ProtocolObject<dyn objc2_metal::MTLTexture>, w_px: usize, h_px: usize) -> FrameDone {
     draw_with(g, r, target, w_px, h_px, true)
 }
 
@@ -575,7 +568,7 @@ fn draw_with(
     w_px: usize,
     h_px: usize,
     hud: bool,
-) -> Retained<ProtocolObject<dyn MTLCommandBuffer>> {
+) -> FrameDone {
     if g.want_warm_up {
         g.want_warm_up = false;
         let gl = globals(g);
@@ -895,7 +888,7 @@ impl AppHandler for App {
         }
         self.list_replays();
     }
-    fn frame(&mut self, ctx: &mut AppCtx, dt: f64) -> Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
+    fn frame(&mut self, ctx: &mut AppCtx, dt: f64) {
         self.frames += 1;
         if self.g.want_quit && self.replaying.is_none() {
             self.save();
@@ -954,9 +947,10 @@ impl AppHandler for App {
             let more = rp.viewer.frame(&mut self.g, dt, std::time::Duration::from_millis(10));
             if rp.take && !rp.viewer.seeking() {
                 self.take_control(ctx);
-                let target = ctx.drawable?;
+                let Some(target) = ctx.drawable else { return };
                 let (w, h) = (target.width(), target.height());
-                return Some(draw(&mut self.g, ctx.renderer, target, w, h));
+                draw(&mut self.g, ctx.renderer, target, w, h);
+                return;
             }
             if let (Some(d), false) = (&rp.viewer.player.diverged, rp.told) {
                 println!("the replay leaves its recording at frame {}, in {:?} (another build, or a bug)", d.frame, d.parts);
@@ -973,11 +967,12 @@ impl AppHandler for App {
                 println!("replay finished: {} tension marks in {}", rp.marks.len(), rp.trace);
                 self.save();
                 ctx.quit();
-                return None;
+                return;
             }
-            let target = ctx.drawable?;
+            let Some(target) = ctx.drawable else { return };
             let (w, h) = (target.width(), target.height());
-            return Some(draw(&mut self.g, ctx.renderer, target, w, h));
+            draw(&mut self.g, ctx.renderer, target, w, h);
+            return;
         }
         let g = &mut self.g;
         // a view the game does not have yet (a resize, another screen's
@@ -1032,9 +1027,9 @@ impl AppHandler for App {
         if g.want_quit {
             ctx.quit();
         }
-        let target = ctx.drawable?;
+        let Some(target) = ctx.drawable else { return };
         let (w, h) = (target.width(), target.height());
-        Some(draw(g, ctx.renderer, target, w, h))
+        draw(g, ctx.renderer, target, w, h);
     }
     fn input(&mut self, ctx: &mut AppCtx, ev: Input) {
         use game::replay::InputEvent;

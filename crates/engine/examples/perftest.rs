@@ -1,7 +1,6 @@
 //! Renderer stress: many meshes / materials / lights, timed offscreen frames.
 use engine::prelude::*;
 use engine::render::*;
-use objc2_metal::MTLCommandBuffer;
 
 fn main() {
     let device = objc2_metal::MTLCreateSystemDefaultDevice().expect("metal");

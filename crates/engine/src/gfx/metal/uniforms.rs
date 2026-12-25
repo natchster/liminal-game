@@ -2,8 +2,8 @@
 //! Every field is a float4/uint4/float4x4 so the layouts are 16-byte aligned
 //! and identical in Rust and MSL.
 
-use super::super::frame::{FrameSettings, RenderFrame};
-use super::super::scene::{Material, ParticleSystem};
+use super::super::frame::{FrameSettings, FrameStyle, RenderFrame};
+use super::super::scene::{BlendMode, CullMode, Material, MaterialPatch, ParticleSystem, ShadingModel};
 
 /// Split a column-major 4x4 matrix into its four column vectors.
 pub fn cols(m: &[f32; 16]) -> [[f32; 4]; 4] {
@@ -14,7 +14,8 @@ fn identity_cols() -> [[f32; 4]; 4] {
     [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]
 }
 
-/// Per-draw uniforms: model matrix and inverse-transpose normal matrix.
+/// Per-draw uniforms: model matrix, inverse-transpose normal matrix, legacy
+/// wear-by-use and sprite anchor/rotation.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectU {
@@ -22,22 +23,27 @@ pub struct ObjectU {
     pub n0: [f32; 4],
     pub n1: [f32; 4],
     pub n2: [f32; 4],
+    /// Legacy use_wear: x handled, y chips, z floor height, w instance-wear flag.
     pub pad: [f32; 4],
+    /// Legacy sprite: xy centre in 0..1, z rotation.
+    pub sprite: [f32; 4],
 }
 
 impl ObjectU {
-    pub fn new(model: &[f32; 16], normal: &[f32; 9]) -> ObjectU {
+    pub fn new(model: &[f32; 16], normal: &[f32; 9], use_wear: [f32; 4], sprite: [f32; 4]) -> ObjectU {
         ObjectU {
             model: cols(model),
             n0: [normal[0], normal[1], normal[2], 0.0],
             n1: [normal[3], normal[4], normal[5], 0.0],
             n2: [normal[6], normal[7], normal[8], 0.0],
-            pad: [0.0; 4],
+            pad: use_wear,
+            sprite,
         }
     }
 }
 
-/// Per-draw PBR material uniforms.
+/// Per-draw PBR material uniforms (the first four vectors) followed by the
+/// legacy-compatible surface state and patch parameters.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaterialU {
@@ -45,21 +51,157 @@ pub struct MaterialU {
     pub emissive: [f32; 4],
     pub params: [f32; 4],
     pub uv: [f32; 4],
+    pub specular: [f32; 4],
+    pub map_t0: [f32; 4],
+    pub map_t1: [f32; 4],
+    pub misc: [f32; 4],
+    pub arch: [f32; 4],
+    pub patch: [[f32; 4]; 4],
+    pub surf: [f32; 4],
+    pub sprite: [f32; 4],
+    pub flags0: [f32; 4],
+    pub portal: [[f32; 4]; 4],
+    pub bits: [u32; 4],
+    pub flags1: [u32; 4],
 }
 
 impl MaterialU {
+    /// Uniforms of a PBR material (the four PBR vectors; the rest stay zero).
     pub fn new(m: &Material) -> MaterialU {
+        let mut u = MaterialU::zero();
+        u.base_color = [m.base_color[0], m.base_color[1], m.base_color[2], 1.0];
+        u.emissive =
+            [m.emissive[0] * m.emissive_strength, m.emissive[1] * m.emissive_strength, m.emissive[2] * m.emissive_strength, m.normal_scale];
+        u.params = [m.roughness, m.metallic, m.occlusion, 0.0];
+        u.uv = [m.uv_scale[0], m.uv_scale[1], m.uv_offset[0], m.uv_offset[1]];
+        u
+    }
+
+    pub fn zero() -> MaterialU {
         MaterialU {
-            base_color: [m.base_color[0], m.base_color[1], m.base_color[2], 1.0],
-            emissive: [
-                m.emissive[0] * m.emissive_strength,
-                m.emissive[1] * m.emissive_strength,
-                m.emissive[2] * m.emissive_strength,
-                m.normal_scale,
-            ],
-            params: [m.roughness, m.metallic, m.occlusion, 0.0],
-            uv: [m.uv_scale[0], m.uv_scale[1], m.uv_offset[0], m.uv_offset[1]],
+            base_color: [0.0; 4],
+            emissive: [0.0; 4],
+            params: [0.0; 4],
+            uv: [0.0; 4],
+            specular: [0.0; 4],
+            map_t0: [0.0; 4],
+            map_t1: [0.0; 4],
+            misc: [0.0; 4],
+            arch: [0.0; 4],
+            patch: [[0.0; 4]; 4],
+            surf: [0.0; 4],
+            sprite: [0.0; 4],
+            flags0: [0.0; 4],
+            portal: [[0.0; 4]; 4],
+            bits: [0; 4],
+            flags1: [0; 4],
         }
+    }
+
+    /// Uniforms of a legacy-compatible material. `slot` is its index in the
+    /// frame material table read by the deferred lighting pass.
+    pub fn from_material(m: &Material, slot: u32) -> MaterialU {
+        let mut u = MaterialU::zero();
+        u.base_color = [m.base_color[0], m.base_color[1], m.base_color[2], m.opacity];
+        u.emissive = [m.emissive[0] * m.emissive_strength, m.emissive[1] * m.emissive_strength, m.emissive[2] * m.emissive_strength, 0.0];
+        u.params = [m.roughness, m.metallic, m.occlusion, 0.0];
+        u.uv = [m.uv_scale[0], m.uv_scale[1], m.uv_offset[0], m.uv_offset[1]];
+        u.specular = [m.specular[0], m.specular[1], m.specular[2], m.shininess.max(1e-4)];
+        u.map_t0 = [m.map_uv0[0], m.map_uv0[1], m.map_uv0[2], 0.0];
+        u.map_t1 = [m.map_uv1[0], m.map_uv1[1], m.map_uv1[2], 0.0];
+        u.misc = [m.alpha_test, m.size, m.bump_scale, if m.flip_y { 1.0 } else { 0.0 }];
+        u.arch = m.arch;
+        let mut bits = 0u32;
+        if m.base_color_map.is_some() {
+            bits |= 1 << 0;
+        }
+        if m.has_bump && m.bump_map.is_some() {
+            bits |= 1 << 1;
+        }
+        if m.flip_y {
+            bits |= 1 << 2;
+        }
+        if m.use_fog {
+            bits |= 1 << 3;
+        }
+        if !m.transparent && matches!(m.blending, BlendMode::None) {
+            bits |= 1 << 4;
+        }
+        if m.alpha_test > 0.0 {
+            bits |= 1 << 5;
+        }
+        if matches!(m.cull, CullMode::None) {
+            bits |= 1 << 6;
+        }
+        if matches!(m.cull, CullMode::Front) {
+            bits |= 1 << 7;
+        }
+        if m.flat_shading {
+            bits |= 1 << 8;
+        }
+        if m.wear > 0.0 && matches!(m.shading, ShadingModel::Lambert | ShadingModel::Phong) {
+            bits |= 1 << 9;
+        }
+        if m.size_attenuation {
+            bits |= 1 << 13;
+        }
+        if m.portal.is_some() {
+            bits |= 1 << 15;
+        }
+        let shading = match m.shading {
+            ShadingModel::Pbr => 0.0,
+            ShadingModel::Unlit => 1.0,
+            ShadingModel::Lambert => 2.0,
+            ShadingModel::Phong => 3.0,
+            ShadingModel::Sprite => 4.0,
+            ShadingModel::Points => 5.0,
+            ShadingModel::Line => 6.0,
+        };
+        let patch_id = match &m.patch {
+            MaterialPatch::None => 0.0,
+            MaterialPatch::ArchUv { detail, .. } => {
+                if let Some(d) = detail {
+                    u.patch[0] = [1.0 / d.metres.max(1e-3), d.tint, d.relief, 0.0];
+                }
+                1.0
+            }
+            MaterialPatch::SkinDetail { scale, shine, cavity } => {
+                u.patch[0] = [*scale, *shine, *cavity, 0.0];
+                2.0
+            }
+            MaterialPatch::SmilerEye => 3.0,
+            MaterialPatch::WatcherSheet { scale } => {
+                u.patch[0] = [*scale, 1.0, 0.0, 0.0];
+                4.0
+            }
+            MaterialPatch::Shadow { edge } => {
+                u.patch[0] = [m.patch_params[0], m.patch_params[1], 0.0, 0.0];
+                if *edge { 6.0 } else { 5.0 }
+            }
+            MaterialPatch::Stairwell { .. } => 7.0,
+            MaterialPatch::WindowView => {
+                for i in 0..4 {
+                    u.patch[i] = [m.patch_params[i * 4], m.patch_params[i * 4 + 1], m.patch_params[i * 4 + 2], m.patch_params[i * 4 + 3]];
+                }
+                8.0
+            }
+            MaterialPatch::Glass => {
+                for i in 0..4 {
+                    u.patch[i] = [m.patch_params[i * 4], m.patch_params[i * 4 + 1], m.patch_params[i * 4 + 2], m.patch_params[i * 4 + 3]];
+                }
+                9.0
+            }
+        };
+        u.surf = [m.wear, if m.tone_mapped { 1.0 } else { 0.0 }, m.wear_use, 0.0];
+        u.flags0 = [shading, patch_id, 0.0, 0.0];
+        if let Some(p) = &m.portal {
+            for i in 0..4 {
+                u.portal[i] = [p[i * 4], p[i * 4 + 1], p[i * 4 + 2], p[i * 4 + 3]];
+            }
+        }
+        u.bits = [bits, 0, 0, 0];
+        u.flags1 = [slot, 0, 0, 0];
+        u
     }
 }
 
@@ -98,9 +240,11 @@ pub const FLAG_SHADOWS: u32 = 1;
 pub const FLAG_SSAO: u32 = 2;
 pub const FLAG_SSR: u32 = 4;
 pub const FLAG_FOG: u32 = 8;
+pub const FLAG_LEGACY: u32 = 16;
 
-/// Per-frame uniforms shared by every pass (the camera, lighting, post settings
-/// and the shadow matrices of the shadowed spot lights).
+/// Per-frame uniforms shared by every pass (the camera, lighting, post settings,
+/// the shadow matrices of the shadowed spot lights and the legacy style's
+/// light map, grade filter and material table count).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrameU {
@@ -126,6 +270,18 @@ pub struct FrameU {
     pub shadow_light: [[f32; 4]; 4],
     pub shadow_dir: [[f32; 4]; 4],
     pub shadow_color: [[f32; 4]; 4],
+    pub ambient_extra: [f32; 4],
+    pub hemi_dir: [f32; 4],
+    pub ll_grid: [f32; 4],
+    pub ll_amb: [f32; 4],
+    pub ll_sky: [f32; 4],
+    pub ll_gnd: [f32; 4],
+    pub ll_fog_lit: [f32; 4],
+    pub ll_params: [f32; 4],
+    pub ll_look: [f32; 4],
+    pub style: [f32; 4],
+    pub filter_n: [f32; 4],
+    pub filter_m: [[f32; 4]; 12],
 }
 
 impl FrameU {
@@ -140,10 +296,12 @@ impl FrameU {
         let ssao_on = settings.ssao && post.ssao_intensity > 0.0;
         let ssr_on = settings.ssr && post.ssr_intensity > 0.0;
         let fog_on = settings.volumetric_fog && env.fog_density > 0.0;
+        let legacy = settings.style == FrameStyle::Legacy;
         let flags = (if shadows_on { FLAG_SHADOWS } else { 0 })
             | (if ssao_on { FLAG_SSAO } else { 0 })
             | (if ssr_on { FLAG_SSR } else { 0 })
-            | (if fog_on { FLAG_FOG } else { 0 });
+            | (if fog_on { FLAG_FOG } else { 0 })
+            | (if legacy { FLAG_LEGACY } else { 0 });
 
         let mut shadow_vp = [identity_cols(); 4];
         let mut shadow_light = [[0.0f32; 4]; 4];
@@ -160,6 +318,28 @@ impl FrameU {
         let inv_w = if frame.width > 0 { 1.0 / frame.width as f32 } else { 0.0 };
         let inv_h = if frame.height > 0 { 1.0 / frame.height as f32 } else { 0.0 };
         let shadow_res_f = shadow_res.max(1) as f32;
+
+        let (ll_grid, ll_amb, ll_sky, ll_gnd, ll_fog_lit, ll_params, ll_look) = match &env.light_map {
+            Some(lm) => (
+                lm.grid,
+                [lm.amb_d[0], lm.amb_d[1], lm.amb_d[2], 0.0],
+                [lm.sky_d[0], lm.sky_d[1], lm.sky_d[2], 0.0],
+                [lm.gnd_d[0], lm.gnd_d[1], lm.gnd_d[2], 0.0],
+                [lm.fog_lit[0], lm.fog_lit[1], lm.fog_lit[2], 0.0],
+                [if lm.on { 1.0 } else { 0.0 }, lm.scale, lm.fog_ratio, if lm.floor_gaps { 1.0 } else { 0.0 }],
+                [lm.floor_occlusion, lm.corner_occlusion, lm.floor_base, lm.floor_step],
+            ),
+            None => ([0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]),
+        };
+
+        let mut filter_m = [[0.0f32; 4]; 12];
+        let nf = settings.scene_filter.len().min(4);
+        for (k, m) in settings.scene_filter.iter().take(4).enumerate() {
+            for r in 0..3 {
+                filter_m[k * 3 + r] = [m[r * 4], m[r * 4 + 1], m[r * 4 + 2], m[r * 4 + 3]];
+            }
+        }
+
         FrameU {
             inv_view_proj: cols(&cam.inv_view_proj),
             view: cols(&cam.view),
@@ -183,6 +363,18 @@ impl FrameU {
             shadow_light,
             shadow_dir,
             shadow_color,
+            ambient_extra: [env.ambient[0], env.ambient[1], env.ambient[2], 0.0],
+            hemi_dir: [env.hemisphere_dir[0], env.hemisphere_dir[1], env.hemisphere_dir[2], 0.0],
+            ll_grid,
+            ll_amb,
+            ll_sky,
+            ll_gnd,
+            ll_fog_lit,
+            ll_params,
+            ll_look,
+            style: [if legacy { 1.0 } else { 0.0 }, frame.materials.len() as f32, 0.0, 0.0],
+            filter_n: [nf as f32, 0.0, 0.0, 0.0],
+            filter_m,
         }
     }
 }
@@ -190,18 +382,22 @@ impl FrameU {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gfx::scene::{Light, Scene};
+    use crate::gfx::frame::GpuLight as FrameLight;
+    use crate::gfx::scene::{Light, MaterialPatch, Scene};
     use crate::gfx::{Camera, FrameSettings};
     use crate::math::Vec3;
 
     #[test]
     fn uniform_layouts_match_the_shader_field_widths() {
-        // 4 col-major matrices (256) + 12 float4s (192) + 2 uint4s (32) + 4 shadow matrices (256) + 12 shadow float4s (192)
-        assert_eq!(std::mem::size_of::<FrameU>(), 256 + 192 + 32 + 256 + 192);
-        assert_eq!(std::mem::size_of::<ObjectU>(), 128);
-        assert_eq!(std::mem::size_of::<MaterialU>(), 64);
+        // 4 col-major matrices (256) + 12 float4s (192) + 2 uint4s (32) + 4 shadow
+        // matrices (256) + 12 shadow float4s (192) + 11 float4s and 12 filter rows
+        // (176 + 192 = 368) = 1296.
+        assert_eq!(std::mem::size_of::<FrameU>(), 1296);
+        assert_eq!(std::mem::size_of::<ObjectU>(), 144);
+        assert_eq!(std::mem::size_of::<MaterialU>(), 352);
         assert_eq!(std::mem::size_of::<BlurU>(), 16);
         assert_eq!(std::mem::size_of::<ParticleU>(), 80);
+        assert_eq!(std::mem::size_of::<FrameLight>(), 80);
     }
 
     #[test]
@@ -223,6 +419,8 @@ mod tests {
         assert_eq!(u.counts2[3] & FLAG_SSAO, FLAG_SSAO);
         assert_eq!(u.counts2[3] & FLAG_SSR, FLAG_SSR);
         assert_eq!(u.counts2[3] & FLAG_FOG, FLAG_FOG);
+        assert_eq!(u.counts2[3] & FLAG_LEGACY, 0);
+        assert_eq!(u.style[0], 0.0);
         assert_eq!(u.shadow_light[0], [0.0, 2.0, 0.0, 10.0]);
         assert!((u.shadow_color[0][0] - 8.0).abs() < 1e-6);
         let cos_outer = crate::dmath::DMath::dcos(30.0f64.to_radians()) as f32;
@@ -234,5 +432,30 @@ mod tests {
         assert_eq!(u2.counts2[3] & FLAG_SHADOWS, 0);
         assert_eq!(u2.counts2[3] & FLAG_SSR, 0);
         assert_eq!(u2.counts2[3] & FLAG_SSAO, FLAG_SSAO);
+    }
+
+    #[test]
+    fn legacy_uniforms_fill_light_map_filter_and_material_bits() {
+        let mut m = Material::new("glass");
+        m.shading = ShadingModel::Phong;
+        m.transparent = true;
+        m.blending = BlendMode::Normal;
+        m.use_fog = true;
+        m.flip_y = true;
+        m.base_color_map = Some(std::sync::Arc::new(crate::gfx::Texture::rgba8(1, 1, vec![255; 4], false)));
+        m.patch = MaterialPatch::Glass;
+        m.patch_params[0] = 0.13;
+        let mu = MaterialU::from_material(&m, 7);
+        assert_eq!(mu.flags0[0], 3.0);
+        assert_eq!(mu.flags0[1], 9.0);
+        assert_eq!(mu.flags1[0], 7);
+        assert_eq!(mu.bits[0] & (1 << 0), 1 << 0);
+        assert_eq!(mu.bits[0] & (1 << 2), 1 << 2);
+        assert_eq!(mu.bits[0] & (1 << 3), 1 << 3);
+        assert_eq!(mu.bits[0] & (1 << 4), 0);
+        assert!((mu.patch[0][0] - 0.13).abs() < 1e-6);
+        let pbr = MaterialU::new(&crate::gfx::Material::new("pbr"));
+        assert_eq!(pbr.bits[0], 0);
+        assert_eq!(pbr.flags0[0], 0.0);
     }
 }

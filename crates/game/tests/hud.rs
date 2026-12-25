@@ -1,5 +1,5 @@
 //! HUD: drive it through a few states, render its layers, and composite them
-//! on the CPU the way engine/src/composite.metal does, over a flat "scene"
+//! on the CPU the way engine/src/gfx/metal/shaders/overlay.metal does, over a flat "scene"
 //! colour. Writes target/hud-<state>.png, the element model as
 //! target/hud-<state>.json, and each HUD canvas of the "hud" state as
 //! target/hud-canvas-<n>-<name>.png, for visual inspection.

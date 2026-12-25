@@ -5,19 +5,22 @@
 use super::scene::*;
 use crate::dmath::DMath;
 use crate::math::{Mat4, Vec3};
+use std::sync::Arc;
 
 pub type Mat4f = [f32; 16];
 
-/// Maximum local (point + spot) lights uploaded in one frame.
-pub const MAX_LOCAL_LIGHTS: usize = 64;
+/// Maximum local (point + spot) lights uploaded in one frame (the game's
+/// legacy-style scenes can hold hundreds: the tunnel's corridor is ~700).
+pub const MAX_LOCAL_LIGHTS: usize = 1024;
 /// Maximum directional lights.
 pub const MAX_SUNS: usize = 4;
 /// Maximum shadow maps (spot lights only).
 pub const MAX_SHADOWS: usize = 4;
 /// Screen tile edge in pixels for the tile-clustered light grid.
 pub const TILE_SIZE: u32 = 16;
-/// Maximum local lights written into one tile.
-pub const MAX_LIGHTS_PER_TILE: usize = 32;
+/// Maximum local lights written into one tile (the legacy renderer's per-draw
+/// list held 96 nearest lights).
+pub const MAX_LIGHTS_PER_TILE: usize = 96;
 /// Words per tile cell in the grid buffer: one count followed by light indices.
 pub const TILE_STRIDE: usize = MAX_LIGHTS_PER_TILE + 1;
 
@@ -30,11 +33,25 @@ pub struct Camera {
     pub fov_y: f64,
     pub near: f64,
     pub far: f64,
+    /// Focal-length multiplier applied on top of the vertical field of view.
+    pub zoom: f64,
+    /// Horizontal/vertical aspect ratio; None uses the render target's.
+    pub aspect: Option<f64>,
 }
 
 impl Camera {
     pub fn look_at(eye: Vec3, target: Vec3, fov_y: f64, near: f64, far: f64) -> Camera {
-        Camera { eye, target, up: Vec3::new(0.0, 1.0, 0.0), fov_y, near, far }
+        Camera { eye, target, up: Vec3::new(0.0, 1.0, 0.0), fov_y, near, far, zoom: 1.0, aspect: None }
+    }
+
+    pub fn with_zoom(mut self, zoom: f64) -> Camera {
+        self.zoom = zoom;
+        self
+    }
+
+    pub fn with_aspect(mut self, aspect: Option<f64>) -> Camera {
+        self.aspect = aspect;
+        self
     }
 
     pub fn with_up(mut self, up: Vec3) -> Camera {
@@ -67,6 +84,34 @@ pub struct Environment {
     /// Henyey-Greenstein anisotropy, -0.9..0.9 (positive scatters forward).
     pub fog_anisotropy: f32,
     pub fog_max_distance: f32,
+    /// Extra constant ambient light (the game's ambient light nodes), added
+    /// before the hemisphere term in the legacy surface model.
+    pub ambient: [f32; 3],
+    /// Direction (not normalised: the game scales it by the light's height) of
+    /// the hemisphere light's sky hemisphere.
+    pub hemisphere_dir: [f32; 3],
+    /// The game's precomputed light map and floor/corner occlusion settings.
+    pub light_map: Option<LightMapSettings>,
+}
+
+/// Settings of the legacy local light map ("LL"): a painted grid encoding light,
+/// openness, ceiling/floor presence and floor height, sampled in the lighting pass.
+#[derive(Clone, Debug)]
+pub struct LightMapSettings {
+    pub texture: Option<Arc<Texture>>,
+    pub on: bool,
+    pub grid: [f32; 4],
+    pub scale: f32,
+    pub amb_d: [f32; 3],
+    pub sky_d: [f32; 3],
+    pub gnd_d: [f32; 3],
+    pub fog_lit: [f32; 3],
+    pub fog_ratio: f32,
+    pub floor_occlusion: f32,
+    pub floor_base: f32,
+    pub floor_step: f32,
+    pub floor_gaps: bool,
+    pub corner_occlusion: f32,
 }
 
 impl Default for Environment {
@@ -80,8 +125,23 @@ impl Default for Environment {
             fog_density: 0.018,
             fog_anisotropy: 0.55,
             fog_max_distance: 30.0,
+            ambient: [0.0; 3],
+            hemisphere_dir: [0.0, 1.0, 0.0],
+            light_map: None,
         }
     }
+}
+
+/// Which shading pipeline the backend runs for this frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum FrameStyle {
+    /// The engine's deferred PBR pipeline (demo app, gfx tests).
+    #[default]
+    Pbr,
+    /// The game's legacy-compatible surface model: deferred lit surfaces plus
+    /// a forward pass for transparents, sprites, points and lines, the game's
+    /// surface patches, light map, exponential-squared fog, grade and CSS filter.
+    Legacy,
 }
 
 /// Post-processing controls: exposure, bloom, grading, SSR and SSAO.
@@ -129,6 +189,10 @@ pub struct FrameSettings {
     pub volumetric_fog: bool,
     /// Shadow map edge in pixels; clamped to 256..=4096 by the backend.
     pub shadow_resolution: u32,
+    pub style: FrameStyle,
+    /// CSS colour-filter matrices applied to the displayed 3D colour (up to four
+    /// 3x4 row-major affine matrices, each result clamped to 0..1).
+    pub scene_filter: Vec<[f32; 12]>,
 }
 
 impl Default for FrameSettings {
@@ -142,6 +206,8 @@ impl Default for FrameSettings {
             ssr: true,
             volumetric_fog: true,
             shadow_resolution: 1024,
+            style: FrameStyle::Pbr,
+            scene_filter: Vec::new(),
         }
     }
 }
@@ -178,6 +244,8 @@ pub struct GpuLight {
     pub dir_outer: [f32; 4],
     /// x: cosine of inner cone angle, y: kind (0 point, 1 spot), z: shadow slot (-1 none), w: unused.
     pub spot_shadow: [f32; 4],
+    /// x: legacy decay exponent, y: legacy cut-off distance (0 none), z/w unused.
+    pub extra: [f32; 4],
 }
 
 /// A directional light packed for shaders. `dir` points from the scene toward the light.
@@ -214,6 +282,37 @@ pub struct DrawItem<'a> {
     /// Column-major 3x3 inverse-transpose normal matrix (9 floats).
     pub normal: [f32; 9],
     pub cast_shadow: bool,
+    /// Index into `RenderFrame::materials` for the legacy G-buffer's material table.
+    pub material_slot: u32,
+    /// Legacy wear-by-use: handled, chips, floor height, instance-wear flag.
+    pub use_wear: [f32; 4],
+    /// Sprite anchor in 0..1 (default 0.5, 0.5).
+    pub sprite_center: [f32; 2],
+    /// Caller draw-order key (legacy style keeps its order).
+    pub order: u64,
+    /// World-space bounding sphere (culling and forward light-list selection).
+    pub bounds_center: [f64; 3],
+    pub bounds_radius: f64,
+}
+
+/// One visible instanced batch (many copies of a mesh + material).
+#[derive(Clone, Copy)]
+pub struct BatchItem<'a> {
+    pub mesh: &'a Mesh,
+    pub material: &'a Material,
+    /// Node model matrix (column-major).
+    pub model: Mat4f,
+    /// Column-major 3x3 inverse-transpose normal matrix of `model`.
+    pub normal: [f32; 9],
+    pub instances: &'a InstanceBatchData,
+    pub cast_shadow: bool,
+    pub material_slot: u32,
+    pub use_wear: [f32; 4],
+    /// Caller draw-order key (legacy style keeps its order).
+    pub order: u64,
+    /// World-space bounding sphere (forward light-list selection).
+    pub bounds_center: [f64; 3],
+    pub bounds_radius: f64,
 }
 
 /// Everything a backend needs to draw one frame.
@@ -224,21 +323,37 @@ pub struct RenderFrame<'a> {
     pub height: u32,
     pub tiles_x: u32,
     pub tiles_y: u32,
+    /// Opaque draws (the deferred G-buffer).
     pub items: Vec<DrawItem<'a>>,
+    /// Opaque instanced batches.
+    pub batches: Vec<BatchItem<'a>>,
+    /// Transparent / forward-pass draws, sorted back to front.
+    pub forward: Vec<DrawItem<'a>>,
+    /// Transparent / forward-pass instanced batches, sorted back to front.
+    pub forward_batches: Vec<BatchItem<'a>>,
+    /// Materials of the opaque draws (indexed by `material_slot`).
+    pub materials: Vec<&'a Material>,
     pub lights: LightFrame,
     pub particles: Vec<&'a ParticleSystem>,
 }
 
-/// Per-frame counters and wall-clock time reported by a backend.
+/// Per-frame counters and timings reported by a backend.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FrameStats {
+    /// Wall-clock time of the backend's whole frame, in milliseconds.
     pub frame_ms: f64,
+    /// GPU execution time in milliseconds when the backend reports it (Metal
+    /// command-buffer start/end); zero when unavailable.
+    pub gpu_ms: f64,
     pub draw_calls: u32,
     pub triangles: u64,
+    pub points: u64,
+    pub lines: u64,
     pub lights: u32,
     pub shadow_maps: u32,
     pub particles: u32,
     pub passes: u32,
+    pub programs: u32,
 }
 
 fn normalize(v: Vec3) -> Vec3 {
@@ -294,8 +409,8 @@ fn view_matrix(eye: Vec3, f: Vec3, up_hint: Vec3) -> Mat4 {
 }
 
 /// Right-handed perspective projection onto clip depth 0..1, column-major.
-fn perspective_matrix(fov_y_deg: f64, aspect: f64, near: f64, far: f64) -> Mat4 {
-    let f = 1.0 / (fov_y_deg.to_radians() * 0.5).dtan();
+fn perspective_matrix(fov_y_deg: f64, aspect: f64, near: f64, far: f64, zoom: f64) -> Mat4 {
+    let f = zoom / (fov_y_deg.to_radians() * 0.5).dtan();
     let mut m = Mat4::IDENTITY;
     m.e[0] = f / aspect;
     m.e[5] = f;
@@ -332,25 +447,54 @@ fn frustum_planes(vp: &Mat4) -> [[f64; 4]; 6] {
     [add(w, x, 1.0), add(w, x, -1.0), add(w, y, 1.0), add(w, y, -1.0), z, add(w, z, -1.0)]
 }
 
-/// World-space bounding sphere of a mesh under an instance transform: the
-/// centre moves with the model matrix and the radius scales with its largest axis.
-fn world_bounds(model: &Mat4, center: [f32; 3], radius: f32) -> ([f32; 3], f32) {
-    let (cx, cy, cz) = (center[0] as f64, center[1] as f64, center[2] as f64);
-    let wx = model.e[0] * cx + model.e[4] * cy + model.e[8] * cz + model.e[12];
-    let wy = model.e[1] * cx + model.e[5] * cy + model.e[9] * cz + model.e[13];
-    let wz = model.e[2] * cx + model.e[6] * cy + model.e[10] * cz + model.e[14];
-    let sx = Vec3::new(model.e[0], model.e[1], model.e[2]).length_sq();
-    let sy = Vec3::new(model.e[4], model.e[5], model.e[6]).length_sq();
-    let sz = Vec3::new(model.e[8], model.e[9], model.e[10]).length_sq();
-    let scale = sx.max(sy).max(sz).sqrt() as f32;
-    ([wx as f32, wy as f32, wz as f32], radius * scale)
+/// World-space bounding sphere of a local sphere under an instance transform:
+/// the centre moves with the model matrix and the radius scales with its largest
+/// axis (the legacy renderer's `Sphere::apply_matrix4`).
+fn world_sphere(model: &Mat4, center: [f64; 3], radius: f64) -> ([f64; 3], f64) {
+    let mut c = Vec3::new(center[0], center[1], center[2]);
+    c.apply_matrix4(model);
+    ([c.x, c.y, c.z], radius * model.get_max_scale_on_axis())
 }
 
-fn sphere_visible(vp: &Mat4, center: [f32; 3], radius: f32) -> bool {
+/// Local-space bounding sphere of an instanced batch whose spheres were not
+/// supplied by the caller: the union sphere of every instance's mesh sphere
+/// (the legacy renderer's `instanced_sphere`).
+fn batch_local_sphere(mesh: &Mesh, matrices: &[[f32; 16]]) -> ([f64; 3], f64) {
+    if matrices.is_empty() {
+        return ([0.0; 3], -1.0);
+    }
+    let gc = Vec3::new(mesh.bounds_center[0] as f64, mesh.bounds_center[1] as f64, mesh.bounds_center[2] as f64);
+    let gr = mesh.bounds_radius as f64;
+    let mut lo = [f64::INFINITY; 3];
+    let mut hi = [f64::NEG_INFINITY; 3];
+    for m in matrices {
+        let arr = *m;
+        let mm = Mat4 { e: arr.map(|v| v as f64) };
+        let mut c = gc;
+        c.apply_matrix4(&mm);
+        let r = gr * mm.get_max_scale_on_axis();
+        lo = [lo[0].min(c.x - r), lo[1].min(c.y - r), lo[2].min(c.z - r)];
+        hi = [hi[0].max(c.x + r), hi[1].max(c.y + r), hi[2].max(c.z + r)];
+    }
+    let center = [(lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5, (lo[2] + hi[2]) * 0.5];
+    let cc = Vec3::new(center[0], center[1], center[2]);
+    let mut radius: f64 = 0.0;
+    for m in matrices {
+        let arr = *m;
+        let mm = Mat4 { e: arr.map(|v| v as f64) };
+        let mut c = gc;
+        c.apply_matrix4(&mm);
+        let r = gr * mm.get_max_scale_on_axis();
+        radius = radius.max(c.distance_to(&cc) + r);
+    }
+    (center, radius)
+}
+
+fn sphere_visible(vp: &Mat4, center: [f64; 3], radius: f64) -> bool {
     if radius <= 0.0 {
         return true;
     }
-    let (cx, cy, cz, r) = (center[0] as f64, center[1] as f64, center[2] as f64, radius as f64);
+    let (cx, cy, cz, r) = (center[0], center[1], center[2], radius);
     for p in frustum_planes(vp) {
         let len = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
         if p[0] * cx + p[1] * cy + p[2] * cz + p[3] < -r * len {
@@ -372,14 +516,14 @@ impl Scene {
         }
         let right = normalize(right);
         let up = cross(right, f);
-        let aspect = width as f64 / height.max(1) as f64;
+        let aspect = camera.aspect.unwrap_or(width as f64 / height.max(1) as f64);
         let view = view_matrix(camera.eye, f, camera.up);
-        let proj = perspective_matrix(camera.fov_y, aspect, camera.near, camera.far);
+        let proj = perspective_matrix(camera.fov_y, aspect, camera.near, camera.far, camera.zoom);
         let view_proj = Mat4::mul(&proj, &view);
         let inv_view = view.inverted();
         let inv_proj = proj.inverted();
         let inv_view_proj = view_proj.inverted();
-        let tan_half = (camera.fov_y.to_radians() * 0.5).dtan() as f32;
+        let tan_half = ((camera.fov_y.to_radians() * 0.5).dtan() / camera.zoom.max(1e-9)) as f32;
         let cam = CameraFrame {
             eye: [camera.eye.x as f32, camera.eye.y as f32, camera.eye.z as f32],
             right: [right.x as f32, right.y as f32, right.z as f32],
@@ -397,28 +541,147 @@ impl Scene {
             aspect: aspect as f32,
         };
 
-        // Items: keep visible instances whose bounds sphere is inside the frustum.
-        let mut items = Vec::with_capacity(self.instances.len());
+        // Items: keep visible instances whose bounds sphere is inside the frustum
+        // (unless the caller already culled them). Transparent and non-triangle
+        // draws go to the forward list.
+        let mut items: Vec<DrawItem<'a>> = Vec::with_capacity(self.instances.len());
+        let mut forward: Vec<DrawItem<'a>> = Vec::new();
         for inst in &self.instances {
             if !inst.visible || inst.mesh.vertices.is_empty() || inst.mesh.indices.is_empty() {
                 continue;
             }
-            let (center, radius) = world_bounds(&inst.model, inst.mesh.bounds_center, inst.mesh.bounds_radius);
-            if !sphere_visible(&view_proj, center, radius) {
+            let (local_c, local_r) = if inst.bounds_radius >= 0.0 {
+                (inst.bounds_center, inst.bounds_radius)
+            } else {
+                (
+                    [inst.mesh.bounds_center[0] as f64, inst.mesh.bounds_center[1] as f64, inst.mesh.bounds_center[2] as f64],
+                    inst.mesh.bounds_radius as f64,
+                )
+            };
+            let (center, radius) = world_sphere(&inst.model, local_c, local_r);
+            if !inst.ignore_frustum && !sphere_visible(&view_proj, center, radius) {
                 continue;
             }
-            items.push(DrawItem {
+            let item = DrawItem {
                 mesh: &inst.mesh,
                 material: &inst.material,
                 model: inst.model.to_f32(),
                 normal: normal_matrix(&inst.model),
                 cast_shadow: inst.cast_shadow,
+                material_slot: 0,
+                use_wear: inst.use_wear,
+                sprite_center: inst.sprite_center,
+                order: inst.order,
+                bounds_center: center,
+                bounds_radius: radius,
+            };
+            if material_is_forward(&inst.material) {
+                forward.push(item);
+            } else {
+                items.push(item);
+            }
+        }
+        let mut batches: Vec<BatchItem<'a>> = Vec::new();
+        let mut forward_batches: Vec<BatchItem<'a>> = Vec::new();
+        for b in &self.batches {
+            if !b.visible || b.mesh.vertices.is_empty() || b.instances.matrices.is_empty() {
+                continue;
+            }
+            if b.mesh.indices.is_empty() && !matches!(b.material.primitive, Primitive::Sprite) {
+                continue;
+            }
+            let (local_c, local_r) = if b.instances.bounds_radius >= 0.0 {
+                (b.instances.bounds_center, b.instances.bounds_radius)
+            } else {
+                batch_local_sphere(&b.mesh, &b.instances.matrices)
+            };
+            let (center, radius) = world_sphere(&b.model, local_c, local_r);
+            let bi = BatchItem {
+                mesh: &b.mesh,
+                material: &b.material,
+                model: b.model.to_f32(),
+                normal: normal_matrix(&b.model),
+                instances: &b.instances,
+                cast_shadow: b.cast_shadow,
+                material_slot: 0,
+                use_wear: b.use_wear,
+                order: b.order,
+                bounds_center: center,
+                bounds_radius: radius,
+            };
+            if material_is_forward(&b.material) {
+                forward_batches.push(bi);
+            } else {
+                batches.push(bi);
+            }
+        }
+        // The legacy style keeps the caller's draw order (the game sorts its
+        // opaque and transparent lists itself); the PBR path sorts stably.
+        if settings.style != FrameStyle::Legacy {
+            // Stable, deterministic order: opaque by material id then mesh id then name.
+            items.sort_by(|a, b| {
+                a.material.id.cmp(&b.material.id).then(a.mesh.id.cmp(&b.mesh.id)).then_with(|| a.material.name.cmp(&b.material.name))
+            });
+            batches.sort_by(|a, b| {
+                a.material.id.cmp(&b.material.id).then(a.mesh.id.cmp(&b.mesh.id)).then_with(|| a.material.name.cmp(&b.material.name))
+            });
+            // Transparent / forward draws go far to near.
+            let eye = camera.eye;
+            let depth_of = |model: &Mat4f, center: [f32; 3]| -> f64 {
+                let x = model[0] as f64 * center[0] as f64
+                    + model[4] as f64 * center[1] as f64
+                    + model[8] as f64 * center[2] as f64
+                    + model[12] as f64;
+                let y = model[1] as f64 * center[0] as f64
+                    + model[5] as f64 * center[1] as f64
+                    + model[9] as f64 * center[2] as f64
+                    + model[13] as f64;
+                let z = model[2] as f64 * center[0] as f64
+                    + model[6] as f64 * center[1] as f64
+                    + model[10] as f64 * center[2] as f64
+                    + model[14] as f64;
+                let dx = x - eye.x;
+                let dy = y - eye.y;
+                let dz = z - eye.z;
+                dx * dx + dy * dy + dz * dz
+            };
+            forward.sort_by(|a, b| {
+                let da = depth_of(&a.model, a.mesh.bounds_center);
+                let db = depth_of(&b.model, b.mesh.bounds_center);
+                db.total_cmp(&da)
+                    .then(a.material.id.cmp(&b.material.id))
+                    .then(a.mesh.id.cmp(&b.mesh.id))
+                    .then_with(|| a.material.name.cmp(&b.material.name))
+            });
+            forward_batches.sort_by(|a, b| {
+                let da = depth_of(&a.model, a.mesh.bounds_center);
+                let db = depth_of(&b.model, b.mesh.bounds_center);
+                db.total_cmp(&da)
+                    .then(a.material.id.cmp(&b.material.id))
+                    .then(a.mesh.id.cmp(&b.mesh.id))
+                    .then_with(|| a.material.name.cmp(&b.material.name))
             });
         }
-        // Stable, deterministic order: opaque by material id then mesh id then name.
-        items.sort_by(|a, b| {
-            a.material.id.cmp(&b.material.id).then(a.mesh.id.cmp(&b.mesh.id)).then_with(|| a.material.name.cmp(&b.material.name))
-        });
+
+        // Material table for the legacy G-buffer: one slot per unique opaque material.
+        let mut materials: Vec<&'a Material> = Vec::new();
+        let mut slots: std::collections::HashMap<u64, u32> = std::collections::HashMap::new();
+        for it in &mut items {
+            let next = materials.len() as u32;
+            let slot = *slots.entry(it.material.id).or_insert_with(|| {
+                materials.push(it.material);
+                next
+            });
+            it.material_slot = slot;
+        }
+        for bt in &mut batches {
+            let next = materials.len() as u32;
+            let slot = *slots.entry(bt.material.id).or_insert_with(|| {
+                materials.push(bt.material);
+                next
+            });
+            bt.material_slot = slot;
+        }
 
         // Lights: directional first, then local; shadow slots go to the first
         // shadow-casting spots in scene order.
@@ -447,6 +710,7 @@ impl Scene {
                         color_intensity,
                         dir_outer: [0.0, -1.0, 0.0, 1.0],
                         spot_shadow: [1.0, 0.0, -1.0, 0.0],
+                        extra: [l.decay, l.cutoff, 0.0, 0.0],
                     });
                 }
                 LightKind::Spot { direction, inner_deg, outer_deg } => {
@@ -454,7 +718,7 @@ impl Scene {
                         continue;
                     }
                     let d = normalize(*direction);
-                    let outer = outer_deg.clamp(1.0, 88.0) as f64;
+                    let outer = outer_deg.clamp(1.0, 179.0) as f64;
                     let inner = (*inner_deg as f64).clamp(0.0, outer);
                     let cos_outer = outer.to_radians().dcos() as f32;
                     let cos_inner = inner.to_radians().dcos() as f32;
@@ -463,7 +727,7 @@ impl Scene {
                         let s = lights.shadows.len();
                         let up_hint = if d.y.abs() > 0.99 { Vec3::new(0.0, 0.0, 1.0) } else { Vec3::new(0.0, 1.0, 0.0) };
                         let sv = view_matrix(p, d, up_hint);
-                        let sp = perspective_matrix((outer * 2.0 + 2.0).min(170.0), 1.0, 0.05, l.range.max(1.0) as f64);
+                        let sp = perspective_matrix((outer * 2.0 + 2.0).min(170.0), 1.0, 0.05, l.range.max(1.0) as f64, 1.0);
                         let svp = Mat4::mul(&sp, &sv);
                         lights.shadows.push(ShadowFrame {
                             light_index: lights.local.len(),
@@ -479,6 +743,7 @@ impl Scene {
                         color_intensity,
                         dir_outer: [d.x as f32, d.y as f32, d.z as f32, cos_outer],
                         spot_shadow: [cos_inner, 1.0, slot, 0.0],
+                        extra: [l.decay, l.cutoff, 0.0, 0.0],
                     });
                 }
             }
@@ -487,8 +752,31 @@ impl Scene {
         let particles: Vec<&ParticleSystem> = self.particles.iter().filter(|p| p.count > 0).collect();
         let tiles_x = width.div_ceil(TILE_SIZE).max(1);
         let tiles_y = height.div_ceil(TILE_SIZE).max(1);
-        RenderFrame { camera: cam, settings, width, height, tiles_x, tiles_y, items, lights, particles }
+        RenderFrame {
+            camera: cam,
+            settings,
+            width,
+            height,
+            tiles_x,
+            tiles_y,
+            items,
+            batches,
+            forward,
+            forward_batches,
+            materials,
+            lights,
+            particles,
+        }
     }
+}
+
+/// Whether a material draws in the forward pass (transparent, blended or
+/// non-triangle primitives) instead of the deferred opaque G-buffer.
+pub fn material_is_forward(m: &Material) -> bool {
+    m.transparent
+        || !matches!(m.blending, BlendMode::None)
+        || matches!(m.shading, ShadingModel::Sprite | ShadingModel::Points | ShadingModel::Line)
+        || matches!(m.primitive, Primitive::Points | Primitive::Lines | Primitive::LineStrip | Primitive::Sprite)
 }
 
 #[cfg(test)]

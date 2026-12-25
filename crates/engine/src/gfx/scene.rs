@@ -39,10 +39,11 @@ pub enum TextureFormat {
 pub enum TextureAddress {
     Repeat,
     ClampToEdge,
+    Mirror,
 }
 
 /// Immutable CPU texture. Wrap in `Arc` to share it between materials.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Texture {
     pub id: u64,
     pub width: u32,
@@ -50,6 +51,14 @@ pub struct Texture {
     pub format: TextureFormat,
     pub address: TextureAddress,
     pub mipmaps: bool,
+    /// Point sampling instead of linear.
+    pub nearest: bool,
+    /// Nearest mip-level filtering (when mipmaps are present).
+    pub mip_nearest: bool,
+    /// Anisotropic filtering level requested (1 = off).
+    pub anisotropy: u32,
+    /// Content revision: the backend re-uploads when this changes.
+    pub revision: u64,
     /// Tightly packed rows, top-down. Length must match `width * height * bpp`.
     pub data: Vec<u8>,
 }
@@ -63,6 +72,10 @@ impl Texture {
             format: if srgb { TextureFormat::Rgba8Srgb } else { TextureFormat::Rgba8Linear },
             address: TextureAddress::ClampToEdge,
             mipmaps: false,
+            nearest: false,
+            mip_nearest: false,
+            anisotropy: 4,
+            revision: 1,
             data,
         }
     }
@@ -75,6 +88,10 @@ impl Texture {
             format: TextureFormat::R8,
             address: TextureAddress::ClampToEdge,
             mipmaps: false,
+            nearest: false,
+            mip_nearest: false,
+            anisotropy: 4,
+            revision: 1,
             data,
         }
     }
@@ -119,10 +136,19 @@ pub struct MeshVertex {
 #[derive(Clone, Debug)]
 pub struct Mesh {
     pub id: u64,
+    /// Content revision: the backend re-uploads when this changes.
+    pub revision: u64,
     pub vertices: Vec<MeshVertex>,
     pub indices: Vec<u32>,
     pub bounds_center: [f32; 3],
     pub bounds_radius: f32,
+    /// Optional rest-pose positions/normals (legacy detail and wear space).
+    pub rest_positions: Option<Vec<[f32; 3]>>,
+    pub rest_normals: Option<Vec<[f32; 3]>>,
+    /// Optional per-vertex colours as RGBA; `color_size` is the legacy component
+    /// count (0 none, 3 rgb, 4 rgba) that picks the shader's vertex-colour rule.
+    pub colors: Option<Vec<[f32; 4]>>,
+    pub color_size: u8,
 }
 
 impl Mesh {
@@ -149,7 +175,39 @@ impl Mesh {
             }
             (c, r2.sqrt())
         };
-        Mesh { id: next_asset_id(), vertices, indices, bounds_center, bounds_radius }
+        Mesh {
+            id: next_asset_id(),
+            revision: 1,
+            vertices,
+            indices,
+            bounds_center,
+            bounds_radius,
+            rest_positions: None,
+            rest_normals: None,
+            colors: None,
+            color_size: 0,
+        }
+    }
+
+    /// Set the rest-pose positions and normals (same length as `vertices`).
+    pub fn with_rest(mut self, positions: Vec<[f32; 3]>, normals: Vec<[f32; 3]>) -> Self {
+        self.rest_positions = Some(positions);
+        self.rest_normals = Some(normals);
+        self
+    }
+
+    /// Set per-vertex colours and their legacy component count (3 or 4).
+    pub fn with_colors(mut self, colors: Vec<[f32; 4]>, color_size: u8) -> Self {
+        self.colors = Some(colors);
+        self.color_size = color_size;
+        self
+    }
+
+    /// Give the mesh a stable id and revision (cache-managed meshes).
+    pub fn with_identity(mut self, id: u64, revision: u64) -> Self {
+        self.id = id;
+        self.revision = revision;
+        self
     }
 
     /// Convert one of the engine's `Geo` buffers (including game prop parts) into a
@@ -190,7 +248,89 @@ impl Mesh {
     }
 }
 
-/// A physically based metallic-roughness material. Colours are linear RGB.
+/// Surface shading model. `Pbr` is the deferred metallic-roughness path;
+/// the others are the game's legacy-compatible shading models.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ShadingModel {
+    #[default]
+    Pbr,
+    Unlit,
+    Lambert,
+    Phong,
+    Sprite,
+    Points,
+    Line,
+}
+
+/// Fixed-function blend mode for the forward pass.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum BlendMode {
+    /// No blending (opaque).
+    #[default]
+    None,
+    Normal,
+    Additive,
+    Subtractive,
+    Multiply,
+}
+
+/// Face culling mode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum CullMode {
+    /// Cull back faces (front-facing polygons drawn).
+    #[default]
+    Back,
+    /// Cull front faces (flipped-sided geometry).
+    Front,
+    None,
+}
+
+/// Primitive topology a draw uses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Primitive {
+    #[default]
+    Triangles,
+    Points,
+    Lines,
+    LineStrip,
+    Sprite,
+}
+
+/// A photographed detail height map laid flat over architecture surfaces.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ArchDetail {
+    pub texture: Option<Arc<Texture>>,
+    pub metres: f32,
+    pub tint: f32,
+    pub relief: f32,
+}
+
+/// A surface patch: extra procedural shading the material asks for.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub enum MaterialPatch {
+    #[default]
+    None,
+    /// World-space UVs for instanced architecture, with an optional detail map.
+    ArchUv { scale_x: f32, scale_y: f32, wallpaper: bool, plane_shift: f32, detail: Option<ArchDetail> },
+    /// Triplanar bump + varying shine from a tiling height map.
+    SkinDetail { scale: f32, shine: f32, cavity: f32 },
+    /// Emissive eye orbs.
+    SmilerEye,
+    /// The Watcher's sheet (skin detail + soft shoulder).
+    WatcherSheet { scale: f32 },
+    /// The House shadows (boil, wisps, soft silhouette).
+    Shadow { edge: bool },
+    /// The Stairwell's emissive face.
+    Stairwell { kind: u32 },
+    /// A window's view of an outside that is not there.
+    WindowView,
+    /// A pane of glass (Fresnel reflection, dirt, milk, mist).
+    Glass,
+}
+
+/// A surface material. Colours are linear RGB. The first block of fields is the
+/// PBR metallic-roughness model; the second block carries the legacy-compatible
+/// surface/forward shading state used by the game.
 #[derive(Clone, Debug)]
 pub struct Material {
     pub id: u64,
@@ -215,6 +355,53 @@ pub struct Material {
     pub uv_offset: [f32; 2],
     /// Two-sided rendering is reserved for the raster path; the shadow pass is always double-sided.
     pub double_sided: bool,
+
+    // ---- legacy-compatible surface and forward-pass state ----
+    pub shading: ShadingModel,
+    /// Alpha multiplier / opacity (linear).
+    pub opacity: f32,
+    pub transparent: bool,
+    pub alpha_test: f32,
+    pub blending: BlendMode,
+    pub cull: CullMode,
+    pub depth_write: bool,
+    pub depth_test: bool,
+    pub color_write: bool,
+    pub vertex_colors: bool,
+    /// Whether fog applies to this material (already combined with the scene).
+    pub use_fog: bool,
+    pub tone_mapped: bool,
+    pub flat_shading: bool,
+    /// Procedural wear amount (0 = none, 1 = full).
+    pub wear: f32,
+    /// Wear-by-use amount (0 = none, 1 = full).
+    pub wear_use: f32,
+    pub specular: [f32; 3],
+    pub shininess: f32,
+    /// Legacy UV transform rows (row0 = a, b, c; row1 = d, e, f applied to (u, v, 1)).
+    pub map_uv0: [f32; 3],
+    pub map_uv1: [f32; 3],
+    pub flip_y: bool,
+    /// Height/detail map bound for patches that sample one.
+    pub bump_map: Option<Arc<Texture>>,
+    pub has_bump: bool,
+    pub bump_scale: f32,
+    pub patch: MaterialPatch,
+    /// Per-frame patch parameters for Shadow / WindowView / Glass.
+    pub patch_params: [f32; 16],
+    /// ArchUV parameters: scale_x, scale_y, wallpaper, plane_shift.
+    pub arch: [f32; 4],
+    /// Specular strength override multiplier (default 1).
+    pub specular_strength: f32,
+    pub size: f32,
+    pub size_attenuation: bool,
+    pub rotation: f32,
+    pub line_width: f32,
+    pub primitive: Primitive,
+    /// Legacy depth bias: [units, factor].
+    pub polygon_offset: Option<[f32; 2]>,
+    /// The window portal this material is seen through (16 floats, see legacy PortalU).
+    pub portal: Option<[f32; 16]>,
 }
 
 impl Material {
@@ -236,6 +423,40 @@ impl Material {
             uv_scale: [1.0, 1.0],
             uv_offset: [0.0, 0.0],
             double_sided: false,
+            shading: ShadingModel::Pbr,
+            opacity: 1.0,
+            transparent: false,
+            alpha_test: 0.0,
+            blending: BlendMode::None,
+            cull: CullMode::Back,
+            depth_write: true,
+            depth_test: true,
+            color_write: true,
+            vertex_colors: false,
+            use_fog: true,
+            tone_mapped: true,
+            flat_shading: false,
+            wear: 0.0,
+            wear_use: 0.0,
+            specular: [0.0; 3],
+            shininess: 30.0,
+            map_uv0: [1.0, 0.0, 0.0],
+            map_uv1: [0.0, 1.0, 0.0],
+            flip_y: false,
+            bump_map: None,
+            has_bump: false,
+            bump_scale: 1.0,
+            patch: MaterialPatch::None,
+            patch_params: [0.0; 16],
+            arch: [1.0, 1.0, 0.0, 0.0],
+            specular_strength: 1.0,
+            size: 1.0,
+            size_attenuation: true,
+            rotation: 0.0,
+            line_width: 1.0,
+            primitive: Primitive::Triangles,
+            polygon_offset: None,
+            portal: None,
         }
     }
 
@@ -317,6 +538,53 @@ pub struct Instance {
     pub model: Mat4,
     pub cast_shadow: bool,
     pub visible: bool,
+    /// Skip the renderer's frustum test (the caller already culled).
+    pub ignore_frustum: bool,
+    /// Legacy wear-by-use: handled, chips, floor height, per-instance wear flag.
+    pub use_wear: [f32; 4],
+    /// Sprite anchor (centre) in 0..1.
+    pub sprite_center: [f32; 2],
+    /// Caller draw-order key; the legacy style preserves ascending order across
+    /// instances and batches (stable for equal keys).
+    pub order: u64,
+    /// Local-space bounding sphere centre/radius (light selection and culling);
+    /// a radius below zero derives the bounds from the mesh.
+    pub bounds_center: [f64; 3],
+    pub bounds_radius: f64,
+}
+
+/// The per-instance data of an instanced draw batch.
+#[derive(Clone, Debug, Default)]
+pub struct InstanceBatchData {
+    /// Stable asset id (backend cache key; 0 disables caching).
+    pub id: u64,
+    /// Content revision: the backend re-uploads when this changes.
+    pub revision: u64,
+    /// Column-major 4x4 local instance matrices.
+    pub matrices: Vec<[f32; 16]>,
+    /// Optional per-instance RGB tints (w unused).
+    pub colors: Option<Vec<[f32; 4]>>,
+    /// Optional per-instance wear: (handled, chips, floor, 0).
+    pub wear: Option<Vec<[f32; 4]>>,
+    /// Local-space bounding sphere of the whole batch (centre/radius); a radius
+    /// below zero derives it from the mesh bounds and matrices.
+    pub bounds_center: [f64; 3],
+    pub bounds_radius: f64,
+}
+
+/// Many copies of one mesh + material drawn in a single instanced call. The
+/// caller supplies the instance transforms; `model` is the node's own matrix.
+#[derive(Clone)]
+pub struct InstanceBatch {
+    pub mesh: Arc<Mesh>,
+    pub material: Arc<Material>,
+    pub model: Mat4,
+    pub instances: Arc<InstanceBatchData>,
+    pub cast_shadow: bool,
+    pub visible: bool,
+    pub use_wear: [f32; 4],
+    /// Caller draw-order key (see `Instance::order`).
+    pub order: u64,
 }
 
 /// Kind of punctual or directional light.
@@ -347,24 +615,59 @@ pub struct Light {
     pub range: f32,
     /// Request a shadow map (spot lights only; the first four requests get maps).
     pub casts_shadow: bool,
+    /// Falloff exponent (legacy distance attenuation: 1 / d^decay). PBR uses its own window.
+    pub decay: f32,
+    /// Cut-off distance for the legacy attenuation window (0 = none).
+    pub cutoff: f32,
 }
 
 impl Light {
     pub fn point(position: Vec3, color: [f32; 3], intensity: f32, range: f32) -> Light {
-        Light { kind: LightKind::Point, position, color, intensity, range, casts_shadow: false }
+        Light { kind: LightKind::Point, position, color, intensity, range, casts_shadow: false, decay: 2.0, cutoff: 0.0 }
     }
 
     /// A spot light at `position` aimed at `target`.
     pub fn spot(position: Vec3, target: Vec3, color: [f32; 3], intensity: f32, range: f32, inner_deg: f32, outer_deg: f32) -> Light {
         let mut d = target;
         d.sub(&position);
+        if d.length_sq() < 1e-12 {
+            d = Vec3::new(0.0, -1.0, 0.0);
+        }
         d.normalize();
-        Light { kind: LightKind::Spot { direction: d, inner_deg, outer_deg }, position, color, intensity, range, casts_shadow: false }
+        Light {
+            kind: LightKind::Spot { direction: d, inner_deg, outer_deg },
+            position,
+            color,
+            intensity,
+            range,
+            casts_shadow: false,
+            decay: 2.0,
+            cutoff: 0.0,
+        }
     }
 
     /// A directional light travelling along `direction` (from the source into the scene).
     pub fn directional(direction: Vec3, color: [f32; 3], intensity: f32) -> Light {
-        Light { kind: LightKind::Directional { direction }, position: Vec3::ZERO, color, intensity, range: 0.0, casts_shadow: false }
+        Light {
+            kind: LightKind::Directional { direction },
+            position: Vec3::ZERO,
+            color,
+            intensity,
+            range: 0.0,
+            casts_shadow: false,
+            decay: 2.0,
+            cutoff: 0.0,
+        }
+    }
+
+    pub fn with_decay(mut self, decay: f32) -> Self {
+        self.decay = decay;
+        self
+    }
+
+    pub fn with_cutoff(mut self, cutoff: f32) -> Self {
+        self.cutoff = cutoff;
+        self
     }
 
     pub fn with_shadow(mut self, yes: bool) -> Self {
@@ -518,6 +821,7 @@ impl ParticleSystem {
 #[derive(Clone, Default)]
 pub struct Scene {
     pub instances: Vec<Instance>,
+    pub batches: Vec<InstanceBatch>,
     pub lights: Vec<Light>,
     pub particles: Vec<ParticleSystem>,
 }
@@ -529,12 +833,29 @@ impl Scene {
 
     /// Add a visible, shadow-casting instance with a standard transform.
     pub fn add(&mut self, mesh: Arc<Mesh>, material: Arc<Material>, model: Mat4) -> &mut Self {
-        self.instances.push(Instance { mesh, material, model, cast_shadow: true, visible: true });
+        self.instances.push(Instance {
+            mesh,
+            material,
+            model,
+            cast_shadow: true,
+            visible: true,
+            ignore_frustum: false,
+            use_wear: [1.0, 1.0, 0.0, 0.0],
+            sprite_center: [0.5, 0.5],
+            order: 0,
+            bounds_center: [0.0; 3],
+            bounds_radius: -1.0,
+        });
         self
     }
 
     pub fn add_instance(&mut self, instance: Instance) -> &mut Self {
         self.instances.push(instance);
+        self
+    }
+
+    pub fn add_batch(&mut self, batch: InstanceBatch) -> &mut Self {
+        self.batches.push(batch);
         self
     }
 

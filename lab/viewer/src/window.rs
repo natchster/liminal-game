@@ -25,9 +25,6 @@ use crate::stage::{Light, Orbit, Stage};
 use engine::app::{AppCtx, AppHandler, Input};
 use engine::prelude::*;
 use game::entities::motion::Library;
-use objc2::rc::Retained;
-use objc2::runtime::ProtocolObject;
-use objc2_metal::{MTLCommandBuffer, MTLTexture};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum View {
@@ -243,7 +240,7 @@ impl AppHandler for Lab {
         self.show();
     }
 
-    fn frame(&mut self, ctx: &mut AppCtx, dt: f64) -> Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
+    fn frame(&mut self, ctx: &mut AppCtx, dt: f64) {
         let dt = dt.min(0.05);
         let run = !self.paused || std::mem::take(&mut self.step);
         let dt = if self.paused { 1.0 / 30.0 } else { dt };
@@ -269,14 +266,14 @@ impl AppHandler for Lab {
             }
         }
         self.set_title(ctx);
-        let stage = self.stage.as_ref()?;
+        let Some(stage) = self.stage.as_ref() else { return };
         stage.look(&self.orbit);
-        let target = ctx.drawable?;
+        let Some(target) = ctx.drawable else { return };
         let (w, h) = (target.width(), target.height());
         if let engine::scene::Kind::Camera(c) = &mut stage.camera.n().kind {
             c.aspect = w as f64 / h as f64;
         }
-        Some(ctx.renderer.render(&stage.scene, &stage.camera, &stage.globals(), &[], target, w, h))
+        ctx.renderer.render(&stage.scene, &stage.camera, &stage.globals(), &[], target, w, h);
     }
 
     fn input(&mut self, ctx: &mut AppCtx, ev: Input) {

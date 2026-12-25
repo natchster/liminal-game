@@ -506,7 +506,7 @@ fn lamps_and_rooms(seed: u32, level: i32) -> (usize, Vec<String>) {
 /// left out, takes at its most no more than two and a half times the most
 /// the walk takes (thirty times, before the hood), and less than half as
 /// much on average; the door's head takes at least as much as the walk.
-/// (The cone and the falloff are the shader's own, `shaders.metal`; the
+/// (The cone and the falloff are the shader's own, `crates/engine/src/gfx/metal/shaders/legacy_common.metal`; the
 /// Building's walks have no ceiling, so the wall is sampled from the floor
 /// to six metres over the fitting.)
 #[test]

@@ -52,7 +52,7 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
     float bias = 0.0008 + 0.0025 * (1.0 - NdotV);
 
     uint2 tile = px / 16u;
-    uint off = (tile.y * f.counts.x + tile.x) * 33u;
+    uint off = (tile.y * f.counts.x + tile.x) * TILE_STRIDE;
     uint count = grid[off];
     for (uint i = 0u; i < count; i++) {
         uint li = grid[off + 1u + i];

@@ -1,35 +1,41 @@
-//! The Metal renderer: frustum-culls the scene graph, sorts opaque items front
-//! to back and transparent ones back to front, shades them per fragment (basic /
-//! Lambert / Phong with point, spot, hemisphere, ambient and directional lights
-//! and exponential-squared fog), then composites the HUD and the CSS-style
-//! overlay layers.
+//! Compatibility facade over `crate::gfx` for the game's scene graph.
+//!
+//! The game still builds engine::scene nodes and materials; this layer
+//! traverses them once per frame, turns draws into gfx meshes/materials/lights
+//! and renders through the gfx Metal backend in its legacy-compatible style
+//! (deferred G-buffer lighting plus a forward pass for transparents, sprites,
+//! points and lines, the game's patches, light map, fog, grade, CSS filter and
+//! overlay layers).
 
-use crate::dmath::DMath;
 use crate::geometry::Geometry;
+use crate::gfx;
+use crate::gfx::metal::MetalBackend;
 use crate::material::*;
 use crate::math::*;
 use crate::scene::*;
 use crate::texture::*;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2_foundation::NSString;
 use objc2_metal::*;
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
+
+pub use crate::css::filter as css_filter;
+pub use crate::gfx::{OBlend, OverlayImage, OverlayOp};
 
 type Dev = ProtocolObject<dyn MTLDevice>;
-type Buf = Retained<ProtocolObject<dyn MTLBuffer>>;
 type MTex = Retained<ProtocolObject<dyn MTLTexture>>;
 
-const SHADER_SRC: &str = include_str!("shaders.metal");
-const COMPOSITE_SRC: &str = include_str!("composite.metal");
-pub const SAMPLE_COUNT: usize = 4;
-const FRAME_ARENA: usize = 24 << 20;
+const TEX_ID_BASE: u64 = 0x4000_0000_0000_0000;
+const INST_ID_BASE: u64 = 0x6000_0000_0000_0000;
+const MESH_ID_BASE: u64 = 0x8000_0000_0000_0000;
+const SPRITE_MESH_ID: u64 = MESH_ID_BASE;
 
-/// The light-map patch's uniforms (`LL`).
+/// The light-map patch's uniforms (LL).
 #[derive(Clone, Debug, Default)]
 pub struct LocalLight {
     pub on: bool,
@@ -52,16 +58,16 @@ pub struct RenderGlobals {
     pub ll: LocalLight,
     /// render resolution relative to the window's physical pixels (quality governor)
     pub pixel_ratio: f64,
-    /// CSS `filter` on the 3D canvas: up to four affine colour matrices (3×4,
-    /// row-major: `rgb' = M · [r g b 1]`), applied in order to the displayed
+    /// CSS filter on the 3D canvas: up to four affine colour matrices (3x4,
+    /// row-major: rgb' = M * [r g b 1]), applied in order to the displayed
     /// (sRGB-encoded) colour, each result clamped to 0..1 as CSS does
     pub scene_filter: Vec<[f32; 12]>,
     /// how much lit surfaces lose of their indirect light toward the floor
     /// under them (0 = none, 1 = full; off where the light map does not
     /// hold the floors): the light map's alpha, the floor's height as
-    /// `floor_base` + code × `floor_step` (0 where there is none, the void:
+    /// floor_base + code * floor_step (0 where there is none, the void:
     /// no floor under it). A thing that takes wear by use stands on its own
-    /// (`UseWear::floor`), or where the map's floors have no gaps (the
+    /// (UseWear::floor), or where the map's floors have no gaps (the
     /// rooms) on the map's where that is lower (a pool's)
     pub floor_occlusion: f64,
     pub floor_base: f64,
@@ -93,8 +99,6 @@ impl Default for RenderGlobals {
     }
 }
 
-pub use crate::css::filter as css_filter;
-
 /// Per-frame statistics (draw calls, primitives, lights, compiled programs).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct RenderInfo {
@@ -107,204 +111,87 @@ pub struct RenderInfo {
     pub frame_ms: f64,
 }
 
-/// How an overlay layer combines with what is under it (CSS mix-blend-mode).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OBlend {
-    Normal = 0,
-    Multiply = 1,
-    Screen = 2,
-    Add = 3,
-    Overlay = 4,
-    SoftLight = 5,
-    ColorDodge = 6,
-    Darken = 7,
-    Lighten = 8,
+/// The result of one rendered frame. Rendering now runs synchronously inside
+/// the gfx backend, so commit and wait are no-ops kept for the old call sites;
+/// the timing methods report the backend's frame time in seconds.
+pub struct FrameDone {
+    seconds: f64,
+}
+#[allow(non_snake_case, reason = "keeps the old command-buffer method names for existing call sites")]
+impl FrameDone {
+    pub fn commit(&self) {}
+    pub fn waitUntilCompleted(&self) {}
+    pub fn GPUStartTime(&self) -> f64 {
+        0.0
+    }
+    pub fn GPUEndTime(&self) -> f64 {
+        self.seconds
+    }
 }
 
-/// A premultiplied RGBA image to composite (the HUD canvas).
-pub struct OverlayImage<'a> {
-    pub id: u64,
-    pub version: u64,
-    pub width: u32,
-    pub height: u32,
-    pub premul_rgba: &'a [u8],
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+struct TexKey {
+    image_id: u64,
+    image_version: u64,
+    width: u32,
+    height: u32,
+    format: u8,
+    address: u8,
+    mipmaps: bool,
+    nearest: bool,
+    mip_nearest: bool,
+    anisotropy: u32,
 }
 
-/// One overlay layer, drawn in order over the 3D view. Rects are in 0..1
-/// screen units (y down). Colours are straight alpha, sRGB.
-pub enum OverlayOp<'a> {
-    Image {
-        image: OverlayImage<'a>,
-        rect: [f32; 4],
-        opacity: f32,
-        blend: OBlend,
-        tile: [f32; 2],
-        offset: [f32; 2],
-        smooth: bool,
-    },
-    Fill {
-        color: [f32; 4],
-        blend: OBlend,
-    },
-    /// CSS radial-gradient: `center` in 0..1, `radius` (rx, ry) in 0..1 of the
-    /// width / height, up to 4 stops (t, rgba).
-    Radial {
-        center: [f32; 2],
-        radius: [f32; 2],
-        stops: Vec<(f32, [f32; 4])>,
-        blend: OBlend,
-        opacity: f32,
-    },
-    /// The scene shifted per channel (chromatic aberration), px offsets.
-    Aberration {
-        offset_px: f32,
-        opacity: f32,
-    },
+struct TexEntry {
+    key: TexKey,
+    gfx: Arc<gfx::Texture>,
+    weak: Weak<RefCell<Texture>>,
 }
 
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-struct FrameU {
-    view: [f32; 16],
-    proj: [f32; 16],
-    ambient: [f32; 4],
-    fog: [f32; 4],
-    ll_grid: [f32; 4],
-    ll_amb: [f32; 4],
-    ll_sky: [f32; 4],
-    ll_gnd: [f32; 4],
-    ll_fog_lit: [f32; 4],
-    ll_params: [f32; 4],
-    viewport: [f32; 4],
-    counts: [u32; 4],
-    look: [f32; 4],
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+struct MatKey {
+    ptr: usize,
+    tag: u8,
 }
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-struct HemiU {
-    sky: [f32; 4],
-    ground: [f32; 4],
-    dir: [f32; 4],
+
+struct MatEntry {
+    hash: u64,
+    id: u64,
+    material: Arc<gfx::Material>,
+    weak: Weak<RefCell<Material>>,
 }
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-struct PointU {
-    pos: [f32; 4],
-    color: [f32; 4],
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+struct MeshKey {
+    geo_id: u64,
+    start: u64,
+    count: u64,
+    indexed: bool,
+    dynamic_node: u64,
 }
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-struct SpotU {
-    pos: [f32; 4],
-    dir: [f32; 4],
-    color: [f32; 4],
-    cone: [f32; 4],
+
+struct MeshEntry {
+    gfx_id: u64,
+    revision: u64,
+    geo_version: u64,
+    dyn_hash: u64,
+    geo: Weak<RefCell<Geometry>>,
+    node: Option<Weak<RefCell<Node>>>,
+    mesh: Arc<gfx::Mesh>,
 }
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct ObjectU {
-    model: [f32; 16],
-    model_view: [f32; 16],
-    normal: [f32; 16],
+
+struct InstEntry {
+    version: u64,
+    count: usize,
+    node: Weak<RefCell<Node>>,
+    data: Arc<gfx::InstanceBatchData>,
+}
+
+struct SkinState {
     bind: [f32; 16],
     bind_inv: [f32; 16],
-    morph: [f32; 8],
-    sprite: [f32; 4],
-    /// the thing's wear by use (`UseWear`): x handled, y chips, z its
-    /// floor's height; w 1 when each instance has its own (buffer 15)
-    use_wear: [f32; 4],
-}
-#[repr(C)]
-#[derive(Clone, Copy, Default)]
-struct MaterialU {
-    diffuse: [f32; 4],
-    emissive: [f32; 4],
-    specular: [f32; 4],
-    map_t0: [f32; 4],
-    map_t1: [f32; 4],
-    misc: [f32; 4],
-    arch: [f32; 4],
-    patch: [f32; 16],
-    surf: [f32; 4],
-    portal: [f32; 16],
-}
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct LightListU {
-    count: u32,
-    pad: [u32; 3],
-    idx: [u16; 96],
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-struct VariantKey {
-    kind: i32,
-    map: bool,
-    vcolor: i32,
-    instanced: bool,
-    inst_color: bool,
-    skinned: bool,
-    morphs: i32,
-    fog: bool,
-    alpha_test: bool,
-    double: bool,
-    flip: bool,
-    flat: bool,
-    ll: bool,
-    patch: i32,
-    normal: bool,
-    uv: bool,
-    opaque: bool,
-    bump: bool,
-    morph_nrm: bool,
-    morph_rel: bool,
-    size_atten: bool,
-    vc_data: bool,
-    wear: bool,
-    portal: bool,
-}
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-struct PipeKey {
-    v: VariantKey,
-    blend: u8,
-    color_write: bool,
-}
-
-struct GpuGeo {
-    weak: Weak<RefCell<Geometry>>,
-    version: u64,
-    position: Option<Buf>,
-    normal: Option<Buf>,
-    uv: Option<Buf>,
-    color: Option<Buf>,
-    skin_idx: Option<Buf>,
-    skin_w: Option<Buf>,
-    morph_pos: Option<Buf>,
-    morph_nrm: Option<Buf>,
-    morphs: usize,
-    index: Option<Buf>,
-    vcount: usize,
-    icount: usize,
-}
-struct GpuTex {
-    weak: Weak<RefCell<Image>>,
-    version: u64,
-    tex: MTex,
-    srgb: bool,
-}
-struct GpuInst {
-    weak: Weak<RefCell<Node>>,
-    version: u64,
-    mats: Buf,
-    cols: Option<Buf>,
-    /// each instance's wear by use (`InstanceData::use_wear`)
-    wear: Option<Buf>,
-}
-
-struct Arena {
-    buf: Buf,
-    off: usize,
-    cb: Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>>,
+    bones: Vec<[f32; 16]>,
 }
 
 /// One renderable of a frame's draw list.
@@ -320,504 +207,516 @@ struct Item {
     mat_id: u64,
     transparent: bool,
     world: Mat4,
-    sphere: Sphere,
+    /// Local-space bounding sphere (legacy light-list selection).
+    bounds: Sphere,
 }
 
 pub struct Renderer {
     pub device: Retained<Dev>,
-    queue: Retained<ProtocolObject<dyn MTLCommandQueue>>,
-    lib: Retained<ProtocolObject<dyn MTLLibrary>>,
-    comp_lib: Retained<ProtocolObject<dyn MTLLibrary>>,
-    pipes: HashMap<PipeKey, Retained<ProtocolObject<dyn MTLRenderPipelineState>>>,
-    comp_pipes: HashMap<u32, Retained<ProtocolObject<dyn MTLRenderPipelineState>>>,
-    depth_states: HashMap<(bool, bool), Retained<ProtocolObject<dyn MTLDepthStencilState>>>,
-    samplers: HashMap<(u8, u8, u8, u8, u8, u8), Retained<ProtocolObject<dyn MTLSamplerState>>>,
-    geos: HashMap<u64, GpuGeo>,
-    texs: HashMap<u64, GpuTex>,
-    insts: HashMap<u64, GpuInst>,
-    overlay_texs: HashMap<u64, (u64, MTex, u32, u32)>,
-    arenas: Vec<Arena>,
-    arena_i: usize,
-    msaa_color: Option<MTex>,
-    msaa_depth: Option<MTex>,
-    scene_tex: Option<MTex>,
-    rt_size: (usize, usize),
-    dummy_buf: Buf,
-    dummy_tex: MTex,
-    white_tex: MTex,
+    gfx: gfx::Renderer,
     pub info: RenderInfo,
+    textures: HashMap<u64, TexEntry>,
+    materials: HashMap<MatKey, MatEntry>,
+    meshes: HashMap<MeshKey, MeshEntry>,
+    instances: HashMap<u64, InstEntry>,
+    next_tex_revision: u64,
+    next_material_id: u64,
+    next_mesh_id: u64,
+    sprite_dummy: Option<Arc<gfx::Mesh>>,
     frame_no: u64,
-}
-
-fn ns(s: &str) -> Retained<NSString> {
-    NSString::from_str(s)
-}
-fn mat_f32(m: &Mat4) -> [f32; 16] {
-    m.to_f32()
+    drawn: u64,
 }
 
 impl Renderer {
     pub fn new(device: Retained<Dev>) -> Renderer {
-        let queue = device.newCommandQueue().expect("command queue");
-        let opts = MTLCompileOptions::new();
-        #[expect(deprecated, reason = "`setMathMode` needs macOS 15; the app runs on macOS 12+")]
-        opts.setFastMathEnabled(false);
-        let lib = device
-            .newLibraryWithSource_options_error(&ns(SHADER_SRC), Some(&opts))
-            .unwrap_or_else(|e| panic!("shader compile: {}", e.localizedDescription()));
-        let comp_lib = device
-            .newLibraryWithSource_options_error(&ns(COMPOSITE_SRC), Some(&opts))
-            .unwrap_or_else(|e| panic!("composite shader: {}", e.localizedDescription()));
-        let dummy_buf = new_buffer(&device, &[0u8; 256]);
-        let dummy_tex = make_texture(&device, 1, 1, MTLPixelFormat::RGBA8Unorm, false, &[255, 255, 255, 255]);
-        let white_tex = make_texture(&device, 1, 1, MTLPixelFormat::R8Unorm, false, &[255]);
-        let arenas = (0..3)
-            .map(|_| Arena {
-                buf: device.newBufferWithLength_options(FRAME_ARENA, MTLResourceOptions::StorageModeShared).unwrap(),
-                off: 0,
-                cb: None,
-            })
-            .collect();
+        let backend = MetalBackend::new_with_device(device.clone()).unwrap_or_else(|e| panic!("gfx backend: {e}"));
+        let gfx = gfx::Renderer::with_backend(Box::new(backend));
         Renderer {
             device,
-            queue,
-            lib,
-            comp_lib,
-            pipes: HashMap::new(),
-            comp_pipes: HashMap::new(),
-            depth_states: HashMap::new(),
-            samplers: HashMap::new(),
-            geos: HashMap::new(),
-            texs: HashMap::new(),
-            insts: HashMap::new(),
-            overlay_texs: HashMap::new(),
-            arenas,
-            arena_i: 0,
-            msaa_color: None,
-            msaa_depth: None,
-            scene_tex: None,
-            rt_size: (0, 0),
-            dummy_buf,
-            dummy_tex,
-            white_tex,
+            gfx,
             info: RenderInfo::default(),
+            textures: HashMap::new(),
+            materials: HashMap::new(),
+            meshes: HashMap::new(),
+            instances: HashMap::new(),
+            next_tex_revision: 1,
+            next_material_id: 1,
+            next_mesh_id: MESH_ID_BASE + 1,
+            sprite_dummy: None,
             frame_no: 0,
+            drawn: 0,
         }
     }
 
-    // ------------------------------------------------------------ resources
-    fn ensure_targets(&mut self, w: usize, h: usize) {
-        if self.rt_size == (w, h) && self.scene_tex.is_some() {
-            return;
-        }
-        let d = &self.device;
-        unsafe {
-            let cd =
-                MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(MTLPixelFormat::BGRA8Unorm, w, h, false);
-            cd.setTextureType(MTLTextureType::Type2DMultisample);
-            cd.setSampleCount(SAMPLE_COUNT);
-            cd.setUsage(MTLTextureUsage::RenderTarget);
-            cd.setStorageMode(MTLStorageMode::Memoryless);
-            self.msaa_color = d.newTextureWithDescriptor(&cd);
-            let dd =
-                MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(MTLPixelFormat::Depth32Float, w, h, false);
-            dd.setTextureType(MTLTextureType::Type2DMultisample);
-            dd.setSampleCount(SAMPLE_COUNT);
-            dd.setUsage(MTLTextureUsage::RenderTarget);
-            dd.setStorageMode(MTLStorageMode::Memoryless);
-            self.msaa_depth = d.newTextureWithDescriptor(&dd);
-            let sd =
-                MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(MTLPixelFormat::BGRA8Unorm, w, h, false);
-            sd.setUsage(MTLTextureUsage::RenderTarget | MTLTextureUsage::ShaderRead);
-            sd.setStorageMode(MTLStorageMode::Private);
-            self.scene_tex = d.newTextureWithDescriptor(&sd);
-        }
-        self.rt_size = (w, h);
+    /// Number of frames actually rendered so far (the window runner uses it to
+    /// know whether the handler produced a new frame to present).
+    pub fn frames_drawn(&self) -> u64 {
+        self.drawn
     }
 
-    fn gpu_geo(&mut self, g: &crate::geometry::Geo) -> u64 {
-        let (id, version) = {
-            let gg = g.0.borrow();
-            (gg.id, gg.version)
+    /// The gfx backend compiles its shaders and pipelines when it is created;
+    /// GPU resources upload on first use. Kept for the game's loading code.
+    pub fn warm_up(&mut self, _scene: &Obj, _globals: &RenderGlobals) {}
+
+    fn gfx_tex(&mut self, t: &Tex) -> Arc<gfx::Texture> {
+        let (legacy_id, img_rc, address, address_code, mipmaps, nearest, mip_nearest, anisotropy, srgb) = {
+            let tt = t.r();
+            let (address, address_code) = match tt.wrap_s {
+                Wrap::Clamp => (gfx::TextureAddress::ClampToEdge, 0u8),
+                Wrap::Repeat => (gfx::TextureAddress::Repeat, 1u8),
+                Wrap::Mirror => (gfx::TextureAddress::Mirror, 2u8),
+            };
+            let srgb = tt.color_space == ColorSpace::Srgb;
+            let mipmaps = tt.generate_mipmaps
+                && matches!(
+                    tt.min_filter,
+                    Filter::LinearMipmapLinear | Filter::LinearMipmapNearest | Filter::NearestMipmapLinear | Filter::NearestMipmapNearest
+                );
+            let nearest = matches!(tt.mag_filter, Filter::Nearest | Filter::NearestMipmapNearest | Filter::NearestMipmapLinear);
+            let mip_nearest = matches!(tt.min_filter, Filter::LinearMipmapNearest | Filter::NearestMipmapNearest);
+            let anisotropy = tt.anisotropy.clamp(1, 16);
+            (tt.id, tt.image.clone(), address, address_code, mipmaps, nearest, mip_nearest, anisotropy, srgb)
         };
-        if let Some(e) = self.geos.get(&id)
-            && e.version == version
-        {
-            return id;
-        }
-        let gg = g.0.borrow();
-        let d = &self.device;
-        let fbuf = |v: &Vec<f32>| if v.is_empty() { None } else { Some(new_buffer(d, bytemuck_f32(v))) };
-        let vcount = gg.position.len() / 3;
-        let (mut mp, mut mn) = (vec![], vec![]);
-        for m in &gg.morph_position {
-            mp.extend_from_slice(&m[..m.len().min(vcount * 3)]);
-            if m.len() < vcount * 3 {
-                mp.resize(mp.len() + vcount * 3 - m.len(), 0.0);
-            }
-        }
-        for m in &gg.morph_normal {
-            mn.extend_from_slice(&m[..m.len().min(vcount * 3)]);
-            if m.len() < vcount * 3 {
-                mn.resize(mn.len() + vcount * 3 - m.len(), 0.0);
-            }
-        }
-        // colours with item size 4 stay 4; 3 stay 3
-        let e = GpuGeo {
-            weak: Rc::downgrade(&g.0),
-            version,
-            position: fbuf(&gg.position),
-            normal: fbuf(&gg.normal),
-            uv: fbuf(&gg.uv),
-            color: fbuf(&gg.color),
-            skin_idx: fbuf(&gg.skin_index),
-            skin_w: fbuf(&gg.skin_weight),
-            morph_pos: fbuf(&mp),
-            morph_nrm: fbuf(&mn),
-            morphs: gg.morph_position.len(),
-            index: gg.index.as_ref().filter(|i| !i.is_empty()).map(|i| new_buffer(d, bytemuck_u32(i))),
-            vcount,
-            icount: gg.index.as_ref().map_or(vcount, |i| i.len()),
-        };
-        drop(gg);
-        self.geos.insert(id, e);
-        id
-    }
-
-    fn gpu_tex(&mut self, t: &Tex) -> (u64, bool) {
-        let tt = t.0.borrow();
-        let img = tt.image.clone();
-        crate::texture::resolve(&img);
-        let im = img.borrow();
-        let id = im.id;
-        let srgb = tt.color_space == ColorSpace::Srgb;
-        if let Some(e) = self.texs.get(&id)
-            && e.version == im.version
-            && e.srgb == srgb
-        {
-            return (id, tt.flip_y);
-        }
-        let fmt = match im.format {
-            PixelFormat::R8 => MTLPixelFormat::R8Unorm,
+        crate::texture::resolve(&img_rc);
+        let im = img_rc.borrow();
+        let width = im.width.max(1);
+        let height = im.height.max(1);
+        let (fmt, fmt_code) = match im.format {
+            PixelFormat::R8 => (gfx::TextureFormat::R8, 0u8),
             PixelFormat::Rgba8 => {
                 if srgb {
-                    MTLPixelFormat::RGBA8Unorm_sRGB
+                    (gfx::TextureFormat::Rgba8Srgb, 2u8)
                 } else {
-                    MTLPixelFormat::RGBA8Unorm
+                    (gfx::TextureFormat::Rgba8Linear, 1u8)
                 }
             }
         };
-        let mips = tt.generate_mipmaps
-            && matches!(
-                tt.min_filter,
-                Filter::LinearMipmapLinear | Filter::LinearMipmapNearest | Filter::NearestMipmapLinear | Filter::NearestMipmapNearest
-            );
-        let w = im.width.max(1) as usize;
-        let h = im.height.max(1) as usize;
-        let reuse = self.texs.get(&id).filter(|e| e.tex.width() == w && e.tex.height() == h && e.srgb == srgb).map(|e| e.tex.clone());
-        let tex = match reuse {
-            Some(t) => {
-                upload(&t, w, h, fmt, &im.data);
-                t
-            }
-            None => make_texture(&self.device, w, h, fmt, mips, &im.data),
+        let key = TexKey {
+            image_id: im.id,
+            image_version: im.version,
+            width,
+            height,
+            format: fmt_code,
+            address: address_code,
+            mipmaps,
+            nearest,
+            mip_nearest,
+            anisotropy,
         };
-        if mips && tex.mipmapLevelCount() > 1 {
-            let cb = self.queue.commandBuffer().unwrap();
-            let bl = cb.blitCommandEncoder().unwrap();
-            bl.generateMipmapsForTexture(&tex);
-            bl.endEncoding();
-            cb.commit();
+        if let Some(e) = self.textures.get(&legacy_id)
+            && e.key == key
+        {
+            return e.gfx.clone();
         }
-        let flip = tt.flip_y;
-        self.texs.insert(id, GpuTex { weak: Rc::downgrade(&img), version: im.version, tex, srgb });
-        (id, flip)
-    }
-
-    fn sampler(&mut self, t: Option<&Texture>) -> Retained<ProtocolObject<dyn MTLSamplerState>> {
-        let key = match t {
-            Some(t) => (
-                t.wrap_s as u8,
-                t.wrap_t as u8,
-                t.mag_filter as u8,
-                t.min_filter as u8,
-                (t.generate_mipmaps) as u8,
-                t.anisotropy.clamp(1, 16) as u8,
-            ),
-            None => (0, 0, 1, 1, 0, 1),
-        };
-        if let Some(s) = self.samplers.get(&key) {
-            return s.clone();
-        }
-        let d = MTLSamplerDescriptor::new();
-        let wrap = |w: u8| match w {
-            1 => MTLSamplerAddressMode::Repeat,
-            2 => MTLSamplerAddressMode::MirrorRepeat,
-            _ => MTLSamplerAddressMode::ClampToEdge,
-        };
-        d.setSAddressMode(wrap(key.0));
-        d.setTAddressMode(wrap(key.1));
-        let lin = |f: u8| {
-            if f == Filter::Nearest as u8 || f == Filter::NearestMipmapNearest as u8 || f == Filter::NearestMipmapLinear as u8 {
-                MTLSamplerMinMagFilter::Nearest
-            } else {
-                MTLSamplerMinMagFilter::Linear
-            }
-        };
-        d.setMagFilter(lin(key.2));
-        d.setMinFilter(lin(key.3));
-        let mip = if key.4 == 0 {
-            MTLSamplerMipFilter::NotMipmapped
-        } else if key.3 == Filter::LinearMipmapLinear as u8 || key.3 == Filter::NearestMipmapLinear as u8 {
-            MTLSamplerMipFilter::Linear
-        } else if key.3 == Filter::LinearMipmapNearest as u8 || key.3 == Filter::NearestMipmapNearest as u8 {
-            MTLSamplerMipFilter::Nearest
+        let bpp = if matches!(fmt, gfx::TextureFormat::R8) { 1usize } else { 4 };
+        let need = (width as usize) * (height as usize) * bpp;
+        let data = if im.data.len() == need {
+            im.data.clone()
         } else {
-            MTLSamplerMipFilter::NotMipmapped
+            let mut v = im.data[..im.data.len().min(need)].to_vec();
+            v.resize(need, 0);
+            v
         };
-        d.setMipFilter(mip);
-        if mip != MTLSamplerMipFilter::NotMipmapped {
-            d.setMaxAnisotropy(key.5 as usize);
-        }
-        let s = self.device.newSamplerStateWithDescriptor(&d).unwrap();
-        self.samplers.insert(key, s.clone());
-        s
-    }
-
-    fn depth_state(&mut self, test: bool, write: bool) -> Retained<ProtocolObject<dyn MTLDepthStencilState>> {
-        if let Some(s) = self.depth_states.get(&(test, write)) {
-            return s.clone();
-        }
-        let d = MTLDepthStencilDescriptor::new();
-        d.setDepthCompareFunction(if test { MTLCompareFunction::LessEqual } else { MTLCompareFunction::Always });
-        d.setDepthWriteEnabled(write);
-        let s = self.device.newDepthStencilStateWithDescriptor(&d).unwrap();
-        self.depth_states.insert((test, write), s.clone());
-        s
-    }
-
-    fn pipeline(&mut self, key: PipeKey) -> Retained<ProtocolObject<dyn MTLRenderPipelineState>> {
-        if let Some(p) = self.pipes.get(&key) {
-            return p.clone();
-        }
-        let v = key.v;
-        let fc = MTLFunctionConstantValues::new();
-        unsafe {
-            let set_i = |i: usize, val: i32| {
-                fc.setConstantValue_type_atIndex(NonNull::new(&val as *const i32 as *mut c_void).unwrap(), MTLDataType::Int, i)
-            };
-            let set_b = |i: usize, val: bool| {
-                fc.setConstantValue_type_atIndex(NonNull::new(&val as *const bool as *mut c_void).unwrap(), MTLDataType::Bool, i)
-            };
-            set_i(0, v.kind);
-            set_b(1, v.map);
-            set_i(2, v.vcolor);
-            set_b(3, v.instanced);
-            set_b(4, v.inst_color);
-            set_b(5, v.skinned);
-            set_i(6, v.morphs);
-            set_b(7, v.fog);
-            set_b(8, v.alpha_test);
-            set_b(9, v.double);
-            set_b(10, v.flip);
-            set_b(11, v.flat);
-            set_b(12, v.ll);
-            set_i(13, v.patch);
-            set_b(14, v.normal);
-            set_b(15, v.uv);
-            set_b(16, v.opaque);
-            set_b(17, v.bump);
-            set_b(18, v.morph_nrm);
-            set_b(19, v.morph_rel);
-            set_b(20, v.size_atten);
-            set_b(21, v.vc_data);
-            set_b(22, v.wear);
-            set_b(23, v.portal);
-        }
-        let vf = self
-            .lib
-            .newFunctionWithName_constantValues_error(&ns("vs_main"), &fc)
-            .unwrap_or_else(|e| panic!("vs variant {:?}: {}", v, e.localizedDescription()));
-        let ff = self
-            .lib
-            .newFunctionWithName_constantValues_error(&ns("fs_main"), &fc)
-            .unwrap_or_else(|e| panic!("fs variant {:?}: {}", v, e.localizedDescription()));
-        let pd = MTLRenderPipelineDescriptor::new();
-        pd.setVertexFunction(Some(&vf));
-        pd.setFragmentFunction(Some(&ff));
-        pd.setRasterSampleCount(SAMPLE_COUNT);
-        pd.setDepthAttachmentPixelFormat(MTLPixelFormat::Depth32Float);
-        if v.kind == 3 {
-            unsafe {
-                pd.setInputPrimitiveTopology(MTLPrimitiveTopologyClass::Point);
-            }
-        }
-        // lines keep the unspecified topology class: the uber vertex function always
-        // writes [[point_size]], which Metal rejects for a declared Line class
-        unsafe {
-            let ca = pd.colorAttachments().objectAtIndexedSubscript(0);
-            ca.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
-            if !key.color_write {
-                ca.setWriteMask(MTLColorWriteMask::empty());
-            }
-            match key.blend {
-                0 => ca.setBlendingEnabled(false),
-                1 => {
-                    // normal blending (straight alpha)
-                    ca.setBlendingEnabled(true);
-                    ca.setRgbBlendOperation(MTLBlendOperation::Add);
-                    ca.setAlphaBlendOperation(MTLBlendOperation::Add);
-                    ca.setSourceRGBBlendFactor(MTLBlendFactor::SourceAlpha);
-                    ca.setDestinationRGBBlendFactor(MTLBlendFactor::OneMinusSourceAlpha);
-                    ca.setSourceAlphaBlendFactor(MTLBlendFactor::One);
-                    ca.setDestinationAlphaBlendFactor(MTLBlendFactor::OneMinusSourceAlpha);
-                }
-                2 => {
-                    // additive blending
-                    ca.setBlendingEnabled(true);
-                    ca.setRgbBlendOperation(MTLBlendOperation::Add);
-                    ca.setAlphaBlendOperation(MTLBlendOperation::Add);
-                    ca.setSourceRGBBlendFactor(MTLBlendFactor::SourceAlpha);
-                    ca.setDestinationRGBBlendFactor(MTLBlendFactor::One);
-                    ca.setSourceAlphaBlendFactor(MTLBlendFactor::SourceAlpha);
-                    ca.setDestinationAlphaBlendFactor(MTLBlendFactor::One);
-                }
-                3 => {
-                    // subtractive blending
-                    ca.setBlendingEnabled(true);
-                    ca.setRgbBlendOperation(MTLBlendOperation::Add);
-                    ca.setAlphaBlendOperation(MTLBlendOperation::Add);
-                    ca.setSourceRGBBlendFactor(MTLBlendFactor::Zero);
-                    ca.setDestinationRGBBlendFactor(MTLBlendFactor::OneMinusSourceColor);
-                    ca.setSourceAlphaBlendFactor(MTLBlendFactor::Zero);
-                    ca.setDestinationAlphaBlendFactor(MTLBlendFactor::One);
-                }
-                _ => {
-                    // multiply blending
-                    ca.setBlendingEnabled(true);
-                    ca.setRgbBlendOperation(MTLBlendOperation::Add);
-                    ca.setAlphaBlendOperation(MTLBlendOperation::Add);
-                    ca.setSourceRGBBlendFactor(MTLBlendFactor::Zero);
-                    ca.setDestinationRGBBlendFactor(MTLBlendFactor::SourceColor);
-                    ca.setSourceAlphaBlendFactor(MTLBlendFactor::Zero);
-                    ca.setDestinationAlphaBlendFactor(MTLBlendFactor::SourceAlpha);
-                }
-            }
-        }
-        let p = self
-            .device
-            .newRenderPipelineStateWithDescriptor_error(&pd)
-            .unwrap_or_else(|e| panic!("pipeline {:?}: {}", v, e.localizedDescription()));
-        self.pipes.insert(key, p.clone());
-        self.info.programs = self.pipes.len() as u32;
-        p
-    }
-
-    fn comp_pipeline(&mut self, which: u32) -> Retained<ProtocolObject<dyn MTLRenderPipelineState>> {
-        if let Some(p) = self.comp_pipes.get(&which) {
-            return p.clone();
-        }
-        let pd = MTLRenderPipelineDescriptor::new();
-        let vf = self.comp_lib.newFunctionWithName(&ns("vs_quad")).unwrap();
-        let fname = match which {
-            0 => "fs_scene",
-            1 => "fs_image",
-            2 => "fs_fill",
-            3 => "fs_radial",
-            _ => "fs_aberration",
+        drop(im);
+        let revision = self.next_tex_revision;
+        self.next_tex_revision += 1;
+        let gt = gfx::Texture {
+            id: TEX_ID_BASE.wrapping_add(legacy_id),
+            width,
+            height,
+            format: fmt,
+            address,
+            mipmaps,
+            nearest,
+            mip_nearest,
+            anisotropy,
+            revision,
+            data,
         };
-        let ff = self.comp_lib.newFunctionWithName(&ns(fname)).unwrap();
-        pd.setVertexFunction(Some(&vf));
-        pd.setFragmentFunction(Some(&ff));
-        unsafe {
-            pd.colorAttachments().objectAtIndexedSubscript(0).setPixelFormat(MTLPixelFormat::BGRA8Unorm);
-        }
-        let p = self
-            .device
-            .newRenderPipelineStateWithDescriptor_error(&pd)
-            .unwrap_or_else(|e| panic!("composite pipeline: {}", e.localizedDescription()));
-        self.comp_pipes.insert(which, p.clone());
-        p
+        let arc = Arc::new(gt);
+        self.textures.insert(legacy_id, TexEntry { key, gfx: arc.clone(), weak: Rc::downgrade(&t.0) });
+        arc
     }
 
-    /// Drop GPU copies of geometry / textures nothing references any more.
-    fn sweep(&mut self) {
-        self.geos.retain(|_, g| g.weak.strong_count() > 0);
-        self.texs.retain(|_, t| t.weak.strong_count() > 0);
-        self.insts.retain(|_, i| i.weak.strong_count() > 0);
-    }
+    fn gfx_material(&mut self, mat: &Mat, tag: u8, scene_fog: bool) -> Arc<gfx::Material> {
+        let m = mat.r();
+        let ptr = Rc::as_ptr(&mat.0) as usize;
+        let key = MatKey { ptr, tag };
 
-    fn arena_alloc(&mut self, bytes: &[u8]) -> (Buf, usize) {
-        let a = &mut self.arenas[self.arena_i];
-        let off = (a.off + 255) & !255;
-        if off + bytes.len() > FRAME_ARENA {
-            // overflow: a one-off buffer
-            return (new_buffer(&self.device, bytes), 0);
-        }
-        unsafe {
-            let p = a.buf.contents().as_ptr() as *mut u8;
-            std::ptr::copy_nonoverlapping(bytes.as_ptr(), p.add(off), bytes.len());
-        }
-        a.off = off + bytes.len();
-        (a.buf.clone(), off)
-    }
-
-    /// Compile every pipeline the scene will need now, before its first frame.
-    pub fn warm_up(&mut self, scene: &Obj, globals: &RenderGlobals) {
-        let mut keys = vec![];
-        let fog = globals.fog.is_some();
-        scene.traverse(&mut |o| {
-            let n = o.r();
-            let (geo, mats, inst, inst_col, skinned, kind) = match &n.kind {
-                Kind::Mesh { geo, mats } => (Some(geo.clone()), mats.clone(), false, false, false, None),
-                Kind::Instanced { geo, mats, inst } => (Some(geo.clone()), mats.clone(), true, inst.colors.is_some(), false, None),
-                Kind::Skinned { geo, mats, skeleton, .. } => (Some(geo.clone()), mats.clone(), false, false, skeleton.is_some(), None),
-                Kind::Points { geo, mat } => (Some(geo.clone()), vec![mat.clone()], false, false, false, Some(3)),
-                Kind::Line { geo, mat, .. } => (Some(geo.clone()), vec![mat.clone()], false, false, false, Some(5)), // draw_item's kind_v for 50/51/52
-                Kind::Sprite { mat, .. } => (None, vec![mat.clone()], false, false, false, Some(4)),
-                _ => return,
+        let mut map_gtex: Option<Arc<gfx::Texture>> = None;
+        let mut flip_y = false;
+        let mut uv0 = [1.0f32, 0.0, 0.0];
+        let mut uv1 = [0.0f32, 1.0, 0.0];
+        if let Some(t) = &m.map {
+            let (flip, u) = {
+                let tt = t.r();
+                (tt.flip_y, tt.uv_transform())
             };
-            let morphs = !n.morph_influences.is_empty();
-            drop(n);
-            for m in mats {
-                keys.push(variant_for(&m, geo.as_ref(), inst, inst_col, skinned, morphs, kind, fog));
+            let arc = self.gfx_tex(t);
+            flip_y = flip;
+            uv0 = [u[0] as f32, u[3] as f32, u[6] as f32];
+            uv1 = [u[1] as f32, u[4] as f32, u[7] as f32];
+            map_gtex = Some(arc);
+        }
+
+        let shading = match tag {
+            1 => gfx::ShadingModel::Points,
+            2 | 3 => gfx::ShadingModel::Line,
+            4 => gfx::ShadingModel::Sprite,
+            _ => match m.kind {
+                MatKind::Basic | MatKind::LineBasic | MatKind::Depth => gfx::ShadingModel::Unlit,
+                MatKind::Lambert | MatKind::Standard => gfx::ShadingModel::Lambert,
+                MatKind::Phong => gfx::ShadingModel::Phong,
+                MatKind::Points => gfx::ShadingModel::Points,
+                MatKind::Sprite => gfx::ShadingModel::Sprite,
+            },
+        };
+        let primitive = match tag {
+            1 => gfx::Primitive::Points,
+            2 => gfx::Primitive::Lines,
+            3 => gfx::Primitive::LineStrip,
+            4 => gfx::Primitive::Sprite,
+            _ => match m.kind {
+                MatKind::Points => gfx::Primitive::Points,
+                MatKind::Sprite => gfx::Primitive::Sprite,
+                _ => gfx::Primitive::Triangles,
+            },
+        };
+        let cull = match m.side {
+            Side::Front => gfx::CullMode::Back,
+            Side::Back => gfx::CullMode::Front,
+            Side::Double => gfx::CullMode::None,
+        };
+        let blending = if m.blending == Blending::Normal && !m.transparent {
+            gfx::BlendMode::None
+        } else {
+            match m.blending {
+                Blending::None => gfx::BlendMode::None,
+                Blending::Normal => gfx::BlendMode::Normal,
+                Blending::Additive => gfx::BlendMode::Additive,
+                Blending::Subtractive => gfx::BlendMode::Subtractive,
+                Blending::Multiply => gfx::BlendMode::Multiply,
             }
+        };
+
+        let mut patch = gfx::MaterialPatch::None;
+        let mut arch = [0.0f32; 4];
+        let mut patch_params = [0.0f32; 16];
+        let mut bump_gtex: Option<Arc<gfx::Texture>> = None;
+        match &m.patch {
+            Patch::ArchUV { scale_x, scale_y, wallpaper, detail, plane_shift } => {
+                arch = [*scale_x as f32, *scale_y as f32, if *wallpaper { 1.0 } else { 0.0 }, *plane_shift as f32];
+                let det = if let Some(d) = detail {
+                    let bump = self.gfx_tex(&d.map);
+                    bump_gtex = Some(bump);
+                    Some(gfx::ArchDetail { texture: None, metres: d.metres as f32, tint: d.tint as f32, relief: d.relief as f32 })
+                } else {
+                    None
+                };
+                patch = gfx::MaterialPatch::ArchUv {
+                    scale_x: *scale_x as f32,
+                    scale_y: *scale_y as f32,
+                    wallpaper: *wallpaper,
+                    plane_shift: *plane_shift as f32,
+                    detail: det,
+                };
+            }
+            Patch::SkinDetail { map, scale, shine, cavity, .. } => {
+                let bm = m.bump_map.as_ref().unwrap_or(map);
+                bump_gtex = Some(self.gfx_tex(bm));
+                patch = gfx::MaterialPatch::SkinDetail { scale: *scale as f32, shine: *shine as f32, cavity: *cavity as f32 };
+            }
+            Patch::WatcherSheet { map, scale, .. } => {
+                let bm = m.bump_map.as_ref().unwrap_or(map);
+                bump_gtex = Some(self.gfx_tex(bm));
+                patch = gfx::MaterialPatch::WatcherSheet { scale: *scale as f32 };
+            }
+            Patch::SmilerEye => patch = gfx::MaterialPatch::SmilerEye,
+            Patch::Shadow { edge } => {
+                let pu = m.patch_uniforms.borrow().f;
+                patch_params[0] = pu[0];
+                patch_params[1] = pu[1];
+                patch = gfx::MaterialPatch::Shadow { edge: *edge };
+            }
+            Patch::Stairwell { kind } => patch = gfx::MaterialPatch::Stairwell { kind: *kind },
+            Patch::WindowView => {
+                patch_params = m.patch_uniforms.borrow().f;
+                patch = gfx::MaterialPatch::WindowView;
+            }
+            Patch::Glass => {
+                patch_params = m.patch_uniforms.borrow().f;
+                patch = gfx::MaterialPatch::Glass;
+            }
+            Patch::None | Patch::Named(_) => {}
+        }
+
+        let ei = m.emissive_intensity;
+        let mut gm = gfx::Material::new(m.name.clone());
+        gm.base_color = [m.color.r as f32, m.color.g as f32, m.color.b as f32];
+        gm.base_color_map = map_gtex;
+        gm.emissive = [(m.emissive.r * ei) as f32, (m.emissive.g * ei) as f32, (m.emissive.b * ei) as f32];
+        gm.emissive_strength = 1.0;
+        gm.specular = [m.specular.r as f32, m.specular.g as f32, m.specular.b as f32];
+        gm.shininess = m.shininess as f32;
+        gm.opacity = m.opacity as f32;
+        gm.transparent = m.transparent;
+        gm.alpha_test = m.alpha_test as f32;
+        gm.blending = blending;
+        gm.cull = cull;
+        gm.double_sided = m.side == Side::Double;
+        gm.depth_write = m.depth_write;
+        gm.depth_test = m.depth_test;
+        gm.color_write = m.color_write;
+        gm.vertex_colors = m.vertex_colors;
+        gm.use_fog = m.fog && scene_fog;
+        gm.tone_mapped = m.tone_mapped;
+        gm.flat_shading = m.flat_shading;
+        gm.wear = m.wear as f32;
+        gm.wear_use = m.wear_use as f32;
+        gm.specular_strength = 1.0;
+        gm.map_uv0 = uv0;
+        gm.map_uv1 = uv1;
+        gm.flip_y = flip_y;
+        gm.bump_scale = m.bump_scale as f32;
+        gm.has_bump = bump_gtex.is_some();
+        gm.bump_map = bump_gtex;
+        gm.patch = patch;
+        gm.patch_params = patch_params;
+        gm.arch = arch;
+        gm.shading = shading;
+        gm.size = m.size as f32;
+        gm.size_attenuation = m.size_attenuation;
+        gm.rotation = m.rotation as f32;
+        gm.line_width = m.line_width as f32;
+        gm.primitive = primitive;
+        gm.polygon_offset = if m.polygon_offset { Some([m.polygon_offset_units as f32, m.polygon_offset_factor as f32]) } else { None };
+        gm.portal = m.portal.as_ref().map(|p| p.borrow().f);
+
+        let mut h = Fnv::new();
+        hash_material(&mut h, &gm, tag, scene_fog);
+        let hash = h.0;
+        if let Some(e) = self.materials.get(&key)
+            && e.hash == hash
+            && e.weak.upgrade().is_some_and(|rc| Rc::ptr_eq(&rc, &mat.0))
+        {
+            return e.material.clone();
+        }
+        let existing_id = self.materials.get(&key).map(|e| e.id);
+        let gfx_id = match existing_id {
+            Some(id) => id,
+            None => {
+                let id = self.next_material_id;
+                self.next_material_id += 1;
+                id
+            }
+        };
+        gm.id = gfx_id;
+        let arc = Arc::new(gm);
+        self.materials.insert(key, MatEntry { hash, id: gfx_id, material: arc.clone(), weak: Rc::downgrade(&mat.0) });
+        arc
+    }
+
+    fn gfx_mesh(
+        &mut self,
+        geo: &crate::geometry::Geo,
+        start: usize,
+        count: usize,
+        indexed: bool,
+        node: Option<(&Obj, &Mat4)>,
+    ) -> Arc<gfx::Mesh> {
+        let (geo_id, geo_version) = {
+            let gg = geo.0.borrow();
+            (gg.id, gg.version)
+        };
+        let mut dynamic_node = 0u64;
+        let mut node_weak: Option<Weak<RefCell<Node>>> = None;
+        let mut dyn_hash = 0u64;
+        let mut morph_count = 0usize;
+        let mut inf = [0.0f32; 8];
+        let mut skin: Option<SkinState> = None;
+        if let Some((obj, world)) = node {
+            let n = obj.r();
+            {
+                let gg = geo.0.borrow();
+                morph_count = if !n.morph_influences.is_empty() { gg.morph_position.len().min(8) } else { 0 };
+            }
+            for (i, v) in n.morph_influences.iter().take(8).enumerate() {
+                inf[i] = *v as f32;
+            }
+            if let Kind::Skinned { skeleton: Some(sk), bind_matrix, .. } = &n.kind {
+                let bind = bind_matrix.to_f32();
+                let bind_inv = world.inverted().to_f32();
+                let bones: Vec<[f32; 16]> =
+                    sk.bones.iter().zip(sk.bone_inverses.iter()).map(|(b, inv)| Mat4::mul(&b.matrix_world(), inv).to_f32()).collect();
+                skin = Some(SkinState { bind, bind_inv, bones });
+            }
+            if morph_count > 0 || skin.is_some() {
+                dynamic_node = n.id;
+                node_weak = Some(Rc::downgrade(&obj.0));
+                let mut h = Fnv::new();
+                h.u64(geo_version);
+                h.u64(morph_count as u64);
+                for k in 0..morph_count {
+                    h.f32(inf[k]);
+                }
+                match &skin {
+                    Some(s) => {
+                        h.u8(1);
+                        for v in s.bind {
+                            h.f32(v);
+                        }
+                        for v in s.bind_inv {
+                            h.f32(v);
+                        }
+                        h.u64(s.bones.len() as u64);
+                        for b in &s.bones {
+                            for v in *b {
+                                h.f32(v);
+                            }
+                        }
+                    }
+                    None => h.u8(0),
+                }
+                dyn_hash = h.0;
+            }
+        }
+        let key = MeshKey { geo_id, start: start as u64, count: count as u64, indexed, dynamic_node };
+        if let Some(e) = self.meshes.get(&key)
+            && e.geo_version == geo_version
+            && e.dyn_hash == dyn_hash
+            && e.geo.upgrade().is_some_and(|rc| Rc::ptr_eq(&rc, &geo.0))
+            && match (&e.node, &node_weak) {
+                (None, None) => true,
+                (Some(a), Some(b)) => a.strong_count() > 0 && Weak::ptr_eq(a, b),
+                _ => false,
+            }
+        {
+            return e.mesh.clone();
+        }
+        let existing = self.meshes.get(&key).map(|e| (e.gfx_id, e.revision));
+        let (gfx_id, revision) = match existing {
+            Some((id, rev)) => (id, rev.wrapping_add(1)),
+            None => {
+                let id = self.next_mesh_id;
+                self.next_mesh_id += 1;
+                (id, 1)
+            }
+        };
+        let mesh = {
+            let gg = geo.0.borrow();
+            build_gfx_mesh(&gg, start, count, indexed, morph_count, &inf, skin.as_ref(), gfx_id, revision)
+        };
+        let arc = Arc::new(mesh);
+        self.meshes.insert(
+            key,
+            MeshEntry { gfx_id, revision, geo_version, dyn_hash, geo: Rc::downgrade(&geo.0), node: node_weak, mesh: arc.clone() },
+        );
+        arc
+    }
+
+    fn inst_data(&mut self, obj: &Obj, node_id: u64, inst: &InstanceData, bounds: Sphere) -> Arc<gfx::InstanceBatchData> {
+        let count = inst.count.min(inst.matrices.len());
+        // Every mutation of instance matrices, colours, wear or count bumps
+        // InstanceData::version (scene::Obj setters and instances_changed), so
+        // the version is the cache key: no per-frame hashing of matrices.
+        if let Some(e) = self.instances.get(&node_id)
+            && e.version == inst.version
+            && e.count == count
+            && e.node.strong_count() > 0
+            && e.node.upgrade().is_some_and(|rc| Rc::ptr_eq(&rc, &obj.0))
+        {
+            return e.data.clone();
+        }
+        let matrices: Vec<[f32; 16]> = inst.matrices.iter().take(count).map(|m| m.to_f32()).collect();
+        let colors: Option<Vec<[f32; 4]>> = inst.colors.as_ref().map(|cs| {
+            (0..count)
+                .map(|i| match cs.get(i) {
+                    Some(c) => [c.r as f32, c.g as f32, c.b as f32, 0.0],
+                    None => [1.0, 1.0, 1.0, 0.0],
+                })
+                .collect()
         });
-        for k in keys {
-            self.pipeline(k);
-        }
+        let wear: Option<Vec<[f32; 4]>> = inst.use_wear.as_ref().map(|ws| {
+            (0..count)
+                .map(|i| match ws.get(i) {
+                    Some(w) => [w.handled as f32, w.chips as f32, w.floor as f32, 0.0],
+                    None => [0.0, 0.0, 0.0, 0.0],
+                })
+                .collect()
+        });
+        let id = INST_ID_BASE.wrapping_add(node_id);
+        let revision = self.instances.get(&node_id).map(|e| e.data.revision.wrapping_add(1)).unwrap_or(1);
+        let data = Arc::new(gfx::InstanceBatchData {
+            id,
+            revision,
+            matrices,
+            colors,
+            wear,
+            bounds_center: [bounds.center.x, bounds.center.y, bounds.center.z],
+            bounds_radius: bounds.radius,
+        });
+        self.instances.insert(node_id, InstEntry { version: inst.version, count, node: Rc::downgrade(&obj.0), data: data.clone() });
+        data
     }
 
-    /// Render `scene` from `camera` into `target` (the window's drawable, or an
-    /// offscreen texture for screenshots), then composite `overlays`.
+    fn sprite_mesh(&mut self) -> Arc<gfx::Mesh> {
+        if let Some(m) = &self.sprite_dummy {
+            return m.clone();
+        }
+        let verts = vec![
+            gfx::MeshVertex { position: [-0.5, -0.5, 0.0], normal: [0.0, 1.0, 0.0], uv: [0.0, 0.0] },
+            gfx::MeshVertex { position: [0.5, -0.5, 0.0], normal: [0.0, 1.0, 0.0], uv: [1.0, 0.0] },
+            gfx::MeshVertex { position: [-0.5, 0.5, 0.0], normal: [0.0, 1.0, 0.0], uv: [0.0, 1.0] },
+            gfx::MeshVertex { position: [0.5, 0.5, 0.0], normal: [0.0, 1.0, 0.0], uv: [1.0, 1.0] },
+        ];
+        let indices = vec![0, 1, 2, 2, 1, 3];
+        let mesh = Arc::new(gfx::Mesh::from_vertices(verts, indices).with_identity(SPRITE_MESH_ID, 1));
+        self.sprite_dummy = Some(mesh.clone());
+        mesh
+    }
+
+    fn sweep(&mut self) {
+        self.textures.retain(|_, e| e.weak.strong_count() > 0);
+        self.materials.retain(|_, e| e.weak.strong_count() > 0);
+        self.instances.retain(|_, e| e.node.strong_count() > 0);
+        self.meshes.retain(|_, e| {
+            let geo_alive = e.geo.strong_count() > 0;
+            let node_alive = match &e.node {
+                Some(w) => w.strong_count() > 0,
+                None => true,
+            };
+            geo_alive && node_alive
+        });
+        let mut live_meshes: HashSet<u64> = self.meshes.values().map(|e| e.gfx_id).collect();
+        if self.sprite_dummy.is_some() {
+            live_meshes.insert(SPRITE_MESH_ID);
+        }
+        let live_textures: HashSet<u64> = self.textures.values().map(|e| e.gfx.id).collect();
+        let live_instances: HashSet<u64> = self.instances.values().map(|e| e.data.id).collect();
+        self.gfx.retain_resources(&live_meshes, &live_textures, &live_instances);
+    }
+
+    #[allow(clippy::too_many_arguments, reason = "the public renderer signature mirrors the old one")]
     pub fn render(
         &mut self,
         scene: &Obj,
         camera: &Obj,
         globals: &RenderGlobals,
-        overlays: &[OverlayOp],
+        overlays: &[OverlayOp<'_>],
         target: &ProtocolObject<dyn MTLTexture>,
         out_w: usize,
         out_h: usize,
-    ) -> Retained<ProtocolObject<dyn MTLCommandBuffer>> {
+    ) -> FrameDone {
         let t_start = std::time::Instant::now();
         self.frame_no += 1;
         if self.frame_no.is_multiple_of(120) {
             self.sweep();
         }
-        // frame arena: wait for its last use
-        self.arena_i = (self.arena_i + 1) % self.arenas.len();
-        if let Some(cb) = self.arenas[self.arena_i].cb.take() {
-            cb.waitUntilCompleted();
-        }
-        self.arenas[self.arena_i].off = 0;
 
         let pr = globals.pixel_ratio.clamp(0.25, 2.0);
         let rw = ((out_w as f64) * pr).round().max(1.0) as usize;
         let rh = ((out_h as f64) * pr).round().max(1.0) as usize;
-        self.ensure_targets(rw, rh);
 
-        // ---- matrices (scene and camera world matrices)
         scene.update_matrix_world(false);
         if camera.parent().is_none() {
             camera.update_matrix_world(false);
@@ -829,24 +728,18 @@ impl Renderer {
             Kind::Camera(c) => c.projection(),
             _ => Mat4::IDENTITY,
         };
-        // OpenGL clip z [-1,1] → Metal [0,1]
-        let mut zfix = Mat4::IDENTITY;
-        zfix.e[10] = 0.5;
-        zfix.e[14] = 0.5;
-        let proj = Mat4::mul(&zfix, &proj_gl);
         let proj_screen = Mat4::mul(&proj_gl, &view);
         let frustum = Frustum::from_matrix(&proj_screen);
+        let eye = cam_world.get_position();
 
-        // ---- collect (see `collect`)
         let mut items: Vec<Item> = vec![];
         let mut ambient = [0.0f64; 3];
-        let mut hemis: Vec<HemiU> = vec![];
-        let mut pts: Vec<PointU> = vec![];
-        let mut pt_sph: Vec<(Vec3, f64)> = vec![];
-        let mut spots: Vec<SpotU> = vec![];
-        let mut sp_sph: Vec<(Vec3, f64)> = vec![];
+        let mut hemi_sky = [0.0f32; 3];
+        let mut hemi_gnd = [0.0f32; 3];
+        let mut hemi_dir: Option<[f32; 3]> = None;
+        let mut gfx_lights: Vec<gfx::Light> = Vec::new();
+        let mut legacy_lights: u32 = 0;
         let fog = globals.fog;
-        let eye = cam_world.get_position();
         collect(scene, &frustum, &proj_screen, eye, 0, &mut items, &mut |n: &Node| {
             let mw = n.matrix_world;
             let wp = Vec3::new(mw.e[12], mw.e[13], mw.e[14]);
@@ -857,68 +750,57 @@ impl Renderer {
                     ambient[2] += l.color.b * l.intensity;
                 }
                 Kind::HemisphereLight(l) => {
-                    let mut d = wp;
-                    d.transform_direction(&view);
-                    hemis.push(HemiU {
-                        sky: c4(&l.color, l.intensity),
-                        ground: c4(&l.ground_color, l.intensity),
-                        dir: [d.x as f32, d.y as f32, d.z as f32, 0.0],
-                    });
+                    let sky = [(l.color.r * l.intensity) as f32, (l.color.g * l.intensity) as f32, (l.color.b * l.intensity) as f32];
+                    let gnd = [
+                        (l.ground_color.r * l.intensity) as f32,
+                        (l.ground_color.g * l.intensity) as f32,
+                        (l.ground_color.b * l.intensity) as f32,
+                    ];
+                    for k in 0..3 {
+                        hemi_sky[k] += sky[k];
+                        hemi_gnd[k] += gnd[k];
+                    }
+                    if hemi_dir.is_none() {
+                        hemi_dir = Some([wp.x as f32, wp.y as f32, wp.z as f32]);
+                    }
                 }
                 Kind::PointLight(l) => {
-                    let mut vp = wp;
-                    vp.apply_matrix4(&view);
-                    pts.push(PointU {
-                        pos: [vp.x as f32, vp.y as f32, vp.z as f32, l.distance as f32],
-                        color: [
-                            (l.color.r * l.intensity) as f32,
-                            (l.color.g * l.intensity) as f32,
-                            (l.color.b * l.intensity) as f32,
-                            l.decay as f32,
-                        ],
-                    });
-                    pt_sph.push((
-                        wp,
-                        if l.distance > 0.0 && l.intensity != 0.0 {
-                            l.distance
-                        } else if l.intensity == 0.0 {
-                            -1.0
-                        } else {
-                            f64::INFINITY
-                        },
-                    ));
+                    legacy_lights += 1;
+                    if l.intensity != 0.0 {
+                        let color = [(l.color.r * l.intensity) as f32, (l.color.g * l.intensity) as f32, (l.color.b * l.intensity) as f32];
+                        let dist = if l.distance > 0.0 { l.distance as f32 } else { 0.0 };
+                        let range = if l.distance > 0.0 { l.distance as f32 } else { 1e4 };
+                        gfx_lights
+                            .push(gfx::Light::point(wp, color, 1.0, range).with_decay(l.decay as f32).with_cutoff(dist).with_shadow(false));
+                    }
                 }
                 Kind::SpotLight(l) => {
-                    let mut vp = wp;
-                    vp.apply_matrix4(&view);
-                    let tw = l.target.as_ref().map_or(Vec3::ZERO, |t| t.r().matrix_world.get_position());
-                    let mut dir = wp;
-                    dir.sub(&tw);
-                    dir.transform_direction(&view);
-                    let cone = l.angle.dcos();
-                    let pen = (l.angle * (1.0 - l.penumbra)).dcos();
-                    spots.push(SpotU {
-                        pos: [vp.x as f32, vp.y as f32, vp.z as f32, l.distance as f32],
-                        dir: [dir.x as f32, dir.y as f32, dir.z as f32, l.decay as f32],
-                        color: [(l.color.r * l.intensity) as f32, (l.color.g * l.intensity) as f32, (l.color.b * l.intensity) as f32, 0.0],
-                        cone: [cone as f32, pen as f32, 0.0, 0.0],
-                    });
-                    sp_sph.push((
-                        wp,
-                        if l.distance > 0.0 && l.intensity != 0.0 {
-                            l.distance
-                        } else if l.intensity == 0.0 {
-                            -1.0
-                        } else {
-                            f64::INFINITY
-                        },
-                    ));
+                    legacy_lights += 1;
+                    if l.intensity != 0.0 {
+                        let tw = l.target.as_ref().map_or(Vec3::ZERO, |t| t.r().matrix_world.get_position());
+                        let color = [(l.color.r * l.intensity) as f32, (l.color.g * l.intensity) as f32, (l.color.b * l.intensity) as f32];
+                        let dist = if l.distance > 0.0 { l.distance as f32 } else { 0.0 };
+                        let range = if l.distance > 0.0 { l.distance as f32 } else { 1e4 };
+                        gfx_lights.push(
+                            gfx::Light::spot(
+                                wp,
+                                tw,
+                                color,
+                                1.0,
+                                range,
+                                (l.angle * (1.0 - l.penumbra)).to_degrees() as f32,
+                                l.angle.to_degrees() as f32,
+                            )
+                            .with_decay(l.decay as f32)
+                            .with_cutoff(dist)
+                            .with_shadow(false),
+                        );
+                    }
                 }
                 _ => {}
             }
         });
-        // stable sorts: opaque by group, render order, material, then near to far;
-        // transparent by group, render order, then far to near
+
         let (mut opaque, mut transp): (Vec<Item>, Vec<Item>) = items.into_iter().partition(|i| !i.transparent);
         opaque.sort_by(|a, b| {
             a.group_order
@@ -936,636 +818,182 @@ impl Renderer {
                 .then(a.id.cmp(&b.id))
         });
 
-        // ---- frame uniforms
-        let mut fu = FrameU::default();
-        fu.view = mat_f32(&view);
-        fu.proj = mat_f32(&proj);
-        fu.ambient = [ambient[0] as f32, ambient[1] as f32, ambient[2] as f32, 0.0];
-        if let Some((c, d)) = fog {
-            fu.fog = [c.r as f32, c.g as f32, c.b as f32, d as f32];
-        }
-        let ll = &globals.ll;
-        fu.ll_grid = [ll.grid[0] as f32, ll.grid[1] as f32, ll.grid[2] as f32, ll.grid[3] as f32];
-        fu.ll_amb = [ll.amb_d.x as f32, ll.amb_d.y as f32, ll.amb_d.z as f32, 0.0];
-        fu.ll_sky = [ll.sky_d.x as f32, ll.sky_d.y as f32, ll.sky_d.z as f32, 0.0];
-        fu.ll_gnd = [ll.gnd_d.x as f32, ll.gnd_d.y as f32, ll.gnd_d.z as f32, 0.0];
-        fu.ll_fog_lit = [ll.fog_lit.r as f32, ll.fog_lit.g as f32, ll.fog_lit.b as f32, 0.0];
-        fu.ll_params = [if ll.on { 1.0 } else { 0.0 }, ll.scale as f32, ll.fog_ratio as f32, if globals.floor_gaps { 1.0 } else { 0.0 }];
-        fu.viewport = [rw as f32, rh as f32, rh as f32 * 0.5, 0.0];
-        fu.counts = [hemis.len() as u32, pts.len() as u32, spots.len() as u32, 0];
-        fu.look = [globals.floor_occlusion as f32, globals.corner_occlusion as f32, globals.floor_base as f32, globals.floor_step as f32];
-        if hemis.is_empty() {
-            hemis.push(HemiU::default());
-        }
-        if pts.is_empty() {
-            pts.push(PointU::default());
-        }
-        if spots.is_empty() {
-            spots.push(SpotU::default());
-        }
-        self.info = RenderInfo { lights: (pt_sph.len() + sp_sph.len()) as u32, programs: self.pipes.len() as u32, ..Default::default() };
+        let ll_gtex = globals.ll.map.as_ref().map(|t| self.gfx_tex(t));
 
-        let cb = self.queue.commandBuffer().unwrap();
-        let (pbuf, poff) = self.arena_alloc(bytes_of_slice(&pts));
-        let (sbuf, soff) = self.arena_alloc(bytes_of_slice(&spots));
-        let (hbuf, hoff) = self.arena_alloc(bytes_of_slice(&hemis));
-        let ll_tex = match &ll.map {
-            Some(t) => {
-                let (id, _) = self.gpu_tex(t);
-                Some(self.texs[&id].tex.clone())
-            }
-            None => None,
-        };
-        let ll_samp = self.sampler(ll.map.as_ref().map(|t| t.r().clone()).as_ref());
-
-        // ---- the 3D pass
-        let rp = MTLRenderPassDescriptor::new();
-        unsafe {
-            let ca = rp.colorAttachments().objectAtIndexedSubscript(0);
-            ca.setTexture(self.msaa_color.as_deref());
-            ca.setResolveTexture(self.scene_tex.as_deref());
-            ca.setLoadAction(MTLLoadAction::Clear);
-            ca.setStoreAction(MTLStoreAction::MultisampleResolve);
-            let bg = &globals.background;
-            ca.setClearColor(MTLClearColor {
-                red: linear_to_srgb(bg.r),
-                green: linear_to_srgb(bg.g),
-                blue: linear_to_srgb(bg.b),
-                alpha: 1.0,
-            });
-            let da = rp.depthAttachment();
-            da.setTexture(self.msaa_depth.as_deref());
-            da.setLoadAction(MTLLoadAction::Clear);
-            da.setStoreAction(MTLStoreAction::DontCare);
-            da.setClearDepth(1.0);
-        }
-        let enc = cb.renderCommandEncoderWithDescriptor(&rp).unwrap();
-        enc.setFrontFacingWinding(MTLWinding::CounterClockwise);
-        unsafe {
-            enc.setVertexBytes_length_atIndex(NonNull::new(&fu as *const FrameU as *mut c_void).unwrap(), std::mem::size_of::<FrameU>(), 0);
-            enc.setFragmentBytes_length_atIndex(
-                NonNull::new(&fu as *const FrameU as *mut c_void).unwrap(),
-                std::mem::size_of::<FrameU>(),
-                0,
-            );
-            enc.setFragmentBuffer_offset_atIndex(Some(&hbuf), hoff, 3);
-            enc.setFragmentBuffer_offset_atIndex(Some(&pbuf), poff, 4);
-            enc.setFragmentBuffer_offset_atIndex(Some(&sbuf), soff, 5);
-            enc.setFragmentTexture_atIndex(Some(ll_tex.as_deref().unwrap_or(&self.white_tex)), 1);
-            enc.setFragmentSamplerState_atIndex(Some(&ll_samp), 1);
-        }
-        let lights = (pt_sph, sp_sph);
+        let mut gscene = gfx::Scene::new();
+        let mut order: u64 = 0;
+        let scene_fog = fog.is_some();
         for it in opaque.iter().chain(transp.iter()) {
-            self.draw_item(&enc, it, &view, fog.is_some(), &lights);
-        }
-        enc.endEncoding();
-
-        // ---- composite to the target
-        let rp2 = MTLRenderPassDescriptor::new();
-        unsafe {
-            let ca = rp2.colorAttachments().objectAtIndexedSubscript(0);
-            ca.setTexture(Some(target));
-            ca.setLoadAction(MTLLoadAction::DontCare);
-            ca.setStoreAction(MTLStoreAction::Store);
-        }
-        let enc2 = cb.renderCommandEncoderWithDescriptor(&rp2).unwrap();
-        let p0 = self.comp_pipeline(0);
-        enc2.setRenderPipelineState(&p0);
-        let lin =
-            self.sampler(Some(&Texture { min_filter: Filter::Linear, generate_mipmaps: false, ..Texture::from_image(Image::default()) }));
-        let near = self.sampler(Some(&Texture {
-            min_filter: Filter::Nearest,
-            mag_filter: Filter::Nearest,
-            generate_mipmaps: false,
-            ..Texture::from_image(Image::default())
-        }));
-        let rep = self.sampler(Some(&Texture {
-            min_filter: Filter::Linear,
-            generate_mipmaps: false,
-            wrap_s: Wrap::Repeat,
-            wrap_t: Wrap::Repeat,
-            ..Texture::from_image(Image::default())
-        }));
-        let full = [0.0f32, 0.0, 1.0, 1.0];
-        // the canvas's CSS filter chain: count + four 3×4 matrices
-        let mut sf = [0f32; 4 + 48];
-        let nf = globals.scene_filter.len().min(4);
-        sf[0] = nf as f32;
-        for (k, m) in globals.scene_filter.iter().take(4).enumerate() {
-            sf[4 + k * 12..4 + k * 12 + 12].copy_from_slice(m);
-        }
-        unsafe {
-            enc2.setVertexBytes_length_atIndex(NonNull::new(full.as_ptr() as *mut c_void).unwrap(), 16, 0);
-            enc2.setFragmentBytes_length_atIndex(NonNull::new(sf.as_ptr() as *mut c_void).unwrap(), std::mem::size_of_val(&sf), 0);
-            enc2.setFragmentTexture_atIndex(self.scene_tex.as_deref(), 0);
-            enc2.setFragmentSamplerState_atIndex(Some(&lin), 0);
-            enc2.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::TriangleStrip, 0, 4);
-        }
-        for op in overlays {
-            #[repr(C)]
-            struct P {
-                a: [f32; 4],
-                b: [f32; 4],
-                c: [f32; 4],
-                d: [f32; 4],
-                e: [f32; 4],
-                f: [f32; 4],
-                g: [f32; 4],
-                h: [f32; 4],
-                i: [f32; 4],
-                j: [f32; 4],
-            }
-            let mut p = P {
-                a: [0.0; 4],
-                b: [0.0; 4],
-                c: [0.0; 4],
-                d: [0.0; 4],
-                e: [0.0; 4],
-                f: [0.0; 4],
-                g: [0.0; 4],
-                h: [0.0; 4],
-                i: [0.0; 4],
-                j: [0.0; 4],
-            };
-            let (pipe, rect) = match op {
-                OverlayOp::Image { image, rect, opacity, blend, tile, offset, smooth } => {
-                    let tex = self.overlay_tex(image);
-                    unsafe {
-                        enc2.setFragmentTexture_atIndex(Some(&tex), 0);
-                        let s = if *smooth { if tile[0] != 1.0 || tile[1] != 1.0 { &rep } else { &lin } } else { &near };
-                        enc2.setFragmentSamplerState_atIndex(Some(s), 0);
+            let n = it.obj.r();
+            let uw = n.use_wear;
+            let wear = [uw.handled as f32, uw.chips as f32, uw.floor as f32, 0.0];
+            match &n.kind {
+                Kind::Instanced { inst, .. } => {
+                    if inst.count.min(inst.matrices.len()) == 0 {
+                        continue;
                     }
-                    p.a = [*opacity, *blend as u32 as f32, tile[0], tile[1]];
-                    p.b = [offset[0], offset[1], 0.0, 0.0];
-                    (1, *rect)
-                }
-                OverlayOp::Fill { color, blend } => {
-                    p.a = *color;
-                    p.b = [*blend as u32 as f32, 0.0, 0.0, 0.0];
-                    (2, full)
-                }
-                OverlayOp::Radial { center, radius, stops, blend, opacity } => {
-                    p.a = [center[0], center[1], radius[0], radius[1]];
-                    p.b = [*blend as u32 as f32, stops.len().min(4) as f32, *opacity, 0.0];
-                    let mut ts = [1.0f32; 4];
-                    let mut cs = [[0.0f32; 4]; 4];
-                    for (k, (t, c)) in stops.iter().take(4).enumerate() {
-                        ts[k] = *t;
-                        cs[k] = *c;
-                    }
-                    p.c = ts;
-                    p.d = cs[0];
-                    p.e = cs[1];
-                    p.f = cs[2];
-                    p.g = cs[3];
-                    (3, full)
-                }
-                OverlayOp::Aberration { offset_px, opacity } => {
-                    unsafe {
-                        enc2.setFragmentTexture_atIndex(self.scene_tex.as_deref(), 0);
-                        enc2.setFragmentSamplerState_atIndex(Some(&lin), 0);
-                    }
-                    p.a = [*offset_px / out_w.max(1) as f32, *opacity, 0.0, 0.0];
-                    (4, full)
-                }
-            };
-            let pl = self.comp_pipeline(pipe);
-            enc2.setRenderPipelineState(&pl);
-            unsafe {
-                enc2.setVertexBytes_length_atIndex(NonNull::new(rect.as_ptr() as *mut c_void).unwrap(), 16, 0);
-                enc2.setFragmentBytes_length_atIndex(NonNull::new(&p as *const P as *mut c_void).unwrap(), std::mem::size_of::<P>(), 0);
-                enc2.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::TriangleStrip, 0, 4);
-            }
-        }
-        enc2.endEncoding();
-        self.arenas[self.arena_i].cb = Some(cb.clone());
-        self.info.frame_ms = t_start.elapsed().as_secs_f64() * 1000.0;
-        cb
-    }
-
-    fn overlay_tex(&mut self, img: &OverlayImage) -> MTex {
-        if let Some((v, t, w, h)) = self.overlay_texs.get(&img.id) {
-            if *v == img.version && *w == img.width && *h == img.height {
-                return t.clone();
-            }
-            if *w == img.width && *h == img.height {
-                let t = t.clone();
-                upload(&t, img.width as usize, img.height as usize, MTLPixelFormat::RGBA8Unorm, img.premul_rgba);
-                self.overlay_texs.insert(img.id, (img.version, t.clone(), img.width, img.height));
-                return t;
-            }
-        }
-        let t = make_texture(
-            &self.device,
-            img.width.max(1) as usize,
-            img.height.max(1) as usize,
-            MTLPixelFormat::RGBA8Unorm,
-            false,
-            img.premul_rgba,
-        );
-        self.overlay_texs.insert(img.id, (img.version, t.clone(), img.width, img.height));
-        t
-    }
-
-    fn draw_item(
-        &mut self,
-        enc: &ProtocolObject<dyn MTLRenderCommandEncoder>,
-        it: &Item,
-        view: &Mat4,
-        scene_fog: bool,
-        lights: &(Vec<(Vec3, f64)>, Vec<(Vec3, f64)>),
-    ) {
-        let n = it.obj.r();
-        let (kind_i, inst, skinned) = match &n.kind {
-            Kind::Mesh { .. } => (None, None, None),
-            Kind::Instanced { inst, .. } => (None, Some(inst.clone()), None),
-            // attached bind mode: the bind-matrix inverse is the mesh's inverse world matrix, refreshed every frame
-            Kind::Skinned { skeleton, bind_matrix, .. } => {
-                (None, None, skeleton.clone().map(|s| (s, *bind_matrix, n.matrix_world.inverted())))
-            }
-            Kind::Points { .. } => (Some(3), None, None),
-            Kind::Line { segments, looped, .. } => (
-                Some(if *segments {
-                    51
-                } else if *looped {
-                    52
-                } else {
-                    50
-                }),
-                None,
-                None,
-            ),
-            Kind::Sprite { center, .. } => {
-                let _ = center;
-                (Some(4), None, None)
-            }
-            _ => return,
-        };
-        let morph_inf = n.morph_influences.clone();
-        let use_wear = n.use_wear;
-        let sprite_center = if let Kind::Sprite { center, .. } = &n.kind { *center } else { Vec2::new(0.5, 0.5) };
-        drop(n);
-        if let Some(inst) = &inst
-            && inst.count == 0
-        {
-            return;
-        }
-        let m = it.mat.r().clone();
-        let geo_id = it.geo.as_ref().map(|g| self.gpu_geo(g));
-        let line_kind = kind_i.filter(|k| *k >= 50);
-        let kind_v = kind_i.map(|k| if k >= 50 { 5 } else { k });
-        let mut key = variant_for(
-            &it.mat,
-            it.geo.as_ref(),
-            inst.is_some(),
-            inst.as_ref().is_some_and(|i| i.colors.is_some()),
-            skinned.is_some(),
-            !morph_inf.is_empty(),
-            kind_v,
-            scene_fog,
-        );
-        if let Some(gid) = geo_id {
-            key.v.morphs = key.v.morphs.min(self.geos[&gid].morphs as i32);
-            if key.v.morphs == 0 {
-                key.v.morph_nrm = false;
-            }
-        }
-        let pipe = self.pipeline(key);
-        enc.setRenderPipelineState(&pipe);
-        let ds = self.depth_state(m.depth_test, m.depth_write);
-        enc.setDepthStencilState(Some(&ds));
-        enc.setCullMode(match (key.v.kind, m.side) {
-            (3 | 5, _) => MTLCullMode::None,
-            (_, Side::Front) => MTLCullMode::Back,
-            (_, Side::Back) => MTLCullMode::Front,
-            (_, Side::Double) => MTLCullMode::None,
-        });
-        if m.polygon_offset {
-            enc.setDepthBias_slopeScale_clamp((m.polygon_offset_units * 1.0) as f32 * 0.0000005, m.polygon_offset_factor as f32, 0.0);
-        } else {
-            enc.setDepthBias_slopeScale_clamp(0.0, 0.0, 0.0);
-        }
-
-        // object uniforms
-        let mw = it.world;
-        let mv = Mat4::mul(view, &mw);
-        let mut nm3 = Mat3::default();
-        nm3.get_normal_matrix(&mv);
-        let e = nm3.e;
-        let normal4 = [
-            e[0] as f32,
-            e[1] as f32,
-            e[2] as f32,
-            0.0,
-            e[3] as f32,
-            e[4] as f32,
-            e[5] as f32,
-            0.0,
-            e[6] as f32,
-            e[7] as f32,
-            e[8] as f32,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            1.0,
-        ];
-        let mut morph = [0.0f32; 8];
-        for (i, v) in morph_inf.iter().take(8).enumerate() {
-            morph[i] = *v as f32;
-        }
-        let (bind, bind_inv) = match &skinned {
-            Some((_, b, bi)) => (mat_f32(b), mat_f32(bi)),
-            None => (Mat4::IDENTITY.to_f32(), Mat4::IDENTITY.to_f32()),
-        };
-        let ou = ObjectU {
-            model: mat_f32(&mw),
-            model_view: mat_f32(&mv),
-            normal: normal4,
-            bind,
-            bind_inv,
-            morph,
-            sprite: [sprite_center.x as f32, sprite_center.y as f32, m.rotation as f32, 0.0],
-            use_wear: [
-                use_wear.handled as f32,
-                use_wear.chips as f32,
-                use_wear.floor as f32,
-                if inst.as_ref().is_some_and(|i| i.use_wear.is_some()) { 1.0 } else { 0.0 },
-            ],
-        };
-        // material uniforms
-        let mut mu = MaterialU::default();
-        mu.diffuse = [m.color.r as f32, m.color.g as f32, m.color.b as f32, m.opacity as f32];
-        let ei = m.emissive_intensity;
-        mu.emissive = [(m.emissive.r * ei) as f32, (m.emissive.g * ei) as f32, (m.emissive.b * ei) as f32, 0.0];
-        mu.specular = [m.specular.r as f32, m.specular.g as f32, m.specular.b as f32, m.shininess.max(1e-4) as f32];
-        mu.surf = [m.wear as f32, if m.tone_mapped { 1.0 } else { 0.0 }, m.wear_use as f32, 0.0];
-        mu.map_t0 = [1.0, 0.0, 0.0, 0.0];
-        mu.map_t1 = [0.0, 1.0, 0.0, 0.0];
-        let mut flip = false;
-        let mut map_tex = None;
-        let mut map_samp = None;
-        if let Some(t) = &m.map {
-            let (tid, fy) = self.gpu_tex(t);
-            flip = fy;
-            let tt = t.r();
-            let u = tt.uv_transform();
-            mu.map_t0 = [u[0] as f32, u[3] as f32, u[6] as f32, 0.0];
-            mu.map_t1 = [u[1] as f32, u[4] as f32, u[7] as f32, 0.0];
-            let s = {
-                let tc = tt.clone();
-                drop(tt);
-                self.sampler(Some(&tc))
-            };
-            map_tex = Some(self.texs[&tid].tex.clone());
-            map_samp = Some(s);
-        }
-        mu.misc = [m.alpha_test as f32, m.size as f32, m.bump_scale as f32, if flip { 1.0 } else { 0.0 }];
-        let mut bump_tex = None;
-        let mut bump_samp = None;
-        match &m.patch {
-            Patch::ArchUV { scale_x, scale_y, wallpaper, detail, plane_shift } => {
-                mu.arch = [*scale_x as f32, *scale_y as f32, if *wallpaper { 1.0 } else { 0.0 }, *plane_shift as f32];
-                if let Some(d) = detail {
-                    let (tid, _) = self.gpu_tex(&d.map);
-                    let s = {
-                        let tc = d.map.r().clone();
-                        self.sampler(Some(&tc))
+                    let Some(geo) = &it.geo else { continue };
+                    let Some((start, count, indexed)) = draw_range(&geo.r(), it.group) else { continue };
+                    let mesh = self.gfx_mesh(geo, start, count, indexed, Some((&it.obj, &it.world)));
+                    let material = self.gfx_material(&it.mat, 0, scene_fog);
+                    let data = self.inst_data(&it.obj, it.id, inst, it.bounds);
+                    let mut use_wear = wear;
+                    use_wear[3] = if inst.use_wear.is_some() { 1.0 } else { 0.0 };
+                    let batch = gfx::InstanceBatch {
+                        mesh,
+                        material,
+                        model: it.world,
+                        instances: data,
+                        cast_shadow: false,
+                        visible: true,
+                        use_wear,
+                        order,
                     };
-                    bump_tex = Some(self.texs[&tid].tex.clone());
-                    bump_samp = Some(s);
-                    mu.patch[0] = (1.0 / d.metres.max(1e-3)) as f32;
-                    mu.patch[1] = d.tint as f32;
-                    mu.patch[2] = d.relief as f32;
+                    order += 1;
+                    gscene.add_batch(batch);
                 }
-            }
-            Patch::SkinDetail { map, scale, .. } | Patch::WatcherSheet { map, scale, .. } => {
-                let bm = m.bump_map.clone().unwrap_or(map.clone());
-                let (tid, _) = self.gpu_tex(&bm);
-                let s = {
-                    let tc = bm.r().clone();
-                    self.sampler(Some(&tc))
-                };
-                bump_tex = Some(self.texs[&tid].tex.clone());
-                bump_samp = Some(s);
-                mu.patch[0] = *scale as f32;
-                // how wet, how dark in its creases (the sheet: the old sheen, none)
-                let (shine, cavity) = match &m.patch {
-                    Patch::SkinDetail { shine, cavity, .. } => (*shine, *cavity),
-                    _ => (1.0, 0.0),
-                };
-                mu.patch[1] = shine as f32;
-                mu.patch[2] = cavity as f32;
-            }
-            _ => {}
-        }
-        if matches!(m.patch, Patch::Shadow { .. }) {
-            let pu = m.patch_uniforms.borrow();
-            mu.patch[0] = pu.f[0];
-            mu.patch[1] = pu.f[1];
-        }
-        if matches!(m.patch, Patch::WindowView | Patch::Glass) {
-            mu.patch = m.patch_uniforms.borrow().f;
-        }
-        if let Some(p) = &m.portal {
-            mu.portal = p.borrow().f;
-        }
-        // light list: lights whose reach touches this object, the nearest
-        // 96 of them (a scene can hold more lights than a draw's list: the
-        // set's bars are hundreds, and a thing that carries its own - a car
-        // its headlamps' wash - must not lose them to the count)
-        let mut ll = LightListU { count: 0, pad: [0; 3], idx: [0; 96] };
-        if key.v.kind == 1 || key.v.kind == 2 {
-            let (c, r) = (it.sphere.center, it.sphere.radius);
-            let mut near: Vec<(f64, u16)> = vec![];
-            for (i, (p, d)) in lights.0.iter().enumerate() {
-                if *d < 0.0 {
-                    continue;
+                Kind::Mesh { .. } | Kind::Skinned { .. } | Kind::Points { .. } | Kind::Line { .. } => {
+                    let tag = match &n.kind {
+                        Kind::Points { .. } => 1u8,
+                        Kind::Line { segments, .. } => {
+                            if *segments {
+                                2u8
+                            } else {
+                                3u8
+                            }
+                        }
+                        _ => 0u8,
+                    };
+                    let Some(geo) = &it.geo else { continue };
+                    let Some((start, count, indexed)) = draw_range(&geo.r(), it.group) else { continue };
+                    let mesh = self.gfx_mesh(geo, start, count, indexed, Some((&it.obj, &it.world)));
+                    let material = self.gfx_material(&it.mat, tag, scene_fog);
+                    let instance = gfx::Instance {
+                        mesh,
+                        material,
+                        model: it.world,
+                        cast_shadow: false,
+                        visible: true,
+                        ignore_frustum: true,
+                        use_wear: wear,
+                        sprite_center: [0.5, 0.5],
+                        order,
+                        bounds_center: [it.bounds.center.x, it.bounds.center.y, it.bounds.center.z],
+                        bounds_radius: it.bounds.radius,
+                    };
+                    order += 1;
+                    gscene.add_instance(instance);
                 }
-                if d.is_infinite() || r < 0.0 || p.distance_to(&c) <= d + r {
-                    near.push((p.distance_to(&c), i as u16));
+                Kind::Sprite { center, .. } => {
+                    let mesh = self.sprite_mesh();
+                    let material = self.gfx_material(&it.mat, 4, scene_fog);
+                    let instance = gfx::Instance {
+                        mesh,
+                        material,
+                        model: it.world,
+                        cast_shadow: false,
+                        visible: true,
+                        ignore_frustum: true,
+                        use_wear: wear,
+                        sprite_center: [center.x as f32, center.y as f32],
+                        order,
+                        bounds_center: [it.bounds.center.x, it.bounds.center.y, it.bounds.center.z],
+                        bounds_radius: it.bounds.radius,
+                    };
+                    order += 1;
+                    gscene.add_instance(instance);
                 }
-            }
-            let mut near_s: Vec<(f64, u16)> = vec![];
-            for (i, (p, d)) in lights.1.iter().enumerate() {
-                if *d < 0.0 {
-                    continue;
-                }
-                if d.is_infinite() || r < 0.0 || p.distance_to(&c) <= d + r {
-                    near_s.push((p.distance_to(&c), i as u16));
-                }
-            }
-            near.sort_by(|a, b| a.0.total_cmp(&b.0));
-            near_s.sort_by(|a, b| a.0.total_cmp(&b.0));
-            for (_, i) in near.into_iter().take(96) {
-                ll.idx[ll.count as usize] = i;
-                ll.count += 1;
-            }
-            for (_, i) in near_s.into_iter().take((96 - ll.count as usize).min(96)) {
-                ll.idx[ll.count as usize] = 32768 + i;
-                ll.count += 1;
+                _ => {}
             }
         }
-        unsafe {
-            enc.setVertexBytes_length_atIndex(
-                NonNull::new(&ou as *const ObjectU as *mut c_void).unwrap(),
-                std::mem::size_of::<ObjectU>(),
-                1,
-            );
-            enc.setVertexBytes_length_atIndex(
-                NonNull::new(&mu as *const MaterialU as *mut c_void).unwrap(),
-                std::mem::size_of::<MaterialU>(),
-                2,
-            );
-            enc.setFragmentBytes_length_atIndex(
-                NonNull::new(&mu as *const MaterialU as *mut c_void).unwrap(),
-                std::mem::size_of::<MaterialU>(),
-                2,
-            );
-            enc.setFragmentBytes_length_atIndex(
-                NonNull::new(&ll as *const LightListU as *mut c_void).unwrap(),
-                std::mem::size_of::<LightListU>(),
-                6,
-            );
-            enc.setFragmentTexture_atIndex(Some(map_tex.as_deref().unwrap_or(&self.dummy_tex)), 0);
-            let ds = self.sampler(None);
-            enc.setFragmentSamplerState_atIndex(Some(map_samp.as_deref().unwrap_or(&ds)), 0);
-            enc.setFragmentTexture_atIndex(Some(bump_tex.as_deref().unwrap_or(&self.dummy_tex)), 2);
-            enc.setFragmentSamplerState_atIndex(Some(bump_samp.as_deref().unwrap_or(&ds)), 2);
+        for l in gfx_lights {
+            gscene.add_light(l);
         }
-        // sprites: no geometry
-        if key.v.kind == 4 {
-            unsafe {
-                for i in (3..14).chain([15]) {
-                    enc.setVertexBuffer_offset_atIndex(Some(&self.dummy_buf), 0, i);
-                }
-                let vc: u32 = 4;
-                enc.setVertexBytes_length_atIndex(NonNull::new(&vc as *const u32 as *mut c_void).unwrap(), 4, 14);
-                enc.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::TriangleStrip, 0, 4);
-            }
-            self.info.calls += 1;
-            self.info.triangles += 2;
-            return;
+
+        let mut forward = Vec3::new(-cam_world.e[8], -cam_world.e[9], -cam_world.e[10]);
+        if forward.length_sq() < 1e-24 {
+            forward = Vec3::new(0.0, 0.0, -1.0);
         }
-        let gid = geo_id.unwrap();
-        // bones
-        let mut bone_buf = None;
-        if let Some((sk, _, _)) = &skinned {
-            let mut data: Vec<f32> = Vec::with_capacity(sk.bones.len() * 16);
-            for (b, inv) in sk.bones.iter().zip(sk.bone_inverses.iter()) {
-                let m = Mat4::mul(&b.matrix_world(), inv);
-                data.extend_from_slice(&m.to_f32());
-            }
-            bone_buf = Some(self.arena_alloc(bytemuck_f32(&data)));
+        forward.normalize();
+        let mut up = Vec3::new(cam_world.e[4], cam_world.e[5], cam_world.e[6]);
+        if up.length_sq() < 1e-24 {
+            up = Vec3::new(0.0, 1.0, 0.0);
         }
-        // instances
-        let mut inst_bufs = None;
-        if let Some(inst) = &inst {
-            let oid = it.obj.id();
-            let fresh = self.insts.get(&oid).is_none_or(|e| e.version != inst.version);
-            if fresh {
-                let mut data: Vec<f32> = Vec::with_capacity(inst.matrices.len() * 16);
-                for mm in &inst.matrices {
-                    data.extend_from_slice(&mm.to_f32());
-                }
-                let cols = inst.colors.as_ref().map(|cs| {
-                    let v: Vec<f32> = cs.iter().flat_map(|c| [c.r as f32, c.g as f32, c.b as f32]).collect();
-                    new_buffer(&self.device, bytemuck_f32(&v))
-                });
-                let wear = inst.use_wear.as_ref().map(|ws| {
-                    let v: Vec<f32> = ws.iter().flat_map(|w| [w.handled as f32, w.chips as f32, w.floor as f32, 0.0]).collect();
-                    new_buffer(&self.device, bytemuck_f32(&v))
-                });
-                self.insts.insert(
-                    oid,
-                    GpuInst {
-                        weak: Rc::downgrade(&it.obj.0),
-                        version: inst.version,
-                        mats: new_buffer(&self.device, bytemuck_f32(&data)),
-                        cols,
-                        wear,
-                    },
-                );
+        up.normalize();
+        let cam_target = eye.added(forward);
+        let gcam = match &cam {
+            Kind::Camera(c) => {
+                gfx::Camera::look_at(eye, cam_target, c.fov, c.near, c.far).with_up(up).with_aspect(Some(c.aspect)).with_zoom(c.zoom)
             }
-            let e = &self.insts[&oid];
-            inst_bufs = Some((e.mats.clone(), e.cols.clone(), e.wear.clone()));
-        }
-        let g = &self.geos[&gid];
-        let db = &self.dummy_buf;
-        let vcount = g.vcount as u32;
-        unsafe {
-            enc.setVertexBuffer_offset_atIndex(Some(g.position.as_deref().unwrap_or(db)), 0, 3);
-            enc.setVertexBuffer_offset_atIndex(Some(g.normal.as_deref().unwrap_or(db)), 0, 4);
-            enc.setVertexBuffer_offset_atIndex(Some(g.uv.as_deref().unwrap_or(db)), 0, 5);
-            enc.setVertexBuffer_offset_atIndex(Some(g.color.as_deref().unwrap_or(db)), 0, 6);
-            match &inst_bufs {
-                Some((mb, cb, wb)) => {
-                    enc.setVertexBuffer_offset_atIndex(Some(mb), 0, 7);
-                    enc.setVertexBuffer_offset_atIndex(Some(cb.as_deref().unwrap_or(db)), 0, 8);
-                    enc.setVertexBuffer_offset_atIndex(Some(wb.as_deref().unwrap_or(db)), 0, 15);
-                }
-                None => {
-                    enc.setVertexBuffer_offset_atIndex(Some(db), 0, 7);
-                    enc.setVertexBuffer_offset_atIndex(Some(db), 0, 8);
-                    enc.setVertexBuffer_offset_atIndex(Some(db), 0, 15);
-                }
-            }
-            enc.setVertexBuffer_offset_atIndex(Some(g.skin_idx.as_deref().unwrap_or(db)), 0, 9);
-            enc.setVertexBuffer_offset_atIndex(Some(g.skin_w.as_deref().unwrap_or(db)), 0, 10);
-            match &bone_buf {
-                Some((b, off)) => enc.setVertexBuffer_offset_atIndex(Some(b), *off, 11),
-                None => enc.setVertexBuffer_offset_atIndex(Some(db), 0, 11),
-            }
-            enc.setVertexBuffer_offset_atIndex(Some(g.morph_pos.as_deref().unwrap_or(db)), 0, 12);
-            enc.setVertexBuffer_offset_atIndex(Some(g.morph_nrm.as_deref().unwrap_or(db)), 0, 13);
-            enc.setVertexBytes_length_atIndex(NonNull::new(&vcount as *const u32 as *mut c_void).unwrap(), 4, 14);
-        }
-        let prim = match (key.v.kind, line_kind) {
-            (3, _) => MTLPrimitiveType::Point,
-            (5, Some(51)) => MTLPrimitiveType::Line,
-            (5, _) => MTLPrimitiveType::LineStrip,
-            _ => MTLPrimitiveType::Triangle,
+            _ => gfx::Camera::look_at(eye, cam_target, 90.0, 0.05, 1000.0)
+                .with_up(up)
+                .with_aspect(Some(out_w as f64 / out_h.max(1) as f64))
+                .with_zoom(1.0),
         };
-        let (mut start, mut count) = (0usize, g.icount);
-        if let Some((s, c)) = it.group {
-            start = s as usize;
-            count = (c as usize).min(g.icount.saturating_sub(start));
-        }
-        {
-            let gg = it.geo.as_ref().unwrap().r();
-            let ds = gg.draw_start as usize;
-            let dc = gg.draw_count as usize;
-            let rs = start.max(ds);
-            let re = (start + count).min(ds.saturating_add(dc));
-            start = rs;
-            count = re.saturating_sub(rs);
-        }
-        if count == 0 {
-            return;
-        }
-        let instances = inst.as_ref().map_or(1, |i| i.count.min(i.matrices.len()));
-        unsafe {
-            match &g.index {
-                Some(ib) => enc.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset_instanceCount(
-                    prim,
-                    count,
-                    MTLIndexType::UInt32,
-                    ib,
-                    start * 4,
-                    instances,
-                ),
-                None => enc.drawPrimitives_vertexStart_vertexCount_instanceCount(prim, start, count, instances),
-            }
-        }
-        self.info.calls += 1;
-        match prim {
-            MTLPrimitiveType::Point => self.info.points += (count * instances) as u64,
-            MTLPrimitiveType::Line | MTLPrimitiveType::LineStrip => self.info.lines += (count * instances) as u64,
-            _ => self.info.triangles += (count / 3 * instances) as u64,
-        }
+
+        let ll = &globals.ll;
+        let env = gfx::Environment {
+            ambient_sky: hemi_sky,
+            ambient_ground: hemi_gnd,
+            ambient_intensity: 1.0,
+            background: [globals.background.r as f32, globals.background.g as f32, globals.background.b as f32],
+            fog_color: match fog {
+                Some((c, _)) => [c.r as f32, c.g as f32, c.b as f32],
+                None => [0.0; 3],
+            },
+            fog_density: fog.map_or(0.0, |(_, d)| d as f32),
+            fog_anisotropy: 0.0,
+            fog_max_distance: 0.0,
+            ambient: [ambient[0] as f32, ambient[1] as f32, ambient[2] as f32],
+            hemisphere_dir: hemi_dir.unwrap_or([0.0, 1.0, 0.0]),
+            light_map: Some(gfx::LightMapSettings {
+                texture: ll_gtex,
+                on: ll.on,
+                grid: [ll.grid[0] as f32, ll.grid[1] as f32, ll.grid[2] as f32, ll.grid[3] as f32],
+                scale: ll.scale as f32,
+                amb_d: [ll.amb_d.x as f32, ll.amb_d.y as f32, ll.amb_d.z as f32],
+                sky_d: [ll.sky_d.x as f32, ll.sky_d.y as f32, ll.sky_d.z as f32],
+                gnd_d: [ll.gnd_d.x as f32, ll.gnd_d.y as f32, ll.gnd_d.z as f32],
+                fog_lit: [ll.fog_lit.r as f32, ll.fog_lit.g as f32, ll.fog_lit.b as f32],
+                fog_ratio: ll.fog_ratio as f32,
+                floor_occlusion: globals.floor_occlusion as f32,
+                floor_base: globals.floor_base as f32,
+                floor_step: globals.floor_step as f32,
+                floor_gaps: globals.floor_gaps,
+                corner_occlusion: globals.corner_occlusion as f32,
+            }),
+        };
+        let settings = gfx::FrameSettings {
+            environment: env,
+            post: gfx::PostSettings::default(),
+            time: 0.0,
+            shadows: false,
+            ssao: false,
+            ssr: false,
+            volumetric_fog: false,
+            shadow_resolution: 256,
+            style: gfx::FrameStyle::Legacy,
+            scene_filter: globals.scene_filter.clone(),
+        };
+
+        let external: &ProtocolObject<dyn MTLTexture> = target;
+        let native = gfx::NativeTexture((&external as *const &ProtocolObject<dyn MTLTexture>) as *mut c_void);
+        let stats = unsafe { self.gfx.render_to_native(&gscene, &gcam, &settings, overlays, rw as u32, rh as u32, native) }
+            .unwrap_or_else(|e| panic!("gfx render: {e}"));
+        self.info = RenderInfo {
+            calls: stats.draw_calls,
+            triangles: stats.triangles,
+            points: stats.points,
+            lines: stats.lines,
+            lights: legacy_lights,
+            programs: stats.programs,
+            frame_ms: t_start.elapsed().as_secs_f64() * 1000.0,
+        };
+        self.drawn += 1;
+        FrameDone { seconds: if stats.gpu_ms > 0.0 { stats.gpu_ms / 1000.0 } else { stats.frame_ms / 1000.0 } }
     }
 
-    /// Read a texture back (screenshots). BGRA → RGBA.
+    /// Read a texture back (screenshots). BGRA -> RGBA.
     pub fn read_texture(&self, tex: &ProtocolObject<dyn MTLTexture>) -> (usize, usize, Vec<u8>) {
         let (w, h) = (tex.width(), tex.height());
         let mut out = vec![0u8; w * h * 4];
@@ -1583,6 +1011,7 @@ impl Renderer {
         }
         (w, h, out)
     }
+
     /// An offscreen target the size of a window (screenshots, headless runs).
     pub fn offscreen_target(&self, w: usize, h: usize) -> MTex {
         unsafe {
@@ -1595,110 +1024,374 @@ impl Renderer {
     }
 }
 
-fn c4(c: &Color, i: f64) -> [f32; 4] {
-    [(c.r * i) as f32, (c.g * i) as f32, (c.b * i) as f32, 0.0]
+struct Fnv(u64);
+impl Fnv {
+    fn new() -> Fnv {
+        Fnv(0xcbf2_9ce4_8422_2325)
+    }
+    fn u8(&mut self, v: u8) {
+        self.0 ^= v as u64;
+        self.0 = self.0.wrapping_mul(0x100_0000_01b3);
+    }
+    fn u32(&mut self, v: u32) {
+        for b in v.to_le_bytes() {
+            self.u8(b);
+        }
+    }
+    fn u64(&mut self, v: u64) {
+        for b in v.to_le_bytes() {
+            self.u8(b);
+        }
+    }
+    fn f32(&mut self, v: f32) {
+        self.u32(v.to_bits());
+    }
 }
 
-fn variant_for(
-    mat: &Mat,
-    geo: Option<&crate::geometry::Geo>,
-    instanced: bool,
-    inst_color: bool,
-    skinned: bool,
-    morphs: bool,
-    kind_override: Option<i32>,
-    scene_fog: bool,
-) -> PipeKey {
-    let m = mat.r();
-    let kind = kind_override.unwrap_or(match m.kind {
-        MatKind::Basic | MatKind::LineBasic | MatKind::Depth => 0,
-        MatKind::Lambert | MatKind::Standard => 1,
-        MatKind::Phong => 2,
-        MatKind::Points => 3,
-        MatKind::Sprite => 4,
-    });
-    let (has_n, has_uv, vc_size, morph_n, morph_rel, nmorph) = match geo {
-        Some(g) => {
-            let g = g.r();
-            (
-                !g.normal.is_empty(),
-                !g.uv.is_empty(),
-                if g.color.is_empty() {
-                    0
-                } else if g.color_size == 4 {
-                    4
-                } else {
-                    3
-                },
-                !g.morph_normal.is_empty(),
-                g.morph_relative,
-                g.morph_position.len().min(8) as i32,
-            )
+fn hash_tex_opt(h: &mut Fnv, t: &Option<Arc<gfx::Texture>>) {
+    match t {
+        Some(t) => {
+            h.u8(1);
+            h.u64(t.id);
+            h.u64(t.revision);
         }
-        None => (false, true, 0, false, false, 0),
-    };
-    let vcolor = if m.vertex_colors { if vc_size == 4 { 4 } else { 3 } } else { 0 };
-    let patch = match &m.patch {
-        Patch::None => 0,
-        Patch::ArchUV { .. } => 1,
-        Patch::SkinDetail { .. } => 2,
-        Patch::SmilerEye => 3,
-        Patch::WatcherSheet { .. } => 4,
-        Patch::Shadow { edge } => {
-            if *edge {
-                6
-            } else {
-                5
+        None => h.u8(0),
+    }
+}
+
+fn hash_material(h: &mut Fnv, m: &gfx::Material, tag: u8, scene_fog: bool) {
+    h.u8(tag);
+    h.u8(scene_fog as u8);
+    for v in m.base_color {
+        h.f32(v);
+    }
+    hash_tex_opt(h, &m.base_color_map);
+    hash_tex_opt(h, &m.normal_map);
+    h.f32(m.normal_scale);
+    hash_tex_opt(h, &m.orm_map);
+    h.f32(m.roughness);
+    h.f32(m.metallic);
+    h.f32(m.occlusion);
+    for v in m.emissive {
+        h.f32(v);
+    }
+    h.f32(m.emissive_strength);
+    hash_tex_opt(h, &m.emissive_map);
+    for v in m.uv_scale {
+        h.f32(v);
+    }
+    for v in m.uv_offset {
+        h.f32(v);
+    }
+    h.u8(m.double_sided as u8);
+    h.u8(match m.shading {
+        gfx::ShadingModel::Pbr => 0,
+        gfx::ShadingModel::Unlit => 1,
+        gfx::ShadingModel::Lambert => 2,
+        gfx::ShadingModel::Phong => 3,
+        gfx::ShadingModel::Sprite => 4,
+        gfx::ShadingModel::Points => 5,
+        gfx::ShadingModel::Line => 6,
+    });
+    h.f32(m.opacity);
+    h.u8(m.transparent as u8);
+    h.f32(m.alpha_test);
+    h.u8(match m.blending {
+        gfx::BlendMode::None => 0,
+        gfx::BlendMode::Normal => 1,
+        gfx::BlendMode::Additive => 2,
+        gfx::BlendMode::Subtractive => 3,
+        gfx::BlendMode::Multiply => 4,
+    });
+    h.u8(match m.cull {
+        gfx::CullMode::Back => 0,
+        gfx::CullMode::Front => 1,
+        gfx::CullMode::None => 2,
+    });
+    h.u8(m.depth_write as u8);
+    h.u8(m.depth_test as u8);
+    h.u8(m.color_write as u8);
+    h.u8(m.vertex_colors as u8);
+    h.u8(m.use_fog as u8);
+    h.u8(m.tone_mapped as u8);
+    h.u8(m.flat_shading as u8);
+    h.f32(m.wear);
+    h.f32(m.wear_use);
+    for v in m.specular {
+        h.f32(v);
+    }
+    h.f32(m.shininess);
+    for v in m.map_uv0 {
+        h.f32(v);
+    }
+    for v in m.map_uv1 {
+        h.f32(v);
+    }
+    h.u8(m.flip_y as u8);
+    hash_tex_opt(h, &m.bump_map);
+    h.u8(m.has_bump as u8);
+    h.f32(m.bump_scale);
+    match &m.patch {
+        gfx::MaterialPatch::None => h.u8(0),
+        gfx::MaterialPatch::ArchUv { scale_x, scale_y, wallpaper, plane_shift, detail } => {
+            h.u8(1);
+            h.f32(*scale_x);
+            h.f32(*scale_y);
+            h.u8(*wallpaper as u8);
+            h.f32(*plane_shift);
+            match detail {
+                Some(d) => {
+                    h.u8(1);
+                    hash_tex_opt(h, &d.texture);
+                    h.f32(d.metres);
+                    h.f32(d.tint);
+                    h.f32(d.relief);
+                }
+                None => h.u8(0),
             }
         }
-        Patch::Stairwell { .. } => 7,
-        Patch::WindowView => 8,
-        Patch::Glass => 9,
-        Patch::Named(_) => 0,
-    };
-    let blend = if m.blending == Blending::Normal && !m.transparent {
-        0
-    } else {
-        match m.blending {
-            Blending::None => 0,
-            Blending::Normal => 1,
-            Blending::Additive => 2,
-            Blending::Subtractive => 3,
-            Blending::Multiply => 4,
+        gfx::MaterialPatch::SkinDetail { scale, shine, cavity } => {
+            h.u8(2);
+            h.f32(*scale);
+            h.f32(*shine);
+            h.f32(*cavity);
         }
-    };
-    let v = VariantKey {
-        kind,
-        map: m.map.is_some(),
-        vcolor,
-        instanced,
-        inst_color,
-        skinned,
-        morphs: if morphs { nmorph } else { 0 },
-        fog: m.fog && scene_fog,
-        alpha_test: m.alpha_test > 0.0,
-        double: m.side == Side::Double,
-        flip: m.side == Side::Back,
-        flat: m.flat_shading,
-        ll: true,
-        patch,
-        normal: has_n,
-        uv: has_uv,
-        opaque: !m.transparent && m.blending == Blending::Normal,
-        bump: m.bump_map.is_some()
-            || matches!(m.patch, Patch::SkinDetail { .. } | Patch::WatcherSheet { .. } | Patch::ArchUV { detail: Some(_), .. }),
-        morph_nrm: morph_n && morphs,
-        morph_rel,
-        size_atten: m.size_attenuation,
-        vc_data: vc_size > 0,
-        wear: m.wear > 0.0 && (kind == 1 || kind == 2),
-        portal: m.portal.is_some(),
-    };
-    PipeKey { v, blend, color_write: m.color_write }
+        gfx::MaterialPatch::SmilerEye => h.u8(3),
+        gfx::MaterialPatch::WatcherSheet { scale } => {
+            h.u8(4);
+            h.f32(*scale);
+        }
+        gfx::MaterialPatch::Shadow { edge } => {
+            h.u8(5);
+            h.u8(*edge as u8);
+        }
+        gfx::MaterialPatch::Stairwell { kind } => {
+            h.u8(6);
+            h.u32(*kind);
+        }
+        gfx::MaterialPatch::WindowView => h.u8(7),
+        gfx::MaterialPatch::Glass => h.u8(8),
+    }
+    for v in m.patch_params {
+        h.f32(v);
+    }
+    for v in m.arch {
+        h.f32(v);
+    }
+    h.f32(m.specular_strength);
+    h.f32(m.size);
+    h.u8(m.size_attenuation as u8);
+    h.f32(m.rotation);
+    h.f32(m.line_width);
+    h.u8(match m.primitive {
+        gfx::Primitive::Triangles => 0,
+        gfx::Primitive::Points => 1,
+        gfx::Primitive::Lines => 2,
+        gfx::Primitive::LineStrip => 3,
+        gfx::Primitive::Sprite => 4,
+    });
+    match m.polygon_offset {
+        Some(v) => {
+            h.u8(1);
+            for x in v {
+                h.f32(x);
+            }
+        }
+        None => h.u8(0),
+    }
+    match &m.portal {
+        Some(p) => {
+            h.u8(1);
+            for x in p {
+                h.f32(*x);
+            }
+        }
+        None => h.u8(0),
+    }
 }
 
-// Visible-only traversal: gathers lights, frustum-culls renderables and records their view depth for sorting.
-// (`eye`: the camera's place, for a level of detail's band)
+fn mat4_mul_f32(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
+    let mut o = [0.0f32; 16];
+    for c in 0..4 {
+        for r in 0..4 {
+            o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+        }
+    }
+    o
+}
+
+fn mat4_vec4_f32(m: &[f32; 16], v: [f32; 4]) -> [f32; 4] {
+    let mut o = [0.0f32; 4];
+    for r in 0..4 {
+        o[r] = m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3];
+    }
+    o
+}
+
+fn read_f32(v: &[f32], i: usize) -> f32 {
+    v.get(i).copied().unwrap_or(0.0)
+}
+fn read2(v: &[f32], i: usize) -> [f32; 2] {
+    [read_f32(v, i), read_f32(v, i + 1)]
+}
+fn read3(v: &[f32], i: usize) -> [f32; 3] {
+    [read_f32(v, i), read_f32(v, i + 1), read_f32(v, i + 2)]
+}
+fn read4(v: &[f32], i: usize) -> [f32; 4] {
+    [read_f32(v, i), read_f32(v, i + 1), read_f32(v, i + 2), read_f32(v, i + 3)]
+}
+
+fn draw_range(g: &Geometry, group: Option<(u32, u32)>) -> Option<(usize, usize, bool)> {
+    let vcount = g.position.len() / 3;
+    let icount = g.index.as_ref().map_or(vcount, |i| i.len());
+    let mut start = 0usize;
+    let mut count = icount;
+    if let Some((s, c)) = group {
+        start = s as usize;
+        count = (c as usize).min(icount.saturating_sub(start));
+    }
+    let ds = g.draw_start as usize;
+    let dc = g.draw_count as usize;
+    let rs = start.max(ds);
+    let re = (start + count).min(ds.saturating_add(dc));
+    start = rs;
+    count = re.saturating_sub(rs);
+    if count == 0 {
+        return None;
+    }
+    let indexed = g.index.as_ref().is_some_and(|i| !i.is_empty());
+    Some((start, count, indexed))
+}
+
+#[allow(clippy::too_many_arguments, reason = "one free function builds a cached gfx mesh from all of its geometry inputs")]
+fn build_gfx_mesh(
+    geo: &Geometry,
+    start: usize,
+    count: usize,
+    indexed: bool,
+    morph_count: usize,
+    inf: &[f32; 8],
+    skin: Option<&SkinState>,
+    gfx_id: u64,
+    revision: u64,
+) -> gfx::Mesh {
+    let vcount = geo.position.len() / 3;
+    let has_normals = !geo.normal.is_empty();
+    let has_uvs = !geo.uv.is_empty();
+    let dynamic = morph_count > 0 || skin.is_some();
+    let mut verts: Vec<gfx::MeshVertex> = Vec::with_capacity(vcount);
+    let mut rest_positions: Vec<[f32; 3]> = Vec::new();
+    let mut rest_normals: Vec<[f32; 3]> = Vec::new();
+    if dynamic {
+        rest_positions.reserve(vcount);
+        rest_normals.reserve(vcount);
+    }
+    let morph_n = morph_count > 0 && !geo.morph_normal.is_empty();
+    let zero_bone = [0.0f32; 16];
+    for i in 0..vcount {
+        let idx3 = i * 3;
+        let base_pos = read3(&geo.position, idx3);
+        let base_nrm = if has_normals { read3(&geo.normal, idx3) } else { [0.0, 1.0, 0.0] };
+        let uv = if has_uvs { read2(&geo.uv, i * 2) } else { [0.0, 0.0] };
+        if dynamic {
+            rest_positions.push(base_pos);
+            rest_normals.push(base_nrm);
+        }
+        let mut pos = base_pos;
+        let mut nrm = base_nrm;
+        if morph_count > 0 {
+            let mut sum = 0.0f32;
+            for k in 0..morph_count {
+                sum += inf[k];
+            }
+            let base = if geo.morph_relative { 1.0f32 } else { 1.0f32 - sum };
+            let mut p = [base_pos[0] * base, base_pos[1] * base, base_pos[2] * base];
+            let mut nn = [base_nrm[0] * base, base_nrm[1] * base, base_nrm[2] * base];
+            for k in 0..morph_count {
+                let w = inf[k];
+                if let Some(mp) = geo.morph_position.get(k) {
+                    let m = read3(mp, idx3);
+                    p[0] += m[0] * w;
+                    p[1] += m[1] * w;
+                    p[2] += m[2] * w;
+                }
+                if morph_n && let Some(mn) = geo.morph_normal.get(k) {
+                    let m = read3(mn, idx3);
+                    nn[0] += m[0] * w;
+                    nn[1] += m[1] * w;
+                    nn[2] += m[2] * w;
+                }
+            }
+            pos = p;
+            if morph_n {
+                nrm = nn;
+            }
+        }
+        if let Some(sk) = skin {
+            let si = read4(&geo.skin_index, i * 4);
+            let sw = read4(&geo.skin_weight, i * 4);
+            let lookup = |x: f32| -> usize {
+                let k = x as i32;
+                if k >= 0 && (k as usize) < sk.bones.len() { k as usize } else { usize::MAX }
+            };
+            let b0 = lookup(si[0]);
+            let b1 = lookup(si[1]);
+            let b2 = lookup(si[2]);
+            let b3 = lookup(si[3]);
+            let bx: &[f32; 16] = if b0 == usize::MAX { &zero_bone } else { &sk.bones[b0] };
+            let by: &[f32; 16] = if b1 == usize::MAX { &zero_bone } else { &sk.bones[b1] };
+            let bz: &[f32; 16] = if b2 == usize::MAX { &zero_bone } else { &sk.bones[b2] };
+            let bw: &[f32; 16] = if b3 == usize::MAX { &zero_bone } else { &sk.bones[b3] };
+            let mut src = [0.0f32; 16];
+            for j in 0..16 {
+                src[j] = sw[0] * bx[j] + sw[1] * by[j] + sw[2] * bz[j] + sw[3] * bw[j];
+            }
+            let tmp = mat4_mul_f32(&sk.bind_inv, &src);
+            let sm = mat4_mul_f32(&tmp, &sk.bind);
+            let nv = mat4_vec4_f32(&sm, [nrm[0], nrm[1], nrm[2], 0.0]);
+            let sv = mat4_vec4_f32(&sk.bind, [pos[0], pos[1], pos[2], 1.0]);
+            let a = mat4_vec4_f32(bx, sv);
+            let b = mat4_vec4_f32(by, sv);
+            let c = mat4_vec4_f32(bz, sv);
+            let d = mat4_vec4_f32(bw, sv);
+            let mut skv = [0.0f32; 4];
+            for r in 0..4 {
+                skv[r] = a[r] * sw[0] + b[r] * sw[1] + c[r] * sw[2] + d[r] * sw[3];
+            }
+            let out = mat4_vec4_f32(&sk.bind_inv, skv);
+            pos = [out[0], out[1], out[2]];
+            nrm = [nv[0], nv[1], nv[2]];
+        }
+        verts.push(gfx::MeshVertex { position: pos, normal: nrm, uv });
+    }
+    let indices: Vec<u32> =
+        if indexed { geo.index.as_ref().unwrap()[start..start + count].to_vec() } else { (start as u32..(start + count) as u32).collect() };
+    let cols = if geo.color.is_empty() {
+        None
+    } else {
+        let size = if geo.color_size == 4 { 4u8 } else { 3u8 };
+        let mut cs = Vec::with_capacity(vcount);
+        for i in 0..vcount {
+            if size == 4 {
+                let c = read4(&geo.color, i * 4);
+                cs.push([c[0], c[1], c[2], c[3]]);
+            } else {
+                let c = read3(&geo.color, i * 3);
+                cs.push([c[0], c[1], c[2], 1.0]);
+            }
+        }
+        Some((cs, size))
+    };
+    let mut mesh = gfx::Mesh::from_vertices(verts, indices);
+    if dynamic {
+        mesh = mesh.with_rest(rest_positions, rest_normals);
+    }
+    if let Some((cs, size)) = cols {
+        mesh = mesh.with_colors(cs, size);
+    }
+    mesh.with_identity(gfx_id, revision)
+}
+
 fn collect(
     o: &Obj,
     frustum: &Frustum,
@@ -1708,7 +1401,6 @@ fn collect(
     items: &mut Vec<Item>,
     light: &mut dyn FnMut(&Node),
 ) {
-    // an instanced mesh's bounding sphere is computed on its first frustum test
     if o.is_instanced() && o.drawn() {
         let missing = matches!(&o.r().kind, Kind::Instanced { inst, .. } if inst.bounding_sphere.is_none());
         if missing {
@@ -1727,7 +1419,8 @@ fn collect(
             light(&n)
         }
         Kind::Sprite { mat, .. } => {
-            let mut sph = Sphere { center: Vec3::ZERO, radius: std::f64::consts::FRAC_1_SQRT_2 };
+            let local = Sphere { center: Vec3::ZERO, radius: std::f64::consts::FRAC_1_SQRT_2 };
+            let mut sph = local;
             sph.apply_matrix4(&mw);
             if (!n.frustum_culled || frustum.intersects_sphere(&sph)) && mat.r().visible {
                 let mut p = mw.get_position();
@@ -1747,7 +1440,7 @@ fn collect(
                     mat_id: mid,
                     transparent: tr,
                     world: mw,
-                    sphere: sph,
+                    bounds: local,
                 });
             }
         }
@@ -1762,12 +1455,6 @@ fn collect(
             };
             let mut sph = local;
             sph.apply_matrix4(&mw);
-            // a level of detail drawn only in its band of distance (`Node::lod`),
-            // measured from its own origin: a body's near and far meshes share
-            // it, so at any distance exactly one of them is drawn. Measured
-            // across the floor: the camera's height bobs with breath and
-            // shake, and a still body at the band's edge swapped its meshes
-            // frame by frame
             let in_band = n.lod.is_none_or(|(near, far)| {
                 let o = mw.get_position();
                 let d = ((o.x - eye.x) * (o.x - eye.x) + (o.z - eye.z) * (o.z - eye.z)).sqrt();
@@ -1798,7 +1485,7 @@ fn collect(
                                 mat_id: mid,
                                 transparent: tr,
                                 world: mw,
-                                sphere: sph,
+                                bounds: local,
                             });
                         }
                     }
@@ -1819,7 +1506,7 @@ fn collect(
                         mat_id: mid,
                         transparent: tr,
                         world: mw,
-                        sphere: sph,
+                        bounds: local,
                     });
                 }
             }
@@ -1846,7 +1533,7 @@ fn collect(
                     mat_id: mid,
                     transparent: tr,
                     world: mw,
-                    sphere: sph,
+                    bounds: local,
                 });
             }
         }
@@ -1909,47 +1596,5 @@ impl Frustum {
             }
         }
         true
-    }
-}
-
-// ------------------------------------------------------------ Metal helpers
-fn bytemuck_f32(v: &[f32]) -> &[u8] {
-    unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, v.len() * 4) }
-}
-fn bytemuck_u32(v: &[u32]) -> &[u8] {
-    unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, v.len() * 4) }
-}
-fn bytes_of_slice<T: Copy>(v: &[T]) -> &[u8] {
-    unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, std::mem::size_of_val(v)) }
-}
-fn new_buffer(d: &Dev, bytes: &[u8]) -> Buf {
-    let len = bytes.len().max(16);
-    let b = d.newBufferWithLength_options(len, MTLResourceOptions::StorageModeShared).expect("buffer");
-    unsafe {
-        std::ptr::copy_nonoverlapping(bytes.as_ptr(), b.contents().as_ptr() as *mut u8, bytes.len());
-    }
-    b
-}
-fn make_texture(d: &Dev, w: usize, h: usize, fmt: MTLPixelFormat, mips: bool, data: &[u8]) -> MTex {
-    let t = unsafe {
-        let desc = MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(fmt, w, h, mips);
-        desc.setUsage(MTLTextureUsage::ShaderRead);
-        d.newTextureWithDescriptor(&desc).expect("texture")
-    };
-    upload(&t, w, h, fmt, data);
-    t
-}
-fn upload(t: &ProtocolObject<dyn MTLTexture>, w: usize, h: usize, fmt: MTLPixelFormat, data: &[u8]) {
-    let bpp = if fmt == MTLPixelFormat::R8Unorm { 1 } else { 4 };
-    if data.len() < w * h * bpp {
-        return;
-    }
-    unsafe {
-        t.replaceRegion_mipmapLevel_withBytes_bytesPerRow(
-            MTLRegion { origin: MTLOrigin { x: 0, y: 0, z: 0 }, size: MTLSize { width: w, height: h, depth: 1 } },
-            0,
-            NonNull::new(data.as_ptr() as *mut c_void).unwrap(),
-            w * bpp,
-        );
     }
 }

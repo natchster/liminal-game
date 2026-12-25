@@ -33,21 +33,26 @@ engine  ←  jahamun  ←  game  ←  placers_kit  ←  placers_<theme> (10)  �
     CoreAudio through cpal, or offline on demand
     (`AudioContext::new_offline`, `render_offline`; `wav` writes the result;
     the convolver is `audio/convolver.rs`);
-  * `render`: the Metal renderer (below); `app`: the winit window, the
-    CAMetalLayer, raw mouse input and pointer capture; `png`: PNG encoding;
-    `disk`: how much of a disk is free (`statvfs`), for the recordings
-    (`REPLAYS.md`, *Room on the disk*);
-  * `gfx`: the neutral graphics layer of the new renderer (below):
-    `backend::Backend`, the platform seam (offscreen targets, `render`,
-    `read_target`); a platform-neutral scene and frame model (`scene`:
-    PBR materials, meshes, lights, particle fields; `frame`: camera,
-    environment, post settings, frustum culling, light packing, shadow
-    matrices); the `Renderer` front-end; and the platform-selected default
-    backend. Only `gfx/metal/**` (Metal, `objc2`, MSL shaders) names a
+  * `render`: the renderer facade the game calls (below): `Renderer`,
+    scene/light collection, caches and frame statistics; it translates the
+    scene graph, lights, materials and overlays into a `gfx` frame and draws it
+    through the backend;
+  * `app`: the winit window, the CAMetalLayer, raw mouse input and pointer
+    capture; `png`: PNG encoding; `disk`: how much of a disk is free
+    (`statvfs`), for the recordings (`REPLAYS.md`, *Room on the disk*);
+  * `gfx`: the graphics layer and the renderer (below): `backend::Backend`,
+    the platform seam (offscreen targets, `render`, `render_native`,
+    `read_target`, `retain_resources`); a platform-neutral scene and frame
+    model (`scene`: PBR materials, meshes, lights, particle fields; `frame`:
+    camera, environment, `FrameStyle` (`Pbr` or the game's `Legacy` style),
+    post settings, frustum culling, light packing up to `MAX_LOCAL_LIGHTS`
+    (1024) local lights and 4 suns, up to 4 spot shadow slots, tile grid and
+    particle lists); the `Renderer` front-end; and the platform-selected
+    default backend. Only `gfx/metal/**` (Metal, `objc2`, MSL shaders) names a
     platform API — `tests/gfx_backend_boundary.rs` holds that rule
     mechanically, and it also checks that `lab/engine-demo` stays neutral.
-    The game still renders through `render`; `gfx` is the foundation for the
-    upgrade in `docs/research/rust-engine-options.md`.
+    The game renders through this layer via the compatibility facade in
+    `render`; there is no second renderer.
 * **`game`** is the game itself, with no platform code: it runs headless,
   which is how every test drives it.
 * **`placers_<theme>`** hold the ~440 decoration placers (`place_*`
@@ -331,7 +336,11 @@ affects a level's build.
 
 ## Rendering
 
-`Renderer::render(scene, camera, globals, overlays, target)`:
+`Renderer::render(scene, camera, globals, overlays, target)` in
+`crates/engine/src/render.rs` is a compatibility facade over `engine::gfx`
+(`FrameStyle::Legacy`): it keeps the game's scene traversal, caches and frame
+statistics, translates the scene graph, lights, materials and overlay layers
+into a `gfx` frame and renders it synchronously through the backend.
 
 1. **Collect:** a traversal of what is drawn, with frustum culling
    (bounding spheres; instanced meshes use the union of their instances'
@@ -345,13 +354,21 @@ affects a level's build.
    only inside its band: a creature's near meshes and its far ones
    (`entities::body`, `LOD_FAR`) share an origin, so exactly one of each
    pair is drawn at any distance.
-2. **Lights:** ambient, hemisphere, point, spot and directional lights with
-   physical falloff and spot penumbra; each draw gets the lights that reach
-   it.
-3. **Shading:** one Metal uber-shader specialised with function constants
-   (material kind, maps, vertex colours, instancing, skinning, morph
-   targets, fog, the light map, patches, wear). Lambert and Phong are per
-   fragment; lit surfaces lose indirect light toward the floor under them
+2. **Lights:** ambient and hemisphere light become the frame environment;
+   local point and spot lights (up to `MAX_LOCAL_LIGHTS` = 1024) and up to 4
+   directional suns are packed once per frame. Opaque deferred surfaces use
+   the tile-clustered grid (16×16 px tiles, up to 96 lights per tile); forward
+   Lambert and Phong draws keep the old per-draw list: the nearest 96 local
+   lights whose reach touches the draw's bounding sphere (point lights first,
+   then spots), so a scene with hundreds of lights never loops over all of
+   them per pixel.
+3. **Shading:** the old uber-shader's surface model, split between the
+   deferred pipeline (`legacy_gbuf_fs` prepares opaque surfaces into a
+   single-sample G-buffer and `legacy_lighting_fs` lights them) and the
+   forward shader for transparents, sprites, points and lines; material
+   kind, maps, vertex colours, instancing, skinning, morph targets, fog, the
+   light map, patches and wear all keep their formulas. Lambert and Phong are
+   lit per pixel; lit surfaces lose indirect light toward the floor under them
    (the light map's A: each place's floor height, so on any storey; none
    over the void; on the Building B says which places have a floor, and A
    over B is the floor of the part of a filtered sample that has one; a
@@ -394,41 +411,92 @@ affects a level's build.
    past the window's plane is slid along each eye ray onto a thin slab in
    front of the view, clipped to the opening and lit by the view's sky, so
    real geometry stands out there and is hidden by what is before the glass.
-5. **Composite:** 4× MSAA into a scene texture at the quality governor's
-   resolution, then the camera grade (a little less saturation, a gentle
-   S-curve, the lens vignette), then the colour filter, then each HUD layer
-   with its blend mode computed exactly in the fragment shader (Apple GPUs
-   read the framebuffer there).
+5. **Composite and overlays:** the lit scene (RGBA8, single-sampled) is
+   edge-resolved by a light FXAA and graded by `legacy_composite_fs` (a
+   little less saturation, a gentle S-curve, the lens vignette) with the CSS
+   colour filter matrices applied afterwards, then each HUD layer is drawn by `overlay.metal` (image, fill,
+   radial gradient, aberration) with its blend mode computed exactly in the
+   fragment shader (Apple GPUs read the framebuffer there). The whole frame
+   is one command buffer; mipmap chains for newly uploaded textures are
+   generated together in one blit command buffer committed before it.
 
 GPU resources are cached by id and version and released through weak
-references when the scene drops them.
+references when the scene drops them (the facade sweeps its tables every 120
+frames and prunes the backend with `retain_resources`; the instance buffer
+cache is keyed by `InstanceData::version`). CPU morphing and skinning are
+baked into mesh vertex buffers in the old order.
 
-### The gfx layer and the deferred Metal backend
+The legacy-compatible backend is single-sampled rather than the old 4× MSAA
+(a light FXAA edge resolve in the composite stands in for multisampling, so
+golden frames differ only in subpixel edge aliasing), and selects opaque
+lights per tile instead of per draw. `FrameDone::commit`/`waitUntilCompleted` are
+no-ops (the facade waits synchronously); `FrameDone::seconds` and
+`FrameStats::gpu_ms` report Metal's real command-buffer GPU time, falling back
+to wall time when unavailable, while `RenderInfo::frame_ms` stays wall time.
 
-`engine::gfx` is a second, separate rendering path built behind a narrow
-platform seam so that a future backend (a wgpu port, another OS) does not
-require rewriting the scene or frame code:
+### The gfx layer and the Metal backend
 
-- `gfx/backend.rs` — the object-safe `Backend` trait: create an offscreen
-  target, draw a prepared `RenderFrame` into it, read it back as sRGB RGBA8.
-  `gfx/mod.rs` owns target ids and prepares frames (`Scene::prepare` in
-  `gfx/frame.rs`: camera matrices, world-space frustum culling, deterministic
-  draw order, light packing up to 64 local lights and 4 suns, up to 4 spot
-  shadow slots, tile grid and particle lists). Nothing there names Metal.
-- `gfx/metal/` — the macOS backend: one MSL source concatenated from
-  `shaders/{common,gbuffer,tile,ssao,lighting,ssr,particles,fog,post}.metal`
-  (compiled with fast math off), a pipeline set (shadow, G-buffer with three
-  RGBA16Float targets + Depth32Float, tile light culling compute, SSAO and
-  bilateral blur compute, deferred lighting, SSR, stateless compute particles
-  drawn as additive billboards with soft depth fade, half-resolution
-  volumetric fog raymarch with shadow shafts, combine, bloom extract/blur,
-  composite with ACES tonemap, contrast/saturation/temperature and vignette),
-  and caches for meshes, textures, samplers, targets, passes and shadow maps.
+`engine::gfx` is the renderer, built behind a narrow platform seam so that a
+future backend (a wgpu port, another OS) does not require rewriting the scene
+or frame code. `crates/engine/src/render.rs` is a compatibility facade over
+it; there is no second renderer path.
+
+- `crates/engine/src/gfx/backend.rs` — the object-safe `Backend` trait:
+  `create_target`, `render`, `render_overlays`, `render_native` (draw into a
+  caller-owned platform texture: the window drawable or an offscreen target)
+  and `read_target` as sRGB RGBA8, plus `retain_resources`.
+  `crates/engine/src/gfx/mod.rs` owns render targets and prepares frames
+  (`Scene::prepare` in `crates/engine/src/gfx/frame.rs`: camera matrices,
+  world-space frustum culling, draw bounds spheres, deterministic draw order,
+  light packing up to `MAX_LOCAL_LIGHTS` (1024) local lights and 4 suns, up to
+  4 spot shadow slots, tile grid and particle lists).
+  `crates/engine/src/gfx/scene.rs` is the platform-neutral scene model (PBR
+  and legacy material fields, meshes, batches, lights, particles) and
+  `crates/engine/src/gfx/overlay.rs` the overlay operation list. Nothing
+  outside `gfx/metal/**` names Metal or `objc2`;
+  `crates/engine/tests/gfx_backend_boundary.rs` holds that rule mechanically
+  and also checks that `lab/engine-demo` stays neutral.
+- `crates/engine/src/gfx/metal/` — the macOS backend: one MSL source
+  concatenated from `crates/engine/src/gfx/metal/shaders/common.metal`,
+  `gbuffer.metal`, `tile.metal`, `ssao.metal`, `lighting.metal`, `ssr.metal`,
+  `particles.metal`, `fog.metal`, `post.metal`, `legacy_common.metal`,
+  `legacy.metal` and `overlay.metal` (compiled with fast math off), with two
+  frame styles sharing caches for meshes, textures, samplers, targets, passes,
+  materials and instance buffers (newly uploaded mipmaps are generated together
+  in one blit command buffer committed before the frame's command buffer):
+  - **PBR** (`FrameStyle::Pbr`, the demo and `gfx` tests): shadow maps, a
+    G-buffer with three RGBA16Float targets + Depth32Float, tile light
+    culling compute, SSAO and bilateral blur compute, deferred lighting, SSR,
+    stateless compute particles drawn as additive billboards with soft depth
+    fade, half-resolution volumetric fog raymarch with shadow shafts,
+    combine, bloom extract/blur, composite with ACES tonemap and
+    contrast/saturation/temperature/vignette.
+  - **Legacy-compatible** (`FrameStyle::Legacy`, the game; in
+    `crates/engine/src/gfx/metal/legacy.rs`): a single-sample deferred pass —
+    `legacy_gbuf_fs` writes five RGBA16Float targets (albedo + alpha, world
+    normal, emissive + lit flag, specular + shininess, aux = material slot,
+    floor height, specular strength, beyond distance) plus Depth32Float;
+    `tile_cull` builds a 16×16 px tile grid in compute (8×8 threads sampling
+    4×4 depth samples, up to 96 lights per tile, `TILE_STRIDE` = 97 shared
+    with `gfx/frame.rs`); `legacy_lighting_fs` evaluates the tile grid's
+    lights, ambient/hemisphere and the light map (floor and corner occlusion),
+    glass, the film shoulder, portal haze and fog after the sRGB encode into
+    `legacy_scene` (RGBA8); a forward pass draws transparents, sprites, points
+    and lines over that scene with depth testing against the opaque depth,
+    Lambert/Phong draws reading their per-draw light list from buffer 6;
+    `legacy_composite_fs` applies an FXAA edge resolve, the grade and CSS
+    colour filter;
+    `overlay.metal` draws the HUD layers with per-op blend modes computed in
+    the fragment shader (overlay images are uploaded and cached by id and
+    version). The facade's scene preparation, surface formulas, patches, light
+    map, fog, grade and overlay blend math keep their formulas in
+    `legacy_common.metal`/`legacy.metal`.
   Read-back uses `getBytes`; `FrameStats` reports draw calls, triangles,
-  lights, shadow maps, particles and passes.
-- **Determinism:** scene preparation, particle generation and all post math
-  are pure functions of the scene, camera, frame settings and `time`; the
-  same inputs produce pixel-identical targets (asserted by
+  points, lines, lights, shadow maps, particles, passes, wall `frame_ms` and
+  GPU execution time `gpu_ms` (Metal command-buffer start/end timestamps).
+- **Determinism:** scene preparation, particle generation, CPU morph/skinning
+  and all post math are pure functions of the scene, camera, frame settings
+  and `time`; the same inputs produce pixel-identical targets (asserted by
   `crates/engine/tests/gfx_metal.rs`, which runs a small lit scene offscreen
   and skips when no Metal device is present).
 - **Demo:** `lab/engine-demo` (a separate lab workspace crate, never built by
@@ -446,8 +514,9 @@ require rewriting the scene or frame code:
   ```
 
   The demo depends only on `engine` and `game` (no `objc2`, no windowing
-  crate) and reads the game's asset files as data. The legacy `engine::render`
-  path is untouched and still what the game runs.
+  crate) and reads the game's asset files as data. The game renders through
+  `engine::render`, a compatibility facade over this backend's
+  legacy-compatible style.
 
 ## UI
 

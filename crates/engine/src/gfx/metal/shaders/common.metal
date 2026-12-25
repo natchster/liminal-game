@@ -2,6 +2,9 @@
 using namespace metal;
 
 constant float PI_F = 3.14159265358979323846;
+// Keep in step with gfx::frame::{MAX_LIGHTS_PER_TILE, TILE_STRIDE}.
+constant uint MAX_TILE_LIGHTS = 96u;
+constant uint TILE_STRIDE = 97u;
 
 struct FrameU {
     float4x4 inv_view_proj;
@@ -26,6 +29,18 @@ struct FrameU {
     float4 shadow_light[4];
     float4 shadow_dir[4];
     float4 shadow_color[4];
+    float4 ambient_extra;
+    float4 hemi_dir;
+    float4 ll_grid;
+    float4 ll_amb;
+    float4 ll_sky;
+    float4 ll_gnd;
+    float4 ll_fog_lit;
+    float4 ll_params;
+    float4 ll_look;
+    float4 style;
+    float4 filter_n;
+    float4 filter_m[12];
 };
 
 struct ObjectU {
@@ -34,6 +49,7 @@ struct ObjectU {
     float4 n1;
     float4 n2;
     float4 pad;
+    float4 sprite;
 };
 
 struct MaterialU {
@@ -41,6 +57,18 @@ struct MaterialU {
     float4 emissive;
     float4 params;
     float4 uv;
+    float4 specular;
+    float4 map_t0;
+    float4 map_t1;
+    float4 misc;
+    float4 arch;
+    float4 patch[4];
+    float4 surf;
+    float4 sprite;
+    float4 flags0;
+    float4 portal[4];
+    uint4 bits;
+    uint4 flags1;
 };
 
 struct GpuLight {
@@ -48,6 +76,7 @@ struct GpuLight {
     float4 color_intensity;
     float4 dir_outer;
     float4 spot_shadow;
+    float4 extra;
 };
 
 struct GpuSun {

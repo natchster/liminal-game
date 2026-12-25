@@ -23,7 +23,7 @@ kernel void tile_cull(uint2 gid [[thread_position_in_grid]],
             }
         }
     }
-    uint off = (gid.y * f.counts.x + gid.x) * 33u;
+    uint off = (gid.y * f.counts.x + gid.x) * TILE_STRIDE;
     if (!any) {
         grid[off] = 0u;
         return;
@@ -43,7 +43,7 @@ kernel void tile_cull(uint2 gid [[thread_position_in_grid]],
     float radius = length(mx - mn) * 0.5 + 0.01;
     uint count = 0u;
     uint n = f.counts.z;
-    for (uint i = 0u; i < n && count < 32u; i++) {
+    for (uint i = 0u; i < n && count < MAX_TILE_LIGHTS; i++) {
         float3 lp = lights[i].pos_radius.xyz;
         float lr = lights[i].pos_radius.w;
         float3 dv = lp - center;

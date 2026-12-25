@@ -12,24 +12,28 @@
 //!   `default_backend()` without touching `scene.rs`, `frame.rs`, the game or the
 //!   demo app.
 //!
-//! The legacy `engine::render` renderer remains in place for the game; new work
-//! and the standalone engine demo use this layer.
+//! `engine::render` is a compatibility facade over this layer that translates the
+//! game's scene graph into `gfx` scenes; the standalone engine demo uses this
+//! layer directly.
 
 pub mod backend;
 pub mod frame;
+pub mod overlay;
 pub mod scene;
 
 #[cfg(target_os = "macos")]
 pub mod metal;
 
-pub use backend::{Backend, GfxError, ImageRgba, RenderTargetId};
+pub use backend::{Backend, GfxError, ImageRgba, NativeTexture, RenderTargetId};
 pub use frame::{
-    Camera, CameraFrame, DrawItem, Environment, FrameSettings, FrameStats, GpuLight, GpuSun, LightFrame, MAX_LIGHTS_PER_TILE,
-    MAX_LOCAL_LIGHTS, MAX_SHADOWS, MAX_SUNS, PostSettings, RenderFrame, ShadowFrame, TILE_SIZE, TILE_STRIDE,
+    BatchItem, Camera, CameraFrame, DrawItem, Environment, FrameSettings, FrameStats, FrameStyle, GpuLight, GpuSun, LightFrame,
+    LightMapSettings, MAX_LIGHTS_PER_TILE, MAX_LOCAL_LIGHTS, MAX_SHADOWS, MAX_SUNS, PostSettings, RenderFrame, ShadowFrame, TILE_SIZE,
+    TILE_STRIDE,
 };
+pub use overlay::{OBlend, OverlayImage, OverlayOp};
 pub use scene::{
-    Instance, Light, LightKind, Material, Mesh, MeshVertex, ParticleEffect, ParticleSystem, Scene, Texture, TextureAddress, TextureFormat,
-    srgb8,
+    ArchDetail, BlendMode, CullMode, Instance, InstanceBatch, InstanceBatchData, Light, LightKind, Material, MaterialPatch, Mesh,
+    MeshVertex, ParticleEffect, ParticleSystem, Primitive, Scene, ShadingModel, Texture, TextureAddress, TextureFormat, srgb8,
 };
 
 use std::collections::HashMap;
@@ -98,6 +102,56 @@ impl Renderer {
         let (w, h) = self.sizes.get(&target).copied().ok_or_else(|| GfxError::Target(format!("unknown target {}", target.0)))?;
         let frame = scene.prepare(camera, settings, w, h);
         self.backend.render(&frame, target)
+    }
+
+    /// Prepare `scene` and draw it into `target`, then composite `overlays` over it.
+    pub fn render_with_overlays(
+        &mut self,
+        scene: &Scene,
+        camera: &Camera,
+        settings: &FrameSettings,
+        overlays: &[OverlayOp<'_>],
+        target: RenderTargetId,
+    ) -> Result<FrameStats, GfxError> {
+        let (w, h) = self.sizes.get(&target).copied().ok_or_else(|| GfxError::Target(format!("unknown target {}", target.0)))?;
+        let frame = scene.prepare(camera, settings, w, h);
+        let stats = self.backend.render(&frame, target)?;
+        if !overlays.is_empty() {
+            self.backend.render_overlays(target, overlays, w, h)?;
+        }
+        Ok(stats)
+    }
+
+    /// Prepare `scene` at the frame's own resolution and render it (with
+    /// `overlays`) directly into a caller-owned platform texture (`native`).
+    ///
+    /// # Safety
+    /// `native` must refer to a live backend texture on this thread.
+    pub unsafe fn render_to_native(
+        &mut self,
+        scene: &Scene,
+        camera: &Camera,
+        settings: &FrameSettings,
+        overlays: &[OverlayOp<'_>],
+        width: u32,
+        height: u32,
+        native: NativeTexture,
+    ) -> Result<FrameStats, GfxError> {
+        if width == 0 || height == 0 || width > 16384 || height > 16384 {
+            return Err(GfxError::Target(format!("invalid frame size {width}x{height}")));
+        }
+        let frame = scene.prepare(camera, settings, width, height);
+        unsafe { self.backend.render_native(&frame, overlays, native) }
+    }
+
+    /// Drop cached GPU copies of resources whose CPU objects are gone.
+    pub fn retain_resources(
+        &mut self,
+        meshes: &std::collections::HashSet<u64>,
+        textures: &std::collections::HashSet<u64>,
+        instances: &std::collections::HashSet<u64>,
+    ) {
+        self.backend.retain_resources(meshes, textures, instances);
     }
 
     /// Read a finished target back as sRGB RGBA8, rows top-down.

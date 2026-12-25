@@ -1,7 +1,6 @@
 //! Headless render of a small test scene to PNG (shader / pipeline check).
 use engine::prelude::*;
 use engine::render::*;
-use objc2_metal::MTLCommandBuffer;
 
 fn main() {
     let device = objc2_metal::MTLCreateSystemDefaultDevice().expect("metal");

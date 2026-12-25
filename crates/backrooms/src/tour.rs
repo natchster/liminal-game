@@ -39,7 +39,7 @@ use game::debug::sight::{self, Eye};
 use game::debug::things::{self, Finding};
 use game::debug::tour::{TourOpts, View};
 use objc2::runtime::ProtocolObject;
-use objc2_metal::{MTLCommandBuffer, MTLCreateSystemDefaultDevice, MTLTexture};
+use objc2_metal::{MTLCreateSystemDefaultDevice, MTLTexture};
 
 /// Background pixels are followed by a ray every this many pixels, both ways
 /// (a crack a pixel wide is met every other pixel along it)

@@ -165,9 +165,9 @@ cool grade with a little more contrast, and headless frames supersampled
   joints, the camera (grain, grade). Not acted on: the tiles' own
   highlights (pillowed tiles need normals the engine's surfaces do not
   have), traffic, trees.
-- **Speed** (`--bench`, M4 Pro, 1920 x 1080, 4x MSAA): 2.4-7.9 ms of GPU
-  and 0.3-3.6 ms of encoding a frame, every view; the window 116 fps at
-  1280 x 720 (`--frames`).
+- **Speed** (`--bench`, M4 Pro, 1920 x 1080, single-sampled deferred):
+  4.0-39.3 ms of GPU a frame and 5.0-47.3 ms of the frame call (which waits
+  for the GPU), every view.
 - **The walk** (`cargo test`): the rules (walls stop and slide, stairs
   climb and descend, no stepping off a flight) and the whole route on the
   set as built: the street above, the stairs' head through the coping's

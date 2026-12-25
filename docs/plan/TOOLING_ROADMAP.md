@@ -135,7 +135,7 @@ only when matching files are touched:
 |---|---|---|
 | `world.md` | `world/**`, `level/**`, `crates/placers/**` | determinism, draw order, which fixtures to re-record |
 | `audio.md` | `audio/**` | place-based sound, hush, carry table, the loudness gate |
-| `visuals.md` | `visuals/**`, `crates/engine/src/*.metal` | albedo ranges, place-based light, shader compile cost |
+| `visuals.md` | `visuals/**`, `crates/engine/src/gfx/metal/**` | albedo ranges, place-based light, shader compile cost |
 | `entities.md` | `entities/**` | the director's invariants, the senses tests, the showcase shots |
 
 **0.3 Canon and taste, written down in this repo.**

@@ -31,7 +31,7 @@ pub fn bld_fog_dark() -> Color {
 }
 /// A fog's colour as the frame draws it, read back as a clear colour. The
 /// shader mixes a fog's colour into the frame after the sRGB encode
-/// (`shaders.metal`), so a fog is drawn as its linear value (`bld_fog_dark()`,
+/// (`crates/engine/src/gfx/metal/shaders/legacy.metal`), so a fog is drawn as its linear value (`bld_fog_dark()`,
 /// 0x07080a, comes out as (1, 1, 1) and the Building's haze over a walk as
 /// (6, 6, 7)), while the clear colour is written encoded (`render.rs`). What
 /// lies past the far plane is what the fog there draws: the Building's void

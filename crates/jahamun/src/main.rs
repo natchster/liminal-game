@@ -22,9 +22,7 @@ use jahamun::Set;
 use lens::Lens;
 
 mod lens;
-use objc2::rc::Retained;
-use objc2::runtime::ProtocolObject;
-use objc2_metal::{MTLCommandBuffer, MTLCreateSystemDefaultDevice};
+use objc2_metal::MTLCreateSystemDefaultDevice;
 use std::collections::BTreeSet;
 
 const EYE: f64 = 1.55;
@@ -228,7 +226,7 @@ impl App {
 impl AppHandler for App {
     fn init(&mut self, _ctx: &mut AppCtx) {}
 
-    fn frame(&mut self, ctx: &mut AppCtx, dt: f64) -> Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
+    fn frame(&mut self, ctx: &mut AppCtx, dt: f64) {
         let dt = dt.clamp(0.0, 0.1);
         let held = |k: &[&str]| k.iter().any(|k| self.keys.contains(*k));
         let mut fwd: f64 = 0.0;
@@ -291,23 +289,14 @@ impl AppHandler for App {
             write_png(concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/jahamun-F2.png"), &img);
             set_lens(&self.camera, 62.0, w as f64 / h.max(1) as f64);
         }
-        let d = ctx.drawable?;
+        let Some(d) = ctx.drawable else { return };
         self.frame += 1;
         if self.quit_after.is_some_and(|n| self.frame >= n) {
             let s = self.started.elapsed().as_secs_f64();
             println!("{} frames in {s:.2} s ({:.0} fps) at {w} x {h}", self.frame, self.frame as f64 / s);
             ctx.quit();
         }
-        let cb = ctx.renderer.render(
-            &self.scene,
-            &self.camera,
-            &graded(self.set.globals(), 1.0),
-            &self.lens.overlays(self.frame, w, h),
-            d,
-            w,
-            h,
-        );
-        Some(cb)
+        ctx.renderer.render(&self.scene, &self.camera, &graded(self.set.globals(), 1.0), &self.lens.overlays(self.frame, w, h), d, w, h);
     }
 
     fn input(&mut self, ctx: &mut AppCtx, ev: Input) {

@@ -17,7 +17,7 @@ it is. The gate for the light: each frame's mean luminance as before, within wha
 ## The analysis
 
 Read from the code (`ui/hud.rs`, `ui/draw.rs`, `visuals/scene_fx.rs`, `entities/ai.rs`,
-`engine/src/composite.metal`) and from frames rendered before and after.
+`crates/engine/src/gfx/metal/shaders/legacy.metal`) and from frames rendered before and after.
 
 | What | Where | A camera's? | Its light |
 |---|---|---|---|
@@ -25,8 +25,8 @@ Read from the code (`ui/hud.rs`, `ui/draw.rs`, `visuals/scene_fx.rs`, `entities/
 | The aberration layer: two colour blotches (red at 68% 58%, cyan at 32% 42%, multiply) and a red edge, eased in as the nerve goes (at most 0.95), spiked by a whisper (0.98) and a glitch (0.85) | `update_grain` (its opacity), `#aberration` | its fringes, named for a lens's | the red edge darkens (the nerve's) |
 | The nerve's hue drift: below 20%, hue-rotate swinging with a 4.4 s period on the vignette layer | `entities/ai.rs` | a tape's colour drifting | none |
 | The static's punch: saturation and contrast kicked for 0.35 s when the static crackles | `entities/ai.rs`, `audio/ambient/weather.rs` | an interference | contrast |
-| The grade: a little less saturation, a gentle S-curve over lifted blacks, the lens's falloff | `composite.metal` `grade` | a photograph's too | is the light level: kept |
-| The material wear (value noise at the rest-pose position) | `shaders.metal` | no: the surfaces' own, fixed to them | kept |
+| The grade: a little less saturation, a gentle S-curve over lifted blacks, the lens's falloff | `legacy.metal` `legacy_grade` | a photograph's too | is the light level: kept |
+| The material wear (value noise at the rest-pose position) | `legacy.metal` | no: the surfaces' own, fixed to them | kept |
 | The scene's sanity filter (saturation down, a little contrast) | `visuals/scene_fx.rs` | no: colour going out of the world | kept |
 
 ## Milestones

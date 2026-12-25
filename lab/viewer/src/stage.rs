@@ -4,7 +4,6 @@
 use engine::dmath::DMath;
 use engine::prelude::*;
 use engine::render::{RenderGlobals, Renderer};
-use objc2_metal::MTLCommandBuffer;
 
 /// How the stage is lit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

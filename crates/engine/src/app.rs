@@ -81,9 +81,9 @@ impl AppCtx<'_> {
 pub trait AppHandler {
     /// Once, after the window and renderer exist.
     fn init(&mut self, ctx: &mut AppCtx);
-    /// Every frame (vsync). Draw into `ctx.drawable` with `ctx.renderer` and
-    /// return the command buffer to present.
-    fn frame(&mut self, ctx: &mut AppCtx, dt: f64) -> Option<Retained<ProtocolObject<dyn MTLCommandBuffer>>>;
+    /// Every frame (vsync). Draw into `ctx.drawable` with `ctx.renderer`; the
+    /// runner presents the drawable whenever this call rendered a frame.
+    fn frame(&mut self, ctx: &mut AppCtx, dt: f64);
     fn input(&mut self, ctx: &mut AppCtx, ev: Input);
 }
 
@@ -99,6 +99,7 @@ struct Runner<H: AppHandler> {
     handler: H,
     window: Option<Window>,
     layer: Option<Retained<CAMetalLayer>>,
+    queue: Option<Retained<ProtocolObject<dyn MTLCommandQueue>>>,
     renderer: Option<Renderer>,
     last: Instant,
     locked: bool,
@@ -116,6 +117,7 @@ pub fn run<H: AppHandler + 'static>(cfg: AppConfig, handler: H) {
         handler,
         window: None,
         layer: None,
+        queue: None,
         renderer: None,
         last: Instant::now(),
         locked: false,
@@ -210,6 +212,7 @@ impl<H: AppHandler> ApplicationHandler for Runner<H> {
         }
         let window = el.create_window(attrs).expect("window");
         let device = MTLCreateSystemDefaultDevice().expect("no Metal device");
+        let queue = device.newCommandQueue().expect("command queue");
         let layer = CAMetalLayer::new();
         layer.setDevice(Some(&device));
         layer.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
@@ -222,6 +225,7 @@ impl<H: AppHandler> ApplicationHandler for Runner<H> {
             view.setWantsLayer(true);
             view.setLayer(Some(&layer));
         }
+        self.queue = Some(queue);
         self.renderer = Some(Renderer::new(device));
         self.layer = Some(layer);
         self.window = Some(window);
@@ -301,14 +305,20 @@ impl<H: AppHandler> ApplicationHandler for Runner<H> {
                 self.last = now;
                 let Some(layer) = self.layer.clone() else { return };
                 let drawable = layer.nextDrawable();
+                let mut drew = false;
                 if let (Some(w), Some(r)) = (&self.window, &mut self.renderer) {
                     let tex = drawable.as_ref().map(|d| d.texture());
+                    let before = r.frames_drawn();
                     let mut c = Self::ctx(w, r, tex.as_deref(), self.locked, self.fullscreen, &mut self.req);
-                    let cb = self.handler.frame(&mut c, dt);
-                    if let (Some(cb), Some(d)) = (cb, drawable.as_ref()) {
-                        cb.presentDrawable(ProtocolObject::from_ref(&**d));
-                        cb.commit();
-                    }
+                    self.handler.frame(&mut c, dt);
+                    drew = c.renderer.frames_drawn() != before;
+                }
+                if drew
+                    && let (Some(d), Some(q)) = (drawable.as_ref(), self.queue.as_ref())
+                    && let Some(cb) = q.commandBuffer()
+                {
+                    cb.presentDrawable(ProtocolObject::from_ref(&**d));
+                    cb.commit();
                 }
                 self.apply_requests(el);
                 if let Some(w) = &self.window {
