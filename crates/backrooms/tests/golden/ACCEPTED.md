@@ -323,3 +323,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-25, on top of 44aefee0: frames: 77 shots. Reason: renderer replaced: engine::gfx deferred single-sample legacy-compatible pipeline (light caps 1024/96, per-draw 96-light list in forward) replaces the old 4x MSAA forward uber-shader; differences are subpixel edge aliasing only, look bands within range
 
 - 2026-12-25, on top of 44aefee0: frames: 77 shots. Reason: renderer replaced: engine::gfx deferred single-sample legacy-compatible pipeline with an FXAA edge resolve in the composite pass (replaces old 4x MSAA forward uber-shader); differences are subpixel edge AA only, look bands within range
+
+- 2026-12-25, on top of 2cf86d1d: frames: 77 shots. Reason: legacy renderer upgraded: energy-normalized GGX specular, ambient specular sheen, texture-luminance micro relief (geometric normal kept for light map and corner shading), SSAO on indirect light, longer screen-space reflections on glossy surfaces and pool water, anisotropic filtering, glazed ceramic pool tile and Phong pool water; all look anchors and the set median hold

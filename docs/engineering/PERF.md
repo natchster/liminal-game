@@ -235,6 +235,36 @@ from before `03e4b80` benches out loud.
   in a run, its pictures painted once and kept (`../plan/FACILITY.md` F11
   (4)). The runs recorded here also took F5's and the creatures' steps
   out of the last three of their series.
+- **The gfx renderer and the materials pass** (`2cf86d1d+` in the history
+  and the way in's, flagged by the full check after the 2026-12-25 runs; the
+  last rows before them were `780dba8+` of 2026-12-14, so the step also
+  spans the cars W15–W22 and the other content committed since): on the
+  levels, the GPU frame p50 0.92–2.36 → 2.67–4.63 ms and p99 1.75–3.74 →
+  2.82–4.86 ms, every floor within the 6 ms budget; the load plus first
+  frame 8–26 → 12–28 ms on levels 2–6 and 42 → 57–59 ms on the two Wells
+  (within the 100 ms budget); builds, updates and the levels' content
+  within their differences (the way kept open, the creatures' wear moved a
+  few rooms' draw calls and triangles by a few percent). The first frame
+  of each level pays the new backend's upload of that level's surfaces and
+  meshes and the cold GPU state after them: measured on seed 7 levels 1–3
+  in this pass, 3–9 ms in the wrapper (copies each surface's pixels into
+  the backend's description), 6–18 ms preparing the draws (vertex, rest
+  and index buffers, textures) and 10–18 ms on the GPU against 4.1–4.3 ms
+  at steady state. Every frame's GPU cost rose with the deferred G-buffer
+  and lighting passes (five targets written, then lit from the clustered
+  tile grid and the material table) replacing the old single forward
+  uber-shader, and with this pass's screen-space work: SSAO (compute and
+  blur) and the 32-step screen-space reflection over the lit scene, the GGX
+  specular and ambient specular sheen in the lighting shader, the map
+  luminance micro relief in the G-buffer, the translucent water's
+  reflection read and 8× anisotropy (a sampler change). All within budget.
+  In the way in, the triangles 1.148M → 1.438M and draw calls 1470 → 1575
+  are the cars (W15–W22: the sedan, SUV and taxi at full detail, the plaza
+  view holding the peak), and its first frame 53 → 59 ms is the new
+  renderer's first frame; its GPU p50 2.75–2.83 → 6.5 ms, p99 4.14–4.33
+  (9.9 on the busy 12-14 run) → 8.2 ms (budgets 8 and 14 ms). The runs
+  recorded here also took the steps before out of the last three of their
+  series. Kept.
 
 ## What the work found
 

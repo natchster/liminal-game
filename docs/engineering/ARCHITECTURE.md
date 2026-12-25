@@ -475,17 +475,27 @@ it; there is no second renderer path.
     `crates/engine/src/gfx/metal/legacy.rs`): a single-sample deferred pass —
     `legacy_gbuf_fs` writes five RGBA16Float targets (albedo + alpha, world
     normal, emissive + lit flag, specular + shininess, aux = material slot,
-    floor height, specular strength, beyond distance) plus Depth32Float;
-    `tile_cull` builds a 16×16 px tile grid in compute (8×8 threads sampling
-    4×4 depth samples, up to 96 lights per tile, `TILE_STRIDE` = 97 shared
-    with `gfx/frame.rs`); `legacy_lighting_fs` evaluates the tile grid's
-    lights, ambient/hemisphere and the light map (floor and corner occlusion),
-    glass, the film shoulder, portal haze and fog after the sRGB encode into
-    `legacy_scene` (RGBA8); a forward pass draws transparents, sprites, points
-    and lines over that scene with depth testing against the opaque depth,
-    Lambert/Phong draws reading their per-draw light list from buffer 6;
-    `legacy_composite_fs` applies an FXAA edge resolve, the grade and CSS
-    colour filter;
+    floor height, specular strength, beyond distance) plus Depth32Float, with
+    micro relief from a colour map's luminance added to the normal for opaque
+    mapped surfaces; `tile_cull` builds a 16×16 px tile grid in compute (8×8
+    threads sampling 4×4 depth samples, up to 96 lights per tile,
+    `TILE_STRIDE` = 97 shared with `gfx/frame.rs`); when SSAO is on,
+    `ssao_main` and `ssao_blur` darken the indirect diffuse light (the
+    geometric normal for the light map, hemisphere and corner occlusion is
+    reconstructed from depth, so the micro relief never shifts those samples);
+    `legacy_lighting_fs` evaluates the tile grid's lights (Lambert diffuse,
+    energy-normalized GGX specular for Phong, ambient specular from the
+    hemisphere/light map along the reflected view), glass, the film shoulder,
+    portal haze and fog after the sRGB encode into `legacy_lit` (RGBA8);
+    `legacy_ssr_fs` traces glossy opaque Phong pixels (glazed tile, wet floors,
+    paint, chrome, props) through the depth buffer and blends the reflection
+    from `legacy_lit` into `legacy_scene` when SSR is on; a forward pass draws
+    transparents, sprites, points and lines over that scene with depth testing
+    against the opaque depth, Lambert/Phong draws reading their per-draw light
+    list from buffer 6 and translucent Phong surfaces (the pool's water) taking
+    the same screen-space reflection; `legacy_composite_fs` applies an FXAA
+    edge resolve, the grade and CSS colour filter; mipmapped linear textures
+    are sampled with at least 8× anisotropy;
     `overlay.metal` draws the HUD layers with per-op blend modes computed in
     the fragment shader (overlay images are uploaded and cached by id and
     version). The facade's scene preparation, surface formulas, patches, light

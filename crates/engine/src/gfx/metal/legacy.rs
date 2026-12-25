@@ -674,12 +674,13 @@ impl MetalBackend {
         prep: &LegacyPrepared,
         target: &ProtocolObject<dyn MTLTexture>,
         composite_pipe: &Pipe,
-    ) -> Result<(u32, u64, u64, u64), GfxError> {
+    ) -> Result<(u32, u64, u64, u64, u32), GfxError> {
         let p = self.passes.as_ref().ok_or_else(|| GfxError::Backend("pass textures missing".into()))?;
         let mut calls = 0u32;
         let mut triangles = 0u64;
         let mut points = 0u64;
         let mut lines = 0u64;
+        let mut passes = 0u32;
 
         // 1. Opaque G-buffer (albedo, normal, emissive, spec, aux) + depth.
         {
@@ -722,6 +723,7 @@ impl MetalBackend {
             }
             enc.endEncoding();
         }
+        passes += 1;
 
         // 2. Tile light culling on the opaque depth buffer.
         compute_dispatch(cb, &self.pipes.tile_cull, (frame.tiles_x, frame.tiles_y), (8, 8), |enc| unsafe {
@@ -730,9 +732,32 @@ impl MetalBackend {
             enc.setBuffer_offset_atIndex(Some(&self.grid_buf), 0, 2);
             enc.setTexture_atIndex(Some(&*p.depth), 0);
         })?;
+        passes += 1;
 
-        // 3. Deferred lighting into the encoded scene buffer.
-        fs_pass(cb, &self.pipes.legacy_lighting, &p.legacy_scene, MTLLoadAction::DontCare, |enc| {
+        // 2b. Screen-space ambient occlusion and its bilateral blur.
+        let ssao_on = frame.settings.ssao && frame.settings.post.ssao_intensity > 0.0;
+        if ssao_on {
+            let groups = (frame.width.div_ceil(8), frame.height.div_ceil(8));
+            compute_dispatch(cb, &self.pipes.ssao, groups, (8, 8), |enc| unsafe {
+                enc.setBytes_length_atIndex(bytes_ptr(&prep.frame_u), FRAME_U_SIZE, 0);
+                enc.setTexture_atIndex(Some(&*p.depth), 0);
+                enc.setTexture_atIndex(Some(&*p.normal), 1);
+                enc.setTexture_atIndex(Some(&*p.ao), 2);
+            })?;
+            compute_dispatch(cb, &self.pipes.ssao_blur, groups, (8, 8), |enc| unsafe {
+                enc.setBytes_length_atIndex(bytes_ptr(&prep.frame_u), FRAME_U_SIZE, 0);
+                enc.setTexture_atIndex(Some(&*p.depth), 0);
+                enc.setTexture_atIndex(Some(&*p.ao), 1);
+                enc.setTexture_atIndex(Some(&*p.ao_blur), 2);
+            })?;
+            passes += 2;
+        }
+
+        // 3. Deferred lighting into the lit scene buffer (or the scene buffer
+        // itself when no reflection pass follows).
+        let ssr_on = frame.settings.ssr && frame.settings.post.ssr_intensity > 0.0;
+        let lit_tex = if ssr_on { &p.legacy_lit } else { &p.legacy_scene };
+        fs_pass(cb, &self.pipes.legacy_lighting, lit_tex, MTLLoadAction::DontCare, |enc| {
             unsafe {
                 enc.setFragmentBytes_length_atIndex(bytes_ptr(&prep.frame_u), FRAME_U_SIZE, 2);
                 enc.setFragmentBuffer_offset_atIndex(Some(&self.lights_buf), 0, 0);
@@ -745,11 +770,34 @@ impl MetalBackend {
                 enc.setFragmentTexture_atIndex(Some(&*p.legacy_spec), 4);
                 enc.setFragmentTexture_atIndex(Some(&*p.legacy_aux), 5);
                 enc.setFragmentTexture_atIndex(Some(&*prep.ll_tex), 6);
+                let ao_tex = if ssao_on { &*p.ao_blur } else { &*self.white };
+                enc.setFragmentTexture_atIndex(Some(ao_tex), 7);
                 enc.setFragmentSamplerState_atIndex(Some(&*prep.ll_sampler), 0);
                 enc.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
             }
             Ok(())
         })?;
+        passes += 1;
+
+        // 3b. Screen-space reflections from the lit scene into the scene buffer.
+        if ssr_on {
+            fs_pass(cb, &self.pipes.legacy_ssr, &p.legacy_scene, MTLLoadAction::DontCare, |enc| {
+                unsafe {
+                    enc.setFragmentBytes_length_atIndex(bytes_ptr(&prep.frame_u), FRAME_U_SIZE, 0);
+                    enc.setFragmentBuffer_offset_atIndex(Some(&self.mat_table_buf), 0, 1);
+                    enc.setFragmentTexture_atIndex(Some(&*p.depth), 0);
+                    enc.setFragmentTexture_atIndex(Some(&*p.normal), 1);
+                    enc.setFragmentTexture_atIndex(Some(&*p.emissive), 2);
+                    enc.setFragmentTexture_atIndex(Some(&*p.legacy_spec), 3);
+                    enc.setFragmentTexture_atIndex(Some(&*p.legacy_aux), 4);
+                    enc.setFragmentTexture_atIndex(Some(&*p.legacy_lit), 5);
+                    enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 0);
+                    enc.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
+                }
+                Ok(())
+            })?;
+            passes += 1;
+        }
 
         // 4. Forward pass: transparents, sprites, points and lines over the lit scene.
         {
@@ -770,6 +818,10 @@ impl MetalBackend {
                 enc.setVertexBytes_length_atIndex(bytes_ptr(&prep.frame_u), FRAME_U_SIZE, 2);
                 enc.setFragmentBytes_length_atIndex(bytes_ptr(&prep.frame_u), FRAME_U_SIZE, 2);
                 enc.setFragmentBuffer_offset_atIndex(Some(&self.lights_buf), 0, 0);
+                enc.setFragmentTexture_atIndex(Some(&*p.depth), 3);
+                let lit_tex = if ssr_on { &*p.legacy_lit } else { &*self.white };
+                enc.setFragmentTexture_atIndex(Some(lit_tex), 4);
+                enc.setFragmentSamplerState_atIndex(Some(&self.lin_clamp), 3);
             }
             for d in &prep.forward {
                 let Some(pipe) = &d.pipeline else {
@@ -784,6 +836,7 @@ impl MetalBackend {
             }
             enc.endEncoding();
         }
+        passes += 1;
 
         // 5. Grade + CSS filter composite into the output texture.
         {
@@ -805,7 +858,8 @@ impl MetalBackend {
             }
             enc.endEncoding();
         }
-        Ok((calls, triangles, points, lines))
+        passes += 1;
+        Ok((calls, triangles, points, lines, passes))
     }
 
     fn prepare_overlays(
@@ -912,7 +966,7 @@ impl MetalBackend {
         let composite = self.composite_pipe(fmt_code)?;
         self.flush_mips()?;
         let cb = self.queue.commandBuffer().ok_or_else(|| GfxError::Backend("no command buffer".into()))?;
-        let (calls, triangles, points, lines) = self.encode_legacy_scene(&cb, frame, &prep, &target_tex, &composite)?;
+        let (calls, triangles, points, lines, passes) = self.encode_legacy_scene(&cb, frame, &prep, &target_tex, &composite)?;
         cb.commit();
         cb.waitUntilCompleted();
         cb_error(&cb)?;
@@ -927,7 +981,7 @@ impl MetalBackend {
             lights: frame.lights.local.len() as u32,
             shadow_maps: 0,
             particles: 0,
-            passes: 5,
+            passes,
             programs: self.program_count,
         })
     }
@@ -974,15 +1028,16 @@ impl MetalBackend {
             if overlays.is_empty() { Vec::new() } else { self.prepare_overlays(overlays, out_w, out_h, &scene_tex, fmt_code)? };
         self.flush_mips()?;
         let cb = self.queue.commandBuffer().ok_or_else(|| GfxError::Backend("no command buffer".into()))?;
-        let (calls, triangles, points, lines) = self.encode_legacy_scene(&cb, frame, &prep, external, &composite)?;
+        let (calls, triangles, points, lines, passes) = self.encode_legacy_scene(&cb, frame, &prep, external, &composite)?;
+        let mut passes = passes;
         if !overlay_ops.is_empty() {
             self.encode_overlay_pass(&cb, external, &overlay_ops)?;
+            passes += 1;
         }
         cb.commit();
         cb.waitUntilCompleted();
         cb_error(&cb)?;
         let gpu_ms = (cb.GPUEndTime() - cb.GPUStartTime()) * 1000.0;
-        let passes = if overlay_ops.is_empty() { 5 } else { 6 };
         Ok(FrameStats {
             frame_ms: started.elapsed().as_secs_f64() * 1000.0,
             gpu_ms,

@@ -54,10 +54,13 @@ fragment LegacyGBufOut legacy_gbuf_fs(LegacyFIn in [[stage_in]], bool front [[fr
     }
 
     float4 diffuseColor = M.base_color;
+    float3 mapColor = float3(1.0);
     if (has_map) {
         float2 uv = in.uv;
         if (flip_y) uv.y = 1.0 - uv.y;
-        diffuseColor *= map.sample(mapS, uv);
+        float4 mapSample = map.sample(mapS, uv);
+        mapColor = mapSample.rgb;
+        diffuseColor *= mapSample;
     }
     if (vc == 3 || inst_color) diffuseColor.rgb *= in.color.rgb;
     if (vc == 4) diffuseColor *= in.color;
@@ -123,6 +126,22 @@ fragment LegacyGBufOut legacy_gbuf_fs(LegacyFIn in [[stage_in]], bool front [[fr
             float3 R1 = cross(sY, normal), R2 = cross(normal, sX);
             float fDet = dot(sX, R1) * faceDirection;
             float3 grad = sign(fDet) * (rel * dHdxy.x * R1 + rel * dHdxy.y * R2);
+            normal = normalize(abs(fDet) * normal - grad);
+        }
+        if ((patch == 0 || patch == 1) && has_map && !flat && !(patch == 1 && has_bump)) {
+            // Micro relief: the colour map's own luminance is the height field, so
+            // grout, grain and seams catch the light without a second texture. It
+            // fades once a texel shrinks under a pixel (where the gradient would
+            // only be mip noise).
+            float lum = dot(mapColor, float3(0.2126, 0.7152, 0.0722));
+            float2 fw = fwidth(in.uv) * float2(float(map.get_width()), float(map.get_height()));
+            float rel = 1.0 - smoothstep(0.75, 2.25, max(fw.x, fw.y));
+            float2 dHdxy = (1.15 * rel) * float2(dfdx(lum), dfdy(lum));
+            float3 surf = -in.viewPos;
+            float3 sX = normalize(dfdx(surf)), sY = normalize(dfdy(surf));
+            float3 R1 = cross(sY, normal), R2 = cross(normal, sX);
+            float fDet = dot(sX, R1) * faceDirection;
+            float3 grad = sign(fDet) * (dHdxy.x * R1 + dHdxy.y * R2);
             normal = normalize(abs(fDet) * normal - grad);
         }
         if (patch == 3) {
@@ -212,6 +231,7 @@ fragment float4 legacy_lighting_fs(FsIn in [[stage_in]],
     texture2d<float, access::read> g_spec [[texture(4)]],
     texture2d<float, access::read> g_aux [[texture(5)]],
     texture2d<float> llMap [[texture(6)]],
+    texture2d<float, access::read> ao_tex [[texture(7)]],
     sampler llS [[sampler(0)]])
 {
     uint2 px = min(uint2(in.pos.xy), uint2(F.counts2.y - 1u, F.counts2.z - 1u));
@@ -241,6 +261,13 @@ fragment float4 legacy_lighting_fs(FsIn in [[stage_in]],
     bool beyond = portal && d4.w >= 0.0;
     float3 outgoing;
     float alpha = d0.a;
+    // The surface's geometric normal from the depth buffer (derivatives taken
+    // in uniform flow): micro relief perturbs wN for direct light and
+    // reflections, but the light map and corner shading must see the real
+    // surface or their samples shift across bright tiles.
+    float3 rawGN = cross(dfdx(P), dfdy(P));
+    float gLen = length(rawGN);
+    float3 gN = gLen > 1e-12 ? rawGN / gLen : float3(0.0);
     if (d2.a > 0.5) {
         float3 diff = d0.rgb;
         float3 totalEmissive = d2.rgb;
@@ -248,6 +275,14 @@ fragment float4 legacy_lighting_fs(FsIn in [[stage_in]],
         float shin = d3.a;
         float specularStrength = d4.z;
         float3 wN = normalize(d1.xyz);
+        if (gLen <= 1e-12) {
+            gN = wN;
+        } else {
+            if (dot(gN, wN) < 0.0) gN = -gN;
+            if (dot(gN, wN) < 0.3) gN = wN;
+        }
+        float occ = 1.0;
+        if ((F.counts2.w & 2u) != 0u) occ = mix(1.0, ao_tex.read(px).r, 0.9);
         float3 directDiffuse = float3(0.0), directSpecular = float3(0.0);
         if (!beyond) {
             uint2 tile = px / 16u;
@@ -274,20 +309,21 @@ fragment float4 legacy_lighting_fs(FsIn in [[stage_in]],
                 directDiffuse += irr * BRDF_Lambert(diff);
                 if (shadingId == 3) {
                     float3 viewDir = normalize(F.eye_time.xyz - P);
-                    directSpecular += irr * BRDF_BlinnPhong(Ldir, viewDir, wN, spec, shin) * specularStrength;
+                    directSpecular += irr * BRDF_LegacyGGX(Ldir, viewDir, wN, spec, shin) * specularStrength;
                 }
             }
         }
-        float3 irradiance = F.ambient_extra.rgb + mix(F.ambient_ground.rgb, F.ambient_sky.rgb, 0.5 * dot(wN, F.hemi_dir.xyz) + 0.5);
+        float3 irradiance = F.ambient_extra.rgb + mix(F.ambient_ground.rgb, F.ambient_sky.rgb, 0.5 * dot(gN, F.hemi_dir.xyz) + 0.5);
         float aoCorner = 1.0;
         float floorY = d4.y;
         float floorK = 1.0;
+        float llK = 0.0;
         if (beyond) {
-            irradiance = mix(M.portal[3].rgb * 0.3, M.portal[3].rgb, 0.5 * wN.y + 0.5);
+            irradiance = mix(M.portal[3].rgb * 0.3, M.portal[3].rgb, 0.5 * gN.y + 0.5);
         } else if (F.ll_params.x > 0.5) {
-            float4 llO = llAt(P + wN * 0.8, F, llMap, llS);
-            float llK = llO.r * F.ll_params.y;
-            irradiance += (1.0 - llK) * (F.ll_amb.rgb + mix(F.ll_gnd.rgb, F.ll_sky.rgb, 0.5 * wN.y + 0.5));
+            float4 llO = llAt(P + gN * 0.8, F, llMap, llS);
+            llK = llO.r * F.ll_params.y;
+            irradiance += (1.0 - llK) * (F.ll_amb.rgb + mix(F.ll_gnd.rgb, F.ll_sky.rgb, 0.5 * gN.y + 0.5));
             bool gaps = F.ll_params.w > 0.5;
             float have = gaps ? llO.b : 1.0;
             float floorCode = llO.a * 255.0 / max(have, 1.0 / 255.0);
@@ -303,7 +339,7 @@ fragment float4 legacy_lighting_fs(FsIn in [[stage_in]],
             }
             if (patch <= 2 && F.ll_look.y > 0.0) {
                 float open = smoothstep(0.0, 1.0, llO.g);
-                float under = 1.0 - smoothstep(0.3, 0.8, abs(wN.y));
+                float under = 1.0 - smoothstep(0.3, 0.8, abs(gN.y));
                 float toCeil = llO.b * 10.0 - P.y;
                 float top = mix(1.0, smoothstep(-0.05, 0.6, toCeil), under);
                 aoCorner = mix(1.0, mix(0.45, 1.0, open) * mix(0.6, 1.0, top), F.ll_look.y);
@@ -313,10 +349,25 @@ fragment float4 legacy_lighting_fs(FsIn in [[stage_in]],
         if (patch <= 2) {
             float overFloor = P.y - floorY;
             ao = mix(0.55, 1.0, max(smoothstep(0.0, 0.45, overFloor), smoothstep(0.0, 0.25, -overFloor)));
-            ao = mix(1.0, ao, F.ll_look.x * floorK * (1.0 - smoothstep(0.3, 0.8, wN.y)));
+            ao = mix(1.0, ao, F.ll_look.x * floorK * (1.0 - smoothstep(0.3, 0.8, gN.y)));
         }
-        float3 indirectDiffuse = irradiance * BRDF_Lambert(diff) * ao * aoCorner;
-        outgoing = directDiffuse + indirectDiffuse + directSpecular + totalEmissive;
+        float3 indirectDiffuse = irradiance * BRDF_Lambert(diff) * ao * aoCorner * occ;
+        // Glossy ambient: the hemisphere/light map seen along the reflected view
+        // ray, Fresnel-weighted and held back on rough surfaces, so glazed tile,
+        // paint and props carry the place's light in their sheen.
+        float3 ambientSpec = float3(0.0);
+        if (shadingId == 3 && !beyond) {
+            float3 viewDir = normalize(F.eye_time.xyz - P);
+            float NdotV = saturate(dot(wN, viewDir));
+            float rough = legacy_roughness(shin);
+            float3 F0 = spec * specularStrength;
+            float3 Fs = F0 + (max(float3(1.0 - rough), F0) - F0) * pow(1.0 - NdotV, 5.0);
+            float3 R = reflect(-viewDir, wN);
+            float3 env = (1.0 - llK) * (F.ll_amb.rgb + mix(F.ll_gnd.rgb, F.ll_sky.rgb, 0.5 * R.y + 0.5));
+            env += F.ambient_extra.rgb * 0.35 + mix(F.ambient_ground.rgb, F.ambient_sky.rgb, 0.5 * R.y + 0.5);
+            ambientSpec = env * Fs * ((1.0 - 0.65 * rough) * ao * aoCorner * occ * 0.6);
+        }
+        outgoing = directDiffuse + indirectDiffuse + directSpecular + totalEmissive + ambientSpec;
         if (patch == 4) {
             float3 over = max(outgoing - 0.5, 0.0);
             outgoing = min(outgoing, 0.5) + 0.143 * log(1.0 + over / 0.143);
@@ -341,7 +392,72 @@ fragment float4 legacy_lighting_fs(FsIn in [[stage_in]],
     return float4(col.rgb, 1.0);
 }
 
-fragment float4 legacy_forward_fs(LegacyFIn in [[stage_in]], bool front [[front_facing]], float2 pc [[point_coord]],
+// Screen-space mirror trace through the opaque depth buffer, shared by the
+// opaque SSR pass and the forward pass's translucent Phong surfaces. Returns
+// the linear reflection to add to the lit colour (zero on a miss).
+static inline float3 legacy_ssr_reflect(constant FrameU& F, float3 P, float3 N, float3 V, float3 specular, float rough, float2 frag_xy,
+    depth2d<float, access::read> depth_tex, texture2d<float> scene_tex, sampler lin_samp)
+{
+    float intensity = F.ssr_ssao.x;
+    if ((F.counts2.w & 4u) == 0u || intensity <= 0.0) return float3(0.0);
+    float gloss = 1.0 - rough;
+    float weight = smoothstep(0.42, 0.62, gloss);
+    if (weight <= 0.002) return float3(0.0);
+    if (max(specular.r, max(specular.g, specular.b)) < 0.012) return float3(0.0);
+    float NdotV = max(dot(N, V), 1e-4);
+    float3 F0 = specular;
+    float3 Fs = F0 + (max(float3(1.0 - rough), F0) - F0) * pow(1.0 - NdotV, 5.0);
+    float3 R = reflect(-V, N);
+    float2 px = floor(frag_xy);
+    float j = interleaved_gradient_noise(px);
+    float3 up_axis = abs(N.y) < 0.99 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0);
+    float3 T = normalize(cross(up_axis, N));
+    float3 B = cross(N, T);
+    float spread = rough * 0.22;
+    R = normalize(R + (T * (fract(j * 7.31) - 0.5) + B * (fract(j * 13.7) - 0.5)) * spread);
+    float3 origin = P + N * (0.03 + 0.02 * j);
+    float max_dist = 6.0 + 12.0 * gloss;
+    float t = 0.05 + 0.04 * fract(j * 5.7);
+    float step_len = 0.07;
+    float2 hit_uv = float2(0.0);
+    bool hit = false;
+    float hit_t = 0.0;
+    uint fw = F.counts2.y;
+    uint fh = F.counts2.z;
+    for (int i = 0; i < 32; i++) {
+        float3 S = origin + R * t;
+        float4 clip = F.proj * (F.view * float4(S, 1.0));
+        if (clip.w <= 0.0) break;
+        float3 ndc = clip.xyz / clip.w;
+        float2 suv = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+        if (suv.x < 0.01 || suv.x > 0.99 || suv.y < 0.01 || suv.y > 0.99) break;
+        uint2 sp = min(uint2(suv * float2(float(fw), float(fh))), uint2(fw - 1u, fh - 1u));
+        float sd = depth_tex.read(sp);
+        if (sd < 0.999999) {
+            float3 SP = world_from_uv_depth(F.inv_view_proj, suv, sd);
+            float3 Sv = (F.view * float4(S, 1.0)).xyz;
+            float3 SPv = (F.view * float4(SP, 1.0)).xyz;
+            float diff_z = SPv.z - Sv.z;
+            if (diff_z > 0.02 && diff_z < 0.3 + t * 0.12) {
+                hit = true;
+                hit_uv = suv;
+                hit_t = t;
+                break;
+            }
+        }
+        t += step_len;
+        step_len *= 1.11;
+        if (t > max_dist) break;
+    }
+    if (!hit) return float3(0.0);
+    float edge = smoothstep(0.0, 0.08, hit_uv.x) * (1.0 - smoothstep(0.92, 1.0, hit_uv.x)) * smoothstep(0.0, 0.08, hit_uv.y) * (1.0 - smoothstep(0.92, 1.0, hit_uv.y));
+    float fade = 1.0 - saturate(hit_t / max_dist);
+    float w = weight * fade * edge * intensity;
+    float3 refl = srgbEOTF(scene_tex.sample(lin_samp, hit_uv).rgb);
+    return refl * Fs * w;
+}
+
+fragment float4 legacy_forward_fs(LegacyFIn in [[stage_in]], bool front [[front_facing]], float2 pc [[point_coord]], float4 fragPos [[position]],
     constant FrameU& F [[buffer(2)]],
     constant MaterialU& M [[buffer(5)]],
     device const GpuLight* lights [[buffer(0)]],
@@ -349,9 +465,12 @@ fragment float4 legacy_forward_fs(LegacyFIn in [[stage_in]], bool front [[front_
     texture2d<float> map [[texture(0)]],
     texture2d<float> llMap [[texture(1)]],
     texture2d<float> bump [[texture(2)]],
+    depth2d<float, access::read> depth_tex [[texture(3)]],
+    texture2d<float> scene_tex [[texture(4)]],
     sampler mapS [[sampler(0)]],
     sampler llS [[sampler(1)]],
-    sampler bumpS [[sampler(2)]])
+    sampler bumpS [[sampler(2)]],
+    sampler lin_samp [[sampler(3)]])
 {
     int patch = int(M.flags0.y + 0.5);
     bool has_map = (M.bits.x & 1u) != 0u;
@@ -537,7 +656,7 @@ fragment float4 legacy_forward_fs(LegacyFIn in [[stage_in]], bool front [[front_
             float dotNL = saturate(dot(wN, Ldir));
             float3 irr = dotNL * Lcol;
             directDiffuse += irr * BRDF_Lambert(diff);
-            if (kind == 2) directSpecular += irr * BRDF_BlinnPhong(Ldir, worldViewDir, wN, spec, shin) * specularStrength;
+            if (kind == 2) directSpecular += irr * BRDF_LegacyGGX(Ldir, worldViewDir, wN, spec, shin) * specularStrength;
         }
         float3 irradiance = F.ambient_extra.rgb + mix(F.ambient_ground.rgb, F.ambient_sky.rgb, 0.5 * dot(wN, F.hemi_dir.xyz) + 0.5);
         float aoCorner = 1.0;
@@ -578,6 +697,12 @@ fragment float4 legacy_forward_fs(LegacyFIn in [[stage_in]], bool front [[front_
         }
         float3 indirectDiffuse = irradiance * BRDF_Lambert(diff) * ao * aoCorner;
         outgoing = directDiffuse + indirectDiffuse + directSpecular + totalEmissive;
+        // Translucent Phong surfaces (the pool's water, a bottle's glass) reflect
+        // the opaque room in front of them through the screen-space trace.
+        if (kind == 2 && !opaque && patch == 0 && !beyond && max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) > 0.02) {
+            float3 add = legacy_ssr_reflect(F, Pw, wN, worldViewDir, spec * specularStrength, legacy_roughness(shin), fragPos.xy, depth_tex, scene_tex, lin_samp);
+            outgoing += add / max(diffuseColor.a, 0.1);
+        }
         if (patch == 9) {
             float cosT = saturate(abs(dot(geometryNormal, geometryViewDir)));
             float fr = M.patch[3].y + (1.0 - M.patch[3].y) * pow(1.0 - cosT, 5.0);
@@ -615,6 +740,50 @@ fragment float4 legacy_forward_fs(LegacyFIn in [[stage_in]], bool front [[front_
         col.rgb = mix(col.rgb, fogCol, fogFactor);
     }
     return col;
+}
+
+// Screen-space reflections for the legacy surface model: a mirror ray walked
+// through the opaque depth buffer from every glossy Phong pixel (glazed tile,
+// wet floors, paint, chrome), tinted by the material's specular colour and
+// Fresnel, added to the lit scene. Pixels that do not reflect are copied whole.
+fragment float4 legacy_ssr_fs(FsIn in [[stage_in]],
+    constant FrameU& F [[buffer(0)]],
+    device const MaterialU* mats [[buffer(1)]],
+    depth2d<float, access::read> depth_tex [[texture(0)]],
+    texture2d<float, access::read> g_normal [[texture(1)]],
+    texture2d<float, access::read> g_emissive [[texture(2)]],
+    texture2d<float, access::read> g_spec [[texture(3)]],
+    texture2d<float, access::read> g_aux [[texture(4)]],
+    texture2d<float> scene_tex [[texture(5)]],
+    sampler lin_samp [[sampler(0)]])
+{
+    uint2 px = min(uint2(in.pos.xy), uint2(F.counts2.y - 1u, F.counts2.z - 1u));
+    float2 uv = (float2(px) + 0.5) * F.viewport.zw;
+    float3 base = scene_tex.sample(lin_samp, uv).rgb;
+    if ((F.counts2.w & 4u) == 0u || F.ssr_ssao.x <= 0.0) return float4(base, 1.0);
+    float depth = depth_tex.read(px);
+    if (depth >= 0.999999) return float4(base, 1.0);
+    if (g_emissive.read(px).a <= 0.5) return float4(base, 1.0);
+    float4 aux = g_aux.read(px);
+    if (aux.w >= 0.0) return float4(base, 1.0);
+    uint slot = uint(aux.x + 0.5);
+    if (slot >= uint(F.style.y)) return float4(base, 1.0);
+    MaterialU M = mats[slot];
+    int shadingId = int(M.flags0.x + 0.5);
+    if (shadingId != 3) return float4(base, 1.0);
+    int patch = int(M.flags0.y + 0.5);
+    if (patch == 3 || patch == 5 || patch == 6 || patch == 8 || patch == 9) return float4(base, 1.0);
+    float4 sp = g_spec.read(px);
+    float3 specular = sp.rgb * aux.z;
+    float rough = legacy_roughness(sp.a);
+    if ((1.0 - rough) <= 0.42) return float4(base, 1.0);
+    float3 P = world_from_uv_depth(F.inv_view_proj, uv, depth);
+    float3 N = normalize(g_normal.read(px).xyz);
+    float3 V = normalize(F.eye_time.xyz - P);
+    float3 add = legacy_ssr_reflect(F, P, N, V, specular, rough, float2(px) + 0.5, depth_tex, scene_tex, lin_samp);
+    if (add.r + add.g + add.b <= 0.0) return float4(base, 1.0);
+    float3 cur = srgbEOTF(base) + add;
+    return float4(srgbOETF(min(cur, float3(1.0))), 1.0);
 }
 
 static inline float3 legacy_grade(float3 c, float2 uv, float aspect) {

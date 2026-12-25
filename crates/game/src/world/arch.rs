@@ -145,6 +145,18 @@ impl Game {
         if let Some(t) = self.surfaces.photo_tint(kind, g) {
             m.m().color.set_rgb(t, t, t);
         }
+        // Glazed pool tile: a pale ceramic glaze over the same surface, with a
+        // tight highlight and reflections (the legacy surface model's Phong
+        // kind) where the other painted architecture stays matte Lambert.
+        if kind == "tile" {
+            let mut mm = m.m();
+            if mm.kind == MatKind::Lambert {
+                mm.kind = MatKind::Phong;
+                mm.specular = Color::hex(0x3a3732);
+                mm.shininess = 100.0;
+                mm.version += 1;
+            }
+        }
         self.arch_mats.insert(key.to_string(), m.clone());
         m
     }

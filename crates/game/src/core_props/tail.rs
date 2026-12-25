@@ -593,8 +593,19 @@ impl Game {
         pool_tint.rotation().x = -PI / 2.0;
         pool_tint.set_pos(pcx, water_y - 0.03, pcz);
         self.world.add(&pool_tint);
-        // water surface: still, chlorinated, greyed by the room's light, a faint glow so it reads in the dark
-        let water_mat = lambert!({ color: 0x527f88, emissive: 0x0b181c, transparent: true, opacity: 0.62, side: DoubleSide });
+        // water surface: still, chlorinated, greyed by the room's light, a faint
+        // glow so it reads in the dark; the Phong kind gives it the screen-space
+        // reflection of the room and the lamps' glints (the legacy pass reflects
+        // translucent Phong surfaces too)
+        let water_mat = phong!({
+            color: 0x527f88,
+            emissive: 0x0b181c,
+            specular: 0x4e5458,
+            shininess: 160,
+            transparent: true,
+            opacity: 0.62,
+            side: DoubleSide
+        });
         let water = mesh(plane_geo!(pool_width, pool_depth, 24, 24), water_mat);
         water.rotation().x = -PI / 2.0;
         water.set_pos(pcx, water_y, pcz);

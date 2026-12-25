@@ -563,6 +563,9 @@ fn lobby(surfaces: &mut Surfaces, props: &mut Props, seed: u64) -> SetScene {
         fog_density: 0.022,
         fog_anisotropy: 0.55,
         fog_max_distance: 26.0,
+        ambient: [0.0, 0.0, 0.0],
+        hemisphere_dir: [0.0, 1.0, 0.0],
+        light_map: None,
     };
     let post = PostSettings {
         exposure: 1.18,
@@ -773,6 +776,9 @@ fn facility(surfaces: &mut Surfaces, props: &mut Props, seed: u64) -> SetScene {
         fog_density: 0.038,
         fog_anisotropy: 0.72,
         fog_max_distance: 24.0,
+        ambient: [0.0, 0.0, 0.0],
+        hemisphere_dir: [0.0, 1.0, 0.0],
+        light_map: None,
     };
     let post = PostSettings {
         exposure: 1.25,
@@ -891,6 +897,9 @@ fn materials(surfaces: &mut Surfaces, props: &mut Props, seed: u64) -> SetScene 
         fog_density: 0.008,
         fog_anisotropy: 0.5,
         fog_max_distance: 28.0,
+        ambient: [0.0, 0.0, 0.0],
+        hemisphere_dir: [0.0, 1.0, 0.0],
+        light_map: None,
     };
     let post = PostSettings {
         exposure: 1.25,
@@ -1040,6 +1049,9 @@ fn gallery(surfaces: &mut Surfaces, props: &mut Props, seed: u64) -> SetScene {
         fog_density: 0.024,
         fog_anisotropy: 0.55,
         fog_max_distance: 25.0,
+        ambient: [0.0, 0.0, 0.0],
+        hemisphere_dir: [0.0, 1.0, 0.0],
+        light_map: None,
     };
     let post = PostSettings {
         exposure: 1.16,

@@ -274,7 +274,10 @@ impl Renderer {
                 );
             let nearest = matches!(tt.mag_filter, Filter::Nearest | Filter::NearestMipmapNearest | Filter::NearestMipmapLinear);
             let mip_nearest = matches!(tt.min_filter, Filter::LinearMipmapNearest | Filter::NearestMipmapNearest);
-            let anisotropy = tt.anisotropy.clamp(1, 16);
+            // Mipmapped surfaces get at least 8x anisotropic filtering: the rooms
+            // are looked along long grazing floors and walls, where trilinear
+            // alone smears their grain and grout lines.
+            let anisotropy = if mipmaps && !nearest { tt.anisotropy.clamp(1, 16).max(8) } else { tt.anisotropy.clamp(1, 16) };
             (tt.id, tt.image.clone(), address, address_code, mipmaps, nearest, mip_nearest, anisotropy, srgb)
         };
         crate::texture::resolve(&img_rc);
@@ -965,11 +968,11 @@ impl Renderer {
         };
         let settings = gfx::FrameSettings {
             environment: env,
-            post: gfx::PostSettings::default(),
+            post: gfx::PostSettings { ssr_intensity: 0.5, ..gfx::PostSettings::default() },
             time: 0.0,
             shadows: false,
-            ssao: false,
-            ssr: false,
+            ssao: true,
+            ssr: true,
             volumetric_fog: false,
             shadow_resolution: 256,
             style: gfx::FrameStyle::Legacy,

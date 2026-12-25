@@ -7,6 +7,9 @@
 static inline float3 srgbOETF(float3 v) {
     return select(pow(v, float3(0.41666)) * 1.055 - float3(0.055), v * 12.92, v <= float3(0.0031308));
 }
+static inline float3 srgbEOTF(float3 v) {
+    return select(pow((v + float3(0.055)) / 1.055, float3(2.4)), v / 12.92, v <= float3(0.04045));
+}
 static inline float3 legacy_background_oetf(float3 x) {
     return float3(x.r < 0.0031308 ? x.r * 12.92 : 1.055 * pow(x.r, 0.41666) - 0.055,
                   x.g < 0.0031308 ? x.g * 12.92 : 1.055 * pow(x.g, 0.41666) - 0.055,
@@ -24,13 +27,32 @@ static inline float3 F_Schlick(float3 f0, float f90, float dotVH) {
     float fresnel = exp2((-5.55473 * dotVH - 6.98316) * dotVH);
     return f0 * (1.0 - fresnel) + (f90 * fresnel);
 }
-static inline float3 BRDF_BlinnPhong(float3 L, float3 V, float3 N, float3 spec, float shin) {
+// Linear (perceptual) roughness of the GGX lobe matching a legacy Phong
+// exponent n: the standard GGX alpha = sqrt(2 / (n + 2)), squared back to the
+// roughness the distribution takes (alpha = roughness^2). Glossy things stay
+// glossy, matte stay matte, with the lobe's width the Phong exponent asked for.
+static inline float legacy_roughness(float shin) {
+    return clamp(sqrt(sqrt(2.0 / (max(shin, 1.0) + 2.0))), 0.05, 1.0);
+}
+// The legacy surface model's highlight: energy-shaped GGX (distribution,
+// Smith visibility, Schlick Fresnel), replacing the old Blinn-Phong lobe.
+// The caller multiplies by the light's N.L irradiance, as for BRDF_Lambert.
+static inline float3 BRDF_LegacyGGX(float3 L, float3 V, float3 N, float3 spec, float shin) {
+    float dotNL = saturate(dot(N, L));
+    if (dotNL <= 0.0) return float3(0.0);
     float3 H = normalize(L + V);
     float dotNH = saturate(dot(N, H));
     float dotVH = saturate(dot(V, H));
-    float3 F = F_Schlick(spec, 1.0, dotVH);
-    float D = 0.3183098861837907 * (shin * 0.5 + 1.0) * pow(dotNH, shin);
-    return F * (0.25 * D);
+    float dotNV = max(dot(N, V), 1e-4);
+    float rough = legacy_roughness(shin);
+    float a = rough * rough;
+    float D = distribution_ggx(dotNH, a);
+    float Vis = visibility_smith(dotNV, dotNL, a);
+    float3 F = fresnel_schlick(dotVH, spec);
+    // Held to the old Blinn-Phong lobe's peak energy (which carried a 0.25
+    // normalization): the highlights over the tunnel's wet tile and the props'
+    // specular were tuned against it, and GGX's raw D*Vis*F is about 4x hotter.
+    return D * Vis * F * 0.25;
 }
 static inline float3 inverseTransformDirection(float3 dir, float4x4 m) {
     return normalize((float4(dir, 0.0) * m).xyz);

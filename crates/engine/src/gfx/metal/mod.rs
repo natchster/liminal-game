@@ -324,6 +324,7 @@ struct Pipelines {
     composite: Pipe,
     legacy_gbuffer: Pipe,
     legacy_lighting: Pipe,
+    legacy_ssr: Pipe,
     legacy_composite: Pipe,
     tile_cull: CompPipe,
     ssao: CompPipe,
@@ -355,6 +356,7 @@ impl Pipelines {
                 false,
             )?,
             legacy_lighting: render_pipe(device, lib, "fullscreen_vs", "legacy_lighting_fs", &[MTLPixelFormat::RGBA8Unorm], None, false)?,
+            legacy_ssr: render_pipe(device, lib, "fullscreen_vs", "legacy_ssr_fs", &[MTLPixelFormat::RGBA8Unorm], None, false)?,
             legacy_composite: render_pipe(device, lib, "fullscreen_vs", "legacy_composite_fs", &[MTLPixelFormat::RGBA8Unorm], None, false)?,
             tile_cull: compute_pipe(device, lib, "tile_cull")?,
             ssao: compute_pipe(device, lib, "ssao_main")?,
@@ -411,6 +413,7 @@ struct PassTextures {
     bloom_b: MTex,
     legacy_spec: MTex,
     legacy_aux: MTex,
+    legacy_lit: MTex,
     legacy_scene: MTex,
 }
 
@@ -440,6 +443,7 @@ impl PassTextures {
             bloom_b: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
             legacy_spec: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
             legacy_aux: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
+            legacy_lit: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, rt, MTLStorageMode::Private)?,
             legacy_scene: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, rt, MTLStorageMode::Private)?,
         })
     }
@@ -563,7 +567,7 @@ impl MetalBackend {
             mat_table_buf,
             mat_table_cap: 16,
             dummy_buf,
-            program_count: 17,
+            program_count: 18,
         })
     }
 
