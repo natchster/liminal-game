@@ -306,9 +306,11 @@ fn docs_point_at_files_that_exist() {
 }
 
 /// Every text file of the repository, by its path relative to the root, with
-/// its contents: no build output, third-party environments or caches, and
-/// not the logs of past runs (the reviewers' verdicts and the goldens' and
-/// recordings' acceptances keep the words of their day).
+/// its contents: no build output, third-party environments or caches, the
+/// agent worktrees (a checkout may have none, one or several: a doc may name
+/// the folder, never what is in it) and not the logs of past runs (the
+/// reviewers' verdicts and the goldens' and recordings' acceptances keep the
+/// words of their day).
 fn text_files() -> Vec<(String, String)> {
     const LOGS: [&str; 3] = ["crates/backrooms/tests/golden", "crates/backrooms/tests/recorded", "crates/backrooms/tests/review"];
     const EXT: [&str; 10] = ["md", "rs", "toml", "json", "jsonl", "py", "sh", "txt", "tsv", "metal"];
@@ -319,7 +321,7 @@ fn text_files() -> Vec<(String, String)> {
             let p = e.path();
             let name = p.file_name().unwrap().to_string_lossy().to_string();
             if p.is_dir() {
-                let skip = ["target", "dist", "__pycache__", "node_modules"].contains(&name.as_str())
+                let skip = ["target", "dist", "__pycache__", "node_modules", "worktrees"].contains(&name.as_str())
                     || name.starts_with('.') && name != ".claude"
                     || LOGS.contains(&rel(&p).as_str());
                 if !skip {
@@ -1002,9 +1004,10 @@ fn nothing_names_the_earlier_version() {
             let p = e.path();
             let name = p.file_name().unwrap().to_string_lossy().to_string();
             if p.is_dir() {
-                // build output, and the voice tools' Python environments
+                // build output, the voice tools' Python environments
                 // (third-party code, ignored by git: tools/voice/*/.venv)
-                if !["target", ".git", "dist", ".venv", "__pycache__"].contains(&name.as_str()) {
+                // and the agent worktrees (as `text_files`)
+                if !["target", ".git", "dist", ".venv", "__pycache__", "worktrees"].contains(&name.as_str()) {
                     stack.push(p);
                 }
             } else if p.extension().is_some_and(|x| TEXT.contains(&x.to_string_lossy().as_ref())) {
