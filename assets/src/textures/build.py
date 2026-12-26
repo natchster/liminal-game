@@ -31,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import texlib as T  # noqa: E402
 import wear  # noqa: E402
+from wear import blob_mask, grain, match_mean, mix, noise1d, wrapped_mask  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 CACHE = os.path.join(ROOT, "target", "texture-sources")
@@ -948,14 +949,13 @@ def glass():
 # ----------------------------------------------------------------- steel ---
 
 def steel():
-    """The Building's painted steel (X16, `MILESTONES.md` 16): paint worn to
-    pinpoint rust, hairline scratches and a grime of specks, photographed in
-    a warm climate (Commons, CC0, seamless), 2 m a repeat. The photograph's
-    own light is divided out of it (its shading and a faint banding), so
-    what is left is the paint; a third of its colour is kept, that the rust
-    through the paint stays rust, and the rest is the place's grey-green."""
-    img = T.load(commons("painted_steel"))
-    img = T.delight(img, 0.05 * 2166, 1.0)
+    """The Building's painted steel (X16, `MILESTONES.md` 16; refreshed in the
+    materials remake stage 3): light painted rough scratched steel
+    (ambientCG Metal016, CC0, seamless), 2 m a repeat. The photograph's own
+    light is divided out of it, a third of its colour is kept, and the rest
+    is the place's grey-green."""
+    img = T.load(ambientcg("Metal016", "Color"))
+    img = T.delight(img, 0.05 * img.shape[1], 1.0)
     img = T.grade(img, (92, 90, 78), sat=0.35, warm=0.5)
     return T.resize(img, DETAIL, DETAIL)
 
@@ -998,9 +998,486 @@ TEXTURES = {"view": view, "glass": glass, "panel": panel, "ashlar": ashlar, "pou
             "shotcrete": shotcrete, "shotcrete_grain": shotcrete_grain, "twotone": twotone, "liner": liner, "steel": steel, "granite": granite, "steel_grain": steel_grain,
             "station_brick": station_brick}
 
+ROOM_TEXTURES = set(wear.room_textures())
 TEXTURES.update(wear.room_textures())
 # (the rooms' surfaces decode during a level's build: 4:2:0 there, half the chroma blocks)
-SUB420 = set(wear.room_textures())
+SUB420 = set(ROOM_TEXTURES)
+
+
+# the lobby carpet, the acoustic ceiling tiles, the wallpaper substrate (stage 2)
+
+
+# ---------------------------------------------------------------------------
+# the lobby carpet, the acoustic ceiling tiles, the wallpaper substrate (stage 2)
+# ---------------------------------------------------------------------------
+# Names: carpet_0..4 (0 clean .. 3 ruined, 4 moss), ceiling_0..4, wallpaper (the
+# paper under the wallpapers). Carpet and ceilings are one 4 m repeat at 1024
+# px; graded to the old canvas mean colours (target/texture-stats.tsv before
+# the remake), so a floor keeps its light.
+
+# The mean sRGB colour (0-255) of the old canvas surface for each variant.
+CARPET_TARGET = [(130.55, 112.09, 76.19), (109.98, 92.30, 63.31), (92.58, 77.50, 52.44), (62.62, 51.20, 32.35), (45.88, 55.46, 27.36)]
+CEIL_TARGET = [(205.98, 200.22, 182.91), (176.32, 169.73, 152.12), (161.29, 152.98, 132.06), (113.04, 105.46, 89.27), (76.14, 95.67, 59.21)]
+CEIL_GRID = [(143, 136, 122), (125, 119, 104), (106, 101, 88), (91, 85, 72), (44, 53, 36)]
+
+
+def carpet_photo(w=1024, h=1024):
+    """The lobby carpet's woven photograph (Fabric028), its slow light evened
+    and its ribs softened a little before the resize (they are close to the
+    pixel pitch at 4 m a repeat)."""
+    lin = T.delight(T.load(ambientcg("Fabric028", "Color")), 200, 0.65)
+    lin = ndimage.gaussian_filter(lin, (0.35, 0.35, 0), mode="wrap")
+    return np.clip(T.resize(lin, w, h), 0.0, 1.0)
+
+
+def carpet_tex(g):
+    """The lobby carpet (0 clean, 1 aged, 2 dirty, 3 ruined, 4 moss), one 4 m
+    repeat: the woven carpet photograph under matted traffic paths, damp
+    stains, dark splotches and (3) torn patches, and (4) the green moss, its
+    speckle and puddles, graded to the old carpet's mean colour."""
+    rng = np.random.default_rng(2070 + g * 43)
+    h = w = 1024
+    gf = float(g)
+    lin = T.to_lin(carpet_photo(w, h))
+    # matted traffic paths (worn, darker)
+    paths = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(120, 280), rng.uniform(70, 170), rng.uniform(0, 3.14), 1.0) for _ in range(int(3 + gf * 3))]
+    lin = mix(lin, blob_mask(h, w, paths) * (0.18 + gf * 0.06), (50, 42, 28))
+    # damp stains and grime
+    damp = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(14, 104), rng.uniform(10, 60), rng.uniform(0, 3.14), rng.uniform(0.03, 0.10 + gf * 0.05)) for _ in range(int(40 + gf * 45))]
+    lin = mix(lin, blob_mask(h, w, damp), (28, 20, 6))
+    # darker splotches
+    dark = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(16, 52), rng.uniform(10, 36), rng.uniform(0, 3.14), rng.uniform(0.2, 0.45)) for _ in range(int(2 + gf * 4))]
+    lin = mix(lin, blob_mask(h, w, dark), (20, 14, 6))
+    # torn/curling patches at ruined
+    if g >= 3:
+        torn = []
+        for _ in range(6):
+            cx, cy = rng.uniform(0, w), rng.uniform(0, h)
+            pts = []
+            for p in range(8):
+                a = (p / 8.0) * 2.0 * np.pi + rng.uniform(-0.4, 0.4)
+                r = rng.uniform(12, 36)
+                pts.append((cx + np.cos(a) * r, cy + np.sin(a) * r))
+            torn.append(pts)
+
+        def draw_torn(d, ox, oy):
+            for pts in torn:
+                d.polygon([(x + ox, y + oy) for x, y in pts], fill=int(255 * 0.55))
+
+        lin = mix(lin, wrapped_mask(w, h, draw_torn, blur=0.8), (120, 95, 55))
+    if g >= 4:
+        # moss thick over the carpet, in fuzzy green patches
+        low = T.smooth_noise(6, w, rng)
+        lin = mix(lin, np.clip(0.5 + 0.5 * low, 0.0, 1.0) * 0.55, (58, 78, 40))
+        moss = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(60, 200), rng.uniform(60, 200), rng.uniform(0, 3.14), 1.0) for _ in range(20)]
+        lin = mix(lin, blob_mask(h, w, moss) * 0.5, (40, 70, 25))
+        specks = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(1.6, 4.0), rng.uniform(1.6, 4.0), rng.uniform(0.2, 0.5)) for _ in range(1200)]
+
+        def draw_specks(d, ox, oy):
+            for x, y, sw, sh, a in specks:
+                d.rectangle([x + ox, y + oy, x + sw + ox, y + sh + oy], fill=int(255 * a))
+
+        lin = mix(lin, wrapped_mask(w, h, draw_specks), (48, 84, 34))
+        puddles = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(40, 120), rng.uniform(40, 120), rng.uniform(0, 3.14), 0.7) for _ in range(3)]
+        lin = mix(lin, blob_mask(h, w, puddles), (10, 20, 15))
+    lin *= grain(rng, h, w, 0.55, 0.025 + gf * 0.006)[..., None]
+    return T.to_srgb(match_mean(lin, CARPET_TARGET[g], sat=1.0 if g == 4 else 0.95, warm=1.0 if g == 4 else 0.85))
+
+
+_CEIL_FACES = []
+
+
+def ceiling_faces():
+    """Three colour faces of the mineral-fibre tiles of the Commons Soviet
+    dropped ceiling (ussr_ceiling), each cut well inside its T-bars, its slow
+    light divided out, 160 px square."""
+    if _CEIL_FACES:
+        return _CEIL_FACES
+    src = T.load(commons("ussr_ceiling"))
+    crops = ((1720, 290, 2020, 480), (1060, 305, 1370, 470), (420, 570, 780, 740))
+    for x0, y0, x1, y1 in crops:
+        # (inset a little: the tile's edge must not bring its T-bar in)
+        sx, sy = (x1 - x0) * 0.07, (y1 - y0) * 0.09
+        c = src[int(y0 + sy):int(y1 - sy), int(x0 + sx):int(x1 - sx)]
+        lin = np.clip(T.to_lin(c), 0.0, 1.0)
+        L = T.lum(lin)
+        smooth = ndimage.gaussian_filter(L, 14.0, mode="nearest")
+        lin_d = lin / np.maximum(smooth[..., None], 1e-4) * float(smooth.mean())
+        f = np.clip(T.to_srgb(np.clip(lin_d, 0.0, 1.0)), 0.0, 1.0)
+        _CEIL_FACES.append(np.clip(T.resize(f, 160, 160), 0.0, 1.0))
+    return _CEIL_FACES
+
+
+def ceiling_tex(g):
+    """Acoustic dropped ceiling (0 clean, 1 aged, 2 dirty, 3 ruined, 4 moss),
+    6 x 6 tiles on the T-bar grid (a cell 0.67 m at the 4 m repeat): the
+    photographed mineral-fibre faces turned and toned a tile at a time, the
+    T-bars and their shadow, stains and tide rings, cracks, a missing tile on
+    a pipe and holes (3), the moss (4), graded to the old ceiling's mean."""
+    rng = np.random.default_rng(2310 + g * 47)
+    h = w = 1024
+    n = 6
+    faces = ceiling_faces()
+    bx = [int(round(k * w / n)) for k in range(n + 1)]
+    tone_lo, tone_hi = [(0.01, 0.05), (0.03, 0.12), (0.04, 0.14), (0.06, 0.18), (0.04, 0.10)][g]
+    lin = np.zeros((h, w, 3), np.float32)
+    # the tile faces: a row of cells spans (r - 0.5) .. (r + 0.5) of a cell
+    # (the horizontal bars sit half a cell off the edge)
+    for c in range(n):
+        x0, x1 = bx[c], bx[c + 1]
+        cw = x1 - x0
+        for r in range(n):
+            y0 = int(round((r - 0.5) * h / n))
+            y1 = int(round((r + 0.5) * h / n))
+            ch = y1 - y0
+            f = faces[int(rng.integers(len(faces)))]
+            f = np.rot90(f, int(rng.integers(4)))
+            if rng.random() < 0.5:
+                f = np.fliplr(f)
+            tone = 1.0 - rng.uniform(tone_lo, tone_hi) * 0.7
+            cast = 1.0 + rng.uniform(-0.018, 0.018, 3).astype(np.float32)
+            fl = T.to_lin(np.clip(T.resize(np.ascontiguousarray(f), cw, ch), 0.0, 1.0)) * tone * cast
+            ys = np.arange(y0, y1) % h
+            lin[np.ix_(ys, np.arange(x0, x1))] = fl
+    if g == 4:
+        # moss all over the tiles
+        low = T.smooth_noise(8, w, rng)
+        lin = mix(lin, np.clip(0.6 + 0.4 * low, 0.0, 1.0), (74, 92, 54))
+    # the T-bar grid: 6 px bars at 1024 (3 px at 512) and their 2 px shadow
+    barm = np.zeros((h, w), np.float32)
+    shm = np.zeros((h, w), np.float32)
+    for k in range(n):
+        x = bx[k]
+        for xx in range(x - 3, x + 3):
+            barm[:, xx % w] = 1.0
+        for xx in range(x + 3, x + 5):
+            shm[:, xx % w] = 1.0
+        if k == 0:
+            for xx in range(w - 5, w - 3):
+                shm[:, xx] = 1.0
+        y = int(round((k + 0.5) * h / n))
+        for yy in range(y - 3, y + 3):
+            barm[yy % h, :] = 1.0
+        for yy in range(y + 3, y + 5):
+            shm[yy % h, :] = 1.0
+    lin *= (1.0 - 0.22 * shm)[..., None]
+    lin = mix(lin, barm, CEIL_GRID[g])
+    # stains with their tide rings
+    n_stains = [0.0, 5.0, 6.0, 9.0, 0.0][g]
+    stain_alpha = [0.0, 0.5, 0.55, 0.65, 0.0][g]
+    for _ in range(int(n_stains)):
+        cx, cy = rng.uniform(0, w), rng.uniform(0, h)
+        rx, ry = rng.uniform(64, 180), rng.uniform(48, 140)
+        rot = rng.uniform(0, 3.14)
+        lin = mix(lin, blob_mask(h, w, [(cx, cy, rx, ry, rot, 1.0)]) * (stain_alpha * 0.45), (120, 80, 30))
+
+        def draw_ring(d, ox, oy, cx=cx, cy=cy, rx=rx, ry=ry, rot=rot):
+            c, s = np.cos(rot), np.sin(rot)
+            pts = []
+            for k in range(49):
+                t = 2.0 * np.pi * (k % 48) / 48.0
+                u, v = rx * np.cos(t), ry * np.sin(t)
+                pts.append((cx + u * c - v * s + ox, cy + u * s + v * c + oy))
+            d.line(pts, fill=int(255 * stain_alpha * 0.32), width=2)
+
+        lin = mix(lin, wrapped_mask(w, h, draw_ring, blur=0.8), (90, 60, 22))
+    # cracks
+    n_cracks = [0.0, 0.0, 2.0, 4.0, 0.0][g]
+    if n_cracks > 0:
+        cracks = []
+        for _ in range(int(n_cracks)):
+            x, y = rng.uniform(0, w), rng.uniform(0, h)
+            pts = [(x, y)]
+            for _ in range(int(rng.integers(6, 14))):
+                x += rng.uniform(-48, 48)
+                y += rng.uniform(-32, 32)
+                pts.append((x, y))
+            cracks.append(pts)
+
+        def draw_cracks(d, ox, oy):
+            for pts in cracks:
+                d.line([(x + ox, y + oy) for x, y in pts], fill=int(255 * 0.55), width=3)
+
+        lin = mix(lin, wrapped_mask(w, h, draw_cracks, blur=0.4), (0, 0, 0))
+    # a missing tile: the dark behind it, a pipe across (never the edge cells)
+    if g == 3:
+        tx = int(rng.integers(1, 5))
+        ty = int(rng.integers(1, 4))
+        x0, x1 = bx[tx] + 4, bx[tx + 1] - 4
+        y0 = int(round((ty - 0.5) * h / n)) + 4
+        y1 = int(round((ty + 0.5) * h / n)) - 4
+        ys = np.arange(y0, y1) % h
+        xs = np.arange(x0, x1)
+        lin[np.ix_(ys, xs)] *= 0.06
+        py = y0 + int((y1 - y0) * 0.35)
+        pipe = T.to_lin(np.array([80, 70, 55], np.float32) / 255.0) * 0.7
+        lin[np.ix_(np.arange(py - 3, py + 3) % h, xs)] = pipe
+    # dark round holes
+    n_holes = [0.0, 0.0, 0.0, 3.0, 0.0][g]
+    for _ in range(int(n_holes)):
+        cx, cy = rng.uniform(60, w - 60), rng.uniform(60, h - 60)
+        r = rng.uniform(32, 68)
+        lin = mix(lin, blob_mask(h, w, [(cx, cy, r, r, 0.0, 1.0, 1.2)]) * 0.9, (0, 0, 0))
+    if g < 4:
+        # grime: small dark ellipses
+        n_grime = [6.0, 40.0, 60.0, 90.0][g]
+        grime_alpha = [0.05, 0.09, 0.12, 0.16][g]
+        blobs = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(12, 104), rng.uniform(8, 60), rng.uniform(0, 3.14), rng.uniform(0.03, grime_alpha)) for _ in range(int(n_grime))]
+        lin = mix(lin, blob_mask(h, w, blobs), (28, 20, 6))
+    else:
+        # green fuzzy patches and dark hanging drip spots
+        green = []
+        for _ in range(40):
+            green.append((rng.uniform(0, w), rng.uniform(0, h), rng.uniform(60, 180), rng.uniform(60, 180), rng.uniform(0, 3.14), 0.6))
+        for _ in range(3):
+            col = (int(rng.integers(40, 70)), int(rng.integers(70, 100)), int(rng.integers(25, 55)))
+            lin = mix(lin, blob_mask(h, w, green) * 0.33, col)
+        specks = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(1.4, 3.6), rng.uniform(1.4, 3.6), rng.uniform(0.15, 0.45)) for _ in range(1400)]
+
+        def draw_specks(d, ox, oy):
+            for x, y, sw, sh, a in specks:
+                d.rectangle([x + ox, y + oy, x + sw + ox, y + sh + oy], fill=int(255 * a))
+
+        lin = mix(lin, wrapped_mask(w, h, draw_specks), (48, 84, 34))
+        drips = [(rng.uniform(0, w), rng.uniform(h * 0.6, h), rng.uniform(12, 28), rng.uniform(12, 28), 0.0, 0.7) for _ in range(15)]
+        lin = mix(lin, blob_mask(h, w, drips), (0, 0, 0))
+    lin *= grain(rng, h, w, 0.6, 0.02)[..., None]
+    return T.to_srgb(match_mean(lin, CEIL_TARGET[g], sat=1.0 if g == 4 else 0.9, warm=1.0 if g == 4 else 0.85))
+
+
+def wallpaper_paper():
+    """The paper under the rooms' wallpapers: Wallpaper002A woodchip paper's
+    relief (its slow light divided out), a neutral grey tile (mean 0.5) that
+    the wallpaper canvas lays over its paint with overlay."""
+    lin = T.to_lin(T.load(ambientcg("Wallpaper002A", "Color")))
+    L = T.lum(lin)
+    g = L - ndimage.gaussian_filter(L, 12.0, mode="wrap")
+    g = T.resize(np.repeat(g[..., None], 3, -1), 512, 512)[..., 0]
+    g = g / (g.std() + 1e-6)
+    v = np.clip(0.5 + 0.11 * g, 0.0, 1.0)
+    return np.repeat(v[..., None], 3, -1).astype(np.float32)
+
+
+LOBBY_TEXTURES = {"wallpaper": wallpaper_paper}
+for _g in range(5):
+    LOBBY_TEXTURES[f"carpet_{_g}"] = (lambda g=_g: carpet_tex(g))
+    LOBBY_TEXTURES[f"ceiling_{_g}"] = (lambda g=_g: ceiling_tex(g))
+TEXTURES.update(LOBBY_TEXTURES)
+SUB420 = set(ROOM_TEXTURES) | {f"carpet_{g}" for g in range(5)} | {f"ceiling_{g}" for g in range(5)}
+
+
+# ------------------------------------------------------ shared materials ---
+# The props' and facilities' shared materials (visuals::textures): painted
+# steel, work wood, murky water. 512 px, each a CC0 photograph with the wear
+# of the real thing over it, graded to the mean sRGB colour of the 128 px
+# canvas it replaces (PAINTED_STEEL_TARGET, WORK_WOOD_TARGET,
+# MURKY_WATER_TARGET), so every prop keeps its light. Clamp (not repeating)
+# for the steel and the wood, repeating for the water.
+
+PAINTED_STEEL_TARGET = (205.87, 205.57, 203.51)
+WORK_WOOD_TARGET = (67.60, 52.41, 30.28)
+MURKY_WATER_TARGET = (95.60, 109.22, 94.95)
+SHARED = 512
+
+
+def _soft_ellipses(h, w, blobs, wrap=False):
+    """Alpha-over Gaussian ellipses: (cx, cy, rx, ry, rot, alpha)."""
+    m = np.zeros((h, w), np.float32)
+    yy = np.arange(h)[:, None].astype(np.float32)
+    xx = np.arange(w)[None, :].astype(np.float32)
+    for cx, cy, rx, ry, rot, a in blobs:
+        dx = xx - cx
+        dy = yy - cy
+        if wrap:
+            dx -= w * np.round(dx / w)
+            dy -= h * np.round(dy / h)
+        c, s = np.cos(rot), np.sin(rot)
+        u = (dx * c + dy * s) / rx
+        v = (-dx * s + dy * c) / ry
+        k = np.exp(-(u * u + v * v) * 2.2)
+        m = m + (1 - m) * a * k
+    return m
+
+
+def _grey_mask(w, h, draw, blur=0.0, wrap=False):
+    """A grey mask drawn by draw(image_draw, ox, oy), optionally at the nine
+    wrapped copies (a repeating texture), blurred a little."""
+    from PIL import Image as _I, ImageDraw as _D, ImageFilter as _F
+    im = _I.new("L", (w, h), 0)
+    d = _D.Draw(im)
+    if wrap:
+        for ox in (-w, 0, w):
+            for oy in (-h, 0, h):
+                draw(d, ox, oy)
+    else:
+        draw(d, 0, 0)
+    if blur:
+        im = im.filter(_F.GaussianBlur(blur))
+    return np.asarray(im, np.float32) / 255.0
+
+
+def painted_steel():
+    """The shared painted-steel enamel: ambientCG Metal016 (light painted,
+    rough, scratched steel), its slow light divided out, a third of its colour
+    kept so a coat's tint is the coat's; over it the roller's laps, soft dark
+    blotches, a few hairline scratches, the light at the top edge, grime of
+    the floor at the foot, rust runs down from the fastenings and peels of the
+    coat at the low edges, graded to the old canvas's mean (205.9, 205.6,
+    203.5). Clamp: a prop's face maps it once."""
+    W = H = SHARED
+    S = 4.0  # the old canvas was 128 px: the marks keep their proportions
+    rng = np.random.default_rng(1601)
+    img = T.delight(T.load(ambientcg("Metal016", "Color")), 120.0, 1.0)
+    img = np.clip(T.resize(img, W, H), 0.0, 1.0)
+    lin = match_mean(T.to_lin(img), PAINTED_STEEL_TARGET, sat=0.35, warm=0.9)
+    # the roller's laps
+    col = noise1d(96, W, rng)
+    lin *= (1.0 + 0.016 * col[None, :])[..., None]
+    # soft dark blotches
+    blots = [(rng.uniform(0, W), rng.uniform(0, H), (20 + rng.uniform(0, 40)) * S, (12 + rng.uniform(0, 24)) * S, rng.uniform(0, np.pi), 0.04 + rng.uniform(0, 0.05)) for _ in range(9)]
+    lin = mix(lin, _soft_ellipses(H, W, blots), (40, 40, 36))
+    # a few hairline scratches through to the primer
+    def scratches(d, ox, oy):
+        for _ in range(11):
+            x = rng.uniform(0, W)
+            y = H * (0.3 + rng.uniform(0, 0.65))
+            dx, dy = rng.uniform(-14, 14) * S, rng.uniform(-5, 5) * S
+            d.line([(x - dx + ox, y - dy + oy), (x + dx + ox, y + dy + oy)], fill=int(255 * (0.45 + rng.uniform(0, 0.4))), width=int(0.6 + rng.uniform(0, 0.8) * 2))
+    lin = mix(lin, _grey_mask(W, H, scratches, blur=0.7), (250, 250, 246))
+    # the top edge catches the light
+    lin *= (1.0 + 0.05 * np.exp(-np.arange(H, dtype=np.float32)[:, None] / 6.0) * np.ones((1, W), np.float32))[..., None]
+    # grime of the floor at the foot
+    gr = []
+    for _ in range(80):
+        x = rng.uniform(0, W)
+        y = H - rng.uniform(0, 1) ** 2 * H * 0.6
+        rx = (2 + rng.uniform(0, 8)) * S
+        gr.append((x, y, rx, rx * 0.5, rng.uniform(0, np.pi), 0.06 + rng.uniform(0, 0.12)))
+    lin = mix(lin, _soft_ellipses(H, W, gr), (20, 18, 12))
+    # rust runs down from the fastenings
+    yy = np.arange(H)[:, None].astype(np.float32)
+    xx = np.arange(W)[None, :].astype(np.float32)
+    rm = np.zeros((H, W), np.float32)
+    bolts = []
+    for _ in range(7):
+        x = rng.uniform(0, W)
+        y = H * (0.15 + rng.uniform(0, 0.5))
+        ln = (8 + rng.uniform(0, 46)) * S
+        run = np.exp(-((xx - x) / (1.1 * S)) ** 2) * np.clip(1.0 - (yy - y) / ln, 0.0, 1.0) * (yy >= y) * 0.5
+        rm = rm + (1 - rm) * run
+        bolts.append((x, y, 1.3 * S, 1.3 * S, 0.0, 0.85))
+    lin = mix(lin, rm, (120, 62, 22))
+    lin = mix(lin, _soft_ellipses(H, W, bolts), (52, 44, 34))
+    # the coat peels at the low edges: small irregular flakes, a dark rim first
+    def flake_draw(seed, grow, alpha):
+        rr = np.random.default_rng(seed)
+
+        def f(d, ox, oy):
+            for _ in range(4):
+                x = rr.uniform(0, W)
+                y = H - rr.uniform(0, 1) * H * 0.14
+                r = rr.uniform(1.6, 4.4) * S
+                rot = rr.uniform(0, np.pi)
+                pts = []
+                for k in range(14):
+                    th = k / 14.0 * 2.0 * np.pi
+                    rad = r * rr.uniform(0.72, 1.22) + grow
+                    px = x + np.cos(th) * rad * np.cos(rot) - np.sin(th) * rad * 0.7 * np.sin(rot)
+                    py = y + np.cos(th) * rad * np.sin(rot) + np.sin(th) * rad * 0.7 * np.cos(rot)
+                    pts.append((px + ox, py + oy))
+                d.polygon(pts, fill=int(255 * alpha))
+
+        return f
+    lin = mix(lin, _grey_mask(W, H, flake_draw(1602, 3.0, 0.4), blur=0.7), (30, 26, 20))
+    lin = mix(lin, _grey_mask(W, H, flake_draw(1603, 0.0, 0.55), blur=0.7), (228, 230, 228))
+    lin = match_mean(lin, PAINTED_STEEL_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(lin)
+
+
+def work_wood():
+    """The shared work wood: ambientCG Wood051 (dark brown hardwood, its
+    grain along the image's length), its slow light divided out, graded to
+    the old canvas's mean (67.6, 52.4, 30.3); over it tight wandering grain
+    streaks, broader figure bands, the saw's faint cross arcs and the grime
+    of hands along the middle edges. Clamp: a face maps it once."""
+    W = H = SHARED
+    S = 4.0
+    rng = np.random.default_rng(2451)
+    img = T.delight(T.load(ambientcg("Wood051", "Color")), 120.0, 1.0)
+    img = np.clip(T.resize(img, W, H), 0.0, 1.0)
+    lin = match_mean(T.to_lin(img), WORK_WOOD_TARGET, sat=0.85, warm=0.85)
+    # tight grain streaks wandering a little
+    def grain_lines(d, ox, oy):
+        for _ in range(72):
+            y = rng.uniform(0, H)
+            a = rng.uniform(0.08, 0.20)
+            wd = int(1.2 + rng.uniform(0, 1.8))
+            pts = [(x + ox, y + np.sin(x * 0.012 + y * 0.05) * 3.0 * S * 0.5 + oy) for x in range(0, W + 8, 8)]
+            d.line(pts, fill=int(255 * a), width=wd)
+    lin = mix(lin, _grey_mask(W, H, grain_lines, blur=0.8), (28, 20, 10))
+    # figure: broader bands of denser grain
+    yy = np.arange(H)[:, None].astype(np.float32)
+    bm = np.zeros((H, W), np.float32)
+    for _ in range(5):
+        y = rng.uniform(0, H)
+        bm = np.maximum(bm, np.exp(-((yy - y) / (3.0 * S)) ** 2) * 0.14 * np.ones((1, W), np.float32))
+    lin = mix(lin, bm, (96, 74, 44))
+    # the saw's faint cross arcs
+    def saw(d, ox, oy):
+        for x in range(0, W, int(28 * S)):
+            d.arc([x + 14 * S - H * 1.2 + ox, -8 - H * 1.2 + oy, x + 14 * S + H * 1.2 + ox, -8 + H * 1.2 + oy], 30, 75, fill=int(255 * 0.10), width=2)
+    lin = mix(lin, _grey_mask(W, H, saw, blur=0.6), (140, 116, 80))
+    # the grime of hands along the middle edges
+    yn = np.arange(H, dtype=np.float32)[:, None] / H
+    gm = 0.22 * np.clip(1 - np.minimum(yn, 1 - yn) / 0.35, 0, 1) ** 1.5 * np.ones((1, W), np.float32)
+    lin = mix(lin, gm, (16, 12, 8))
+    lin = match_mean(lin, WORK_WOOD_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(lin)
+
+
+def murky_water():
+    """Murky tank water, repeating: the glint-free top of the Commons
+    Wasser1 photograph (dark rippling water from above), its slow light
+    divided out, quilted seamless from patches of itself, graded to the old
+    canvas's mean (95.6, 109.2, 95.0); over it the soft light and dark arcs
+    of ripples that came and stopped and the dust that settles on still
+    water."""
+    W = H = SHARED
+    rng = np.random.default_rng(3401)
+    src = T.load(commons("wasser"))
+    crop = src[0:1200, 0:1200]
+    img = T.delight(crop, 160.0, 1.0)
+    img = np.clip(T.resize(img, 1024, 1024), 0.0, 1.0)
+    pool = [img[y:y + 384, x:x + 384] for y in range(0, 640, 128) for x in range(0, 640, 128)]
+    q = T.quilt(pool, W, H, 128, 40, np.random.default_rng(3402), tries=160, tol=0.5)
+    lin = match_mean(T.to_lin(np.clip(q, 0.0, 1.0)), MURKY_WATER_TARGET, sat=0.28, warm=1.0)
+    # ripples that came and stopped: soft light and dark arcs (wrapped)
+    def arcs(seed, n, lo, hi):
+        rr = np.random.default_rng(seed)
+
+        def f(d, ox, oy):
+            for _ in range(n):
+                x = rr.uniform(0, W)
+                y = rr.uniform(0, H)
+                r = 32 + rr.uniform(0, 108)
+                a = rr.uniform(0, np.pi)
+                ry = r * (0.3 + rr.uniform(0, 0.4))
+                d.arc([x - r + ox, y - ry + oy, x + r + ox, y + ry + oy], np.degrees(a), np.degrees(a) + 120 + rr.uniform(0, 110), fill=int(255 * (lo + rr.uniform(0, hi - lo))), width=int(2 + rr.uniform(0, 5)))
+
+        return _grey_mask(W, H, f, blur=2.0, wrap=True)
+    lin = mix(lin, arcs(3403, 20, 0.05, 0.13), (210, 222, 214))
+    lin = mix(lin, arcs(3404, 16, 0.05, 0.12), (20, 28, 22))
+    # dust on still water: fine specks
+    def dust(d, ox, oy):
+        for _ in range(900):
+            d.point((rng.uniform(0, W) + ox, rng.uniform(0, H) + oy), fill=int(255 * (0.04 + rng.uniform(0, 0.05))))
+    lin = mix(lin, _grey_mask(W, H, dust, blur=0.5, wrap=True), (150, 160, 150))
+    lin = match_mean(lin, MURKY_WATER_TARGET, sat=1.0, warm=0.6)
+    return T.to_srgb(lin)
+
+
+SHARED_TEXTURES = {"painted_steel": painted_steel, "work_wood": work_wood, "murky_water": murky_water}
+TEXTURES.update(SHARED_TEXTURES)
 
 
 def pictures():

@@ -49,6 +49,16 @@
    "licence": "CC0-1.0",
    "taken": "2017-01-27",
    "what": "a seamless painted metal photographed in a warm climate: paint worn to pinpoint rust, hairline scratches and a grime of specks, for the Building's painted steel (the Works' rails, posts, pipes and flanges, the lamp posts; X16)"
+  },
+  "wasser": {
+   "title": "File:Wasser1.JPG",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/e/ed/Wasser1.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Wasser1.JPG",
+   "sha1": "3d254256b79ea60247fa10bea29c33f16da1887a",
+   "author": "Pogobuschel",
+   "licence": "CC0-1.0",
+   "taken": "2014-04-19",
+   "what": "dark rippling water photographed from above: the glint-free top of the frame, for the shared murky tank water (stage 3)"
   }
  },
  "panelka": {
@@ -178,6 +188,20 @@
     "zip_sha1": "534c84977133ad917e09f3b259056eb3400340b9",
     "files": {
      "Wallpaper002A_2K-JPG_Color.jpg": "b647ee6f5c9c61f30756d49609293783295de44b"
+    }
+   },
+   "Metal016": {
+    "what": "light painted rough scratched steel (photogrammetry), refreshed for the Building's painted steel surface and the shared painted-steel enamel",
+    "zip_sha1": "f27b95c866c62750782150f034188008c35d9cd0",
+    "files": {
+     "Metal016_2K-JPG_Color.jpg": "b57da215565b13b40d8ba628eb65a9647a85925b"
+    }
+   },
+   "Wood051": {
+    "what": "dark brown smooth hardwood (photogrammetry), for the shared work wood",
+    "zip_sha1": "c3b6765af0d57fb866713f21218088b525d70230",
+    "files": {
+     "Wood051_2K-JPG_Color.jpg": "1163df448f20977c10c7e42e8b1b173239b9efa0"
     }
    }
   }

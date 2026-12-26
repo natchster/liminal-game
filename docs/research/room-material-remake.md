@@ -21,6 +21,14 @@ the references and what they were used for; the work itself is planned in
   in tone to the chosen ones but harder to make seamless for the world
   repeats the rooms use), and ambientCG's Wallpaper001A (a small flat wall
   chip; the woodchip paper of Wallpaper002A tiles better as a substrate).
+- Stage 3's search (the shared materials and the Building's steel):
+  ambientCG PaintedMetal012/013/014 (012's large rust chips repeat every
+  2 m and `steel_grain`'s high-pass doubled the noise), Metal027/028/029,
+  Wood049/066/092/094/097/099 (too pale or too coarse for the shared
+  furniture wood), and Commons water photographs (Large water ripple,
+  Rippled Water Lake, Water-pattern-2; `Pd pattern water.jpg` is Public
+  Domain, not CC0) were looked at and not taken; Poly Haven has no
+  still-water texture.
 
 ## References chosen (stage 1: the rooms' surfaces)
 
@@ -41,6 +49,14 @@ the references and what they were used for; the work itself is planned in
 | [Fabric028](https://ambientcg.com/view?id=Fabric028) | worn beige-brown carpet | the lobby carpet (`carpet_0..4`): its pile under the matted paths, damp stains, dark splotches, torn patches and moss |
 | [Wallpaper002A](https://ambientcg.com/view?id=Wallpaper002A) | plain off-white woodchip wallpaper | the paper substrate under the rooms' wallpapers (`wallpaper`): its high-passed relief as a neutral grey tile, mean ½, laid over the painted canvas with overlay |
 | Commons [`ussr_ceiling`](https://commons.wikimedia.org/wiki/File:Dropped_ceiling_(USSR,_1980s)_(01).jpg) (already in `sources.json`) | a Soviet dropped ceiling of the 1980s (Georg Pik, CC0) | the acoustic ceiling tiles' faces (`ceiling_0..4`): three tile faces cut from the photograph, turned and toned tile by tile under a procedural 6 x 6 T-bar grid |
+
+## References chosen (stage 3: the shared materials and the Building's steel)
+
+| reference | What it is | Used for |
+|---|---|---|
+| [Metal016](https://ambientcg.com/view?id=Metal016) | light painted rough scratched steel (photogrammetry) | the shared painted-steel enamel (`painted_steel`) and the Building's steel surface (`steel`) refreshed to the same photograph |
+| [Wood051](https://ambientcg.com/view?id=Wood051) | dark brown smooth hardwood (photogrammetry) | the shared work wood (`work_wood`) |
+| Commons [`wasser`](https://commons.wikimedia.org/wiki/File:Wasser1.JPG) (`File:Wasser1.JPG`, Pogobuschel, CC0, 2014-04-19) | dark rippling water photographed from above | the shared murky tank water (`murky_water`): the glint-free top-left 1200 px crop quilted into a seamless tile |
 
 ## How a surface is made (`assets/src/textures/build.py`, `room_*`)
 
@@ -98,6 +114,47 @@ the references and what they were used for; the work itself is planned in
   `photo::ceiling_tex`), the paper once when the first wallpaper paints
   (`photo::with_wallpaper_paper`); fingerprinted in `MANIFEST.json`.
 
+## How the shared materials and the Building's steel are made (stage 3)
+
+- **The shared painted steel** (`painted_steel`): Metal016's colour map,
+  its slow light divided out (`T.delight`, 120 px), resized to 512 px and
+  graded toward the old canvas's near-white (saturation 0.35, warm 0.9);
+  then in linear light the canvas painter's work with its shapes: a
+  vertical roller-lap band (96 px periodic noise, x 0.016), 9 soft dark
+  blotches, 11 hairline scratches, the rim rubbed lighter (top edge x (1 +
+  0.05 exp(-y/6))), 80 foot-grime ellipses, 7 rust runs down from bolt
+  heads (alpha 0.5) and 4 peeled flakes (dark rim at 0.4 then a bright
+  flake at 0.55 in the bottom 14 px); a final `match_mean` to the old
+  canvas's mean (`PAINTED_STEEL_TARGET`, (205.87, 205.57, 203.51)); 512 px
+  4:4:4 JPEG.
+- **The shared work wood** (`work_wood`): Wood051's colour map, slow light
+  divided out, 512 px, graded to the old wood's mean (`WORK_WOOD_TARGET`,
+  (67.60, 52.41, 30.28); saturation 0.85, warm 0.85); 72 wandering grain
+  lines, 5 figure bands, the saw's cross arcs and the hand's grime at the
+  top and bottom, final `match_mean`; 512 px 4:4:4 JPEG.
+- **The shared murky water** (`murky_water`): Commons `wasser`'s top-left
+  1200 px (glint-free), slow light divided out (160 px), resized to
+  1024 px; a 5 x 5 pool of 384 px patches quilted on a 128 px step
+  (`T.quilt`, tolerance 0.5, 160 tries, seed 3402) into a seamless 512 px
+  repeat, graded toward the old water's mean (saturation 0.28); 20 wrapped
+  light ripple arcs (alpha 0.05-0.13) and 16 dark ones (0.05-0.12, blurred
+  2 px), 900 dust specks; final `match_mean` to `MURKY_WATER_TARGET`
+  ((95.60, 109.22, 94.95)); 512 px 4:4:4 JPEG, repeating.
+- **The Building's steel** (`steel`): refreshed to Metal016's colour map at
+  1024 px (the old map was a painted canvas), slow light divided out
+  (20 px), graded to (92, 90, 78) saturation 0.35, warm 0.5; its mean
+  (90.37, 89.06, 83.99) sits within 1.1 sRGB levels of the old map's
+  (90.76, 90.18, 83.82) with its measured spread doubled (std 9.25 against
+  4.38); the `steel_grain` detail (the Commons `painted_steel` high-pass)
+  still lies over it.
+- **The files and code**: decoded once lazily by
+  `photo::painted_steel_tex`, `photo::work_wood_tex` and
+  `photo::murky_water_tex` (sRGB, anisotropy 4; clamped for steel and wood,
+  repeating for water); `textures::painted_steel`, `painted_steel_phong`,
+  `painted_steel_tint`, `work_wood` and `murky_water` read them, and the
+  three canvas painters (`steel_canvas_paint` and the two closures) are
+  gone; fingerprinted in `MANIFEST.json`.
+
 ## What was found
 
 - Grading to the old means held every stage-1 surface within 1.0 sRGB level
@@ -123,6 +180,25 @@ the references and what they were used for; the work itself is planned in
   faces turned and toned per tile) so the ceilings no longer lay the
   `acoustic` detail map over the canvas; the lobby carpet keeps the
   photographed pile detail at 1.7 m a repeat.
+- Stage 3's three shared images match the old canvas means within 0.35
+  sRGB level (painted steel (205.89, 205.23, 203.17) against (205.87,
+  205.57, 203.51); work wood (67.59, 52.32, 30.16) against (67.60, 52.41,
+  30.28); murky water (95.72, 109.22, 95.00) against (95.60, 109.22,
+  94.95)), and the refreshed Building steel map sits within 1.1 levels of
+  the old map's mean.
+- The three removed canvas painters drew from `canvas_tex`'s own
+  `painter_seed` stream, never the level's or the native one, so no draw
+  was added or removed and no level or stream shifted; the restored
+  stage-2 block of `assets/src/textures/build.py` and `wear.py` rebuild
+  the committed stage-1 and stage-2 images byte for byte (0.00 level
+  difference) before stage 3 builds on them.
+- Comparing stage-3 renders to pure HEAD (`2f295126`) in the same
+  worktree, 14 of 77 shots changed at all and all by a tiny amount (the
+  largest mean normalized difference 0.038 on `4242_L3_works`, the Building
+  steel under dim light; the rest 0.013 or less) — the frames on the room
+  floors are the stale wallpaper wear. The Poolrooms' golden views do not
+  see the tank water: that image was checked in the texture contact sheet
+  and a 3 x 3 tiling preview (seamless) and by `test:game/textures`.
 
 ## What is open
 
@@ -130,5 +206,6 @@ the references and what they were used for; the work itself is planned in
   levels each stage touched are recorded in
   [`playtests/visual/README.md`](playtests/visual/README.md) and the blind
   A/B pairs remain the next evidence.
-- Stage 3 (the remaining Building and facility surfaces, the props' and
-  facilities' shared materials) is planned, not done.
+- The props' remaining painted canvas materials (`corrugated_kraft`,
+  `caustics_tex`, `sodium_bloom`) and the facility surfaces still use
+  their procedural canvases; whether they follow the remake is open.

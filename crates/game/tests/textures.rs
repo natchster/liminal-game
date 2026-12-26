@@ -175,6 +175,35 @@ fn textures_and_surfaces() {
         assert!(px(64, 20)[0] > 240);
     }
 
+    // ---- shared materials: prebuilt photographs-and-procedural images, 512 px,
+    // decoded once and shared by every material they serve
+    let ps_map = painted_steel(0xffffff).0.borrow().map.clone().unwrap();
+    assert_size(&ps_map, 512, 512, "painted steel");
+    assert_eq!(
+        (ps_map.r().wrap_s, ps_map.r().wrap_t, ps_map.r().color_space, ps_map.r().anisotropy),
+        (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4)
+    );
+    assert_eq!(painted_steel(0x123456).0.borrow().map.as_ref().unwrap().id(), ps_map.id(), "painted steel shared");
+    assert_eq!(
+        painted_steel_phong(0x8e8f8c, 0x5a5a58, 30).0.borrow().map.as_ref().unwrap().id(),
+        ps_map.id(),
+        "painted steel phong shared"
+    );
+    let ww_map = work_wood().0.borrow().map.clone().unwrap();
+    assert_size(&ww_map, 512, 512, "work wood");
+    assert_eq!(
+        (ww_map.r().wrap_s, ww_map.r().wrap_t, ww_map.r().color_space, ww_map.r().anisotropy),
+        (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4)
+    );
+    assert_eq!(work_wood().0.borrow().map.as_ref().unwrap().id(), ww_map.id(), "work wood shared");
+    let mw_map = murky_water().0.borrow().map.clone().unwrap();
+    assert_size(&mw_map, 512, 512, "murky water");
+    assert_eq!(
+        (mw_map.r().wrap_s, mw_map.r().wrap_t, mw_map.r().color_space, mw_map.r().anisotropy),
+        (Wrap::Repeat, Wrap::Repeat, ColorSpace::Srgb, 4)
+    );
+    assert_eq!(murky_water().0.borrow().map.as_ref().unwrap().id(), mw_map.id(), "murky water shared");
+
     // ---- run-time factories
     assert_eq!(strokes('A').map(|g| g.len()), Some(2));
     assert_eq!(strokes(' ').map(|g| g.len()), Some(0));
@@ -303,6 +332,14 @@ fn textures_and_surfaces() {
         fc.push(item("faceTex", make_face_tex()));
         fc.push(item("staticTex", tx.static_tex.clone()));
         secs.push(Section { name: "floors, ceilings, sprites", cw: 256.0, ch: 256.0, cols: 5, items: fc });
+        let shared_items = vec![
+            item("painted_steel", painted_steel(0xffffff).0.borrow().map.clone().unwrap()),
+            item("work_wood", work_wood().0.borrow().map.clone().unwrap()),
+            item("murky_water", murky_water().0.borrow().map.clone().unwrap()),
+            item("corrugated_kraft", corrugated_kraft().0.borrow().map.clone().unwrap()),
+            item("caustics", caustics_tex()),
+        ];
+        secs.push(Section { name: "shared materials", cw: 256.0, ch: 256.0, cols: 5, items: shared_items });
         let hand_items = vec![
             ("CALL ME", hand("rgba(10,10,10,0.9)", 4.0, 1.6, 0.02, 1.2, false, false, 256.0, 64.0)),
             ("OUT OF SERVICE", hand("rgba(160,30,20,0.98)", 8.0, 2.2, 0.02, 1.6, true, true, 1024.0, 220.0)),

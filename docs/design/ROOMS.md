@@ -48,7 +48,13 @@ above them (levels 1–3) went through the same for its surfaces in
   photograph under a 6 x 6 T-bar grid) are prebuilt images like the room
   surfaces, grime 0..3 and moss 4 each, graded to the old canvases' mean
   colours; the ceilings' faces, grid and grime are in the image, the carpet
-  keeps its photographed pile detail.
+  keeps its photographed pile detail. The materials the props and facilities
+  share are prebuilt images too (`painted_steel`, `work_wood`,
+  `murky_water`): Metal016's painted steel under the enamel's roller laps,
+  scratches and rust runs, Wood051's hardwood under its grain lines and
+  hand grime, and the Commons Wasser1 water quilted into a seamless tile
+  under ripple arcs and dust, each graded to the old canvas's mean colour;
+  the Building's steel surface is Metal016 itself at 1024 px.
 - **Each change is kept only where a blind review prefers it** (both
   orders, a fresh reviewer), with light from the light map and no lamp
   cones, and no texture read in a global shader patch without its cost

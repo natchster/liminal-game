@@ -56,7 +56,15 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   Soviet dropped-ceiling photograph under a 6 x 6 T-bar grid with stains,
   cracks, holes and moss), and every wallpaper lays the photographic
   woodchip paper (Wallpaper002A) under its painted palette, motifs, grime
-  and moss.
+  and moss. The props' and facilities' shared materials are prebuilt the
+  same way (`photo::painted_steel_tex`, `photo::work_wood_tex`,
+  `photo::murky_water_tex`): Metal016's painted steel under the enamel's
+  roller laps, scratches, bolt rust runs and peeled flakes, Wood051's
+  hardwood under its grain lines and hand grime, and the Commons Wasser1
+  water quilted into a seamless tile under ripple arcs and dust; the
+  Building's steel surface is Metal016's photograph itself (1024 px,
+  graded to the old canvas's mean, the Commons `painted_steel` high-pass
+  `steel_grain` still laid over it).
 - **Light** comes from places: panels, tubes, lamps. Never ambient tied to
   the camera, never a lamp cone that follows the player except the
   flashlight itself. It is held in a hand: 0.28 m right of and 0.22 m

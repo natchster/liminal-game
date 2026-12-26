@@ -827,6 +827,34 @@
         "assets/src/textures/sources.json"
       ]
     },
+    "textures/murky_water.jpg": {
+      "authors": "Pogobuschel (Commons, CC0 1.0); processed by coding agents under the developer's direction",
+      "built_with": "the shared murky tank water: a dark rippling water photograph's glint-free top (its slow light divided out), quilted seamless from patches of itself, under soft light and dark arcs of ripples and the dust on still water, graded to the old canvas's mean colour (512 px, repeating)",
+      "fingerprint": "be866dbbec580da4",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/painted_steel.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal016 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the shared painted-steel enamel: a light painted rough scratched steel photograph (its slow light divided out, a third of its colour kept) under the roller's laps, soft blotches, hairline scratches, the light at the top edge, floor grime, rust runs from the fastenings and peels of the coat at the low edges, graded to the old canvas's mean colour (512 px, clamped)",
+      "fingerprint": "36e6f7ea80d7c8c3",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
     "textures/panel.jpg": {
       "authors": "Kureca (PanelkaPack, CC0); processed by coding agents under the developer's direction",
       "built_with": "five photographed post-Soviet facade panels, each resampled so its window frame and joints land on the same grid, its window taken out (filled with the panel's own concrete), laid out as twelve panels",
@@ -955,9 +983,9 @@
       ]
     },
     "textures/steel.jpg": {
-      "authors": "Sisters.seamless (Commons, CC0 1.0); processed by coding agents under the developer's direction",
-      "built_with": "a seamless painted-metal photograph (paint worn to pinpoint rust): its light divided out, a third of its colour kept, the tone the place's grey-green",
-      "fingerprint": "29b718bb9ffc58f0",
+      "authors": "ambientCG (Lennart Demes) Metal016 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "a light painted rough scratched steel photograph (ambientCG Metal016, refreshed in the materials remake stage 3): its light divided out, a third of its colour kept, the tone the place's grey-green (1024 px, 2 m a repeat)",
+      "fingerprint": "f8d2616851fc38e7",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1308,6 +1336,20 @@
       "authors": "ambientCG (Lennart Demes) Wallpaper002A (CC0); processed by coding agents under the developer's direction",
       "built_with": "the paper under the rooms' wallpapers: a woodchip wallpaper's relief (its slow light divided out), a neutral grey tile (mean 0.5) the wallpaper canvas lays over its paint with overlay (512 px, one 4 x 3.1 m wall repeat)",
       "fingerprint": "cc1cf8857fc7223e",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/work_wood.jpg": {
+      "authors": "ambientCG (Lennart Demes) Wood051 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the shared work wood: a dark brown hardwood photograph (its slow light divided out) under tight wandering grain streaks, figure bands, the saw's faint cross arcs and the grime of hands, graded to the old canvas's mean colour (512 px, clamped)",
+      "fingerprint": "b899c7eefd2299df",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",

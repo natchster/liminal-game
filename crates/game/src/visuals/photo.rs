@@ -18,6 +18,11 @@
 //! wallpapers keep their painted canvases over a photographed woodchip paper
 //! substrate (`WALLPAPER_PAPER`, `with_wallpaper_paper`).
 //!
+//! The props' and facilities' shared materials — painted steel, work wood,
+//! murky tank water — are prebuilt the same way (`PAINTED_STEEL`, `WORK_WOOD`,
+//! `MURKY_WATER`: 512 px, decoded once by `textures::painted_steel`,
+//! `textures::work_wood`, `textures::murky_water`).
+//!
 //! The JPEGs in `crates/game/assets/textures/` are built by
 //! `assets/src/textures/build.py` from the CC0 photographs it lists (their
 //! sources and licence are in `crates/game/assets/MANIFEST.json`). Each is
@@ -170,6 +175,49 @@ pub fn with_wallpaper_paper<R>(f: impl FnOnce(&Canvas) -> R) -> R {
         let paper = p.get_or_insert_with(|| Canvas::from_jpeg(WALLPAPER_PAPER).expect("assets/textures/wallpaper.jpg does not decode"));
         f(paper)
     })
+}
+
+/// The shared painted-steel enamel (`textures::painted_steel`), 512 px,
+/// clamped: a CC0 photograph (ambientCG Metal016) with the coat's wear over it
+static PAINTED_STEEL: &[u8] = texture!("painted_steel.jpg");
+/// The shared work wood (`textures::work_wood`), 512 px, clamped: a CC0
+/// photograph (ambientCG Wood051) with the grain and wear over it
+static WORK_WOOD: &[u8] = texture!("work_wood.jpg");
+/// The shared murky tank water (`textures::murky_water`), 512 px, repeating:
+/// a CC0 photograph (Commons Wasser1) quilted and graded with its ripples
+static MURKY_WATER: &[u8] = texture!("murky_water.jpg");
+
+/// A shared material's image: sRGB, anisotropy 4, repeating or clamped
+/// to match the canvas it replaced
+fn shared_tex(bytes: &'static [u8], name: &str, repeat: bool) -> Tex {
+    let canvas = Canvas::from_jpeg(bytes).unwrap_or_else(|| panic!("assets/textures/{name} does not decode"));
+    let t = Tex::from_image(canvas.to_image());
+    {
+        let mut tt = t.t();
+        tt.color_space = ColorSpace::Srgb;
+        if repeat {
+            tt.wrap_s = Wrap::Repeat;
+            tt.wrap_t = Wrap::Repeat;
+        }
+        tt.anisotropy = 4;
+    }
+    t
+}
+
+/// The shared painted-steel enamel: one decode, shared by every coat
+/// (`textures::painted_steel`, `painted_steel_phong`, `painted_steel_tint`)
+pub fn painted_steel_tex() -> Tex {
+    shared_tex(PAINTED_STEEL, "painted_steel.jpg", false)
+}
+
+/// The shared work wood (`textures::work_wood`)
+pub fn work_wood_tex() -> Tex {
+    shared_tex(WORK_WOOD, "work_wood.jpg", false)
+}
+
+/// The shared murky tank water (`textures::murky_water`), repeating
+pub fn murky_water_tex() -> Tex {
+    shared_tex(MURKY_WATER, "murky_water.jpg", true)
 }
 
 /// How much of the photograph's light each grime level keeps (as a print:
