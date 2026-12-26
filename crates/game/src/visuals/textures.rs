@@ -17,7 +17,7 @@
 
 use crate::base::numeric::hypot2;
 use crate::base::numeric::*;
-use crate::base::rng::{choice, irand, rand1, rand2, rnd, with_native};
+use crate::base::rng::{choice, irand, rand1, rand2, rnd, with_native, with_own_stream};
 use crate::placers::kit::{canvas_tex, canvas_tex_opt};
 use engine::prelude::*;
 use std::f64::consts::PI;
