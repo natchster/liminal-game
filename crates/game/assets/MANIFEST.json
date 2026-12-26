@@ -267,6 +267,81 @@
         "assets/src/textures/sources.json"
       ]
     },
+    "textures/barricade_board.jpg": {
+      "authors": "ambientCG (Lennart Demes) Planks021 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the barricade 1x6 board: pale pine planks (Planks021) cut to a board's strip, under weather stains along the grain and nail heads near each end (512 x 32, clamped)",
+      "fingerprint": "26bce08eea326c46",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/barricade_mattress.jpg": {
+      "authors": "ambientCG (Lennart Demes) Fabric019 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the mattress ticking: pale woven cloth (Fabric019) graded to the old canvas, under damask arches, quilted stitch lines, old stains and the grime at its head and foot (256 x 512, clamped)",
+      "fingerprint": "b76dfa7bb4cd4c4b",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/barricade_pallet.jpg": {
+      "authors": "ambientCG (Lennart Demes) Wood098 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the barricade pallet's pine: pine boards with their knots (Wood098) graded to the old canvas, under soft damp stains (256 x 256, clamped)",
+      "fingerprint": "0f14b0bc52ce483f",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/barricade_plywood.jpg": {
+      "authors": "ambientCG (Lennart Demes) Wood088 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the sheathing plywood: fine straight grain (Wood088) graded to the old canvas, under long grain, cathedral arches, football patches, the grey wash, dirt toward the floor, a tide line, blotches and nails along its edges (256 x 512, clamped)",
+      "fingerprint": "b5ecd12716fd6127",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/barricade_stud.jpg": {
+      "authors": "ambientCG (Lennart Demes) Wood098 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the 2x4 stud: pine boards (Wood098) cut to a band, under the mill stamp (SPF S-DRY STUD) and dirt toward its ends (512 x 64, clamped)",
+      "fingerprint": "1d80c5b72eba77cf",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
     "textures/blast_coat.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedMetal014 (CC0); processed by coding agents under the developer's direction",
       "built_with": "the blast door frame's pale green coat: pale mint-green painted metal freckled with rust (PaintedMetal014) graded to the old canvas, under the coats a shade apart and chips to the primer and the steel (512 x 1024, clamped)",

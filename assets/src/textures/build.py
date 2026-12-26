@@ -2641,6 +2641,303 @@ BLAST_TEXTURES = {
 TEXTURES.update(BLAST_TEXTURES)
 
 
+# -------------------------------------------------------------- barricades ---
+# The barricades' five surfaces (core_props::barricade): the 1x6 board, the
+# pallet's pine, the mattress' ticking (and the bunk's), the sheathing
+# plywood and the 2x4 stud. Each is a CC0 photograph under the old canvas's
+# marks in its own shapes; graded to the old canvas's mean colour so every
+# barricade keeps its light.
+
+BARRICADE_BOARD_TARGET = (138.21, 119.20, 90.39)
+BARRICADE_PALLET_TARGET = (149.15, 128.45, 98.15)
+BARRICADE_MATTRESS_TARGET = (172.91, 162.66, 140.56)
+BARRICADE_PLYWOOD_TARGET = (124.30, 107.65, 83.86)
+BARRICADE_STUD_TARGET = (172.42, 147.88, 109.58)
+
+
+def _barricade_photo(asset, w, h, crop=(0.0, 1.0, 0.0, 1.0), rot=0, sigma=130.0, contrast=1.0):
+    """An ambientCG colour photograph cut to crop (y0, y1, x0, x1 of its
+    frame), turned rot quarter turns, its slow light divided out, resized,
+    and its detail scaled about its mean."""
+    img = T.load(ambientcg(asset, "Color"))
+    hh, ww = img.shape[:2]
+    y0, y1, x0, x1 = crop
+    img = img[int(y0 * hh):int(y1 * hh), int(x0 * ww):int(x1 * ww)]
+    if rot:
+        img = np.rot90(img, rot)
+    img = T.delight(img, sigma, 1.0)
+    img = np.clip(T.resize(img, w, h), 0.0, 1.0)
+    if contrast != 1.0:
+        m = img.reshape(-1, 3).mean(0)
+        img = np.clip(m + (img - m) * contrast, 0.0, 1.0)
+    return img
+
+
+def _barricade_mask(w, h, draw, blur=0.0):
+    """A grey mask drawn by draw(image_draw) on a w x h canvas, blurred."""
+    from PIL import Image as _I, ImageDraw as _D, ImageFilter as _F
+    im = _I.new("L", (w, h), 0)
+    d = _D.Draw(im)
+    draw(d)
+    if blur:
+        im = im.filter(_F.GaussianBlur(blur))
+    return np.asarray(im, np.float32) / 255.0
+
+
+def barricade_board():
+    """A 1x6 board: Planks021 (light pine planks, their grain running the
+    length) cut to one board's strip, graded to the old canvas, under the old
+    painter's weather stains along the grain and the nail heads near each end
+    with their shadowed rings, graded to the old canvas's mean (138.2, 119.2,
+    90.4). Clamp."""
+    W, H = 512, 32
+    rng = np.random.default_rng(7101)
+    img = _barricade_photo("Planks021", W, H, crop=(0.575, 0.645, 0.0, 1.0), sigma=90.0, contrast=1.15)
+    lin = match_mean(T.to_lin(img), BARRICADE_BOARD_TARGET, sat=0.5, warm=1.0)
+    # weather stains: soft bars along the grain
+    bars = [(rng.uniform(0, W), 2.0 + rng.uniform(0, 18.0), 0.05 + rng.uniform(0, 0.12)) for _ in range(26)]
+
+    def bar_draw(d):
+        for x, wd, a in bars:
+            d.rectangle([x, 0, x + wd, H], fill=int(255 * a))
+    lin = mix(lin, _barricade_mask(W, H, bar_draw, blur=0.6), (60, 55, 48))
+
+    # nail heads near each end, a shadowed ring round them
+    def nail_ring(d):
+        for x in [10.0, W - 12.0]:
+            for y in [H * 0.3, H * 0.7]:
+                d.ellipse([x - 3.0, y - 3.0, x + 3.0, y + 3.0], outline=int(255 * 0.35), width=1)
+    lin = mix(lin, _barricade_mask(W, H, nail_ring), (50, 40, 26))
+
+    def nail_head(d):
+        for x in [10.0, W - 12.0]:
+            for y in [H * 0.3, H * 0.7]:
+                d.ellipse([x - 1.6, y - 1.6, x + 1.6, y + 1.6], fill=int(255 * 0.8))
+    lin = mix(lin, _barricade_mask(W, H, nail_head), (40, 36, 32))
+    lin = match_mean(lin, BARRICADE_BOARD_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def barricade_pallet():
+    """A pallet's pine: Wood098 (pine boards with their knots, cut to the
+    upper 70% and turned so the grain runs down the pallet) graded to the old
+    canvas, under the old painter's soft damp stains, graded to the old
+    canvas's mean (149.2, 128.4, 98.2). Clamp."""
+    W = H = 256
+    rng = np.random.default_rng(7201)
+    img = _barricade_photo("Wood098", W, H, crop=(0.0, 0.70, 0.0, 1.0), rot=1, sigma=160.0, contrast=0.9)
+    lin = match_mean(T.to_lin(img), BARRICADE_PALLET_TARGET, sat=0.5, warm=1.0)
+    blobs = []
+    for _ in range(30):
+        cx, cy = rng.uniform(0, W), rng.uniform(0, H)
+        r = 2.0 + rng.uniform(0, 9.0)
+        blobs.append((cx, cy, r, r, 0.0, 0.06 + rng.uniform(0, 0.12), 1.6))
+    lin = mix(lin, blob_mask(H, W, blobs), (40, 32, 22))
+    lin = match_mean(lin, BARRICADE_PALLET_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def barricade_mattress():
+    """Mattress ticking: Fabric019 (a pale woven cloth, its weave kept) graded
+    to the old canvas, under the old painter's damask arches in rows, its
+    quilted stitch lines, the old stains (a pale field inside a darker uneven
+    tide line) and the grime where hands and the floor have been, graded to
+    the old canvas's mean (172.9, 162.7, 140.6). Clamp."""
+    W, H = 256, 512
+    rng = np.random.default_rng(7301)
+    img = _barricade_photo("Fabric019", W, H, sigma=140.0, contrast=0.8)
+    lin = match_mean(T.to_lin(img), BARRICADE_MATTRESS_TARGET, sat=0.5, warm=1.0)
+
+    # the damask: rows of little arches, alternating half a step
+    def damask(d):
+        y = 10.0
+        row = 0
+        while y < H:
+            x = 8.0 if row % 2 == 0 else 21.0
+            while x < W:
+                pts = []
+                for t in np.linspace(0.0, 1.0, 12):
+                    bx = (1 - t) ** 3 * (x - 7) + 3 * (1 - t) ** 2 * t * (x - 7) + 3 * (1 - t) * t * t * (x + 7) + t ** 3 * (x + 7)
+                    by = (1 - t) ** 3 * (y + 6) + 3 * (1 - t) ** 2 * t * (y - 8) + 3 * (1 - t) * t * t * (y - 8) + t ** 3 * (y + 6)
+                    pts.append((bx, by))
+                d.line(pts, fill=int(255 * 0.40), width=1)
+                x += 26.0
+            y += 22.0
+            row += 1
+    lin = mix(lin, _barricade_mask(W, H, damask, blur=0.3), (126, 114, 90))
+
+    # the quilting's stitched lines
+    def quilt(d):
+        y = 0.0
+        while y < H:
+            d.line([(0, y), (W, y + 6.0)], fill=int(255 * 0.58), width=2)
+            y += 48.0
+    lin = mix(lin, _barricade_mask(W, H, quilt, blur=0.35), (104, 94, 74))
+
+    # old stains: uneven outline, pale fill, darker tide line
+    n_st = 2 + int(rng.uniform(0, 2.0))
+    for _ in range(n_st):
+        cx, cy = rng.uniform(0.15, 0.85) * W, rng.uniform(0.1, 0.9) * H
+        r = rng.uniform(18.0, 55.0)
+        n = 22
+        pts = []
+        for i in range(n):
+            a = i / n * np.pi * 2.0
+            rr = r * (0.7 + 0.45 * rng.uniform()) * (1.0 + 0.25 * np.sin(a * 3.0))
+            aspect = rng.uniform(0.6, 0.9)
+            pts.append((cx + np.cos(a) * rr, cy + np.sin(a) * rr * aspect))
+        curve = []
+        cur = pts[0]
+        for i in range(1, n + 1):
+            cp = pts[i % n]
+            end = ((cp[0] + pts[(i + 1) % n][0]) / 2.0, (cp[1] + pts[(i + 1) % n][1]) / 2.0)
+            for t in np.linspace(0.0, 1.0, 6, endpoint=False):
+                bx = (1 - t) ** 2 * cur[0] + 2 * (1 - t) * t * cp[0] + t * t * end[0]
+                by = (1 - t) ** 2 * cur[1] + 2 * (1 - t) * t * cp[1] + t * t * end[1]
+                curve.append((bx, by))
+            cur = end
+        lin = mix(lin, _barricade_mask(W, H, lambda d, curve=curve: d.polygon(curve, fill=int(255 * 0.13))), (150, 120, 72))
+        lw = int(round(1.5 + rng.uniform(0, 1.5)))
+        lin = mix(lin, _barricade_mask(W, H, lambda d, curve=curve, lw=lw: d.line(curve + [curve[0]], fill=int(255 * 0.32), width=lw), blur=0.3), (118, 88, 48))
+
+    # grime where hands and the floor have been
+    yy = np.arange(H, dtype=np.float32)[:, None] / H
+    top = np.clip(1.0 - yy / 0.5, 0.0, 1.0) * 0.18 * np.ones((1, W), np.float32)
+    lin = mix(lin, top, (70, 60, 45))
+    bot = np.clip((yy - 0.5) / 0.5, 0.0, 1.0) * 0.30 * np.ones((1, W), np.float32)
+    lin = mix(lin, bot, (60, 50, 38))
+    lin = match_mean(lin, BARRICADE_MATTRESS_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def barricade_plywood():
+    """Sheathing plywood: Wood088 (fine straight grain, turned so it runs
+    down the sheet) graded to the old canvas, under the old painter's long
+    grain, the cathedral arches a rotary-cut log leaves (nested, opening to
+    the floor), a football patch or two, the grey wash of years, the dark
+    dirt toward the floor, a tide line across the foot, the blotches low
+    down and the nails along its edges, graded to the old canvas's mean
+    (124.3, 107.7, 83.9). Clamp."""
+    W, H = 256, 512
+    rng = np.random.default_rng(7401)
+    img = _barricade_photo("Wood088", W, H, rot=1, sigma=120.0, contrast=0.65)
+    lin = match_mean(T.to_lin(img), BARRICADE_PLYWOOD_TARGET, sat=0.45, warm=1.0)
+
+    # the long grain between the arches
+    def fine(d):
+        for _ in range(90):
+            x = rng.uniform(0, W)
+            a = 0.04 + rng.uniform(0, 0.08)
+            d.line([(x, 0), (x + rng.uniform(-3, 3), H)], fill=int(255 * a), width=1)
+    lin = mix(lin, _barricade_mask(W, H, fine, blur=0.4), (90, 68, 42))
+
+    # the cathedral figure: nested arches opening to the floor
+    cx = rng.uniform(0.30, 0.55) * W
+    top = rng.uniform(0.22, 0.45) * H
+    arches = []
+    for k in range(6):
+        half = 10.0 + k * rng.uniform(9.0, 12.5)
+        y0 = top + k * rng.uniform(15.0, 20.0)
+        arches.append((half, y0, 0.30 + rng.uniform(0, 0.20), int(round(1.8 + rng.uniform(0, 2.0)))))
+
+    def cathedrals(d):
+        for half, y0, a, wd in arches:
+            pts = []
+            for t in np.linspace(0.0, 1.0, 16):
+                bx = (1 - t) ** 3 * (cx - half) + 3 * (1 - t) ** 2 * t * (cx - half) + 3 * (1 - t) * t * t * (cx - half * 0.4) + t ** 3 * cx
+                by = (1 - t) ** 3 * H + 3 * (1 - t) ** 2 * t * (y0 + 60.0) + 3 * (1 - t) * t * t * y0 + t ** 3 * y0
+                pts.append((bx, by))
+            for t in np.linspace(0.0, 1.0, 16):
+                bx = (1 - t) ** 3 * cx + 3 * (1 - t) ** 2 * t * (cx + half * 0.4) + 3 * (1 - t) * t * t * (cx + half) + t ** 3 * (cx + half)
+                by = (1 - t) ** 3 * y0 + 3 * (1 - t) ** 2 * t * y0 + 3 * (1 - t) * t * t * (y0 + 60.0) + t ** 3 * H
+                pts.append((bx, by))
+            d.line(pts, fill=int(255 * a), width=wd)
+    lin = mix(lin, _barricade_mask(W, H, cathedrals, blur=0.7), (96, 70, 42))
+
+    # a football patch or two where a knot was cut out
+    patches = [(rng.uniform(0, W), rng.uniform(0, H)) for _ in range(2)]
+    lin = mix(lin, _barricade_mask(W, H, lambda d: [d.ellipse([x - 7.0, y - 18.0, x + 7.0, y + 18.0], fill=int(255 * 0.62)) for x, y in patches]), (168, 143, 104))
+    lin = mix(lin, _barricade_mask(W, H, lambda d: [d.ellipse([x - 7.0, y - 18.0, x + 7.0, y + 18.0], outline=int(255 * 0.6), width=1) for x, y in patches]), (68, 50, 30))
+
+    # years: greyed all over
+    lin = mix(lin, np.full((H, W), 0.28, np.float32), (85, 82, 74))
+    # darker and dirtier toward the floor
+    yy = (np.arange(H, dtype=np.float32) / H)[:, None]
+    low = np.clip((yy - 0.6) / 0.4, 0.0, 1.0) * 0.55 * np.ones((1, W), np.float32)
+    lin = mix(lin, low, (46, 39, 29))
+
+    # a tide line across the foot
+    ty = H - 40.0 - rng.uniform(0, 30.0)
+    tide_pts = [(0.0, float(ty))]
+    x = 0.0
+    while x < W:
+        x += 8.0
+        tide_pts.append((x, float(ty + np.sin(x * 0.05) * 5.0 + rng.uniform(-1.5, 1.5))))
+    lin = mix(lin, _barricade_mask(W, H, lambda d: d.line(tide_pts, fill=int(255 * 0.45), width=2), blur=0.5), (68, 54, 38))
+
+    # blotches low
+    blobs = []
+    for _ in range(100):
+        bx, by = rng.uniform(0, W), rng.uniform(0.35, 1.0) * H
+        r = 1.0 + rng.uniform(0, 4.5)
+        blobs.append((bx, by, r, r, 0.0, 0.07 + rng.uniform(0, 0.14), 1.5))
+    lin = mix(lin, blob_mask(H, W, blobs), (40, 34, 26))
+
+    # nails along the edges, every foot or so
+    nail_pts = []
+    for nx in [6.0, W - 6.0]:
+        t = 14.0
+        while t < H - 8.0:
+            nail_pts.append((nx + rng.uniform(-1, 1), t + rng.uniform(-1, 1)))
+            t += 26.0 + rng.uniform(-3.0, 3.0)
+    for ny in [6.0, H - 6.0]:
+        t = 14.0
+        while t < W - 8.0:
+            nail_pts.append((t + rng.uniform(-1, 1), ny + rng.uniform(-1, 1)))
+            t += 26.0 + rng.uniform(-3.0, 3.0)
+    lin = mix(lin, _barricade_mask(W, H, lambda d: [d.ellipse([px - 1.4, py - 1.4, px + 1.4, py + 1.4], fill=int(255 * 0.78)) for px, py in nail_pts]), (52, 42, 35))
+    lin = match_mean(lin, BARRICADE_PLYWOOD_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def barricade_stud():
+    """A 2x4: Wood098 (pine boards, cut to a band and turned so the grain
+    runs its length) graded to the old canvas, under the old painter's mill
+    stamp (SPF S-DRY STUD) and the dirt toward its ends, graded to the old
+    canvas's mean (172.4, 147.9, 109.6). Clamp."""
+    W, H = 512, 64
+    rng = np.random.default_rng(7501)
+    img = _barricade_photo("Wood098", W, H, crop=(0.70, 0.92, 0.0, 1.0), rot=1, sigma=120.0, contrast=1.1)
+    lin = match_mean(T.to_lin(img), BARRICADE_STUD_TARGET, sat=0.5, warm=1.0)
+
+    # the mill stamp, worn
+    def stamp(d):
+        from PIL import ImageFont as _F
+        try:
+            font = _F.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 12)
+        except Exception:
+            font = _F.load_default()
+        d.text((W * 0.55, H * 0.30), "SPF  S-DRY  STUD", font=font, fill=int(255 * 0.35))
+    lin = mix(lin, _barricade_mask(W, H, stamp, blur=0.3), (60, 50, 70))
+
+    # darker, dirtier toward the ends
+    xx = (np.arange(W, dtype=np.float32) / W)[None, :]
+    ends = np.where(xx < 0.5, 0.18 - 0.13 * (xx / 0.5), 0.05 + 0.15 * ((xx - 0.5) / 0.5)).astype(np.float32)
+    lin = mix(lin, ends, (60, 55, 45))
+    lin = match_mean(lin, BARRICADE_STUD_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+BARRICADE_TEXTURES = {
+    "barricade_board": barricade_board,
+    "barricade_pallet": barricade_pallet,
+    "barricade_mattress": barricade_mattress,
+    "barricade_plywood": barricade_plywood,
+    "barricade_stud": barricade_stud,
+}
+TEXTURES.update(BARRICADE_TEXTURES)
+
+
 def pictures():
     """The pictures the rooms' framed photographs and paintings show: old
     photographs and paintings (CC0, the Rijksmuseum via Commons), each in its

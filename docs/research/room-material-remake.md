@@ -47,6 +47,17 @@ the references and what they were used for; the work itself is planned in
   `red_oak_veneer`; Metal016 (the shared painted steel's photograph) was
   tried for the frame and the closer and dropped, its crusty peeled steel
   reading wrong on smooth paint.
+- Stage 6's search (the blast doors): no new look was needed — PaintedMetal013
+  and PaintedMetal014 had been previewed in stage 3's search and taken now
+  for the leaf and frame, with Metal020, Rubber004 and Rust010 for the bare
+  steel, the seal and the rusted block.
+- Stage 7's search (the barricades): ambientCG Planks021 (pale pine planks),
+  Wood098 (pine boards with knots), Wood088 (fine straight grain), Wood040
+  (weathered, a ripple figure that read too loud for pallet pine),
+  Wood059 (straight, plain weathered grain), Wood061 (pale, its streaks too
+  faint) and Fabric019 (pale woven cloth); Planks021 taken for the board,
+  Wood098 for the pallet and the stud, Fabric019 for the mattress ticking
+  and Wood088 for the sheathing plywood.
 
 ## References chosen (stage 1: the rooms' surfaces)
 
@@ -105,6 +116,15 @@ the references and what they were used for; the work itself is planned in
 | [Metal020](https://ambientcg.com/view?id=Metal020) | mottled light steel with rust freckles (photogrammetry) | the bare steel of the leaf's rim, levers, sill and pins (`blast_steel`): graded to the old near-white map, under soft dark and light blotches, bright scratches and rust freckles |
 | [Rubber004](https://ambientcg.com/view?id=Rubber004) | fine-grained dark rubber (photogrammetry) | the seal's rubber (`blast_rubber`): its grain over the old near-white map, under the old painter's dashes and soft dark blotches |
 | [Rust010](https://ambientcg.com/view?id=Rust010) | orange-brown flaking rust (photogrammetry) | the rusted lock block's map (`blast_rust`): its flaking patches over the old near-white map, under dark pits and pale orange blooms |
+
+## References chosen (stage 7: the barricades' five surfaces)
+
+| reference | What it is | Used for |
+|---|---|---|
+| [Planks021](https://ambientcg.com/view?id=Planks021) | pale pine planks, their grain and knots running along the boards (photogrammetry) | the 1x6 board (`barricade_board`): cut to one board's strip, under weather stains along the grain and the nail heads near each end |
+| [Wood098](https://ambientcg.com/view?id=Wood098) | pine boards with their knots and straight grain (photogrammetry) | the pallet's pine (`barricade_pallet`), cut to the upper 70% and turned so the grain runs down the pallet, under soft damp stains; and the 2x4 stud (`barricade_stud`), cut to a band and turned likewise, under its mill stamp (SPF S-DRY STUD) and dirt toward its ends |
+| [Fabric019](https://ambientcg.com/view?id=Fabric019) | pale woven cloth, its weave visible (photogrammetry) | the mattress ticking (`barricade_mattress`), under the damask arches, the quilted stitch lines, the old stains and the grime at its head and foot |
+| [Wood088](https://ambientcg.com/view?id=Wood088) | dark wood with fine straight grain (photogrammetry) | the sheathing plywood (`barricade_plywood`), turned so its grain runs down the sheet, under the long grain, cathedral arches, football patches, grey wash, dirt toward the floor, tide line, blotches and nails |
 
 ## How a surface is made (`assets/src/textures/build.py`, `room_*`)
 
@@ -378,6 +398,57 @@ the references and what they were used for; the work itself is planned in
   reads them in place of its five canvas painters (`paint_coats`, the field,
   coat, steel, rubber and rust); fingerprinted in `MANIFEST.json`.
 
+## How the barricades' five surfaces are made (stage 7)
+
+- **The shared recipe** (`_barricade_photo`): an ambientCG colour map cut
+  to a crop of its frame (`crop` = y0, y1, x0, x1), turned quarter turns
+  (`rot`), `T.delight` (sigma 90–160 px), `T.resize` to the output size
+  and a contrast scale about the sRGB mean; `match_mean` in linear light
+  to the old canvas's mean (the `BARRICADE_*_TARGET` constants), the old
+  painter's marks laid back over it through `_barricade_mask` (a PIL grey
+  mask, optionally blurred), `blob_mask` or ramps, a final `match_mean`.
+  Every surface keeps its old canvas's size and clamp:
+  512 x 32, 256 x 256, 256 x 512, 256 x 512, 512 x 64; 4:4:4 JPEG q90.
+- **The board** (`barricade_board`, 512 x 32): Planks021 cut to
+  y 0.575–0.645 (a board's strip), contrast 1.15, graded to (138.2, 119.2,
+  90.4) saturation 0.5; 26 soft weather bars along the grain (2–20 px
+  wide, 0.05–0.17, (60, 55, 48)); the nail's shadowed ring (radius 3 px,
+  0.35, (50, 40, 26)) and head (radius 1.6 px, 0.8, (40, 36, 32)) at
+  x 10 and w − 12, y 0.3 and 0.7 of the height.
+- **The pallet** (`barricade_pallet`, 256 x 256): Wood098 cut to the
+  upper 70% and turned a quarter, contrast 0.9, graded to (149.2, 128.4,
+  98.2) saturation 0.5; 30 soft damp blobs (radii 2–11 px, 0.06–0.18,
+  (40, 32, 22)).
+- **The mattress** (`barricade_mattress`, 256 x 512): Fabric019, contrast
+  0.8, graded to (172.9, 162.7, 140.6) saturation 0.5; the damask's rows
+  of arches every 22 px (x from 8 or 21, every 26 px; cubic arches 14 px
+  wide), 0.40, (126, 114, 90); the quilt lines every 48 px (2 px, 0.58,
+  (104, 94, 74)); 2–3 old stains (lobed 22-point fill 0.13 (150, 120, 72)
+  and 1.5–3 px tide-line stroke 0.32 (118, 88, 48)); the top grime ramp
+  to 0.18 over the top half and the foot's to 0.30 over the bottom half.
+- **The plywood** (`barricade_plywood`, 256 x 512): Wood088 turned a
+  quarter, contrast 0.65, graded to (124.3, 107.7, 83.9) saturation 0.45;
+  90 long grain lines (0.04–0.12, (90, 68, 42)); one cathedral set
+  (x 0.30–0.55 W, peak y 0.22–0.45 H, 6 nested arches 1.8–3.8 px,
+  0.30–0.50, (96, 70, 42)); two football patches (7 x 18 px, fill 0.62
+  (168, 143, 104), outline 0.6 (68, 50, 30)); the grey wash (0.28,
+  (85, 82, 74)); the dirt ramp over the bottom 40% (0.55, (46, 39, 29));
+  a tide line near the foot (0.45, 2 px, (68, 54, 38)); 100 soft blotches
+  (radii 1–5.5 px, 0.07–0.21, (40, 34, 26)); nails along all four edges
+  every 26 px (radius 1.4 px, 0.78, (52, 42, 35)).
+- **The stud** (`barricade_stud`, 512 x 64): Wood098 cut to y 0.70–0.92
+  and turned a quarter, contrast 1.1, graded to (172.4, 147.9, 109.6)
+  saturation 0.5; the mill stamp "SPF  S-DRY  STUD" (bold 12 px, at 0.55 W,
+  0.30 H, 0.35, (60, 50, 70)); the end-dirt ramp 0.18→0.05→0.20 along the
+  length.
+- **The files and code**: decoded once lazily by `photo::barricade_board_tex`,
+  `barricade_pallet_tex`, `barricade_mattress_tex`, `barricade_plywood_tex`
+  and `barricade_stud_tex` (sRGB, anisotropy 4, clamped);
+  `core_props/barricade.rs` reads them in place of its five canvas
+  painters (board, pallet, mattress, plywood, stud); fingerprinted in
+  `MANIFEST.json`. The mattress ticking is also the bunk's and its pillow's
+  (`story::dress`).
+
 ## What was found
 - Grading to the old means held every stage-1 surface within 1.0 sRGB level
   of the old painted mean (worst 0.97 on `floor_concrete` g0; most within
@@ -516,6 +587,53 @@ the references and what they were used for; the work itself is planned in
   2026-11-23 tour and its flicker risen with the 2026-12-25 renderer swap;
   the contact sheets were read and the range look holds (energy distance
   0.0121, p = 1.000).
+- Stage 7's five images match the old canvases' means within 0.05 sRGB
+  level (board (138.2, 119.2, 90.4), pallet (149.2, 128.5, 98.2), mattress
+  (172.9, 162.7, 140.6), plywood (124.3, 107.6, 83.9), stud (172.4, 147.9,
+  109.6)); sizes and clamps are kept as they were (512 x 32, 256 x 256,
+  256 x 512, 256 x 512, 512 x 64), so the five textures decode lazily at
+  the old footprints; the luma standard deviation of the mattress (9.84
+  against 10.34) and the plywood (11.99 against 14.18) is a little lower,
+  the photographs' real fibres and saw-arcs reading cleaner than the old
+  painted noise, and the board's (11.76) and pallet's (7.21) sit on the
+  old values (11.51, 6.91).
+- The five removed canvas painters ran on `canvas_tex`'s own `painter_seed`
+  stream, never the level's or the native one, so no seeded or native draw
+  was added or removed; no fixture names the barricade textures
+  (`core_props_tail` passes unchanged). Only one golden frame failed its
+  threshold (`4242_L7_service_tunnels`, mean 0.0022, p99 0.113, max 10
+  levels, 5870 pixels changed in x 198–281, y 113–191: the board barricade
+  closing the doorway at the end of the service tunnel) and was re-accepted
+  with the reason; 77 shots pass, the set's median look shift within bands
+  (colourfulness -0.02, luminance -0.0036, contrast -0.0005, shadow
+  +0.0031).
+- The barricades were looked at by headless cameras close up on seed 4242
+  levels 4, 6, 7 and 13, seed 7 levels 6, 7 and 13 and seed 77 levels 8,
+  10 and 13 (boards, plywood sheets, studs as the pale rails of planks and
+  sheets, the pallet pile in the storage barricades and the mattress
+  ticking of the home piles); the old-canvas-versus-new comparison sheets
+  show the plank grain, the knots of the pallet, the damask and quilt
+  stitching of the ticking, the sawn arcs and nail heads of the plywood and
+  the "SPF  S-DRY  STUD" stamp reading as real surfaces.
+- `cargo xtask bench` on the stage-7 tree: all steps within budget and no
+  slowdown in the history (7 L5 build 478.85 ms of 600, first frame
+  44.79 ms of 100, worst gpu p99 4.85 ms of 6; creature pack 2.88 / 3.93;
+  replays 22.46 us; the way in 6.43 / 8.09); the five barricade textures
+  keep the old footprints and decode lazily, and added no measurable GPU
+  cost (4242 L4 gpu p50 2.75 against 2.75 in stage 6, 7 L4 2.71 against
+  2.72, 4242 L6 3.20 against 3.22; the tunnel's calls 1576 against 1576).
+- The visual playtest of seed 4242 level 7 and seed 7 level 13 is recorded
+  in
+  [`playtests/visual/2026-12-27-barricades.md`](playtests/visual/2026-12-27-barricades.md):
+  no flagged finding names a barricade surface; seed 4242 level 7's 70
+  gaps, 15 flicker, 13 clip, 2 body, 1 door, 16 plain and 57 flagged
+  coplanar (835 alike) are the deep floors' known families, the only
+  barricade rows its own parts' 1 mm self-contacts (two flagged views of
+  0.0010 m², two alike), and seed 7 level 13's 810 background, 0 gaps, 67
+  flicker, 4 clip, 1 body, 0 doors, 5 plain and 49 / 777 coplanar are every
+  count identical to the stage-6 tour with three barricades on the floor;
+  the contact sheets were read and the range look holds (energy distance
+  0.0121, p = 1.000).
 
 ## What is open
 
@@ -525,6 +643,6 @@ the references and what they were used for; the work itself is planned in
   A/B pairs remain the next evidence.
 - The props' remaining painted canvas materials (`caustics_tex`,
   `sodium_bloom`, the light, dust and face sprites, the exit sign's face
-  and the spill under the Works' door, vending machines' and barricades'
-  painted skins) and the facility surfaces still use their
-  procedural canvases; whether they follow the remake is open.
+  and the spill under the Works' door, vending machines' painted skins)
+  and the facility surfaces still use their procedural canvases; whether
+  they follow the remake is open.

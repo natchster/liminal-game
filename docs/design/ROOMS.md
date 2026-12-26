@@ -79,7 +79,17 @@ above them (levels 1–3) went through the same for its surfaces in
   coat, Metal020's mottled steel graded to the old near-white map under
   the old painter's blotches, scratches and freckles, Rubber004's grain
   under the seal's dashes and blotches, and Rust010's flaking patches under
-  the rusted block's; all graded to the old canvases' mean colours.
+  the rusted block's; all graded to the old canvases' mean colours. The
+  barricades' five surfaces follow the same way
+  (`photo::barricade_board_tex`, `barricade_pallet_tex`,
+  `barricade_mattress_tex`, `barricade_plywood_tex`,
+  `barricade_stud_tex`): Planks021's pale pine under the 1x6 board's
+  weather stains and nail heads, Wood098's knotty pine under the pallet's
+  damp stains and the 2x4 stud's mill stamp and end dirt, Fabric019's
+  woven cloth under the mattress ticking's damask arches, quilt lines, old
+  stains and grime, and Wood088's fine straight grain under the sheathing
+  plywood's long grain, cathedral arches, football patches, grey wash,
+  dirt toward the floor, tide line, blotches and nails.
 - **Each surface wears as one surface aging in place**
   ([`../research/wear.md`](../research/wear.md)): its base and the marks of
   the cleaner levels are the same at every grime level, and each level adds

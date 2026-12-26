@@ -34,7 +34,10 @@
 //! the leaf's painted field, the frame's coat, the bare steel, the seal's
 //! rubber and the rusted block — are the same kind of JPEG with their old
 //! canvases' wear over the photographs (`BLAST_*`, decoded once a thread by
-//! `core_props::blast_door`).
+//! `core_props::blast_door`), and the barricades' five surfaces — the 1x6
+//! board, the pallet's pine, the mattress' ticking, the sheathing plywood and
+//! the 2x4 stud — under their old canvases' marks laid over the photographs
+//! (`BARRICADE_*`, decoded once a thread by `core_props::barricade`).
 //!
 //! The JPEGs in `crates/game/assets/textures/` are built by
 //! `assets/src/textures/build.py` from the CC0 photographs it lists (their
@@ -277,6 +280,25 @@ static BLAST_RUBBER: &[u8] = texture!("blast_rubber.jpg");
 /// (ambientCG Rust010) laid as its flaking patches over the near-white map,
 /// under the dark and orange patches (the material's brown tint colours it)
 static BLAST_RUST: &[u8] = texture!("blast_rust.jpg");
+/// The barricade's 1x6 board, 512 x 32, clamped: a CC0 photograph (ambientCG
+/// Planks021) cut to a board's strip, under weather stains along the grain
+/// and the nail heads near each end
+static BARRICADE_BOARD: &[u8] = texture!("barricade_board.jpg");
+/// The barricade pallet's pine, 256 px square, clamped: a CC0 photograph
+/// (ambientCG Wood098) under soft damp stains
+static BARRICADE_PALLET: &[u8] = texture!("barricade_pallet.jpg");
+/// The mattress ticking, 256 x 512, clamped: a CC0 photograph (ambientCG
+/// Fabric019) under the damask arches, the quilted stitch lines, the old
+/// stains and the grime at its head and foot
+static BARRICADE_MATTRESS: &[u8] = texture!("barricade_mattress.jpg");
+/// The sheathing plywood, 256 x 512, clamped: a CC0 photograph (ambientCG
+/// Wood088) under the long grain, the cathedral arches, the football patches,
+/// the grey wash, the dirt toward the floor, the tide line, the blotches and
+/// the nails along its edges
+static BARRICADE_PLYWOOD: &[u8] = texture!("barricade_plywood.jpg");
+/// The 2x4 stud, 512 x 64, clamped: a CC0 photograph (ambientCG Wood098)
+/// under the mill stamp and the dirt toward its ends
+static BARRICADE_STUD: &[u8] = texture!("barricade_stud.jpg");
 
 /// A shared material's image: sRGB, anisotropy 4, repeating or clamped
 /// to match the canvas it replaced
@@ -389,6 +411,31 @@ pub fn blast_rubber_tex() -> Tex {
 /// The blast doors' rusted block, clamped
 pub fn blast_rust_tex() -> Tex {
     shared_tex(BLAST_RUST, "blast_rust.jpg", false)
+}
+
+/// The barricade's 1x6 board (`core_props::barricade`), clamped
+pub fn barricade_board_tex() -> Tex {
+    shared_tex(BARRICADE_BOARD, "barricade_board.jpg", false)
+}
+
+/// The barricade pallet's pine, clamped
+pub fn barricade_pallet_tex() -> Tex {
+    shared_tex(BARRICADE_PALLET, "barricade_pallet.jpg", false)
+}
+
+/// The mattress ticking, clamped
+pub fn barricade_mattress_tex() -> Tex {
+    shared_tex(BARRICADE_MATTRESS, "barricade_mattress.jpg", false)
+}
+
+/// The sheathing plywood, clamped
+pub fn barricade_plywood_tex() -> Tex {
+    shared_tex(BARRICADE_PLYWOOD, "barricade_plywood.jpg", false)
+}
+
+/// The 2x4 stud, clamped
+pub fn barricade_stud_tex() -> Tex {
+    shared_tex(BARRICADE_STUD, "barricade_stud.jpg", false)
 }
 
 /// The pool room's tiled bottom (`core_props::tail::tail_pool_room`), repeating

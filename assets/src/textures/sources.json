@@ -294,6 +294,34 @@
     "files": {
      "Rust010_2K-JPG_Color.jpg": "e0c0690ec3ac80a1cdd27ac809fe3ab77753c762"
     }
+   },
+   "Planks021": {
+    "what": "pale pine planks, their grain and knots running along the boards (photogrammetry), for the barricade board",
+    "zip_sha1": "f09ad2a4cc9d9ba8d85e43cf18d545844efa6d6f",
+    "files": {
+     "Planks021_2K-JPG_Color.jpg": "3fb9b1e150e1d24603387ad7947a88c0b013a638"
+    }
+   },
+   "Wood098": {
+    "what": "pine boards with their knots and straight grain (photogrammetry), for the barricade pallet's pine and the 2x4 stud",
+    "zip_sha1": "cadc35ffd7c2fd7857bc32e5c7fe6219ce24cd7a",
+    "files": {
+     "Wood098_2K-JPG_Color.jpg": "e06373c097a6ea0d4e92d96be8b5ced0aea12c89"
+    }
+   },
+   "Fabric019": {
+    "what": "pale woven cloth, its weave visible (photogrammetry), for the mattress ticking",
+    "zip_sha1": "df6650bd2225e7eaa59b2941d715836719a49b15",
+    "files": {
+     "Fabric019_2K-JPG_Color.jpg": "549b0de67139c28bf8b8d9f1b284e6af7db28bb2"
+    }
+   },
+   "Wood088": {
+    "what": "dark wood with fine straight grain (photogrammetry), for the sheathing plywood",
+    "zip_sha1": "ebe34a8defbd2dd902ae5e67d292704955329147",
+    "files": {
+     "Wood088_2K-JPG_Color.jpg": "a39cf1fb1812dd8e801726debf59636dc0468c64"
+    }
    }
   }
  },

@@ -619,312 +619,53 @@ fn part(name: &str, w: f64, h: f64, d: f64) -> Geo {
     prop_part_as_modelled(name).unwrap_or_else(|| box_geo!(w, h, d))
 }
 
-/// A 1x6 board: rough-sawn pine, greyed, its grain along it
+thread_local! {
+    static BOARD_TEX: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
+    static PALLET_TEX: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
+    static MATTRESS_TEX: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
+    static PLYWOOD_TEX: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
+    static STUD_TEX: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
+}
+
+/// A 1x6 board: rough-sawn pine, greyed, its grain along it, a nail at each
+/// end (`photo::barricade_board_tex`)
 fn board_mat() -> Mat {
-    let tex = canvas_tex_opt(512, 32, false, |ctx, w, h| {
-        // per-plank: a board every 32 px of height is its own tint, its own
-        // figure and knots (no two alike, as the photographs read)
-        let planks = (h as usize / 32).max(1);
-        for p in 0..planks {
-            let y0 = p as f64 * h / planks as f64;
-            let y1 = (p + 1) as f64 * h / planks as f64;
-            let ph = y1 - y0;
-            let tint = 0.86 + rnd() * 0.28;
-            ctx.set_fill_style(format!("#{:02x}{:02x}{:02x}", (160.0 * tint) as u8, (138.0 * tint) as u8, (104.0 * tint) as u8).as_str());
-            ctx.fill_rect(0, y0, w, ph);
-            // the seam: a dark line and the dirt in it
-            ctx.set_fill_style("rgba(40,32,20,0.5)");
-            ctx.fill_rect(0, y1 - 1.0, w, 1.0);
-            // the figure: long streaks of denser grain, wandering
-            for _ in 0..10 {
-                let yy = y0 + rnd() * ph;
-                ctx.set_stroke_style(format!("rgba(90,70,45,{:.2})", 0.1 + rnd() * 0.2).as_str());
-                ctx.set_line_width(0.5 + rnd());
-                ctx.begin_path();
-                ctx.move_to(0, yy);
-                let mut x = 0.0;
-                while x < w {
-                    x += 20.0;
-                    ctx.line_to(x, yy + (x * 0.012 + yy).dsin() * 1.5);
-                }
-                ctx.stroke();
-            }
-            // raised grain: the soft earlywood washed out, fine alternating
-            for x in (0..w as usize).step_by(3) {
-                if rnd() < 0.4 {
-                    ctx.set_fill_style(format!("rgba(215,200,175,{:.2})", 0.05 + rnd() * 0.07).as_str());
-                    ctx.fill_rect(x as f64, y0 + 2.0, 1.5, ph - 4.0);
-                }
-            }
-            // a knot or two: rings of figure round a dark centre
-            if rnd() < 0.7 {
-                let kx = 30.0 + rnd() * (w - 60.0);
-                let ky = y0 + ph * (0.3 + rnd() * 0.4);
-                for r in 1..5 {
-                    ctx.set_stroke_style(format!("rgba(70,52,32,{:.2})", 0.3 - r as f64 * 0.05).as_str());
-                    ctx.set_line_width(1.2);
-                    ctx.begin_path();
-                    ctx.ellipse(kx, ky, r as f64 * 2.4, r as f64 * 1.5, 0.0, 0.0, 7.0);
-                    ctx.stroke();
-                }
-                ctx.set_fill_style("rgba(30,22,14,0.75)");
-                ctx.begin_path();
-                ctx.ellipse(kx, ky, 1.8, 1.4, 0.0, 0.0, 7.0);
-                ctx.fill();
-            }
-            // the saw's marks: faint arcs across, on some planks
-            if rnd() < 0.3 {
-                for x in (0..w as usize).step_by(24) {
-                    ctx.set_stroke_style("rgba(120,100,72,0.14)");
-                    ctx.set_line_width(0.7);
-                    ctx.begin_path();
-                    ctx.arc(x as f64 + 12.0, y0 - 4.0, ph * 1.4, 0.4, 1.2);
-                    ctx.stroke();
-                }
-            }
-        }
-        for _ in 0..40 {
-            ctx.set_fill_style(format!("rgba(60,55,48,{:.2})", 0.05 + rnd() * 0.12).as_str());
-            ctx.fill_rect(rnd() * w, 0, 2.0 + rnd() * 20.0, h);
-        }
-        // nail heads near each end, a shadowed ring round them
-        for x in [10.0, w - 12.0] {
-            for y in [h * 0.3, h * 0.7] {
-                ctx.set_stroke_style("rgba(50,40,26,0.35)");
-                ctx.set_line_width(1.0);
-                ctx.begin_path();
-                ctx.arc(x, y, 3.0, 0.0, 7.0);
-                ctx.stroke();
-                ctx.set_fill_style("rgba(40,36,32,0.8)");
-                ctx.begin_path();
-                ctx.arc(x, y, 1.6, 0.0, 7.0);
-                ctx.fill();
-            }
-        }
-    });
+    let tex = BOARD_TEX.with(|c| c.get_or_init(crate::visuals::photo::barricade_board_tex).clone());
     lambert!({ map: &tex })
 }
 
-/// A pallet's pine: rough, greyed, a stamp on a block
+/// A pallet's pine: rough, greyed, its knots and damp stains
+/// (`photo::barricade_pallet_tex`)
 fn pallet_mat() -> Mat {
-    let tex = canvas_tex_opt(256, 256, false, |ctx, w, h| {
-        ctx.set_fill_style("#9a8566");
-        ctx.fill_rect(0, 0, w, h);
-        for _ in 0..50 {
-            let x0 = rnd() * w;
-            ctx.set_stroke_style(format!("rgba(80,62,40,{:.2})", 0.1 + rnd() * 0.2).as_str());
-            ctx.set_line_width(0.6 + rnd() * 1.4);
-            ctx.begin_path();
-            ctx.move_to(x0, 0);
-            ctx.line_to(x0 + rand2(-8.0, 8.0), h);
-            ctx.stroke();
-        }
-        for _ in 0..30 {
-            ctx.set_fill_style(format!("rgba(50,46,40,{:.2})", 0.06 + rnd() * 0.12).as_str());
-            ctx.begin_path();
-            ctx.arc(rnd() * w, rnd() * h, 2.0 + rnd() * 9.0, 0, 7);
-            ctx.fill();
-        }
-    });
+    let tex = PALLET_TEX.with(|c| c.get_or_init(crate::visuals::photo::barricade_pallet_tex).clone());
     lambert!({ map: &tex })
 }
 
 /// Mattress ticking: a yellowed off-white damask, quilted, with two or
-/// three old stains, each a pale field inside a darker, uneven tide line
+/// three old stains, each a pale field inside a darker, uneven tide line;
+/// also the bunk's mattress and its pillow (`photo::barricade_mattress_tex`)
 pub(crate) fn mattress_mat() -> Mat {
-    let tex = canvas_tex_opt(256, 512, false, |ctx, w, h| {
-        ctx.set_fill_style("#bdb39c");
-        ctx.fill_rect(0, 0, w, h);
-        // the damask: a faint woven figure, scrolls in rows, barely darker
-        ctx.set_stroke_style("rgba(140,128,104,0.18)");
-        ctx.set_line_width(1.0);
-        let mut y = 10.0;
-        let mut row = 0;
-        while y < h {
-            let mut x = if row % 2 == 0 { 8.0 } else { 21.0 };
-            while x < w {
-                ctx.begin_path();
-                ctx.move_to(x - 7.0, y + 6.0);
-                ctx.bezier_curve_to(x - 7.0, y - 8.0, x + 7.0, y - 8.0, x + 7.0, y + 6.0);
-                ctx.stroke();
-                x += 26.0;
-            }
-            y += 22.0;
-            row += 1;
-        }
-        // the quilting's stitched lines
-        ctx.set_stroke_style("rgba(110,100,80,0.25)");
-        ctx.set_line_width(1.5);
-        let mut y = 0.0;
-        while y < h {
-            ctx.begin_path();
-            ctx.move_to(0, y);
-            ctx.line_to(w, y + 6.0);
-            ctx.stroke();
-            y += 48.0;
-        }
-        // old stains: an uneven outline, a pale fill, a darker tide line
-        for _ in 0..(2 + (rnd() * 2.0) as i32) {
-            let (cx, cy) = (rand2(0.15, 0.85) * w, rand2(0.1, 0.9) * h);
-            let r = rand2(18.0, 55.0);
-            let n = 22;
-            let pts: Vec<(f64, f64)> = (0..n)
-                .map(|i| {
-                    let a = i as f64 / n as f64 * std::f64::consts::TAU;
-                    let rr = r * (0.7 + 0.45 * rnd()) * (1.0 + 0.25 * (a * 3.0).dsin());
-                    (cx + a.dcos() * rr, cy + a.dsin() * rr * rand2(0.6, 0.9))
-                })
-                .collect();
-            ctx.begin_path();
-            ctx.move_to(pts[0].0, pts[0].1);
-            for i in 1..=n {
-                let (x0, y0) = pts[(i - 1) % n];
-                let (x1, y1) = pts[i % n];
-                ctx.quadratic_curve_to(x0, y0, (x0 + x1) / 2.0, (y0 + y1) / 2.0);
-            }
-            ctx.close_path();
-            ctx.set_fill_style("rgba(150,120,72,0.13)");
-            ctx.fill();
-            ctx.set_stroke_style("rgba(118,88,48,0.32)");
-            ctx.set_line_width(1.5 + rnd() * 1.5);
-            ctx.stroke();
-        }
-        // grime where hands and the floor have been
-        let gr = ctx.create_linear_gradient(0, 0, 0, h);
-        gr.add_color_stop(0, "rgba(70,60,45,0.18)");
-        gr.add_color_stop(0.5, "rgba(70,60,45,0.0)");
-        gr.add_color_stop(1, "rgba(60,50,38,0.3)");
-        ctx.set_fill_style(gr);
-        ctx.fill_rect(0, 0, w, h);
-    });
+    let tex = MATTRESS_TEX.with(|c| c.get_or_init(crate::visuals::photo::barricade_mattress_tex).clone());
+    lambert!({ map: &tex })
+}
+
+/// Sheathing plywood: a fir face veneer, its figure the cathedral arches a
+/// rotary-cut log leaves and the fine grain between them, a football patch
+/// or two, greyed by years and darker toward the floor
+/// (`photo::barricade_plywood_tex`)
+fn plywood_mat() -> Mat {
+    let tex = PLYWOOD_TEX.with(|c| c.get_or_init(crate::visuals::photo::barricade_plywood_tex).clone());
+    lambert!({ map: &tex })
+}
+
+/// A 2x4: spruce-pine-fir, pale, its grain along it, a mill stamp
+/// (`photo::barricade_stud_tex`)
+fn stud_mat() -> Mat {
+    let tex = STUD_TEX.with(|c| c.get_or_init(crate::visuals::photo::barricade_stud_tex).clone());
     lambert!({ map: &tex })
 }
 
 /// The `DIRS` index of (dx, dz)
 fn dir_of(dx: i32, dz: i32) -> usize {
     DIRS.iter().position(|d| d[0] == dx && d[1] == dz).unwrap_or(0)
-}
-
-/// Sheathing plywood: a fir face veneer, its figure the cathedral arches a
-/// rotary-cut log leaves and the fine grain between them, a football
-/// patch or two, greyed by years and darker toward the floor
-fn plywood_mat() -> Mat {
-    let tex = canvas_tex_opt(256, 512, false, |ctx, w, h| {
-        ctx.set_fill_style("#9c8564");
-        ctx.fill_rect(0, 0, w, h);
-        // fine straight grain
-        for _ in 0..120 {
-            let x = rnd() * w;
-            ctx.set_stroke_style(format!("rgba(90,68,42,{:.2})", 0.04 + rnd() * 0.08).as_str());
-            ctx.set_line_width(0.5 + rnd());
-            ctx.begin_path();
-            ctx.move_to(x, 0);
-            ctx.line_to(x + rand2(-3.0, 3.0), h);
-            ctx.stroke();
-        }
-        // the cathedral figure: nested arches, each a band of latewood
-        for _ in 0..1 {
-            let cx = rand2(0.2, 0.8) * w;
-            let top = rand2(0.05, 0.6) * h;
-            let n = 6 + (rnd() * 5.0) as i32;
-            for k in 0..n {
-                let half = 10.0 + k as f64 * rand2(9.0, 13.0);
-                let y0 = top + k as f64 * rand2(14.0, 22.0);
-                ctx.set_stroke_style(format!("rgba(105,78,48,{:.2})", 0.12 + rnd() * 0.12).as_str());
-                ctx.set_line_width(1.5 + rnd() * 2.5);
-                ctx.begin_path();
-                ctx.move_to(cx - half, h);
-                ctx.bezier_curve_to(cx - half, y0 + 60.0, cx - half * 0.4, y0, cx, y0);
-                ctx.bezier_curve_to(cx + half * 0.4, y0, cx + half, y0 + 60.0, cx + half, h);
-                ctx.stroke();
-            }
-        }
-        // a football patch where a knot was cut out
-        for _ in 0..2 {
-            let (x, y) = (rnd() * w, rnd() * h);
-            ctx.set_fill_style("rgba(170,145,105,0.5)");
-            ctx.begin_path();
-            ctx.ellipse(x, y, 7, 18, 0, 0, 7);
-            ctx.fill();
-            ctx.set_stroke_style("rgba(70,52,32,0.45)");
-            ctx.set_line_width(1);
-            ctx.stroke();
-        }
-        // years: greyed all over, darker and dirtier toward the floor, a tide line
-        ctx.set_fill_style("rgba(85,82,74,0.28)");
-        ctx.fill_rect(0, 0, w, h);
-        let gr = ctx.create_linear_gradient(0, h * 0.6, 0, h);
-        gr.add_color_stop(0, "rgba(50,42,32,0)");
-        gr.add_color_stop(1, "rgba(45,38,28,0.55)");
-        ctx.set_fill_style(gr);
-        ctx.fill_rect(0, h * 0.6, w, h * 0.4);
-        ctx.set_stroke_style("rgba(70,55,38,0.35)");
-        ctx.set_line_width(2);
-        ctx.begin_path();
-        let ty = h - 40.0 - rnd() * 30.0;
-        ctx.move_to(0, ty);
-        let mut x = 0.0;
-        while x < w {
-            x += 8.0;
-            ctx.line_to(x, ty + (x * 0.05).dsin() * 5.0 + rnd() * 3.0);
-        }
-        ctx.stroke();
-        for _ in 0..80 {
-            ctx.set_fill_style(format!("rgba(40,34,26,{:.2})", 0.04 + rnd() * 0.1).as_str());
-            ctx.begin_path();
-            ctx.arc(rnd() * w, h * (0.4 + 0.6 * rnd()), 1.0 + rnd() * 4.0, 0, 7);
-            ctx.fill();
-        }
-        // the nails along its edges, every foot or so, a little rust round each
-        ctx.set_fill_style("rgba(55,45,38,0.75)");
-        let nail = |ctx: &mut Canvas, x: f64, y: f64| {
-            ctx.begin_path();
-            ctx.arc(x + rand2(-1.0, 1.0), y + rand2(-1.0, 1.0), 1.4, 0, 7);
-            ctx.fill();
-        };
-        let mut t = 14.0;
-        while t < h - 8.0 {
-            nail(ctx, 6.0, t);
-            nail(ctx, w - 6.0, t);
-            t += 26.0 + rand2(-3.0, 3.0);
-        }
-        let mut t = 14.0;
-        while t < w - 8.0 {
-            nail(ctx, t, 6.0);
-            nail(ctx, t, h - 6.0);
-            t += 26.0 + rand2(-3.0, 3.0);
-        }
-    });
-    lambert!({ map: &tex })
-}
-
-/// A 2x4: spruce-pine-fir, pale, its grain along it, a mill stamp
-fn stud_mat() -> Mat {
-    let tex = canvas_tex_opt(512, 64, false, |ctx, w, h| {
-        ctx.set_fill_style("#c2a77c");
-        ctx.fill_rect(0, 0, w, h);
-        for _ in 0..30 {
-            let y0 = rnd() * h;
-            ctx.set_stroke_style(format!("rgba(120,90,55,{:.2})", 0.1 + rnd() * 0.2).as_str());
-            ctx.set_line_width(0.5 + rnd() * 1.5);
-            ctx.begin_path();
-            ctx.move_to(0, y0);
-            let mut x = 0.0;
-            while x < w {
-                x += 16.0;
-                ctx.line_to(x, y0 + (x * 0.01 + y0).dsin() * 2.0);
-            }
-            ctx.stroke();
-        }
-        ctx.set_fill_style("rgba(60,50,70,0.35)");
-        ctx.set_font("bold 11px Helvetica Neue");
-        ctx.fill_text("SPF  S-DRY  STUD", w * 0.55, h * 0.6);
-        let gr = ctx.create_linear_gradient(0, 0, w, 0);
-        gr.add_color_stop(0, "rgba(60,55,45,0.18)");
-        gr.add_color_stop(0.5, "rgba(60,55,45,0.05)");
-        gr.add_color_stop(1, "rgba(60,55,45,0.2)");
-        ctx.set_fill_style(gr);
-        ctx.fill_rect(0, 0, w, h);
-    });
-    lambert!({ map: &tex })
 }

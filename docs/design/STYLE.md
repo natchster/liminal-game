@@ -99,7 +99,14 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   mottled steel on the rim and levers, Rubber004's grain on the seal and
   Rust010's flaking rust on the block; all are clamped to the face and
   graded to the old canvases' mean colours, the exit sign's face and the
-  spill under the Works' door still painted canvases.
+  spill under the Works' door still painted canvases. The barricades' five
+  surfaces the same way (`photo::barricade_board_tex`,
+  `barricade_pallet_tex`, `barricade_mattress_tex`,
+  `barricade_plywood_tex`, `barricade_stud_tex`): Planks021 on the
+  1x6 board, Wood098 on the pallet's pine and the 2x4 stud, Fabric019 on
+  the mattress ticking and Wood088 on the sheathing plywood, their old
+  painters' marks laid over the photographs and graded to the old
+  canvases' mean colours.
 - **Light** comes from places: panels, tubes, lamps. Never ambient tied to
   the camera, never a lamp cone that follows the player except the
   flashlight itself. It is held in a hand: 0.28 m right of and 0.22 m

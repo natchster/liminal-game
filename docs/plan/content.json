@@ -2084,6 +2084,24 @@
         "test:game/textures": true,
         "test:backrooms/structure": true
       }
+    },
+    {
+      "checks": [
+        "shots:4242_L7_service_tunnels",
+        "test:game/textures",
+        "test:backrooms/structure"
+      ],
+      "id": "materials/barricades",
+      "kind": "system",
+      "last_checked": "2026-12-27",
+      "last_human_review": null,
+      "name": "the barricades' five surfaces remade from photographs and procedural work (5 images: barricade_board 512 x 32, barricade_pallet 256 x 256, barricade_mattress 256 x 512, barricade_plywood 256 x 512, barricade_stud 512 x 64)",
+      "notes": "CC0 references: ambientCG Planks021 (the board barricade_board: weathered pale planks cropped y 0.575-0.645 at contrast 1.15, under the old painter's 26 weather bars and nail ring and head, 512 x 32), Wood098 (the pallet barricade_pallet: pale knotted wood with straight grain left whole in x and cropped y 0-0.70, rotated, contrast 0.9, under 30 damp blobs, 256 x 256; and the stud barricade_stud: the same wood's upper strip y 0.70-0.92, contrast 1.1, under the \"SPF  S-DRY  STUD\" stamp in Arial Bold and end dirt, 512 x 64), Fabric019 (the mattress barricade_mattress: its coarse weave at contrast 0.8 under the damask arch, quilt lines every 48 px, stains and top and bottom grime, 256 x 512; the same texture is also the bunk mattress and bed pillow of crates/game/src/story/dress.rs) and Wood088 (the plywood barricade_plywood: rotary-cut wood grain rotated, contrast 0.65, under 90 grain lines, six nested arches, patches, grey wash, bottom dirt ramp, tide line and blotches, nails along the edges, 256 x 512); assets/src/textures/build.py _barricade_photo, _barricade_mask, barricade_board, barricade_pallet, barricade_mattress, barricade_plywood, barricade_stud; docs/research/room-material-remake.md; means matched to the old canvases (within 0.05 sRGB level: board (138.2, 119.2, 90.4), pallet (149.2, 128.5, 98.2), mattress (172.9, 162.7, 140.6), plywood (124.3, 107.6, 83.9), stud (172.4, 147.9, 109.6)); sizes and clamps kept as they were (512 x 32, 256 x 256, 256 x 512, 256 x 512, 512 x 64, clamp); clamped 4:4:4 JPEG q90. Decoded once lazily (photo::barricade_board_tex, barricade_pallet_tex, barricade_mattress_tex, barricade_plywood_tex, barricade_stud_tex); the five canvas painters removed from core_props/barricade.rs, their draws on canvas_tex's own painter_seed stream so no level or native draw shifted, and no fixture names the barricade textures (core_props_tail passes unchanged). Golden shots: one frame re-accepted with the reason in crates/backrooms/tests/golden/ACCEPTED.md (4242_L7_service_tunnels, mean 0.0022, p99 0.113, max 10 levels, 5870 pixels in x 198-281 y 113-191: the board barricade closing the doorway at the end of the service tunnel; 77 shots pass, look anchors hold, set median within bands: colourfulness -0.02, luminance -0.0036, contrast -0.0005, shadow +0.0031); test:game/textures (sizes, clamp, sRGB, anisotropy 4, contact sheet). The visual playtest of seed 4242 level 7 and seed 7 level 13 recorded in docs/research/playtests/visual/2026-12-27-barricades.md (no flagged finding names a barricade surface; seed 4242 level 7 70 gaps / 15 flicker / 13 clip / 2 body / 1 door / 16 plain / 57 coplanar, the only barricade rows its own parts' 1 mm self-contacts; seed 7 level 13 0 / 67 / 4 / 1 / 0 / 5 / 49, every count identical to the stage-6 tour with three barricades on the floor); cargo xtask bench all steps within budget and no slowdown in the history (7 L5 build 478.85 ms of 600, first frame 44.79 ms of 100, worst gpu p99 4.85 ms of 6; creature pack 2.88 / 3.93; replays 22.46 us; the way in 6.43 / 8.09; perf CSVs 2026-12-27); cargo xtask range --look holds (energy distance 0.0121, p = 1.000); no person has played it yet; blind A/B pairs pending.",
+      "passes": {
+        "shots:4242_L7_service_tunnels": true,
+        "test:game/textures": true,
+        "test:backrooms/structure": true
+      }
     }
   ]
 }

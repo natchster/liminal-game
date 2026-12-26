@@ -347,3 +347,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-27, on top of adf1f993: frames: shaft_eyes. Reason: rooms: the wear's second look and the doors' painted surfaces (materials remake stage 5) together in one frame: recorded on main with both, since each was accepted with the other absent
 
 - 2026-12-27, on top of 84de3632: frames: 4242_L7_storage_hall. Reason: materials remake stage 6 on the rooms' wear (84de3632): the open blast door's frame and leaf at the far end of the storage hall (4242's level 7) carry their remade surfaces under the wear's aging; the diff is confined to the doorway (bbox 229,145-246,163, 182 px, max 7 levels)
+
+- 2026-12-27, on top of c341610a: frames: 4242_L7_service_tunnels. Reason: materials remake stage 7: the board barricade closing the doorway at the end of the service tunnel (x 198-281, y 113-191, mean 0.0022, p99 0.113, max 10 levels): the remade board, stud and plywood surfaces now carry their grain

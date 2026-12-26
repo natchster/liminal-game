@@ -257,6 +257,18 @@ fn textures_and_surfaces() {
         let r = t.r();
         assert_eq!((r.wrap_s, r.wrap_t, r.color_space, r.anisotropy), (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4), "{what}: sampling");
     }
+    // the barricades' five surfaces: photographs under their canvases' marks, clamped
+    for (what, t, w, h) in [
+        ("barricade board", game::visuals::photo::barricade_board_tex(), 512, 32),
+        ("barricade pallet", game::visuals::photo::barricade_pallet_tex(), 256, 256),
+        ("barricade mattress", game::visuals::photo::barricade_mattress_tex(), 256, 512),
+        ("barricade plywood", game::visuals::photo::barricade_plywood_tex(), 256, 512),
+        ("barricade stud", game::visuals::photo::barricade_stud_tex(), 512, 64),
+    ] {
+        assert_size(&t, w, h, what);
+        let r = t.r();
+        assert_eq!((r.wrap_s, r.wrap_t, r.color_space, r.anisotropy), (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4), "{what}: sampling");
+    }
 
     // ---- run-time factories
     assert_eq!(strokes('A').map(|g| g.len()), Some(2));
@@ -418,6 +430,14 @@ fn textures_and_surfaces() {
             item("blast_rust", game::visuals::photo::blast_rust_tex()),
         ];
         secs.push(Section { name: "blast doors", cw: 128.0, ch: 256.0, cols: 5, items: blast_items });
+        let barricade_items = vec![
+            item("barricade_board", game::visuals::photo::barricade_board_tex()),
+            item("barricade_pallet", game::visuals::photo::barricade_pallet_tex()),
+            item("barricade_mattress", game::visuals::photo::barricade_mattress_tex()),
+            item("barricade_plywood", game::visuals::photo::barricade_plywood_tex()),
+            item("barricade_stud", game::visuals::photo::barricade_stud_tex()),
+        ];
+        secs.push(Section { name: "barricades", cw: 128.0, ch: 256.0, cols: 5, items: barricade_items });
         let hand_items = vec![
             ("CALL ME", hand("rgba(10,10,10,0.9)", 4.0, 1.6, 0.02, 1.2, false, false, 256.0, 64.0)),
             ("OUT OF SERVICE", hand("rgba(160,30,20,0.98)", 8.0, 2.2, 0.02, 1.6, true, true, 1024.0, 220.0)),
