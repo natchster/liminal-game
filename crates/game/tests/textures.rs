@@ -196,25 +196,39 @@ fn textures_and_surfaces() {
     let walls = ["drywall", "paint", "concrete", "brick", "tile"];
     let floors = ["concrete", "office", "tile"];
     let ceils = ["slab", "plaster"];
+    // the rooms' surfaces are photographs with procedural work over them,
+    // one JPEG per kind and grime: 1024 px square, brick 1024 x 512
+    let room_props = |t: &Tex, what: &str| {
+        let r = t.r();
+        assert_eq!(
+            (r.wrap_s, r.wrap_t, r.color_space, r.anisotropy),
+            (Wrap::Repeat, Wrap::Repeat, ColorSpace::Srgb, 8),
+            "{what}: sampling"
+        );
+    };
     let mut surf_items = vec![];
     for k in walls {
         for g in 0..4 {
             let t = surfaces.wall(k, g).unwrap();
-            assert_size(&t, 512, 512, k);
+            let (w, h) = if k == "brick" { (1024, 512) } else { (1024, 1024) };
+            assert_size(&t, w, h, k);
+            room_props(&t, k);
             surf_items.push(item(format!("wall {k} {g}"), t));
         }
     }
     for k in floors {
         for g in 0..4 {
             let t = surfaces.floor(k, g).unwrap();
-            assert_size(&t, 512, 512, k);
+            assert_size(&t, 1024, 1024, k);
+            room_props(&t, k);
             surf_items.push(item(format!("floor {k} {g}"), t));
         }
     }
     for k in ceils {
         for g in 0..4 {
             let t = surfaces.ceil(k, g).unwrap();
-            assert_size(&t, 512, 512, k);
+            assert_size(&t, 1024, 1024, k);
+            room_props(&t, k);
             surf_items.push(item(format!("ceil {k} {g}"), t));
         }
     }
@@ -224,7 +238,7 @@ fn textures_and_surfaces() {
     assert_eq!(surfaces.wall("brick", f64::NAN).unwrap().id(), surfaces.wall("brick", 0).unwrap().id());
     assert!(surfaces.wall("marble", 0).is_none() && surfaces.floor("slab", 0).is_none() && surfaces.ceil("tile", 0).is_none());
     assert_eq!(surfaces.cached(), 40);
-    assert_eq!(surfaces.scale("brick"), [2.0, 2.0]);
+    assert_eq!(surfaces.scale("brick"), [3.6, 1.2]);
     assert_eq!(surfaces.scale("unknown"), [4.0, 3.1]);
     assert_eq!(shade("#d9d3c2", -0.08), "rgb(200,194,178)");
 

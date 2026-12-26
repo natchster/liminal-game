@@ -1936,6 +1936,28 @@
         "test:backrooms/cutscenes": true,
         "test:backrooms/tunnel": true
       }
+    },
+    {
+      "checks": [
+        "shots:4242_L7_office_wing",
+        "shots:4242_L7_storage_hall",
+        "shots:4242_L10_showroom",
+        "test:game/textures",
+        "test:backrooms/structure"
+      ],
+      "id": "rooms/surfaces",
+      "kind": "system",
+      "last_checked": "2026-12-26",
+      "last_human_review": null,
+      "name": "the rooms' surfaces remade from photographs and procedural work: drywall, painted walls, poured concrete, brick, wall tile, concrete floor, office carpet tiles, floor tile, slab ceiling and plaster ceiling (40 images, one per kind and grime 0..3; 1024 px, brick 1024 x 512)",
+      "notes": "CC0 ambientCG photographs (PaintedPlaster017, Concrete028, Concrete036, Concrete042A, Bricks097, Tiles141, Carpet012; docs/research/room-material-remake.md) with procedural seams, grids, scuffs, cracks, stains, tile faces and grime in linear light (assets/src/textures/build.py room_*), each graded to the old painted surface's mean colour within 1 sRGB level; decoded lazily by visuals::surfaces (photo::ROOM_SURFACES), 4:2:0 JPEG for level-build decode time. World repeats hold the photographed features at real size (brick 0.25 x 0.075 m, tiles 15 and 50 cm, carpet tiles 0.5 m, form panels 1.6 m, saw-cuts 4 m). Golden shots re-accepted with the reason in crates/backrooms/tests/golden/ACCEPTED.md (32 frames; 77 shots match and their look anchors hold); cargo xtask range --look holds; headless frames of levels 1-9 looked at. No person has played it yet; blind A/B pairs pending.",
+      "passes": {
+        "shots:4242_L7_office_wing": true,
+        "shots:4242_L7_storage_hall": true,
+        "shots:4242_L10_showroom": true,
+        "test:game/textures": true,
+        "test:backrooms/structure": true
+      }
     }
   ]
 }

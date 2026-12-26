@@ -44,7 +44,13 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   section 10. The facility's surfaces below the rooms' entrance are
   photographs too (`docs/plan/FACILITY.md`), graded to the rooms' concrete
   and laid with a photographed grain: the Utility Halls' sprayed concrete
-  (ambientCG Concrete037, CC0).
+  (ambientCG Concrete037, CC0). The rooms' own surfaces
+  (`visuals::surfaces`) are photographs and procedural work together: CC0
+  photographs (ambientCG; `room-material-remake.md`) under the seams,
+  grids, scuffs, cracks, stains and grime of each kind in linear light, one
+  image for every kind and grime level, decoded lazily
+  (`photo::ROOM_SURFACES`), graded to the old painted surfaces' mean
+  colours; the details (`detail_for`) stay over the matte kinds.
 - **Light** comes from places: panels, tubes, lamps. Never ambient tied to
   the camera, never a lamp cone that follows the player except the
   flashlight itself. It is held in a hand: 0.28 m right of and 0.22 m

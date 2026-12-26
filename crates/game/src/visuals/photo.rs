@@ -6,6 +6,13 @@
 //! surfaces (`arch_detail`:
 //! woodchip paper, carpet, an acoustic tile's face).
 //!
+//! The rooms' own surfaces (drywall, paint, concrete, brick, tile, concrete
+//! and carpet floors, tile floors, slab and plaster ceilings:
+//! `ROOM_SURFACES`, loaded by `visuals::surfaces`) are the same kind of
+//! JPEG, each a CC0 photograph with the procedural work of its kind over it
+//! in linear light, one file for every grime level 0..3 (so their grime is in
+//! the image, not a tint).
+//!
 //! The JPEGs in `crates/game/assets/textures/` are built by
 //! `assets/src/textures/build.py` from the CC0 photographs it lists (their
 //! sources and licence are in `crates/game/assets/MANIFEST.json`). Each is
@@ -13,10 +20,10 @@
 //! surface is decoded once, when a floor first asks for it, and takes no
 //! random draw (the native stream is left as it is).
 //!
-//! grime: 0 clean · 1 aged · 2 dirty · 3 ruined: one texture for every
-//! level, the material tinted darker (`grime_tint`), so a kind is decoded
-//! and uploaded once. Behind the Well's windows are photographed windows'
-//! panes (`interior_tex`).
+//! grime: 0 clean · 1 aged · 2 dirty · 3 ruined: for the Building's
+//! photographs one texture for every level, the material tinted darker
+//! (`grime_tint`), so a kind is decoded and uploaded once. Behind the
+//! Well's windows are photographed windows' panes (`interior_tex`).
 
 use engine::math::srgb_to_linear;
 use engine::prelude::*;
@@ -61,6 +68,51 @@ pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 13] = [
     // flanges, the lamp posts
     ("steel", texture!("steel.jpg"), [2.0, 2.0]),
 ];
+
+macro_rules! room4 {
+    ($stem:literal) => {
+        [
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/textures/", $stem, "_0.jpg")),
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/textures/", $stem, "_1.jpg")),
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/textures/", $stem, "_2.jpg")),
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/textures/", $stem, "_3.jpg")),
+        ]
+    };
+}
+
+/// The rooms' remade surfaces (`visuals::surfaces`): (kind, the four
+/// grime 0..3 files), each 1024 px square (brick 1024 x 512) and built from a
+/// photograph with the procedural work of its kind
+pub static ROOM_SURFACES: [(&str, [&[u8]; 4]); 10] = [
+    ("wall_drywall", room4!("wall_drywall")),
+    ("wall_paint", room4!("wall_paint")),
+    ("wall_concrete", room4!("wall_concrete")),
+    ("wall_brick", room4!("wall_brick")),
+    ("wall_tile", room4!("wall_tile")),
+    ("floor_concrete", room4!("floor_concrete")),
+    ("floor_office", room4!("floor_office")),
+    ("floor_tile", room4!("floor_tile")),
+    ("ceil_slab", room4!("ceil_slab")),
+    ("ceil_plaster", room4!("ceil_plaster")),
+];
+
+/// The rooms' surface `kind` at grime `g` (None if there is no such
+/// surface); decoded once when `Surfaces` first asks for it
+pub fn room_tex(kind: &str, g: i32) -> Option<Tex> {
+    let (_, files) = ROOM_SURFACES.iter().find(|s| s.0 == kind)?;
+    let g = g.clamp(0, 3);
+    let canvas = Canvas::from_jpeg(files[g as usize]).unwrap_or_else(|| panic!("assets/textures/{kind}_{g}.jpg does not decode"));
+    let t = Tex::from_image(canvas.to_image());
+    {
+        let mut tt = t.t();
+        tt.color_space = ColorSpace::Srgb;
+        tt.wrap_s = Wrap::Repeat;
+        tt.wrap_t = Wrap::Repeat;
+        // walls and floors are mostly seen at a slant
+        tt.anisotropy = 8;
+    }
+    Some(t)
+}
 
 /// How much of the photograph's light each grime level keeps (as a print:
 /// a factor on its sRGB values).
@@ -120,9 +172,9 @@ static DETAILS: [(&str, &[u8], f64, f64, f64); 9] = [
     ("steel_grain", texture!("steel_grain.jpg"), 0.6, 0.22, 0.5),
 ];
 
-/// The detail over a painted surface of the rooms, by its kind (`surfaces`):
-/// a wall's, a floor's or a ceiling's (brick and glazed tile have their
-/// pattern painted, and none)
+/// The detail over a surface of the rooms, by its kind (`surfaces`):
+/// a wall's, a floor's or a ceiling's (brick and glazed tile have none: their
+/// joints are in the image)
 pub fn detail_for(part: &str, kind: &str) -> Option<&'static str> {
     match (part, kind) {
         ("wall", "drywall" | "paint") | ("ceil", "plaster") => Some("plaster"),

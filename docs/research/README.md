@@ -165,3 +165,12 @@ particles):
 | Note | What it covers |
 |---|---|
 | [`rust-engine-options.md`](rust-engine-options.md) | Rust engines and libraries as of December 2026 (Bevy 0.20.1, Fyrox 1.0.1, Hanabi, Kira, wgpu), what each can and cannot do for a Mac-only procedural horror game; the audited baseline of this engine; Bevy switch versus in-place custom engine upgrade, pros, contras and a 1–5 head-to-head; the recommended 8-step custom upgrade plan (render graph, PBR and compressed textures, clustered shadows, indirect light and atmosphere, GPU particles, soundscape v2, set pieces and complex assets, hardening) with an initial go/no-go spike, risks and triggers that would reopen the engine choice; sources and what stayed unverified |
+
+And one more was gathered on 2026-12-25 to 2026-12-26 for the material remake
+(every surface the eye rests on rebuilt from a new CC0 photograph with
+procedural work over it, planned in [`../plan/STYLE.md`](../plan/STYLE.md)):
+
+| Note | What it covers |
+|---|---|
+| [`room-material-remake.md`](room-material-remake.md) | The new references (ambientCG PaintedPlaster017, Concrete028, Concrete036, Concrete042A, Bricks097, Tiles141, Carpet012, Fabric028, Wallpaper002A; the Commons ussr_ceiling reused for the ceiling tiles), what each is used for, how a surface is made (photograph delighted and resized, procedural seams, grids, scuffs, cracks, stains and grime in linear light, graded to the old canvas mean within 1 sRGB level, JPEG 4:2:0), what was found (texel density, brick and tile real sizes, the carpet softened) and what is open (no person has played them; stages 2 and 3) |
+

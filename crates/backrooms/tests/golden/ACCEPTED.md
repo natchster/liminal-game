@@ -325,3 +325,7 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-25, on top of 44aefee0: frames: 77 shots. Reason: renderer replaced: engine::gfx deferred single-sample legacy-compatible pipeline with an FXAA edge resolve in the composite pass (replaces old 4x MSAA forward uber-shader); differences are subpixel edge AA only, look bands within range
 
 - 2026-12-25, on top of 2cf86d1d: frames: 77 shots. Reason: legacy renderer upgraded: energy-normalized GGX specular, ambient specular sheen, texture-luminance micro relief (geometric normal kept for light map and corner shading), SSAO on indirect light, longer screen-space reflections on glossy surfaces and pool water, anisotropic filtering, glazed ceramic pool tile and Phong pool water; all look anchors and the set median hold
+
+- 2026-12-26, on top of b99c162c: frames: 32 shots. Reason: materials pass: the rooms' 40 surfaces (drywall, paint, concrete, brick, tile, floors, ceilings) are now CC0 photographs with procedural work over them, graded to the old painted surfaces' mean colours; detail and shadows move a little
+
+- 2026-12-26, on top of b99c162c: frames: 15 shots. Reason: materials pass stage 1 follow-up: the 40 room surface JPEGs are written 4:2:0 (half the chroma blocks at level-build decode, files 15-20% smaller); tile, brick, carpet and drywall checked indistinguishable at 1:1 against 4:4:4; the 15 frames differ only in sub-level chroma

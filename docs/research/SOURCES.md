@@ -361,6 +361,26 @@ SHA-1 in `assets/src/textures/sources.json`.
 - Say: the panel block's facade is its precast panels and their joints, a window to a panel, each window different (wood or PVC frames, net curtains, a grille); Stalinist buildings stand on rock-faced granite; the metro's floors are polished granite slabs; old Russian factories have cast-iron floor plates; precast fences and ribbed slabs are the same concrete everywhere.
 - Used for: the Building's look as photographs (design 3), each surface graded to the mean colour of the canvas surface it replaced, so the floors keep their light. Judged blind against the canvas surfaces (`cargo xtask ab`, both orders, `tests/review/verdicts.jsonl`): the Well and the Stair Halls preferred on 16 of 16 views; the Works lost all 8 with iron plates, 5 of 8 with a slab under whitewash, then won all 8 with formwork walls and a worn slab (`MEGASTRUCTURE.md`, B9).
 
+### The rooms' surfaces remade (materials, 2026-12-25 to 2026-12-26)
+
+Gathered for the material remake ([`room-material-remake.md`](room-material-remake.md),
+planned in [`../plan/STYLE.md`](../plan/STYLE.md)): every room surface is a
+new CC0 photograph with procedural work over it, graded to the old canvas
+surface's mean colour (within 1 sRGB level). All from ambientCG (Lennart
+Demes, CC0 1.0), each 2K-JPG archive and its colour map checked by SHA-1 in
+`assets/src/textures/sources.json`:
+
+- **[PaintedPlaster017](https://ambientcg.com/view?id=PaintedPlaster017)** (CC0): hand-trowelled painted plaster. Used for: drywall (with a 10 cm vinyl cove base), painted walls and bulkheads, and plaster ceilings (turned on its side, with water-stain rings); roller tooth, board seams every 1.33 m, scuffs and damp streaks procedural.
+- **[Concrete028](https://ambientcg.com/view?id=Concrete028)** (CC0): cast concrete. Used for: poured concrete walls, with form-panel seams on a 1.6 m grid, snap-tie holes on a 0.8 m grid, rust runs and efflorescence over it.
+- **[Concrete036](https://ambientcg.com/view?id=Concrete036)** (CC0): old mottled concrete. Used for: board-formed slab ceilings, with plywood form-sheet seams (1.33 x 2.4 m), stains and damp marks.
+- **[Concrete042A](https://ambientcg.com/view?id=Concrete042A)** (CC0): worn concrete floor. Used for: concrete floors, with power-trowel passes and arcs, saw-cut joints every 4 m, hairline cracks, puddle rings and oil stains.
+- **[Bricks097](https://ambientcg.com/view?id=Bricks097)** (CC0): an old brick wall (2048 x 1024 px; 16 courses, about 14.5 bricks across), laid at a 3.6 x 1.2 m repeat so a brick is 0.25 x 0.075 m; soot, grime and pale salt over it.
+- **[Tiles141](https://ambientcg.com/view?id=Tiles141)** (CC0): a 6 x 6 sheet of stained glazed tiles. Its 36 faces are extracted, each turned and toned, and laid 8 x 8 in a pale grout bed for the walls (15 cm tiles) and floors (50 cm tiles), with glaze bevels and dirty grout.
+- **[Carpet012](https://ambientcg.com/view?id=Carpet012)** (CC0): blue-grey loop-pile carpet. Used for: office carpet tiles (0.5 m tiles laid quarter-turn, sheen ramp, checker tone, seams pressed down, stains).
+- **[Fabric028](https://ambientcg.com/view?id=Fabric028)** (CC0): worn beige-brown carpet, the lobby carpet's reference (stage 2).
+- **[Wallpaper002A](https://ambientcg.com/view?id=Wallpaper002A)** (CC0): woodchip wallpaper, the paper substrate under the procedural wallpapers (stage 2).
+- Reused: [`ussr_ceiling`](https://commons.wikimedia.org/wiki/File:Dropped_ceiling_(USSR,_1980s)_(01).jpg) (Georg Pik, CC0) for the acoustic ceiling tile faces (stage 2).
+
 **Scale:** [Shadow of the Colossus's designers on fog and distance](https://www.siliconera.com/graphic-designers-discuss-creating-shadow-of-the-colossus-majestic-world/) *(secondary)*, [the Level Design Book on metrics](https://book.leveldesignbook.com/process/blockout/metrics), [BLAME! and videogame architecture](https://www.killscreen.com/influence-blame-videogame-architecture-rising/) *(secondary)*, [compression and expansion](https://en.wikipedia.org/wiki/Compression_and_expansion).
 - Say: fog over far geometry, repeated modules at human scale, long empty transits as mild sensory deprivation, landings every 12–16 steps, a narrow way opening onto a large one.
 - Used for: the look of the Building (design 3) and the arrival in a narrow place that opens onto the void.
@@ -666,3 +686,4 @@ light and materials).
 - ambientCG [Concrete037](https://ambientcg.com/view?id=Concrete037) (CC0
   1.0, photogrammetry of rough concrete): the Utility Halls' sprayed
   concrete and its grain (`shotcrete`, `shotcrete_grain`; F5).
+

@@ -281,6 +281,118 @@
         "assets/src/textures/sources.json"
       ]
     },
+    "textures/ceil_plaster_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "smooth plaster ceiling: an ambientCG painted-plaster photograph turned on its side under the plaster's unevenness, brown water-stain blotches and their mineral tide rings; grime 0-3 each graded to the old plaster ceiling's mean colour (1024 px, 4 m a repeat); grime level 0",
+      "fingerprint": "c87d160bfd778923",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceil_plaster_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "smooth plaster ceiling: an ambientCG painted-plaster photograph turned on its side under the plaster's unevenness, brown water-stain blotches and their mineral tide rings; grime 0-3 each graded to the old plaster ceiling's mean colour (1024 px, 4 m a repeat); grime level 1",
+      "fingerprint": "0aa07b5c471d8d90",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceil_plaster_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "smooth plaster ceiling: an ambientCG painted-plaster photograph turned on its side under the plaster's unevenness, brown water-stain blotches and their mineral tide rings; grime 0-3 each graded to the old plaster ceiling's mean colour (1024 px, 4 m a repeat); grime level 2",
+      "fingerprint": "e16bbcafa56847cf",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceil_plaster_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "smooth plaster ceiling: an ambientCG painted-plaster photograph turned on its side under the plaster's unevenness, brown water-stain blotches and their mineral tide rings; grime 0-3 each graded to the old plaster ceiling's mean colour (1024 px, 4 m a repeat); grime level 3",
+      "fingerprint": "52957d0c12aa5797",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceil_slab_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete036 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "board-formed concrete slab: an ambientCG mottled-concrete photograph under plywood form-sheet seams (1.33 m across, 2.4 m down), dark stains and brown marks of a ceiling that has leaked; grime 0-3 each graded to the old slab ceiling's mean colour (1024 px, 4 m a repeat); grime level 0",
+      "fingerprint": "1c330e9ceb54bd06",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceil_slab_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete036 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "board-formed concrete slab: an ambientCG mottled-concrete photograph under plywood form-sheet seams (1.33 m across, 2.4 m down), dark stains and brown marks of a ceiling that has leaked; grime 0-3 each graded to the old slab ceiling's mean colour (1024 px, 4 m a repeat); grime level 1",
+      "fingerprint": "3b4e5a33f5ab12a3",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceil_slab_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete036 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "board-formed concrete slab: an ambientCG mottled-concrete photograph under plywood form-sheet seams (1.33 m across, 2.4 m down), dark stains and brown marks of a ceiling that has leaked; grime 0-3 each graded to the old slab ceiling's mean colour (1024 px, 4 m a repeat); grime level 2",
+      "fingerprint": "cb1515d2bb63c151",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceil_slab_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete036 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "board-formed concrete slab: an ambientCG mottled-concrete photograph under plywood form-sheet seams (1.33 m across, 2.4 m down), dark stains and brown marks of a ceiling that has leaked; grime 0-3 each graded to the old slab ceiling's mean colour (1024 px, 4 m a repeat); grime level 3",
+      "fingerprint": "d473db12cbacf305",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
     "textures/concrete.jpg": {
       "authors": "Dimitrios Savva (Poly Haven, rough_concrete, CC0); processed by coding agents under the developer's direction",
       "built_with": "rough concrete's height and shading (photogrammetry), its contrast made even and quilted from its own patches, a grey detail over the rooms' painted concrete walls and slab ceilings every 1.23 m",
@@ -327,6 +439,174 @@
       "authors": "Kureca (PanelkaPack, CC0); processed by coding agents under the developer's direction",
       "built_with": "a factory slab quilted (Efros-Freeman) from the crack-free parts of a photographed post-Soviet yard slab, with saw-cut joints every 4 m and old oil stains",
       "fingerprint": "09dbae916c4ec658",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_concrete_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete042A (CC0); processed by coding agents under the developer's direction",
+      "built_with": "worn concrete floor: an ambientCG worn-concrete photograph under power-trowel passes and arcs, saw-cut control joints on the 4 m grid, hairline cracks, puddle rings and oil stains; grime 0-3 each graded to the old concrete floor's mean colour (1024 px, 4 m a repeat); grime level 0",
+      "fingerprint": "cae95b50df1c2073",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_concrete_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete042A (CC0); processed by coding agents under the developer's direction",
+      "built_with": "worn concrete floor: an ambientCG worn-concrete photograph under power-trowel passes and arcs, saw-cut control joints on the 4 m grid, hairline cracks, puddle rings and oil stains; grime 0-3 each graded to the old concrete floor's mean colour (1024 px, 4 m a repeat); grime level 1",
+      "fingerprint": "a74c1df72dd7fdaf",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_concrete_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete042A (CC0); processed by coding agents under the developer's direction",
+      "built_with": "worn concrete floor: an ambientCG worn-concrete photograph under power-trowel passes and arcs, saw-cut control joints on the 4 m grid, hairline cracks, puddle rings and oil stains; grime 0-3 each graded to the old concrete floor's mean colour (1024 px, 4 m a repeat); grime level 2",
+      "fingerprint": "62d6373a3312db75",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_concrete_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete042A (CC0); processed by coding agents under the developer's direction",
+      "built_with": "worn concrete floor: an ambientCG worn-concrete photograph under power-trowel passes and arcs, saw-cut control joints on the 4 m grid, hairline cracks, puddle rings and oil stains; grime 0-3 each graded to the old concrete floor's mean colour (1024 px, 4 m a repeat); grime level 3",
+      "fingerprint": "51ca65193d5a387a",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_office_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) Carpet012 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "commercial carpet tiles: patches of an ambientCG blue-grey carpet-pile photograph turned a quarter for each 0.5 m tile (8 x 8 a repeat), toned alternately with a faint sheen along the pile's lay, seams pressed down, wear and stains; grime 0-3 each graded to the old office carpet's mean colour (1024 px, 4 m a repeat); grime level 0",
+      "fingerprint": "95952256e84822c3",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_office_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) Carpet012 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "commercial carpet tiles: patches of an ambientCG blue-grey carpet-pile photograph turned a quarter for each 0.5 m tile (8 x 8 a repeat), toned alternately with a faint sheen along the pile's lay, seams pressed down, wear and stains; grime 0-3 each graded to the old office carpet's mean colour (1024 px, 4 m a repeat); grime level 1",
+      "fingerprint": "6ae9ea8ddafb311c",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_office_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) Carpet012 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "commercial carpet tiles: patches of an ambientCG blue-grey carpet-pile photograph turned a quarter for each 0.5 m tile (8 x 8 a repeat), toned alternately with a faint sheen along the pile's lay, seams pressed down, wear and stains; grime 0-3 each graded to the old office carpet's mean colour (1024 px, 4 m a repeat); grime level 2",
+      "fingerprint": "ef6da9e4ac65e19a",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_office_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) Carpet012 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "commercial carpet tiles: patches of an ambientCG blue-grey carpet-pile photograph turned a quarter for each 0.5 m tile (8 x 8 a repeat), toned alternately with a faint sheen along the pile's lay, seams pressed down, wear and stains; grime 0-3 each graded to the old office carpet's mean colour (1024 px, 4 m a repeat); grime level 3",
+      "fingerprint": "2a68b82d5240ff36",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_tile_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "pool floor tile: the 36 photographed glazed tile faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 (50 cm tiles) in a pale grout bed, each face turned and toned, with glaze bevels, dirty grout g>=2 and grime blotches; grime 0-3 each graded to the old tile floor's mean colour (1024 px, 4 m a repeat); grime level 0",
+      "fingerprint": "ee89f92242cd42a7",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_tile_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "pool floor tile: the 36 photographed glazed tile faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 (50 cm tiles) in a pale grout bed, each face turned and toned, with glaze bevels, dirty grout g>=2 and grime blotches; grime 0-3 each graded to the old tile floor's mean colour (1024 px, 4 m a repeat); grime level 1",
+      "fingerprint": "29b4b15b2cfc2d9a",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_tile_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "pool floor tile: the 36 photographed glazed tile faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 (50 cm tiles) in a pale grout bed, each face turned and toned, with glaze bevels, dirty grout g>=2 and grime blotches; grime 0-3 each graded to the old tile floor's mean colour (1024 px, 4 m a repeat); grime level 2",
+      "fingerprint": "f2875958b79b90c9",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/floor_tile_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "pool floor tile: the 36 photographed glazed tile faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 (50 cm tiles) in a pale grout bed, each face turned and toned, with glaze bevels, dirty grout g>=2 and grime blotches; grime 0-3 each graded to the old tile floor's mean colour (1024 px, 4 m a repeat); grime level 3",
+      "fingerprint": "fe4d1d72a001b2fe",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -594,6 +874,286 @@
       "authors": "Greg Zaal (Poly Haven, misty_farm_road, CC0); processed by coding agents under the developer's direction",
       "built_with": "a panorama of a farm track in fog, turned so the track runs away from the glass, half its turn round the way ahead from 80 deg below the horizon to 55 above, graded to the last of the light: what every window of the rooms looks out on",
       "fingerprint": "570c29bd411db2df",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_brick_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) Bricks097 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "old brick: an ambientCG old-brick photograph under soot, grime and pale salt; 16 courses of ~14.5 bricks a repeat (0.25 x 0.075 m a brick at its 3.6 x 1.2 m world repeat), grime 0-3 each graded to the old brick wall's mean colour (1024 x 512 px); grime level 0",
+      "fingerprint": "fcb6d60b142a4531",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_brick_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) Bricks097 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "old brick: an ambientCG old-brick photograph under soot, grime and pale salt; 16 courses of ~14.5 bricks a repeat (0.25 x 0.075 m a brick at its 3.6 x 1.2 m world repeat), grime 0-3 each graded to the old brick wall's mean colour (1024 x 512 px); grime level 1",
+      "fingerprint": "f0b9589177da05c4",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_brick_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) Bricks097 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "old brick: an ambientCG old-brick photograph under soot, grime and pale salt; 16 courses of ~14.5 bricks a repeat (0.25 x 0.075 m a brick at its 3.6 x 1.2 m world repeat), grime 0-3 each graded to the old brick wall's mean colour (1024 x 512 px); grime level 2",
+      "fingerprint": "2c582ba883723a75",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_brick_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) Bricks097 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "old brick: an ambientCG old-brick photograph under soot, grime and pale salt; 16 courses of ~14.5 bricks a repeat (0.25 x 0.075 m a brick at its 3.6 x 1.2 m world repeat), grime 0-3 each graded to the old brick wall's mean colour (1024 x 512 px); grime level 3",
+      "fingerprint": "1b54ef155c8f474f",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_concrete_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete028 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "poured concrete: an ambientCG cast-concrete photograph under form-panel seams on the 1.6 m grid, snap-tie holes on the 0.8 m grid, rust runs from the open ones g>=2, efflorescence and water tide marks; grime 0-3 each graded to the old concrete wall's mean colour (1024 px, 3.2 m a repeat); grime level 0",
+      "fingerprint": "44db3d71c55500ac",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_concrete_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete028 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "poured concrete: an ambientCG cast-concrete photograph under form-panel seams on the 1.6 m grid, snap-tie holes on the 0.8 m grid, rust runs from the open ones g>=2, efflorescence and water tide marks; grime 0-3 each graded to the old concrete wall's mean colour (1024 px, 3.2 m a repeat); grime level 1",
+      "fingerprint": "fdd5f94f4d90f9ae",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_concrete_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete028 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "poured concrete: an ambientCG cast-concrete photograph under form-panel seams on the 1.6 m grid, snap-tie holes on the 0.8 m grid, rust runs from the open ones g>=2, efflorescence and water tide marks; grime 0-3 each graded to the old concrete wall's mean colour (1024 px, 3.2 m a repeat); grime level 2",
+      "fingerprint": "9f9a475a5d8f937a",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_concrete_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) Concrete028 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "poured concrete: an ambientCG cast-concrete photograph under form-panel seams on the 1.6 m grid, snap-tie holes on the 0.8 m grid, rust runs from the open ones g>=2, efflorescence and water tide marks; grime 0-3 each graded to the old concrete wall's mean colour (1024 px, 3.2 m a repeat); grime level 3",
+      "fingerprint": "8c2636d51779d433",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_drywall_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "painted drywall: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth, board seams every 1.33 m, scuffs and chair-rail knocks 0.7-1.15 m up, damp streaks from the floor g>=2, the ceiling line's shadow and a 10 cm vinyl cove base; grime 0-3 each graded to the painted drywall's old mean colour, grime blotches and streaks in the image (1024 px, 4 x 3.1 m a repeat); grime level 0",
+      "fingerprint": "e0312b4796ac1f1e",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_drywall_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "painted drywall: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth, board seams every 1.33 m, scuffs and chair-rail knocks 0.7-1.15 m up, damp streaks from the floor g>=2, the ceiling line's shadow and a 10 cm vinyl cove base; grime 0-3 each graded to the painted drywall's old mean colour, grime blotches and streaks in the image (1024 px, 4 x 3.1 m a repeat); grime level 1",
+      "fingerprint": "c364054aed31d0c0",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_drywall_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "painted drywall: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth, board seams every 1.33 m, scuffs and chair-rail knocks 0.7-1.15 m up, damp streaks from the floor g>=2, the ceiling line's shadow and a 10 cm vinyl cove base; grime 0-3 each graded to the painted drywall's old mean colour, grime blotches and streaks in the image (1024 px, 4 x 3.1 m a repeat); grime level 2",
+      "fingerprint": "5ced759aa67bbd82",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_drywall_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "painted drywall: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth, board seams every 1.33 m, scuffs and chair-rail knocks 0.7-1.15 m up, damp streaks from the floor g>=2, the ceiling line's shadow and a 10 cm vinyl cove base; grime 0-3 each graded to the painted drywall's old mean colour, grime blotches and streaks in the image (1024 px, 4 x 3.1 m a repeat); grime level 3",
+      "fingerprint": "ba22de442d268d8f",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_paint_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "painted walls and bulkheads without a cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth, board seams every 1.33 m, scuffs and chair-rail knocks 0.7-1.15 m up, damp streaks from the floor g>=2 and the ceiling line's shadow; grime 0-3 each graded to the painted wall's old mean colour, grime blotches and streaks in the image (1024 px, 4 x 3.1 m a repeat); grime level 0",
+      "fingerprint": "4333421526af2d1d",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_paint_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "painted walls and bulkheads without a cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth, board seams every 1.33 m, scuffs and chair-rail knocks 0.7-1.15 m up, damp streaks from the floor g>=2 and the ceiling line's shadow; grime 0-3 each graded to the painted wall's old mean colour, grime blotches and streaks in the image (1024 px, 4 x 3.1 m a repeat); grime level 1",
+      "fingerprint": "c6ee84817b229e88",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_paint_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "painted walls and bulkheads without a cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth, board seams every 1.33 m, scuffs and chair-rail knocks 0.7-1.15 m up, damp streaks from the floor g>=2 and the ceiling line's shadow; grime 0-3 each graded to the painted wall's old mean colour, grime blotches and streaks in the image (1024 px, 4 x 3.1 m a repeat); grime level 2",
+      "fingerprint": "efb4a8425de8e4c5",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_paint_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "painted walls and bulkheads without a cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth, board seams every 1.33 m, scuffs and chair-rail knocks 0.7-1.15 m up, damp streaks from the floor g>=2 and the ceiling line's shadow; grime 0-3 each graded to the painted wall's old mean colour, grime blotches and streaks in the image (1024 px, 4 x 3.1 m a repeat); grime level 3",
+      "fingerprint": "6a157af2cef13998",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_tile_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "glazed pool tile: 36 photographed glazed tile faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 (15 cm tiles) in a pale grout bed, each face turned and toned, with glaze bevels, dirty grout g>=2 and grime blotches; grime 0-3 each graded to the old tile wall's mean colour (1024 px, 1.2 m a repeat); grime level 0",
+      "fingerprint": "395f65955f597e4a",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_tile_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "glazed pool tile: 36 photographed glazed tile faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 (15 cm tiles) in a pale grout bed, each face turned and toned, with glaze bevels, dirty grout g>=2 and grime blotches; grime 0-3 each graded to the old tile wall's mean colour (1024 px, 1.2 m a repeat); grime level 1",
+      "fingerprint": "631d64eebb7667ce",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_tile_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "glazed pool tile: 36 photographed glazed tile faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 (15 cm tiles) in a pale grout bed, each face turned and toned, with glaze bevels, dirty grout g>=2 and grime blotches; grime 0-3 each graded to the old tile wall's mean colour (1024 px, 1.2 m a repeat); grime level 2",
+      "fingerprint": "46c4a5d6027ae11b",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wall_tile_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "glazed pool tile: 36 photographed glazed tile faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 (15 cm tiles) in a pale grout bed, each face turned and toned, with glaze bevels, dirty grout g>=2 and grime blotches; grime 0-3 each graded to the old tile wall's mean colour (1024 px, 1.2 m a repeat); grime level 3",
+      "fingerprint": "0a0d18bf877feb84",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",

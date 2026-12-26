@@ -26,14 +26,23 @@ above them (levels 1–3) went through the same for its surfaces in
   tiles, so the paths and what the placers chose stay where they were;
   what you walk into is a staircase of boxes inside the drawn wall
   (`world::angled`).
-- **The surfaces are photographed, over their paint.** The rooms keep
-  their painted surfaces (palettes, grime, motifs, moss), and a grey
-  height map from a CC0 photograph is laid flat on each face in world
-  space over them (`Patch::ArchUV` with an `ArchDetail`): woodchip paper
-  (a repeat in 1.2 m), carpet (1.7 m), acoustic tiles, plaster laid by
-  hand (3.2 m), rough concrete (1.23 m), a worn concrete floor (3 m); each
-  evened and quilted from its own patches, so no streak or pit repeats on
-  a grid. Brick and glazed tile keep their painted pattern alone.
+- **The surfaces are photographs.** The rooms' walls, floors and ceilings
+  (`visuals::surfaces`) are CC0 photographs with procedural work over them:
+  ambientCG references (painted plaster, cast and old concrete, old brick,
+  glazed tile, carpet pile; `../research/room-material-remake.md`) under
+  the seams, grids, scuffs, cracks, stains and grime of each kind in linear
+  light, one image for every kind and grime level 0..3, graded to the old
+  painted surfaces' mean colours and world-mapped at real sizes (brick
+  0.25 x 0.075 m, wall tiles 15 cm and floor tiles 50 cm, carpet tiles
+  0.5 m, form panels 1.6 m on a 0.8 m tie-hole grid, saw-cuts 4 m).
+  Wallpaper keeps its palettes, grime, motifs and moss, and a grey height
+  map from a CC0 photograph is laid flat on each matte face in world space
+  over it (`Patch::ArchUV` with an `ArchDetail`): woodchip paper (a
+  repeat in 1.2 m), carpet (1.7 m), plaster laid by hand (3.2 m), rough
+  concrete (1.23 m), a worn concrete floor (3 m); each evened and quilted
+  from its own patches, so no streak or pit repeats on a grid. Brick and
+  glazed tile carry their joints in the image, with no detail map over
+  them.
 - **Each change is kept only where a blind review prefers it** (both
   orders, a fresh reviewer), with light from the light map and no lamp
   cones, and no texture read in a global shader patch without its cost

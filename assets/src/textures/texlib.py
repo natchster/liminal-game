@@ -15,10 +15,12 @@ def load(path):
     return np.asarray(im.convert("RGB"), dtype=np.float32) / 255.0
 
 
-def save_jpeg(img, path, quality):
-    """A baseline JPEG with no colour profile: the game reads its values as sRGB."""
+def save_jpeg(img, path, quality, subsampling=0):
+    """A baseline JPEG with no colour profile: the game reads its values as sRGB.
+    `subsampling=2` is 4:2:0 (half-resolution chroma: the decoder does half
+    the blocks; for surfaces whose colour changes slowly it looks the same)."""
     a = (np.clip(img, 0, 1) * 255.0 + 0.5).astype(np.uint8)
-    Image.fromarray(a).save(path, quality=quality, subsampling=0, optimize=True)
+    Image.fromarray(a).save(path, quality=quality, subsampling=subsampling, optimize=True)
 
 
 def save_png(img, path):
