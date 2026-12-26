@@ -50,7 +50,13 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   grids, scuffs, cracks, stains and grime of each kind in linear light, one
   image for every kind and grime level, decoded lazily
   (`photo::ROOM_SURFACES`), graded to the old painted surfaces' mean
-  colours; the details (`detail_for`) stay over the matte kinds.
+  colours; the details (`detail_for`) stay over the matte kinds. The
+  lobby carpet and the acoustic ceiling tiles are prebuilt images the same
+  way (Fabric028 under worn paths, stains and torn patches; the Commons
+  Soviet dropped-ceiling photograph under a 6 x 6 T-bar grid with stains,
+  cracks, holes and moss), and every wallpaper lays the photographic
+  woodchip paper (Wallpaper002A) under its painted palette, motifs, grime
+  and moss.
 - **Light** comes from places: panels, tubes, lamps. Never ambient tied to
   the camera, never a lamp cone that follows the player except the
   flashlight itself. It is held in a hand: 0.28 m right of and 0.22 m

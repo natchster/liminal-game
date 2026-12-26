@@ -281,6 +281,76 @@
         "assets/src/textures/sources.json"
       ]
     },
+    "textures/carpet_0.jpg": {
+      "authors": "ambientCG (Lennart Demes) Fabric028 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the lobby carpet, clean (grime level 0): an ambientCG woven carpet photograph (its slow light evened, its ribs softened) under matted traffic paths, damp stains and dark splotches, graded to the old carpet's mean colour (1024 px, 4 m a repeat); grime level 0",
+      "fingerprint": "fe17b27f49594728",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/carpet_1.jpg": {
+      "authors": "ambientCG (Lennart Demes) Fabric028 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the lobby carpet, aged (grime level 1): an ambientCG woven carpet photograph (its slow light evened, its ribs softened) under matted traffic paths, damp stains and dark splotches, graded to the old carpet's mean colour (1024 px, 4 m a repeat); grime level 1",
+      "fingerprint": "b1edd77341e64607",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/carpet_2.jpg": {
+      "authors": "ambientCG (Lennart Demes) Fabric028 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the lobby carpet, dirty (grime level 2): an ambientCG woven carpet photograph (its slow light evened, its ribs softened) under matted traffic paths, damp stains and dark splotches, graded to the old carpet's mean colour (1024 px, 4 m a repeat); grime level 2",
+      "fingerprint": "9d19995c31892c3b",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/carpet_3.jpg": {
+      "authors": "ambientCG (Lennart Demes) Fabric028 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the lobby carpet, ruined (grime level 3): an ambientCG woven carpet photograph (its slow light evened, its ribs softened) under matted traffic paths, damp stains and dark splotches, torn and curling patches, graded to the old carpet's mean colour (1024 px, 4 m a repeat); grime level 3",
+      "fingerprint": "e313dcef97a86816",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/carpet_4.jpg": {
+      "authors": "ambientCG (Lennart Demes) Fabric028 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the lobby carpet, moss (grime level 4): an ambientCG woven carpet photograph (its slow light evened, its ribs softened) under matted traffic paths, damp stains and dark splotches, thick moss patches, green speckle and puddles, graded to the old carpet's mean colour (1024 px, 4 m a repeat); grime level 4",
+      "fingerprint": "97943bc2b976ef0c",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
     "textures/ceil_plaster_0.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "smooth plaster ceiling: an ambientCG painted-plaster photograph turned on its side under the plaster's unevenness, brown water-stain blotches and their mineral tide rings; grime 0-3 each graded to the old plaster ceiling's mean colour (1024 px, 4 m a repeat); grime level 0",
@@ -383,6 +453,76 @@
       "authors": "ambientCG (Lennart Demes) Concrete036 (CC0); processed by coding agents under the developer's direction",
       "built_with": "board-formed concrete slab: an ambientCG mottled-concrete photograph under plywood form-sheet seams (1.33 m across, 2.4 m down), dark stains and brown marks of a ceiling that has leaked; grime 0-3 each graded to the old slab ceiling's mean colour (1024 px, 4 m a repeat); grime level 3",
       "fingerprint": "d473db12cbacf305",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceiling_0.jpg": {
+      "authors": "Georg Pik (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
+      "built_with": "acoustic dropped ceiling, clean (grime level 0): three colour faces of the mineral-fibre tiles of a Commons Soviet dropped ceiling (ussr_ceiling) turned and toned a tile at a time on the 6 x 6 T-bar grid (a 0.67 m cell at the 4 m repeat), the bars and their shadow, graded to the old ceiling's mean colour (1024 px); grime level 0",
+      "fingerprint": "660c58b4d141042d",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceiling_1.jpg": {
+      "authors": "Georg Pik (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
+      "built_with": "acoustic dropped ceiling, aged (grime level 1): three colour faces of the mineral-fibre tiles of a Commons Soviet dropped ceiling (ussr_ceiling) turned and toned a tile at a time on the 6 x 6 T-bar grid (a 0.67 m cell at the 4 m repeat), the bars and their shadow, stains and tide rings, graded to the old ceiling's mean colour (1024 px); grime level 1",
+      "fingerprint": "263f0c0b58ef6b53",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceiling_2.jpg": {
+      "authors": "Georg Pik (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
+      "built_with": "acoustic dropped ceiling, dirty (grime level 2): three colour faces of the mineral-fibre tiles of a Commons Soviet dropped ceiling (ussr_ceiling) turned and toned a tile at a time on the 6 x 6 T-bar grid (a 0.67 m cell at the 4 m repeat), the bars and their shadow, stains and tide rings, cracks, graded to the old ceiling's mean colour (1024 px); grime level 2",
+      "fingerprint": "1701861bda42697e",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceiling_3.jpg": {
+      "authors": "Georg Pik (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
+      "built_with": "acoustic dropped ceiling, ruined (grime level 3): three colour faces of the mineral-fibre tiles of a Commons Soviet dropped ceiling (ussr_ceiling) turned and toned a tile at a time on the 6 x 6 T-bar grid (a 0.67 m cell at the 4 m repeat), the bars and their shadow, stains and tide rings, cracks, a missing tile on a pipe and three holes, graded to the old ceiling's mean colour (1024 px); grime level 3",
+      "fingerprint": "784d2e1183011910",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/ceiling_4.jpg": {
+      "authors": "Georg Pik (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
+      "built_with": "acoustic dropped ceiling, moss (grime level 4): three colour faces of the mineral-fibre tiles of a Commons Soviet dropped ceiling (ussr_ceiling) turned and toned a tile at a time on the 6 x 6 T-bar grid (a 0.67 m cell at the 4 m repeat), the bars and their shadow, moss patches, green speckle and dark drip spots, graded to the old ceiling's mean colour (1024 px); grime level 4",
+      "fingerprint": "27235ac49c4ae557",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1154,6 +1294,20 @@
       "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
       "built_with": "glazed pool tile: 36 photographed glazed tile faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 (15 cm tiles) in a pale grout bed, each face turned and toned, with glaze bevels, dirty grout g>=2 and grime blotches; grime 0-3 each graded to the old tile wall's mean colour (1024 px, 1.2 m a repeat); grime level 3",
       "fingerprint": "0a0d18bf877feb84",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/wallpaper.jpg": {
+      "authors": "ambientCG (Lennart Demes) Wallpaper002A (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the paper under the rooms' wallpapers: a woodchip wallpaper's relief (its slow light divided out), a neutral grey tile (mean 0.5) the wallpaper canvas lays over its paint with overlay (512 px, one 4 x 3.1 m wall repeat)",
+      "fingerprint": "cc1cf8857fc7223e",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",

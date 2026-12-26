@@ -132,12 +132,16 @@ fn textures_and_surfaces() {
     assert_eq!(tx.wallpaper_tex.id(), tx.wallpaper_variants[0].tex.id());
     assert_eq!(tx.carpet_variants.len(), 5);
     for t in &tx.carpet_variants {
-        assert_size(t, 512, 512, "carpet");
+        assert_size(t, 1024, 1024, "carpet");
+        let r = t.r();
+        assert_eq!((r.wrap_s, r.wrap_t, r.color_space, r.anisotropy), (Wrap::Repeat, Wrap::Repeat, ColorSpace::Srgb, 8));
     }
     assert_eq!(tx.carpet_tex.id(), tx.carpet_variants[2].id());
     assert_eq!(tx.ceiling_variants.len(), 5);
     for t in &tx.ceiling_variants {
-        assert_size(t, 512, 512, "ceiling");
+        assert_size(t, 1024, 1024, "ceiling");
+        let r = t.r();
+        assert_eq!((r.wrap_s, r.wrap_t, r.color_space, r.anisotropy), (Wrap::Repeat, Wrap::Repeat, ColorSpace::Srgb, 8));
     }
     assert_eq!(tx.ceiling_tex.id(), tx.ceiling_variants[0].id());
     assert_size(&tx.light_tex, 128, 64, "lightTex");

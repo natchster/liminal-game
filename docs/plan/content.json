@@ -1958,6 +1958,26 @@
         "test:game/textures": true,
         "test:backrooms/structure": true
       }
+    },
+    {
+      "checks": [
+        "shots:4242_L4_spawn",
+        "shots:smiler_2m",
+        "test:game/textures",
+        "test:backrooms/structure"
+      ],
+      "id": "rooms/lobby-surfaces",
+      "kind": "system",
+      "last_checked": "2026-12-26",
+      "last_human_review": null,
+      "name": "the lobby carpet, the acoustic ceiling tiles and the wallpaper paper substrate remade from photographs and procedural work (11 images: carpet_0..4 and ceiling_0..4 at 1024 px, 4 m a repeat; wallpaper paper 512 px)",
+      "notes": "CC0 references: ambientCG Fabric028 (the lobby carpet under matted paths, damp stains, dark splotches, torn patches and moss), ambientCG Wallpaper002A (the woodchip paper substrate drawn over every wallpaper's paint with overlay at 0.55) and the Commons ussr_ceiling photograph (three mineral-fibre tile faces turned and toned 6 x 6 under a procedural 6 px T-bar grid with stains and tide rings, cracks, a missing tile on a pipe, holes and moss; assets/src/textures/build.py carpet_tex, ceiling_faces, ceiling_tex, wallpaper_paper; docs/research/room-material-remake.md), each graded to the old canvases' mean colours within 0.31 sRGB level; decoded once (photo::carpet_tex, photo::ceiling_tex, photo::with_wallpaper_paper), 4:2:0 JPEG for carpet and ceilings. Golden shots re-accepted with the reason in crates/backrooms/tests/golden/ACCEPTED.md (51 frames on room floors, all look anchors hold); the visual playtest of seed 4242 levels 4 and 5 and seed 7 level 5 recorded in docs/research/playtests/visual/2026-12-26-lobby-surfaces.md; headless frames of levels 4, 5, 6, 7, 10 and 13 looked at. No person has played it yet; blind A/B pairs pending.",
+      "passes": {
+        "shots:4242_L4_spawn": true,
+        "shots:smiler_2m": true,
+        "test:game/textures": true,
+        "test:backrooms/structure": true
+      }
     }
   ]
 }

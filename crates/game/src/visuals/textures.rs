@@ -1,9 +1,14 @@
-//! The canvas-drawn textures: wallpaper, carpet, ceiling, light-panel, dust,
-//! face and TV-static textures, the hand-drawn stroke alphabet and `text_tex`.
+//! The canvas-drawn textures: wallpaper, light-panel, dust, face and TV-static
+//! textures, the hand-drawn stroke alphabet and `text_tex`. The lobby carpet
+//! and the acoustic ceiling tiles are prebuilt photographs-and-procedural
+//! images (`photo::carpet_tex`, `photo::ceiling_tex`, decoded here); the
+//! wallpapers keep their painted canvases over a photographed woodchip paper
+//! substrate (`photo::with_wallpaper_paper`).
 //!
 //! `Textures::new()` builds every startup texture in a fixed order (wallpaper
 //! variants, carpet variants, ceiling variants, light panel, dust sprite, face,
-//! TV-static canvas/texture + `draw_static()`), all on the native RNG.
+//! TV-static canvas/texture + `draw_static()`), all on the native RNG (the
+//! wallpapers' own canvases draw on streams of their own, `canvas_tex`).
 //! Everything other code calls at run time is a free function.
 //!
 //! Random draws happen in a fixed order and under fixed conditions (loop
@@ -773,127 +778,94 @@ pub const PAL_MONO_YELLOW: usize = 20;
 // wallpaper
 // ============================================================================
 
-/// `grime_lvl`: 0 = clean,
-/// 1 = aged, 2 = dirty, 3 = ruined. 512×512, repeating.
+/// The stream a paper's own layers draw from: its palette and its pattern
+/// hashed (FNV-1a), so the same paper wears the same whatever came before,
+/// and nothing after it moves
+fn paper_seed(a: &str, b: &str, salt: u32) -> u32 {
+    let mut x: u64 = 0xcbf2_9ce4_8422_2325 ^ (u64::from(salt) << 32);
+    for byte in a.bytes().chain(b.bytes()) {
+        x ^= u64::from(byte);
+        x = x.wrapping_mul(0x0100_0000_01b3);
+    }
+    ((x ^ (x >> 32)) as u32) ^ salt
+}
+
+/// `grime_lvl`: 0 = clean, 1 = aged, 2 = dirty, 3 = ruined. 512×512, repeating.
+///
+/// One paper aging in place (`docs/research/wear.md`): its layers (the wash,
+/// the splotches, the pattern, the fibre, the seams) draw from a stream of
+/// their own seeded by the palette and the pattern, the same at every level,
+/// and its wear from another such stream whose marks are laid in a fixed
+/// order, so a dirtier paper holds every mark of the cleaner one. Aged: it
+/// yellows unevenly, the seams take dirt, dust lies along the skirting, the
+/// first stain dries with its rim. Dirty: a damp foot with a ragged tide
+/// line, more stains, mould in the damp and the ceiling's corners, knocks at
+/// chair height. Ruined: the paper torn away along its seams and at its foot,
+/// the plaster pale under it, heavy mould. The skirting is drawn before the
+/// wear, so the damp and the dust soil it too and shoes have rubbed it.
 pub fn make_wallpaper(palette: &WallPalette, pattern_kind: &str, grime_lvl: i64) -> Tex {
     let g = grime_lvl as f64;
     let [mr, mg, mb] = palette.motif_tint;
     // motif is *very* subtle — old faded pattern rather than fresh paint
-    let motif_alpha = 0.028 + g * 0.010;
+    let motif_alpha = 0.028;
     let motif = format!("rgba({mr},{mg},{mb},{motif_alpha})");
     let motif2 =
         format!("rgba({},{},{},{})", (mr as f64 * 0.75).floor(), (mg as f64 * 0.75).floor(), (mb as f64 * 0.75).floor(), motif_alpha * 1.4);
     let palette = *palette;
     let pattern_kind = pattern_kind.to_string();
+    let base_seed = paper_seed(palette.name, &pattern_kind, 0x9E37);
+    let wear_seed = paper_seed(palette.name, &pattern_kind, 0x7F4A);
     canvas_tex(512, 512, move |ctx, w, h| {
-        // base gradient — slight uneven wash from ceiling to floor
-        let bg = ctx.create_linear_gradient(0, 0, 0, h);
-        bg.add_color_stop(0, palette.top);
-        bg.add_color_stop(0.55, palette.mid);
-        bg.add_color_stop(1, palette.bot);
-        ctx.set_fill_style(&bg);
-        ctx.fill_rect(0, 0, w, h);
-        // large low-frequency splotches of shade — helps kill the "flat painted" look
-        for _ in 0..10 {
-            let cx = rand1(w);
-            let cy = rand1(h);
-            let dark = rnd() < 0.5;
-            radial_wrap(
-                ctx,
-                w,
-                h,
-                cx,
-                cy,
-                10.0,
-                rand2(120.0, 300.0),
-                if dark { "rgba(0,0,0,0.06)" } else { "rgba(255,240,210,0.05)" },
-                "rgba(0,0,0,0)",
-            );
-        }
-        // pattern render (very subtle now)
-        wall_pattern(&pattern_kind)(ctx, w, h, &motif, &motif2);
-        // fibrous noise — kept, gives the "old paper" grain
-        for _ in 0..1600 {
-            ctx.set_fill_style(format!("rgba({},{},{},0.05)", irand(mr - 20, mr + 30), irand(mg - 20, mg + 30), irand(0, 40)));
-            ctx.fill_rect(rand1(w), rand1(h), 1.4, 1.4);
-        }
-        // faint horizontal scuff lines
-        ctx.set_stroke_style("rgba(0,0,0,0.05)");
-        ctx.set_line_width(0.5);
-        for _ in 0..22 {
-            let y = rand1(h);
-            ctx.begin_path();
-            ctx.move_to(rand1(w - 40.0), y);
-            ctx.line_to(rand1(w - 40.0) + rand2(4.0, 24.0), y + rand2(-1.0, 1.0));
-            ctx.stroke();
-        }
-        // grime — scales with dirtiness
-        grime(ctx, w, h, 20.0 + g * 60.0, 0.05 + g * 0.06);
-        // yellow/brown age spots — always some, more when dirty
-        for _ in 0..times(8.0 + g * 12.0) {
-            let cx = rand1(w);
-            let cy = rand1(h);
-            radial_wrap(ctx, w, h, cx, cy, 2.0, rand2(12.0, 40.0), &format!("rgba(80,50,20,{})", 0.08 + g * 0.06), "rgba(80,50,20,0)");
-        }
-        // torn patches only at high grime: where the paper came away, the
-        // paler backing paper under it, its torn edge ragged and soft, a
-        // pale fringe of the paper's core along it and the lifted edge's
-        // faint shadow (the same draws; they were a hard polygon fanned from
-        // its middle, outlined dark, read as a leaf or an arrow cut out and
-        // stuck on: M8)
-        if g >= 2.0 {
-            for _ in 0..times((g - 1.0) * 3.0) {
+        with_own_stream(base_seed, || {
+            // base gradient — slight uneven wash from ceiling to floor
+            let bg = ctx.create_linear_gradient(0, 0, 0, h);
+            bg.add_color_stop(0, palette.top);
+            bg.add_color_stop(0.55, palette.mid);
+            bg.add_color_stop(1, palette.bot);
+            ctx.set_fill_style(&bg);
+            ctx.fill_rect(0, 0, w, h);
+            // large low-frequency splotches of shade — helps kill the "flat painted" look
+            for _ in 0..10 {
                 let cx = rand1(w);
-                let cy = rand2(60.0, h - 120.0);
-                let rr = rand2(14.0, 34.0);
-                let pts = irand(6, 10);
-                let mut outline = vec![];
-                for p in 0..pts {
-                    let a = (p as f64 / pts as f64) * PI * 2.0 + rand2(-0.4, 0.4);
-                    let r = rr * rand2(0.55, 1.2);
-                    outline.push((cx + a.dcos() * r, cy + a.dsin() * r * 0.7));
-                }
-                let torn = torn_edge(&outline, cx);
-                let trace = |ctx: &mut Canvas, dy: f64| {
-                    ctx.begin_path();
-                    ctx.move_to(torn[0].0, torn[0].1 + dy);
-                    for &(x, y) in &torn[1..] {
-                        ctx.line_to(x, y + dy);
-                    }
-                    ctx.close_path();
-                };
-                ctx.save();
-                ctx.set_shadow_blur(3.0);
-                ctx.set_shadow_color("rgba(196,182,136,0.18)");
-                ctx.set_fill_style("rgba(200,187,142,0.13)");
-                trace(ctx, 0.0);
-                ctx.fill();
-                ctx.restore();
-                ctx.set_line_width(1.1);
-                ctx.set_stroke_style("rgba(40,28,10,0.09)");
-                trace(ctx, 1.3);
-                ctx.stroke();
-                ctx.set_stroke_style("rgba(226,216,184,0.16)");
-                trace(ctx, 0.0);
+                let cy = rand1(h);
+                let dark = rnd() < 0.5;
+                radial_wrap(
+                    ctx,
+                    w,
+                    h,
+                    cx,
+                    cy,
+                    10.0,
+                    rand2(120.0, 300.0),
+                    if dark { "rgba(0,0,0,0.06)" } else { "rgba(255,240,210,0.05)" },
+                    "rgba(0,0,0,0)",
+                );
+            }
+            // pattern render (very subtle now)
+            wall_pattern(&pattern_kind)(ctx, w, h, &motif, &motif2);
+            // fibrous noise — kept, gives the "old paper" grain
+            for _ in 0..1600 {
+                ctx.set_fill_style(format!("rgba({},{},{},0.05)", irand(mr - 20, mr + 30), irand(mg - 20, mg + 30), irand(0, 40)));
+                ctx.fill_rect(rand1(w), rand1(h), 1.4, 1.4);
+            }
+            // faint horizontal scuff lines, the paper's own age
+            ctx.set_stroke_style("rgba(0,0,0,0.05)");
+            ctx.set_line_width(0.5);
+            for _ in 0..22 {
+                let y = rand1(h);
+                ctx.begin_path();
+                ctx.move_to(rand1(w - 40.0), y);
+                ctx.line_to(rand1(w - 40.0) + rand2(4.0, 24.0), y + rand2(-1.0, 1.0));
                 ctx.stroke();
             }
-        }
-        // damp streaks from floor — subtle, scales with grime
-        for _ in 0..times(2.0 + g * 8.0) {
-            let x = rand1(w);
-            let grad = ctx.create_linear_gradient(0, h, 0, h - rand2(80.0, 260.0));
-            grad.add_color_stop(0, &format!("rgba(30,20,8,{})", 0.15 + g * 0.10));
-            grad.add_color_stop(1, "rgba(30,20,8,0)");
-            ctx.set_fill_style(&grad);
-            ctx.fill_rect(x, h - 260.0, rand2(3.0, 10.0), 260);
-        }
-        // mold only when dirty
-        if g >= 2.0 {
-            for _ in 0..times(g * 8.0) {
-                let cx = rand1(w);
-                let cy = rand1(h * 0.7);
-                radial_wrap(ctx, w, h, cx, cy, 2.0, rand2(10.0, 24.0), &format!("rgba(25,18,10,{})", 0.3 + g * 0.10), "rgba(25,18,10,0)");
-            }
+        });
+        // the paper's joints, every 53 cm (a roll's width): a faint line from
+        // its top to the skirting
+        ctx.set_fill_style("rgba(40,30,10,0.05)");
+        let mut x = 2.0;
+        while x < w {
+            ctx.fill_rect(x, 38.0, 1.0, 410.0);
+            x += w / 7.5;
         }
         // baseboard
         ctx.set_fill_style(palette.base);
@@ -910,7 +882,193 @@ pub fn make_wallpaper(palette: &WallPalette, pattern_kind: &str, grime_lvl: i64)
         tg.add_color_stop(1, "rgba(15,10,5,0)");
         ctx.set_fill_style(&tg);
         ctx.fill_rect(0, 0, w, 38);
+        with_own_stream(wear_seed, || paper_wear(ctx, w, h, g));
     })
+}
+
+/// A stain a drying pool left: a paler middle and a darker rim where the last
+/// of the water dried (the coffee ring), at cx and cx ± w so it wraps.
+fn stain_ring(ctx: &mut Canvas, w: f64, cx: f64, cy: f64, rx: f64, ry: f64, rot: f64, fill: &str, rim: &str) {
+    for dx in [0.0, -w, w] {
+        // the middle: the circle's radial gradient, squashed to the ellipse
+        ctx.save();
+        ctx.translate(cx + dx, cy);
+        ctx.rotate(rot);
+        ctx.scale(1.0, ry / rx);
+        let grad = ctx.create_radial_gradient(0.0, 0.0, 1.0, 0.0, 0.0, rx);
+        grad.add_color_stop(0, fill);
+        grad.add_color_stop(0.85, fill);
+        grad.add_color_stop(1.0, "rgba(0,0,0,0)");
+        ctx.set_fill_style(&grad);
+        ctx.fill_rect(-rx - 4.0, -rx - 4.0, 2.0 * rx + 8.0, 2.0 * rx + 8.0);
+        ctx.restore();
+        // the rim: an ellipse stroked and softened
+        ctx.save();
+        ctx.set_stroke_style(rim);
+        ctx.set_line_width(2.2);
+        ctx.set_shadow_blur(2.5);
+        ctx.set_shadow_color(rim);
+        ctx.begin_path();
+        ctx.ellipse(cx + dx, cy, rx, ry, rot, 0.0, 7.0);
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
+/// The wear of a paper over its layers (a stream of its own): see `make_wallpaper`.
+fn paper_wear(ctx: &mut Canvas, w: f64, h: f64, g: f64) {
+    // the grime of years, dark translucent ellipses: more when dirty, the
+    // first ones still where they were
+    grime(ctx, w, h, 20.0 + 40.0 * g, 0.05 + 0.06 * g);
+    // yellow/brown age spots — always some, more when dirty
+    for _ in 0..times(8.0 + 10.0 * g) {
+        let cx = rand1(w);
+        let cy = rand1(h);
+        radial_wrap(ctx, w, h, cx, cy, 2.0, rand2(12.0, 40.0), &format!("rgba(80,50,20,{})", 0.08 + 0.06 * g), "rgba(80,50,20,0)");
+    }
+    // the stains of leaks and spills: a rim where the water dried, a paler
+    // middle; the first ones stay, more come
+    for _ in 0..times(2.0 * g) {
+        let (cx, cy) = (rand1(w), rand2(40.0, 420.0));
+        stain_ring(
+            ctx,
+            w,
+            cx,
+            cy,
+            rand2(10.0, 36.0),
+            rand2(7.0, 26.0),
+            rand1(PI),
+            &format!("rgba(140,100,40,{})", 0.10 + 0.03 * g),
+            &format!("rgba(90,60,20,{})", 0.14 + 0.04 * g),
+        );
+    }
+    if g >= 1.0 {
+        // yellowed unevenly (smoke and years), more toward the ceiling
+        let yg = ctx.create_linear_gradient(0.0, 0.0, 0.0, h);
+        yg.add_color_stop(0.0, &format!("rgba(150,110,40,{})", 0.07 * g));
+        yg.add_color_stop(0.6, &format!("rgba(150,110,40,{})", 0.03 * g));
+        yg.add_color_stop(1.0, "rgba(150,110,40,0)");
+        ctx.set_fill_style(&yg);
+        ctx.fill_rect(0.0, 0.0, w, h);
+        for _ in 0..4 {
+            radial_wrap(ctx, w, h, rand1(w), rand1(h * 0.7), 20.0, rand2(120.0, 260.0), &format!("rgba(140,100,30,{})", 0.05 * g), "rgba(140,100,30,0)");
+        }
+        // the joints dirtied
+        ctx.set_fill_style(&format!("rgba(40,30,10,{})", 0.05 * g));
+        let mut x = 2.0;
+        while x < w {
+            ctx.fill_rect(x, 38.0, 1.0, 410.0);
+            x += w / 7.5;
+        }
+        // dust lying along the skirting's top edge
+        let dg = ctx.create_linear_gradient(0.0, 408.0, 0.0, 448.0);
+        dg.add_color_stop(0.0, "rgba(40,30,15,0)");
+        dg.add_color_stop(1.0, &format!("rgba(40,30,15,{})", 0.14 * g));
+        ctx.set_fill_style(&dg);
+        ctx.fill_rect(0.0, 408.0, w, 40.0);
+        ctx.set_fill_style(&format!("rgba(40,30,15,{})", 0.2 * g));
+        ctx.fill_rect(0.0, 446.0, w, 2.0);
+        // the skirting's face rubbed lighter where shoes and trolleys passed
+        ctx.set_stroke_style(&format!("rgba(190,185,170,{})", 0.14 * g));
+        for _ in 0..8 {
+            ctx.set_line_width(rand2(1.0, 2.5));
+            let (x, y) = (rand1(w), rand2(456.0, 500.0));
+            ctx.begin_path();
+            ctx.move_to(x, y);
+            ctx.line_to(x + rand2(12.0, 60.0), y + rand2(-2.0, 2.0));
+            ctx.stroke();
+        }
+    }
+    if g >= 2.0 {
+        // a damp foot: streaks rising from the floor, patchy, stronger with rot
+        for _ in 0..times(8.0) {
+            let x = rand1(w);
+            let top = rand2(60.0, 180.0);
+            let grad = ctx.create_linear_gradient(0, h, 0, h - top);
+            grad.add_color_stop(0, &format!("rgba(30,20,8,{})", 0.15 + 0.10 * (g - 2.0)));
+            grad.add_color_stop(1, "rgba(30,20,8,0)");
+            ctx.set_fill_style(&grad);
+            for dx in [0.0, -w, w] {
+                ctx.fill_rect(x + dx, h - top, rand2(6.0, 24.0), top);
+            }
+        }
+        // the tide line where the damp dried: ragged, a few centimetres high
+        let y0 = rand2(420.0, 436.0);
+        ctx.set_stroke_style(&format!("rgba(60,40,10,{})", 0.12 + 0.05 * (g - 2.0)));
+        ctx.set_line_width(1.6);
+        ctx.begin_path();
+        let mut x = 0.0;
+        ctx.move_to(0.0, y0);
+        while x < w {
+            x += rand2(3.0, 9.0);
+            ctx.line_to(x, y0 + rand2(-2.5, 2.5));
+        }
+        ctx.stroke();
+        // knocks and scuffs at chair and shoulder height (0.7-1.15 m up)
+        ctx.set_stroke_style("rgba(30,28,24,0.12)");
+        for _ in 0..times(10.0) {
+            ctx.set_line_width(rand2(0.6, 1.6));
+            let y = h - (rand2(0.7, 1.15) / 3.1) * h;
+            let x = rand1(w);
+            ctx.begin_path();
+            ctx.move_to(x, y);
+            ctx.line_to(x + rand2(4.0, 26.0), y + rand2(-2.0, 2.0));
+            ctx.stroke();
+        }
+        // mould in the damp of the foot and in the ceiling's corners (condensation)
+        for _ in 0..times(6.0 + 6.0 * (g - 2.0)) {
+            let cx = rand1(w);
+            let cy = if rnd() < 0.7 { rand2(400.0, 500.0) } else { rand2(0.0, 40.0) };
+            radial_wrap(ctx, w, h, cx, cy, 1.5, rand2(8.0, 22.0), &format!("rgba(25,30,14,{})", 0.3 + 0.1 * (g - 2.0)), "rgba(25,30,14,0)");
+        }
+    }
+    if g >= 3.0 {
+        // the paper torn away: at its damp foot and along its joints, the
+        // paler backing paper under it, its torn edge ragged and soft, a pale
+        // fringe of the paper's core along it and the lifted edge's faint
+        // shadow (the same draws; they were a hard polygon fanned from its
+        // middle, outlined dark, read as a leaf or an arrow cut out and
+        // stuck on: M8)
+        for k in 0..times(4.0) {
+            let cx = if k % 2 == 0 { (irand(1, 7) as f64) * w / 7.5 + rand2(-6.0, 6.0) } else { rand1(w) };
+            let cy = if k < 2 { rand2(400.0, 440.0) } else { rand2(120.0, 400.0) };
+            let rr = rand2(14.0, 34.0);
+            let pts = irand(6, 10);
+            let mut outline = vec![];
+            for p in 0..pts {
+                let a = (p as f64 / pts as f64) * PI * 2.0 + rand2(-0.4, 0.4);
+                let r = rr * rand2(0.55, 1.2);
+                outline.push((cx + a.dcos() * r, cy + a.dsin() * r * 0.7));
+            }
+            let torn = torn_edge(&outline, cx);
+            let trace = |ctx: &mut Canvas, dy: f64| {
+                ctx.begin_path();
+                ctx.move_to(torn[0].0, torn[0].1 + dy);
+                for &(x, y) in &torn[1..] {
+                    ctx.line_to(x, y + dy);
+                }
+                ctx.close_path();
+            };
+            ctx.save();
+            ctx.set_shadow_blur(3.0);
+            ctx.set_shadow_color("rgba(196,182,136,0.18)");
+            ctx.set_fill_style("rgba(200,187,142,0.6)");
+            trace(ctx, 0.0);
+            ctx.fill();
+            ctx.restore();
+            ctx.set_line_width(1.1);
+            ctx.set_stroke_style("rgba(40,28,10,0.25)");
+            trace(ctx, 1.3);
+            ctx.stroke();
+            ctx.set_stroke_style("rgba(226,216,184,0.3)");
+            trace(ctx, 0.0);
+            ctx.stroke();
+        }
+        // heavy mould where it stayed wet
+        for _ in 0..times(12.0) {
+            radial_wrap(ctx, w, h, rand1(w), rand2(380.0, 508.0), 1.5, rand2(10.0, 26.0), "rgba(22,28,12,0.4)", "rgba(22,28,12,0)");
+        }
+    }
 }
 
 /// A torn edge round `outline`: each side broken into short jagged steps,
@@ -986,6 +1144,14 @@ pub fn make_moss_wallpaper(palette: &WallPalette) -> Tex {
         bg.add_color_stop(1, palette.bot);
         ctx.set_fill_style(&bg);
         ctx.fill_rect(0, 0, w, h);
+        // the photographic woodchip paper under the paint and the moss
+        crate::visuals::photo::with_wallpaper_paper(|paper| {
+            ctx.set_global_composite_operation("overlay");
+            ctx.set_global_alpha(0.55);
+            ctx.draw_image(paper, 0.0, 0.0);
+            ctx.set_global_alpha(1.0);
+            ctx.set_global_composite_operation("source-over");
+        });
         pattern_plain(ctx, w, h, &motif, &motif);
         // dampness pass first
         grime(ctx, w, h, 140.0, 0.14);
@@ -1313,340 +1479,30 @@ pub fn handwritten_tex(text: &str, o: &HandOpts) -> Tex {
 // floors
 // ============================================================================
 
-/// A carpet matching a grime level; 4 = moss.
+/// The lobby carpet, a repeating prebuilt image (4 m a repeat): grime 0..3,
+/// 4 = moss (`photo::carpet_tex`: the woven photograph under matted paths,
+/// stains, torn patches and moss)
 pub fn make_carpet(grime_lvl: i64) -> Tex {
-    let bases = ["#8a7752", "#7a6748", "#6d5c40", "#4c3f2a"]; // cleanest -> filthiest
-    let base = if grime_lvl >= 4 { "#3a4a28" } else { bases[grime_lvl.min(3).max(0) as usize] };
-    let gl = grime_lvl as f64;
-    canvas_tex(512, 512, move |ctx, w, h| {
-        ctx.set_fill_style(base);
-        ctx.fill_rect(0, 0, w, h);
-        let mut img = ctx.get_image_data(0, 0, w, h);
-        {
-            let d = &mut img.data;
-            // per-pixel fiber noise, biased toward slight vertical grain
-            let noise_amp = 24 + grime_lvl * 3;
-            let (wi, hi) = (w as usize, h as usize);
-            for y in 0..hi {
-                for x in 0..wi {
-                    let i = (y * wi + x) * 4;
-                    let n = irand(-noise_amp, noise_amp) as f64;
-                    let g = (if x % 3 == 0 { -6.0 } else { 0.0 }) + (if y % 4 == 0 { -4.0 } else { 0.0 });
-                    d[i] = clamp(d[i] as f64 + n + g, 0.0, 255.0) as u8;
-                    d[i + 1] = clamp(d[i + 1] as f64 + n + g, 0.0, 255.0) as u8;
-                    d[i + 2] = clamp(d[i + 2] as f64 + round_half_up(n * 0.7) + g, 0.0, 255.0) as u8;
-                }
-            }
-        }
-        ctx.put_image_data(&img, 0, 0);
-        // matted patches (worn traffic paths) — wrap seamlessly
-        let path_count = 3.0 + gl * 3.0;
-        for _ in 0..times(path_count) {
-            let cx = rand1(w);
-            let cy = rand1(h);
-            let r = rand2(60.0, 140.0);
-            let stop0 = format!("rgba(50,42,28,{})", 0.25 + gl * 0.08);
-            for dx in [0.0, -w, w] {
-                for dy in [0.0, -h, h] {
-                    let g = ctx.create_radial_gradient(cx + dx, cy + dy, 5, cx + dx, cy + dy, r);
-                    g.add_color_stop(0, &stop0);
-                    g.add_color_stop(1, "rgba(50,42,28,0)");
-                    ctx.set_fill_style(&g);
-                    ctx.fill_rect(0, 0, w, h);
-                }
-            }
-        }
-        // moist stains — many more when dirty
-        grime(ctx, w, h, 40.0 + gl * 45.0, 0.10 + gl * 0.05);
-        // darker splotches at higher grime
-        for _ in 0..times(2.0 + gl * 4.0) {
-            ctx.set_fill_style(format!("rgba(20,14,6,{})", rand2(0.2, 0.45)));
-            ctx.begin_path();
-            ctx.ellipse(rand1(w), rand1(h), rand2(8.0, 26.0), rand2(5.0, 18.0), rand1(PI), 0, 7);
-            ctx.fill();
-        }
-        // torn/curling edges at ruined
-        if grime_lvl >= 3 {
-            for _ in 0..6 {
-                ctx.set_fill_style("rgba(120,95,55,0.55)");
-                let cx = rand1(w);
-                let cy = rand1(h);
-                ctx.begin_path();
-                ctx.move_to(cx, cy);
-                for p in 0..8 {
-                    let a = (p as f64 / 8.0) * PI * 2.0 + rand2(-0.4, 0.4);
-                    let r = rand2(6.0, 18.0);
-                    ctx.line_to(cx + a.dcos() * r, cy + a.dsin() * r);
-                }
-                ctx.close_path();
-                ctx.fill();
-            }
-        }
-        // moss variant: green fuzzy overlay + puddles
-        if grime_lvl >= 4 {
-            for _ in 0..20 {
-                let cx = rand1(w);
-                let cy = rand1(h);
-                let g2 = ctx.create_radial_gradient(cx, cy, 4, cx, cy, rand2(30.0, 100.0));
-                g2.add_color_stop(0, "rgba(40,70,25,0.55)");
-                g2.add_color_stop(1, "rgba(40,70,25,0)");
-                ctx.set_fill_style(&g2);
-                ctx.fill_rect(0, 0, w, h);
-            }
-            for _ in 0..1200 {
-                ctx.set_fill_style(format!("rgba({},{},{},{})", irand(30, 60), irand(60, 110), irand(20, 55), rand2(0.2, 0.5)));
-                ctx.fill_rect(rand1(w), rand1(h), rand2(0.8, 2.0), rand2(0.8, 2.0));
-            }
-            // puddle
-            for _ in 0..3 {
-                let cx = rand1(w);
-                let cy = rand1(h);
-                let g3 = ctx.create_radial_gradient(cx, cy, 2, cx, cy, rand2(20.0, 60.0));
-                g3.add_color_stop(0, "rgba(10,20,15,0.7)");
-                g3.add_color_stop(1, "rgba(10,20,15,0)");
-                ctx.set_fill_style(&g3);
-                ctx.fill_rect(0, 0, w, h);
-            }
-        }
-    })
+    crate::visuals::photo::carpet_tex(grime_lvl.clamp(0, 4) as i32)
 }
 
 // ============================================================================
 // ceilings
 // ============================================================================
 
-/// `make_ceiling(opts)` options. `Default` (the "aged" ceiling): base
-/// `#c6c0ae`, grid `#7d7768`, tile shade 0.03–0.12, speckle 40, 5 stains at
-/// alpha 0.5, no cracks / missing tiles / holes, grime 40 at alpha 0.09.
-#[derive(Clone, Debug)]
-pub struct CeilingOpts {
-    pub base_color: String,
-    pub grid_color: String,
-    /// `[min, max]` darkening per tile
-    pub tile_shade: [f64; 2],
-    pub speckle: f64,
-    pub stains: f64,
-    pub stain_alpha: f64,
-    pub cracks: f64,
-    pub missing: f64,
-    pub holes: f64,
-    pub grime_amount: f64,
-    pub grime_alpha: f64,
-}
-impl Default for CeilingOpts {
-    fn default() -> Self {
-        CeilingOpts {
-            base_color: "#c6c0ae".into(),
-            grid_color: "#7d7768".into(),
-            tile_shade: [0.03, 0.12],
-            speckle: 40.0,
-            stains: 5.0,
-            stain_alpha: 0.5,
-            cracks: 0.0,
-            missing: 0.0,
-            holes: 0.0,
-            grime_amount: 40.0,
-            grime_alpha: 0.09,
-        }
-    }
-}
-
 /// Cells of the ceiling's grid along a tile (4 m): 0.67 m, an acoustic
-/// tile's size (2 ft is 0.61)
+/// tile's size (2 ft is 0.61); the ceiling images draw their T-bars on this
+/// grid (laid from the tile's edge, `arch::plane_material`; its centre is
+/// three cells in): bars every cell along u through the edge, and along v
+/// half a cell off it, so a panel hung at a tile's centre (2 × 1 cells,
+/// `panel_geo`) fills cells exactly
 pub const CEIL_CELLS: usize = 6;
 
-/// The ceiling's T-bar grid over a tile's texture (laid from the tile's
-/// edge, `arch::plane_material`; its centre is three cells in): bars every
-/// cell along u through the edge, and along v half a cell off it, so a
-/// panel hung at a tile's centre (2 × 1 cells, `panel_geo`) fills cells
-/// exactly
-fn ceiling_grid(ctx: &mut Canvas, w: f64, h: f64, bar: &str) {
-    let cell = w / CEIL_CELLS as f64;
-    ctx.set_fill_style(bar);
-    for k in 0..CEIL_CELLS {
-        let x = k as f64 * cell;
-        ctx.fill_rect(x - 1.5, 0, 3, h);
-        if k == 0 {
-            ctx.fill_rect(w - 1.5, 0, 3, h);
-        }
-        let y = (k as f64 + 0.5) * cell;
-        ctx.fill_rect(0, y - 1.5, w, 3);
-    }
-    // the bars' shadow on the tiles beside them
-    ctx.set_fill_style("rgba(0,0,0,0.22)");
-    for k in 0..CEIL_CELLS {
-        let x = k as f64 * cell;
-        ctx.fill_rect(x + 1.5, 0, 1, h);
-        if k == 0 {
-            ctx.fill_rect(w - 2.5, 0, 1, h);
-        }
-        let y = (k as f64 + 0.5) * cell;
-        ctx.fill_rect(0, y + 1.5, w, 1);
-    }
-}
-
-/// Acoustic ceiling tiles, 6 × 6 a tile, on their grid (the tiles' face is
-/// a photograph laid over them: `photo::arch_detail("acoustic")`).
-pub fn make_ceiling(o: &CeilingOpts) -> Tex {
-    let o = o.clone();
-    canvas_tex(512, 512, move |ctx, w, h| {
-        ctx.set_fill_style(&o.base_color);
-        ctx.fill_rect(0, 0, w, h);
-        let cell = w / CEIL_CELLS as f64;
-        // each tile a little off its neighbours (sagged, yellowed, replaced)
-        for i in 0..CEIL_CELLS {
-            for j in 0..CEIL_CELLS {
-                let (x, y) = (i as f64 * cell, (j as f64 + 0.5) * cell);
-                ctx.set_fill_style(format!("rgba(0,0,0,{})", rand2(o.tile_shade[0], o.tile_shade[1]) * 0.7));
-                // (the last row runs over the edge: the rest of it at the top)
-                ctx.fill_rect(x, y, cell, (h - y).min(cell));
-                if y + cell > h {
-                    ctx.fill_rect(x, 0, cell, y + cell - h);
-                }
-            }
-        }
-        for _ in 0..times(o.speckle) {
-            ctx.set_fill_style(format!("rgba(0,0,0,{})", rand2(0.1, 0.25)));
-            ctx.fill_rect(rand1(w), rand1(h), 1, 1);
-        }
-        ceiling_grid(ctx, w, h, &o.grid_color);
-        for _ in 0..times(o.stains) {
-            let cx = rand1(w);
-            let cy = rand1(h);
-            let g = ctx.create_radial_gradient(cx, cy, 4, cx, cy, rand2(32.0, 80.0));
-            g.add_color_stop(0, &format!("rgba(120,80,30,{})", o.stain_alpha));
-            g.add_color_stop(0.6, &format!("rgba(90,60,22,{})", o.stain_alpha * 0.5));
-            g.add_color_stop(1, "rgba(90,60,22,0)");
-            ctx.set_fill_style(&g);
-            ctx.fill_rect(0, 0, w, h);
-        }
-        // cracks
-        for _ in 0..times(o.cracks) {
-            ctx.set_stroke_style("rgba(0,0,0,0.55)");
-            ctx.set_line_width(1.2);
-            ctx.begin_path();
-            let mut x = rand1(w);
-            let mut y = rand1(h);
-            ctx.move_to(x, y);
-            // the loop bound is re-drawn on every test `s < irand(6, 14)`
-            let mut s = 0;
-            while s < irand(6, 14) {
-                x += rand2(-24.0, 24.0);
-                y += rand2(-16.0, 16.0);
-                ctx.line_to(x, y);
-                s += 1;
-            }
-            ctx.stroke();
-        }
-        // a missing tile: the dark behind it, a pipe across (never the
-        // middle cells, where a panel hangs)
-        for _ in 0..times(o.missing) {
-            let cell = w / CEIL_CELLS as f64;
-            let tx = irand(1, CEIL_CELLS as i64 - 2) as f64;
-            let ty = irand(1, CEIL_CELLS as i64 - 3) as f64;
-            let ox = tx * cell + 2.0;
-            let oy = (ty + 0.5) * cell + 2.0;
-            ctx.set_fill_style("rgba(0,0,0,0.85)");
-            ctx.fill_rect(ox, oy, cell - 4.0, cell - 4.0);
-            ctx.set_stroke_style("rgba(80,70,55,0.6)");
-            ctx.set_line_width(3);
-            ctx.begin_path();
-            ctx.move_to(ox + 4.0, oy + cell * 0.35);
-            ctx.line_to(ox + cell - 8.0, oy + cell * 0.35);
-            ctx.stroke();
-        }
-        // dark round holes
-        for _ in 0..times(o.holes) {
-            let cx = rand2(60.0, w - 60.0);
-            let cy = rand2(60.0, h - 60.0);
-            let g = ctx.create_radial_gradient(cx, cy, 2, cx, cy, rand2(16.0, 34.0));
-            g.add_color_stop(0, "rgba(0,0,0,0.9)");
-            g.add_color_stop(1, "rgba(0,0,0,0)");
-            ctx.set_fill_style(&g);
-            ctx.fill_rect(0, 0, w, h);
-        }
-        grime(ctx, w, h, o.grime_amount, o.grime_alpha);
-    })
-}
-
-/// Green fuzzy tiles with drips.
-pub fn make_moss_ceiling() -> Tex {
-    canvas_tex(512, 512, |ctx, w, h| {
-        ctx.set_fill_style("#5a6a48");
-        ctx.fill_rect(0, 0, w, h);
-        // grid still present but darkened
-        ceiling_grid(ctx, w, h, "#2c3524");
-        for _ in 0..40 {
-            let cx = rand1(w);
-            let cy = rand1(h);
-            let g = ctx.create_radial_gradient(cx, cy, 4, cx, cy, rand2(30.0, 90.0));
-            g.add_color_stop(0, &format!("rgba({},{},{},0.6)", irand(40, 70), irand(70, 100), irand(25, 55)));
-            g.add_color_stop(1, "rgba(40,70,25,0)");
-            ctx.set_fill_style(&g);
-            ctx.fill_rect(0, 0, w, h);
-        }
-        for _ in 0..1400 {
-            ctx.set_fill_style(format!("rgba({},{},{},{})", irand(30, 60), irand(55, 95), irand(20, 45), rand2(0.15, 0.45)));
-            ctx.fill_rect(rand1(w), rand1(h), rand2(0.7, 1.8), rand2(0.7, 1.8));
-        }
-        // dark hanging drip spots
-        for _ in 0..15 {
-            let cx = rand1(w);
-            let cy = rand2(h * 0.6, h);
-            let g = ctx.create_radial_gradient(cx, cy, 1, cx, cy, rand2(6.0, 14.0));
-            g.add_color_stop(0, "rgba(0,0,0,0.7)");
-            g.add_color_stop(1, "rgba(0,0,0,0)");
-            ctx.set_fill_style(&g);
-            ctx.fill_rect(0, 0, w, h);
-        }
-    })
-}
-
-/// `ceiling_variants` — by grime level: clean, aged (defaults), dirty, ruined, moss.
+/// `ceiling_variants` — by grime level: clean, aged, dirty, ruined, moss
+/// (`photo::ceiling_tex`: the photographed tiles, T-bar grid, stains, cracks,
+/// holes and moss in the image, 4 m a repeat)
 pub fn make_ceiling_variants() -> Vec<Tex> {
-    vec![
-        // clean — like new
-        make_ceiling(&CeilingOpts {
-            base_color: "#d8d2c0".into(),
-            grid_color: "#8f887a".into(),
-            tile_shade: [0.01, 0.05],
-            stains: 0.0,
-            cracks: 0.0,
-            grime_amount: 6.0,
-            grime_alpha: 0.05,
-            ..Default::default()
-        }),
-        // aged (default)
-        make_ceiling(&CeilingOpts::default()),
-        // dirty — more stains, some cracks
-        make_ceiling(&CeilingOpts {
-            base_color: "#b8b09a".into(),
-            grid_color: "#6a6558".into(),
-            tile_shade: [0.04, 0.14],
-            stains: 6.0,
-            stain_alpha: 0.55,
-            cracks: 2.0,
-            grime_amount: 60.0,
-            grime_alpha: 0.12,
-            ..Default::default()
-        }),
-        // ruined — cracks, holes, one missing tile
-        make_ceiling(&CeilingOpts {
-            base_color: "#a89f8a".into(),
-            grid_color: "#5b5548".into(),
-            tile_shade: [0.06, 0.18],
-            stains: 9.0,
-            stain_alpha: 0.65,
-            cracks: 4.0,
-            missing: 1.0,
-            holes: 3.0,
-            grime_amount: 90.0,
-            grime_alpha: 0.16,
-            ..Default::default()
-        }),
-        // moss
-        make_moss_ceiling(),
-    ]
+    (0..5).map(crate::visuals::photo::ceiling_tex).collect()
 }
 
 // ============================================================================

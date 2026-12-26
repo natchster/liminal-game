@@ -329,3 +329,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 - 2026-12-26, on top of b99c162c: frames: 32 shots. Reason: materials pass: the rooms' 40 surfaces (drywall, paint, concrete, brick, tile, floors, ceilings) are now CC0 photographs with procedural work over them, graded to the old painted surfaces' mean colours; detail and shadows move a little
 
 - 2026-12-26, on top of b99c162c: frames: 15 shots. Reason: materials pass stage 1 follow-up: the 40 room surface JPEGs are written 4:2:0 (half the chroma blocks at level-build decode, files 15-20% smaller); tile, brick, carpet and drywall checked indistinguishable at 1:1 against 4:4:4; the 15 frames differ only in sub-level chroma
+
+- 2026-12-26, on top of 22e72cc0: frames: 51 shots. Reason: materials remake stage 2: the lobby carpet and acoustic ceiling tiles are prebuilt photograph-and-procedural images and every room wallpaper lays the photographic woodchip paper under its paint, all graded to the old canvases' mean colours; frames on room floors move where those surfaces show

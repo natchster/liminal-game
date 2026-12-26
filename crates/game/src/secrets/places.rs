@@ -10,7 +10,7 @@ const SIDES: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
 
 /// Where a cell of a tiled ceiling's 6 × 6 grid is, from its tile's
 /// centre, m: the bars run through the tile's edge across z and half a
-/// cell off it across x (`textures::ceiling_grid`, laid with u along z), so
+/// cell off it across x (the ceiling image's grid, laid with u along z), so
 /// a cell's centre is a whole cell off the edge in x and half one in z; one
 /// clear of the panel hung at the tile's centre
 const TILE_CELL: (f64, f64) = (-4.0 / 3.0, -1.0);

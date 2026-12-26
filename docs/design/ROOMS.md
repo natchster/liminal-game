@@ -35,14 +35,20 @@ above them (levels 1–3) went through the same for its surfaces in
   painted surfaces' mean colours and world-mapped at real sizes (brick
   0.25 x 0.075 m, wall tiles 15 cm and floor tiles 50 cm, carpet tiles
   0.5 m, form panels 1.6 m on a 0.8 m tie-hole grid, saw-cuts 4 m).
-  Wallpaper keeps its palettes, grime, motifs and moss, and a grey height
+  Every wallpaper keeps its palettes, grime, motifs and moss and lays the
+  photographic woodchip paper (Wallpaper002A) under them, and a grey height
   map from a CC0 photograph is laid flat on each matte face in world space
   over it (`Patch::ArchUV` with an `ArchDetail`): woodchip paper (a
   repeat in 1.2 m), carpet (1.7 m), plaster laid by hand (3.2 m), rough
   concrete (1.23 m), a worn concrete floor (3 m); each evened and quilted
   from its own patches, so no streak or pit repeats on a grid. Brick and
   glazed tile carry their joints in the image, with no detail map over
-  them.
+  them. The lobby carpet (`make_carpet`, Fabric028) and the acoustic
+  ceiling tiles (`make_ceiling_variants`, the Commons `ussr_ceiling`
+  photograph under a 6 x 6 T-bar grid) are prebuilt images like the room
+  surfaces, grime 0..3 and moss 4 each, graded to the old canvases' mean
+  colours; the ceilings' faces, grid and grime are in the image, the carpet
+  keeps its photographed pile detail.
 - **Each change is kept only where a blind review prefers it** (both
   orders, a fresh reviewer), with light from the light map and no lamp
   cones, and no texture read in a global shader patch without its cost

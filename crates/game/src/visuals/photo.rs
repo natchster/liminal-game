@@ -2,9 +2,8 @@
 //! Soviet-era places: its panel facade, poured and formwork concrete, the yard concrete of
 //! its decks, the granite of its Stair Halls (walls and floor), the factory
 //! slab and ribbed ceiling of its Works, and what is behind its windows'
-//! glass; and the photographed details laid over the rooms' painted
-//! surfaces (`arch_detail`:
-//! woodchip paper, carpet, an acoustic tile's face).
+//! glass; the photographed details laid over the rooms' surfaces
+//! (`arch_detail`: woodchip paper, carpet, plaster, concrete).
 //!
 //! The rooms' own surfaces (drywall, paint, concrete, brick, tile, concrete
 //! and carpet floors, tile floors, slab and plaster ceilings:
@@ -12,6 +11,12 @@
 //! JPEG, each a CC0 photograph with the procedural work of its kind over it
 //! in linear light, one file for every grime level 0..3 (so their grime is in
 //! the image, not a tint).
+//!
+//! The lobby carpet and the acoustic ceiling tiles are prebuilt the same way
+//! (`CARPET`, `CEILING`: 1024 px, one 4 m repeat, grime 0..3 and 4 = moss),
+//! decoded by `make_carpet` and `make_ceiling_variants`; the rooms'
+//! wallpapers keep their painted canvases over a photographed woodchip paper
+//! substrate (`WALLPAPER_PAPER`, `with_wallpaper_paper`).
 //!
 //! The JPEGs in `crates/game/assets/textures/` are built by
 //! `assets/src/textures/build.py` from the CC0 photographs it lists (their
@@ -96,22 +101,75 @@ pub static ROOM_SURFACES: [(&str, [&[u8]; 4]); 10] = [
     ("ceil_plaster", room4!("ceil_plaster")),
 ];
 
-/// The rooms' surface `kind` at grime `g` (None if there is no such
-/// surface); decoded once when `Surfaces` first asks for it
-pub fn room_tex(kind: &str, g: i32) -> Option<Tex> {
-    let (_, files) = ROOM_SURFACES.iter().find(|s| s.0 == kind)?;
-    let g = g.clamp(0, 3);
-    let canvas = Canvas::from_jpeg(files[g as usize]).unwrap_or_else(|| panic!("assets/textures/{kind}_{g}.jpg does not decode"));
+/// A repeating sRGB surface JPEG decoded to a texture, anisotropic (walls and
+/// floors are mostly seen at a slant)
+fn surface_tex(bytes: &'static [u8], name: &str) -> Tex {
+    let canvas = Canvas::from_jpeg(bytes).unwrap_or_else(|| panic!("assets/textures/{name} does not decode"));
     let t = Tex::from_image(canvas.to_image());
     {
         let mut tt = t.t();
         tt.color_space = ColorSpace::Srgb;
         tt.wrap_s = Wrap::Repeat;
         tt.wrap_t = Wrap::Repeat;
-        // walls and floors are mostly seen at a slant
         tt.anisotropy = 8;
     }
-    Some(t)
+    t
+}
+
+/// The rooms' surface `kind` at grime `g` (None if there is no such
+/// surface); decoded once when `Surfaces` first asks for it
+pub fn room_tex(kind: &str, g: i32) -> Option<Tex> {
+    let (_, files) = ROOM_SURFACES.iter().find(|s| s.0 == kind)?;
+    let g = g.clamp(0, 3);
+    Some(surface_tex(files[g as usize], &format!("{kind}_{g}.jpg")))
+}
+
+macro_rules! five {
+    ($stem:literal) => {
+        [
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/textures/", $stem, "_0.jpg")),
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/textures/", $stem, "_1.jpg")),
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/textures/", $stem, "_2.jpg")),
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/textures/", $stem, "_3.jpg")),
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/textures/", $stem, "_4.jpg")),
+        ]
+    };
+}
+
+/// The lobby carpet (`make_carpet`), 1024 px, one 4 m repeat: grime 0..3 and
+/// 4 = moss
+static CARPET: [&[u8]; 5] = five!("carpet");
+/// The acoustic ceiling tiles (`make_ceiling_variants`), 1024 px, one 4 m
+/// repeat (6 × 6 tiles on their T-bar grid): grime 0..3 and 4 = moss
+static CEILING: [&[u8]; 5] = five!("ceiling");
+/// The woodchip paper under the rooms' wallpapers (`make_wallpaper`): a
+/// neutral grey tile (mean ½), laid over the paint with overlay
+static WALLPAPER_PAPER: &[u8] = texture!("wallpaper.jpg");
+
+/// The lobby carpet at grime `g` (0..3, 4 = moss), repeating (`CARPET`)
+pub fn carpet_tex(g: i32) -> Tex {
+    let g = g.clamp(0, 4) as usize;
+    surface_tex(CARPET[g], &format!("carpet_{g}.jpg"))
+}
+
+/// The acoustic ceiling tiles at grime `g` (0..3, 4 = moss), repeating
+/// (`CEILING`): the tiles' faces, T-bar grid and grime are in the image
+pub fn ceiling_tex(g: i32) -> Tex {
+    let g = g.clamp(0, 4) as usize;
+    surface_tex(CEILING[g], &format!("ceiling_{g}.jpg"))
+}
+
+/// The wallpaper paper substrate, decoded once: `f` paints it over a
+/// wallpaper's base (`make_wallpaper`, `make_moss_wallpaper`)
+pub fn with_wallpaper_paper<R>(f: impl FnOnce(&Canvas) -> R) -> R {
+    thread_local! {
+        static PAPER: std::cell::RefCell<Option<Canvas>> = const { std::cell::RefCell::new(None) };
+    }
+    PAPER.with(|p| {
+        let mut p = p.borrow_mut();
+        let paper = p.get_or_insert_with(|| Canvas::from_jpeg(WALLPAPER_PAPER).expect("assets/textures/wallpaper.jpg does not decode"));
+        f(paper)
+    })
 }
 
 /// How much of the photograph's light each grime level keeps (as a print:
@@ -127,17 +185,7 @@ pub fn grime_tint(g: i32) -> f64 {
 /// The photographed surface `kind` (None if there is no such surface)
 pub fn photo_tex(kind: &str) -> Option<Tex> {
     let (_, bytes, _) = PHOTO_SURFACES.iter().find(|s| s.0 == kind)?;
-    let canvas = Canvas::from_jpeg(bytes).unwrap_or_else(|| panic!("assets/textures/{kind}.jpg does not decode"));
-    let t = Tex::from_image(canvas.to_image());
-    {
-        let mut tt = t.t();
-        tt.color_space = ColorSpace::Srgb;
-        tt.wrap_s = Wrap::Repeat;
-        tt.wrap_t = Wrap::Repeat;
-        // floors and facades are mostly seen at a slant
-        tt.anisotropy = 8;
-    }
-    Some(t)
+    Some(surface_tex(bytes, &format!("{kind}.jpg")))
 }
 
 /// Metres a repeat of the photographed surface `kind`
@@ -154,7 +202,8 @@ static DETAILS: [(&str, &[u8], f64, f64, f64); 9] = [
     ("paper", texture!("paper.jpg"), 1.2, 0.3, 0.6),
     // carpet: its loops and pile, as photographed (1.7 m a repeat)
     ("carpet", texture!("carpet.jpg"), 1.7, 0.3, 0.5),
-    // an acoustic ceiling tile's face, a cell of the grid (`make_ceiling`)
+    // an acoustic ceiling tile's face, a cell of the grid (kept for its
+    // name; the ceilings' tiles are in their own images now)
     ("acoustic", texture!("acoustic.jpg"), 4.0 / 6.0, 0.35, 0.5),
     // plaster laid by hand and painted (drywall, painted walls, plaster ceilings)
     ("plaster", texture!("plaster.jpg"), 3.2, 0.22, 0.5),

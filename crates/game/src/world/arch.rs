@@ -79,14 +79,15 @@ impl Game {
             self.wall_mats = self.tex.wallpaper_variants.iter().map(|v| lambert!({ map: &v.tex })).collect();
         }
         // the tiles and the carpet in world space (one repeat a tile, as the
-        // planes' own UVs had them), each with its photographed detail
+        // planes' own UVs had them); the ceilings' tiles, T-bars and grime are
+        // in their image, the carpet keeps its photographed pile detail
         if self.ceil_mats.len() != self.tex.ceiling_variants.len() {
             self.ceil_mats = self
                 .tex
                 .ceiling_variants
                 .iter()
                 .map(|t| {
-                    let m = with_detail(plane_material(Some(t.clone())), "acoustic");
+                    let m = plane_material(Some(t.clone()));
                     m.m().side = DoubleSide;
                     m
                 })
