@@ -36,6 +36,14 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   on what hangs out of reach (a frame: dusted, never chipped). How much is
   the thing's own, never its material's, and the low bands are measured
   from the floor under it (a thing on an upper storey has them too).
+  The rooms' surfaces wear as one surface aging in place
+  ([`ROOMS.md`](ROOMS.md), [`../research/wear.md`](../research/wear.md)):
+  each grime level keeps the last one's marks and adds a kind of dirt, dirt
+  goes where water, gravity and hands put it (the foot of a wall, the
+  recesses, under a leak) and never starts from nowhere, a stain has the rim
+  where its water dried, and the ruined level shows failure (flaked paint, a
+  spall, a tear) rather than only darkness; each level's albedo is graded to
+  the old canvas surface's mean, so a place keeps its light.
 - **Photographs** (the Building's surfaces, `visuals/photo.rs`): real
   Soviet-era places, CC0 only, made seamless and taken off their slow
   light (the relief keeps its own shading), each graded to the mean colour

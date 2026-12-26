@@ -30,8 +30,10 @@ use std::collections::HashMap;
 
 /// Metres covered by one texture repeat `[u, v]`.
 pub static SURFACE_SCALE: [(&str, [f64; 2]); 10] = [
-    ("drywall", [4.0, 3.1]),
-    ("paint", [4.0, 3.1]),
+    // (4 x 5 m: taller than any room's wall, so the skirting and the foot's
+    // damp never repeat up the Showroom's 4.4-4.9 m drywall walls)
+    ("drywall", [4.0, 5.0]),
+    ("paint", [4.0, 5.0]),
     ("concrete", [3.2, 3.2]),
     ("brick", [3.6, 1.2]),
     ("tile", [1.2, 1.2]),

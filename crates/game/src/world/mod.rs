@@ -983,6 +983,27 @@ impl Game {
             region_info[r].flags |= RF_DARK;
             dark_open += open_per_region[r];
         }
+        // debug (`--flags grime=N`, 0..3): every region wears one level, its
+        // paper the same palette's at that level, so one place can be seen at
+        // each (the triage of the surfaces' wear; no draw, the dark regions
+        // stay as they were, and each region keeps its own light: the
+        // surfaces are compared under the same lamps)
+        if let Some(g) =
+            self.launch_flags.split('&').find_map(|kv| kv.strip_prefix("grime=")).and_then(|s| s.parse::<usize>().ok()).filter(|g| *g <= 3)
+        {
+            for r in &mut region_info {
+                if r.flags & RF_MOSS != 0 {
+                    continue;
+                }
+                let pal = wv[r.wall].1;
+                if let Some(w) = wv.iter().position(|v| !v.0 && v.1 == pal && v.2 == g as i64) {
+                    r.wall = w;
+                }
+                r.grime = g as i32;
+                r.ceil = g;
+                r.floor = g;
+            }
+        }
         for i in 0..n {
             let id = unit_of[i];
             self.region_map[i] = id as u8;

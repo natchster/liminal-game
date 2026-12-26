@@ -1477,6 +1477,9 @@ fn level_check(o: &Options, dir: &str) {
                     g.sim_frozen = false;
                 }
                 print!(" (+{} zone views)", views.len());
+                // the zone views' cameras, for `--shots-at` (a place seen again at another grime, `--flags grime=N`)
+                let zv: Vec<String> = views.iter().map(|&(zi, x, z, yaw)| format!("z{zi:02}:{x:.3},{z:.3},{yaw:.4}")).collect();
+                print!(" (zone views: \"{}\")", zv.join(";"));
                 // and the way down, as you would come on it
                 if let Some((x, z, yaw)) = g.exit_view() {
                     g.player.pos = engine::math::Vec3::new(x, g.floor_y_at(x, z) + game::prelude::EYE, z);

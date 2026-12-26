@@ -30,8 +30,8 @@ from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import texlib as T  # noqa: E402
-import wear  # noqa: E402
-from wear import blob_mask, grain, match_mean, mix, noise1d, wrapped_mask  # noqa: E402
+import wear as W  # noqa: E402
+from wear import blob_mask, grain, line_mask, match_mean, mix, noise1d, wrapped_mask  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 CACHE = os.path.join(ROOT, "target", "texture-sources")
@@ -998,8 +998,8 @@ TEXTURES = {"view": view, "glass": glass, "panel": panel, "ashlar": ashlar, "pou
             "shotcrete": shotcrete, "shotcrete_grain": shotcrete_grain, "twotone": twotone, "liner": liner, "steel": steel, "granite": granite, "steel_grain": steel_grain,
             "station_brick": station_brick}
 
-ROOM_TEXTURES = set(wear.room_textures())
-TEXTURES.update(wear.room_textures())
+ROOM_TEXTURES = set(W.room_textures())
+TEXTURES.update(W.room_textures())
 # (the rooms' surfaces decode during a level's build: 4:2:0 there, half the chroma blocks)
 SUB420 = set(ROOM_TEXTURES)
 
@@ -1021,6 +1021,23 @@ CEIL_TARGET = [(205.98, 200.22, 182.91), (176.32, 169.73, 152.12), (161.29, 152.
 CEIL_GRID = [(143, 136, 122), (125, 119, 104), (106, 101, 88), (91, 85, 72), (44, 53, 36)]
 
 
+def _soft(targets, g):
+    """A level's mean brought back toward the aged one (`wear.KEEP`): the
+    light fails with the grime, and the marks carry the rest of the wear."""
+    if g >= 4:
+        return targets[g]
+    aged, own = targets[1], targets[g]
+    return tuple(a + (o - a) * W.KEEP[g] for a, o in zip(aged, own))
+
+
+def carpet_target(g):
+    return _soft(CARPET_TARGET, g)
+
+
+def ceil_target(g):
+    return _soft(CEIL_TARGET, g)
+
+
 def carpet_photo(w=1024, h=1024):
     """The lobby carpet's woven photograph (Fabric028), its slow light evened
     and its ribs softened a little before the resize (they are close to the
@@ -1032,32 +1049,67 @@ def carpet_photo(w=1024, h=1024):
 
 def carpet_tex(g):
     """The lobby carpet (0 clean, 1 aged, 2 dirty, 3 ruined, 4 moss), one 4 m
-    repeat: the woven carpet photograph under matted traffic paths, damp
-    stains, dark splotches and (3) torn patches, and (4) the green moss, its
-    speckle and puddles, graded to the old carpet's mean colour."""
-    rng = np.random.default_rng(2070 + g * 43)
+    repeat: its woven photograph from one stream, the same at every level,
+    and its wear from another laid in a fixed order (`wear.py`), so a dirtier
+    carpet holds every mark of the cleaner one (`docs/research/wear.md`).
+    Aged: the pile laid by traffic in broad patches that take the light
+    differently, the first mats, the seams of the tiles dark with the dust
+    the pile filtered. Dirty: soil driven in, ring stains where drops dried,
+    a damp patch with the line where it dried. Ruined: worn through to the
+    backing in a patch, torn spots, a burn. The moss (4) keeps its own look.
+    Graded to the old carpet's mean colour."""
+    rb = np.random.default_rng(2070)
+    rw = np.random.default_rng(3070)
     h = w = 1024
-    gf = float(g)
+    gf = float(min(g, 3))
     lin = T.to_lin(carpet_photo(w, h))
-    # matted traffic paths (worn, darker)
-    paths = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(120, 280), rng.uniform(70, 170), rng.uniform(0, 3.14), 1.0) for _ in range(int(3 + gf * 3))]
-    lin = mix(lin, blob_mask(h, w, paths) * (0.18 + gf * 0.06), (50, 42, 28))
-    # damp stains and grime
-    damp = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(14, 104), rng.uniform(10, 60), rng.uniform(0, 3.14), rng.uniform(0.03, 0.10 + gf * 0.05)) for _ in range(int(40 + gf * 45))]
-    lin = mix(lin, blob_mask(h, w, damp), (28, 20, 6))
-    # darker splotches
-    dark = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(16, 52), rng.uniform(10, 36), rng.uniform(0, 3.14), rng.uniform(0.2, 0.45)) for _ in range(int(2 + gf * 4))]
-    lin = mix(lin, blob_mask(h, w, dark), (20, 14, 6))
-    # torn/curling patches at ruined
+    lin *= grain(rb, h, w, 0.55, 0.025)[..., None]
+    # ---- the wear, in a fixed order: each level keeps the last one's marks
+    # the pile laid by traffic: broad patches lighter one way, darker the other
+    for k in range(6):
+        cx, cy, r = rw.uniform(0, w), rw.uniform(0, h), rw.uniform(120, 320)
+        m = blob_mask(h, w, [(cx, cy, r, r * rw.uniform(0.5, 0.9), rw.uniform(0, 3.14), 1.0, 1.0)])
+        lin *= (1 + (1 if k % 2 == 0 else -1) * (0.03 + 0.035 * gf) * m)[..., None]
+    # matted traffic paths: the first three always, three more when aged, three when dirty
+    mats = [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(120, 280), rw.uniform(70, 170), rw.uniform(0, 3.14), 1.0) for _ in range(9)]
+    lin = mix(lin, blob_mask(h, w, mats[:3]) * (0.14 + 0.03 * gf), (50, 42, 28))
+    if g >= 1:
+        lin = mix(lin, blob_mask(h, w, mats[3:6]) * (0.14 + 0.03 * (gf - 1)), (50, 42, 28))
+        # the seams of the 50 cm tiles: the dust the pile filtered, darker with the years
+        seam = np.maximum(line_mask(w, [k * w / 8.0 for k in range(8)], 2.2)[None, :], line_mask(h, [k * h / 8.0 for k in range(8)], 2.2)[:, None]).astype(np.float32)
+        lin = mix(lin, seam * (0.22 + 0.14 * gf), (20, 16, 10))
+        # the first ring stain where a drop dried
+        f, r = W.ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0, h), rw.uniform(14, 30))
+        lin = mix(lin, f * 0.12, (80, 56, 30))
+        lin = mix(lin, r * 0.3, (50, 34, 16))
+    # moist stains: the first of a fixed sequence always, more when dirty
+    lin = mix(lin, W.blobs_fixed(h, w, rw, 65, size=(14, 104), size2=(10, 60), amp=(0.08, 0.14), take=int(20 + 15 * gf)), (28, 20, 6))
+    if g >= 2:
+        lin = mix(lin, blob_mask(h, w, mats[6:9]) * 0.2, (50, 42, 28))
+        for k in range(2):
+            f, r = W.ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0, h), rw.uniform(20, 44), rings=(1.0, 0.72, 0.5))
+            lin = mix(lin, f * 0.14, (80, 56, 30))
+            lin = mix(lin, r * 0.32, (50, 34, 16))
+        # a damp patch darker, with the line where it dried
+        cx, cy, r = rw.uniform(0, w), rw.uniform(0, h), rw.uniform(90, 180)
+        lin = mix(lin, blob_mask(h, w, [(cx, cy, r, r * 0.75, rw.uniform(0, 3.14), 1.0, 1.0)]) * 0.2, (30, 24, 12))
+        f, rim = W.ring_stain(h, w, rw, cx, cy, r * 0.9, rings=(1.0,))
+        lin = mix(lin, rim * 0.2, (60, 44, 20))
     if g >= 3:
+        # worn through to the backing: dark brown, a pale fringe of frayed pile
+        inside, edge, _ = W.island(h, w, rw, rw.uniform(0, w), rw.uniform(0, h), rw.uniform(30, 60), amp=(0.2, 0.4))
+        lin = mix(lin, np.roll(edge, 3, axis=0) * (1 - inside) * 0.5, (130, 118, 96))
+        lin = lin * (1 - inside[..., None]) + T.to_lin(np.array([78, 62, 44], np.float32) / 255.0) * grain(rw, h, w, 1.0, 0.12)[..., None] * inside[..., None]
+        lin = mix(lin, edge * 0.4, (24, 20, 14))
+        # torn/curling spots
         torn = []
-        for _ in range(6):
-            cx, cy = rng.uniform(0, w), rng.uniform(0, h)
+        for _ in range(4):
+            cx, cy = rw.uniform(0, w), rw.uniform(0, h)
             pts = []
-            for p in range(8):
-                a = (p / 8.0) * 2.0 * np.pi + rng.uniform(-0.4, 0.4)
-                r = rng.uniform(12, 36)
-                pts.append((cx + np.cos(a) * r, cy + np.sin(a) * r))
+            for q in range(8):
+                ang = (q / 8.0) * 2.0 * np.pi + rw.uniform(-0.4, 0.4)
+                r = rw.uniform(12, 30)
+                pts.append((cx + np.cos(ang) * r, cy + np.sin(ang) * r))
             torn.append(pts)
 
         def draw_torn(d, ox, oy):
@@ -1065,23 +1117,28 @@ def carpet_tex(g):
                 d.polygon([(x + ox, y + oy) for x, y in pts], fill=int(255 * 0.55))
 
         lin = mix(lin, wrapped_mask(w, h, draw_torn, blur=0.8), (120, 95, 55))
+        # a burn: a black spot, a brown halo
+        bx, by = rw.uniform(0, w), rw.uniform(0, h)
+        scorch = blob_mask(h, w, [(bx, by, 18, 16, rw.uniform(0, 3.14), 0.55, 1.4)]) * np.clip(0.6 + 0.8 * T.smooth_noise(64, w, rw), 0, 1)
+        lin = mix(lin, scorch, (70, 50, 24))
+        lin = mix(lin, blob_mask(h, w, [(bx, by, 5, 4, 0.0, 0.9, 1.6)]), (12, 10, 8))
     if g >= 4:
         # moss thick over the carpet, in fuzzy green patches
-        low = T.smooth_noise(6, w, rng)
+        low = T.smooth_noise(6, w, rb)
         lin = mix(lin, np.clip(0.5 + 0.5 * low, 0.0, 1.0) * 0.55, (58, 78, 40))
-        moss = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(60, 200), rng.uniform(60, 200), rng.uniform(0, 3.14), 1.0) for _ in range(20)]
+        moss = [(rb.uniform(0, w), rb.uniform(0, h), rb.uniform(60, 200), rb.uniform(60, 200), rb.uniform(0, 3.14), 1.0) for _ in range(20)]
         lin = mix(lin, blob_mask(h, w, moss) * 0.5, (40, 70, 25))
-        specks = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(1.6, 4.0), rng.uniform(1.6, 4.0), rng.uniform(0.2, 0.5)) for _ in range(1200)]
+        specks = [(rb.uniform(0, w), rb.uniform(0, h), rb.uniform(1.6, 4.0), rb.uniform(1.6, 4.0), rb.uniform(0.2, 0.5)) for _ in range(1200)]
 
         def draw_specks(d, ox, oy):
             for x, y, sw, sh, a in specks:
                 d.rectangle([x + ox, y + oy, x + sw + ox, y + sh + oy], fill=int(255 * a))
 
         lin = mix(lin, wrapped_mask(w, h, draw_specks), (48, 84, 34))
-        puddles = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(40, 120), rng.uniform(40, 120), rng.uniform(0, 3.14), 0.7) for _ in range(3)]
+        puddles = [(rb.uniform(0, w), rb.uniform(0, h), rb.uniform(40, 120), rb.uniform(40, 120), rb.uniform(0, 3.14), 0.7) for _ in range(3)]
         lin = mix(lin, blob_mask(h, w, puddles), (10, 20, 15))
-    lin *= grain(rng, h, w, 0.55, 0.025 + gf * 0.006)[..., None]
-    return T.to_srgb(match_mean(lin, CARPET_TARGET[g], sat=1.0 if g == 4 else 0.95, warm=1.0 if g == 4 else 0.85))
+    lin *= grain(rb, h, w, 0.55, 0.025)[..., None]
+    return T.to_srgb(match_mean(lin, carpet_target(g), sat=1.0 if g == 4 else 0.95, warm=1.0 if g == 4 else 0.85))
 
 
 _CEIL_FACES = []
@@ -1108,21 +1165,39 @@ def ceiling_faces():
     return _CEIL_FACES
 
 
+def drip_point(lin, h, w, rng, cx, cy):
+    """Where the water came through: a dark core, a brown ring round it where
+    the first water dried, a fainter one further out."""
+    f, rims = W.ring_stain(h, w, rng, cx, cy, rng.uniform(10, 16), rings=(1.0, 0.6), rim_w=0.14)
+    lin = mix(lin, f * 0.5, (40, 28, 12))
+    lin = mix(lin, rims * 0.3, (90, 60, 22))
+    return lin
+
+
 def ceiling_tex(g):
     """Acoustic dropped ceiling (0 clean, 1 aged, 2 dirty, 3 ruined, 4 moss),
     6 x 6 tiles on the T-bar grid (a cell 0.67 m at the 4 m repeat): the
     photographed mineral-fibre faces turned and toned a tile at a time, the
-    T-bars and their shadow, stains and tide rings, cracks, a missing tile on
-    a pipe and holes (3), the moss (4), graded to the old ceiling's mean."""
-    rng = np.random.default_rng(2310 + g * 47)
+    T-bars and their shadow. One ceiling aging in place (`wear.py`): the tiles
+    from one stream, the same at every level, the wear from another, each
+    level holding the last one's marks. Aged: dust in the grid, the first
+    stains with their rims, some tiles yellowed. Dirty: more stains with
+    older rims inside, a drip point, mould round one and in the grid, cracks
+    from a bar. Ruined: a missing tile on a pipe, holes, many-rimmed stains,
+    heavy mould. The moss (4) keeps its own look. Graded to the old ceiling's
+    mean colour."""
+    rb = np.random.default_rng(2310)
+    rw = np.random.default_rng(3310)
     h = w = 1024
     n = 6
+    gf = float(min(g, 3))
     faces = ceiling_faces()
     bx = [int(round(k * w / n)) for k in range(n + 1)]
-    tone_lo, tone_hi = [(0.01, 0.05), (0.03, 0.12), (0.04, 0.14), (0.06, 0.18), (0.04, 0.10)][g]
     lin = np.zeros((h, w, 3), np.float32)
     # the tile faces: a row of cells spans (r - 0.5) .. (r + 0.5) of a cell
-    # (the horizontal bars sit half a cell off the edge)
+    # (the horizontal bars sit half a cell off the edge); each its own face,
+    # turn and tone, the same tiles at every level
+    cells = []
     for c in range(n):
         x0, x1 = bx[c], bx[c + 1]
         cw = x1 - x0
@@ -1130,18 +1205,19 @@ def ceiling_tex(g):
             y0 = int(round((r - 0.5) * h / n))
             y1 = int(round((r + 0.5) * h / n))
             ch = y1 - y0
-            f = faces[int(rng.integers(len(faces)))]
-            f = np.rot90(f, int(rng.integers(4)))
-            if rng.random() < 0.5:
+            fi = int(rb.integers(len(faces))) if rb.random() < 0.15 else 1 + int(rb.integers(len(faces) - 1))
+            f = np.rot90(faces[fi], int(rb.integers(4)))
+            if rb.random() < 0.5:
                 f = np.fliplr(f)
-            tone = 1.0 - rng.uniform(tone_lo, tone_hi) * 0.7
-            cast = 1.0 + rng.uniform(-0.018, 0.018, 3).astype(np.float32)
-            fl = T.to_lin(np.clip(T.resize(np.ascontiguousarray(f), cw, ch), 0.0, 1.0)) * tone * cast
-            ys = np.arange(y0, y1) % h
-            lin[np.ix_(ys, np.arange(x0, x1))] = fl
+            tone = 1.0 - rb.uniform(0.01, 0.05) * 0.7
+            cast = 1.0 + rb.uniform(-0.018, 0.018, 3).astype(np.float32)
+            cells.append((x0, x1, y0, y1, T.to_lin(np.clip(T.resize(np.ascontiguousarray(f), cw, ch), 0.0, 1.0)) * tone * cast))
+    for (x0, x1, y0, y1, fl) in cells:
+        ys = np.arange(y0, y1) % h
+        lin[np.ix_(ys, np.arange(x0, x1))] = fl
     if g == 4:
         # moss all over the tiles
-        low = T.smooth_noise(8, w, rng)
+        low = T.smooth_noise(8, w, rb)
         lin = mix(lin, np.clip(0.6 + 0.4 * low, 0.0, 1.0), (74, 92, 54))
     # the T-bar grid: 6 px bars at 1024 (3 px at 512) and their 2 px shadow
     barm = np.zeros((h, w), np.float32)
@@ -1162,87 +1238,77 @@ def ceiling_tex(g):
             shm[yy % h, :] = 1.0
     lin *= (1.0 - 0.22 * shm)[..., None]
     lin = mix(lin, barm, CEIL_GRID[g])
-    # stains with their tide rings
-    n_stains = [0.0, 5.0, 6.0, 9.0, 0.0][g]
-    stain_alpha = [0.0, 0.5, 0.55, 0.65, 0.0][g]
-    for _ in range(int(n_stains)):
-        cx, cy = rng.uniform(0, w), rng.uniform(0, h)
-        rx, ry = rng.uniform(64, 180), rng.uniform(48, 140)
-        rot = rng.uniform(0, 3.14)
-        lin = mix(lin, blob_mask(h, w, [(cx, cy, rx, ry, rot, 1.0)]) * (stain_alpha * 0.45), (120, 80, 30))
-
-        def draw_ring(d, ox, oy, cx=cx, cy=cy, rx=rx, ry=ry, rot=rot):
-            c, s = np.cos(rot), np.sin(rot)
-            pts = []
-            for k in range(49):
-                t = 2.0 * np.pi * (k % 48) / 48.0
-                u, v = rx * np.cos(t), ry * np.sin(t)
-                pts.append((cx + u * c - v * s + ox, cy + u * s + v * c + oy))
-            d.line(pts, fill=int(255 * stain_alpha * 0.32), width=2)
-
-        lin = mix(lin, wrapped_mask(w, h, draw_ring, blur=0.8), (90, 60, 22))
-    # cracks
-    n_cracks = [0.0, 0.0, 2.0, 4.0, 0.0][g]
-    if n_cracks > 0:
-        cracks = []
-        for _ in range(int(n_cracks)):
-            x, y = rng.uniform(0, w), rng.uniform(0, h)
-            pts = [(x, y)]
-            for _ in range(int(rng.integers(6, 14))):
-                x += rng.uniform(-48, 48)
-                y += rng.uniform(-32, 32)
-                pts.append((x, y))
-            cracks.append(pts)
-
-        def draw_cracks(d, ox, oy):
-            for pts in cracks:
-                d.line([(x + ox, y + oy) for x, y in pts], fill=int(255 * 0.55), width=3)
-
-        lin = mix(lin, wrapped_mask(w, h, draw_cracks, blur=0.4), (0, 0, 0))
-    # a missing tile: the dark behind it, a pipe across (never the edge cells)
-    if g == 3:
-        tx = int(rng.integers(1, 5))
-        ty = int(rng.integers(1, 4))
+    # ---- the wear, in a fixed order: each level keeps the last one's marks
+    # the stains of leaks: a rim where the water dried, older rims inside, a drip point
+    stains = [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(64, 170)) for _ in range(6)]
+    n_stains = [0, 2, 4, 6, 0][g]
+    for k, (cx, cy, r) in enumerate(stains[:n_stains]):
+        f, rims = W.ring_stain(h, w, rw, cx, cy, r, rings=(1.0, 0.74, 0.52, 0.34)[: 2 + (k % 3)], rim_w=0.07)
+        lin = mix(lin, f * (0.16 + 0.03 * gf), (120, 80, 30) if k % 2 else (150, 110, 44))
+        lin = mix(lin, rims * (0.2 + 0.04 * gf), (90, 60, 22))
+    if g >= 1:
+        # dust in the grid and on the bars' edges; some tiles yellowed
+        lin = mix(lin, shm * 0.2 * gf, (60, 50, 32))
+        lin = mix(lin, barm * 0.16 * gf, (40, 36, 28))
+        yel = W.blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(120, 260), rw.uniform(100, 200), rw.uniform(0, 3.14), 1.0) for _ in range(3)]) * 0.08 * gf
+        L = T.lum(lin)[..., None]
+        lin = L + (lin - L) * (1 - yel[..., None]) + yel[..., None] * T.to_lin(np.array([1.0, 0.9, 0.7], np.float32)) * L
+        # the first stain's drip point
+        cx, cy, _ = stains[0]
+        lin = drip_point(lin, h, w, rw, cx, cy)
+    if g >= 2:
+        cx, cy, _ = stains[1]
+        lin = drip_point(lin, h, w, rw, cx, cy)
+        # mould round one stain and in the grid's corners
+        mould = W.blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(6, 18), rw.uniform(5, 14), rw.uniform(0, 3), 1.0) for _ in range(12)]) * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1)
+        lin = mix(lin, mould * (0.3 + 0.15 * (gf - 2)), (36, 42, 24))
+        # hairline cracks from a bar
+        for k in range(2):
+            x0 = bx[int(rw.integers(1, n))] + rw.normal(0, 2)
+            lin = mix(lin, W.cracks(h, w, rw, 1, lambda r, kk, x0=x0: (x0, r.uniform(0, h)), step=60, turns=8, width=1.4, alpha=0.4) * (1 - barm), (40, 34, 26))
+    # grime: small dark ellipses, the first of a fixed sequence always
+    lin = mix(lin, W.blobs_fixed(h, w, rw, 90, size=(12, 104), size2=(8, 60), amp=(0.05, 0.16), take=[6, 40, 60, 90][min(g, 3)]), (28, 20, 6))
+    if g >= 3:
+        # a missing tile: the dark behind it, a pipe across (never the edge cells)
+        tx = int(rw.integers(1, 5))
+        ty = int(rw.integers(1, 4))
         x0, x1 = bx[tx] + 4, bx[tx + 1] - 4
         y0 = int(round((ty - 0.5) * h / n)) + 4
         y1 = int(round((ty + 0.5) * h / n)) - 4
         ys = np.arange(y0, y1) % h
         xs = np.arange(x0, x1)
-        lin[np.ix_(ys, xs)] *= 0.06
+        # the plenum behind: near dark, a little of the slab's grey; the tiles
+        # round the opening stained where the water came through
+        lin[np.ix_(ys, xs)] *= 0.3
+        lin = mix(lin, blob_mask(h, w, [((x0 + x1) / 2.0, (y0 + y1) / 2.0, (x1 - x0) * 0.9, (y1 - y0) * 0.9, 0.0, 1.0, 1.2)]) * 0.3, (110, 80, 36))
+        lin[np.ix_(ys, xs)] *= 0.7
         py = y0 + int((y1 - y0) * 0.35)
         pipe = T.to_lin(np.array([80, 70, 55], np.float32) / 255.0) * 0.7
         lin[np.ix_(np.arange(py - 3, py + 3) % h, xs)] = pipe
-    # dark round holes
-    n_holes = [0.0, 0.0, 0.0, 3.0, 0.0][g]
-    for _ in range(int(n_holes)):
-        cx, cy = rng.uniform(60, w - 60), rng.uniform(60, h - 60)
-        r = rng.uniform(32, 68)
-        lin = mix(lin, blob_mask(h, w, [(cx, cy, r, r, 0.0, 1.0, 1.2)]) * 0.9, (0, 0, 0))
-    if g < 4:
-        # grime: small dark ellipses
-        n_grime = [6.0, 40.0, 60.0, 90.0][g]
-        grime_alpha = [0.05, 0.09, 0.12, 0.16][g]
-        blobs = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(12, 104), rng.uniform(8, 60), rng.uniform(0, 3.14), rng.uniform(0.03, grime_alpha)) for _ in range(int(n_grime))]
-        lin = mix(lin, blob_mask(h, w, blobs), (28, 20, 6))
-    else:
-        # green fuzzy patches and dark hanging drip spots
-        green = []
-        for _ in range(40):
-            green.append((rng.uniform(0, w), rng.uniform(0, h), rng.uniform(60, 180), rng.uniform(60, 180), rng.uniform(0, 3.14), 0.6))
+        # dark round holes
         for _ in range(3):
-            col = (int(rng.integers(40, 70)), int(rng.integers(70, 100)), int(rng.integers(25, 55)))
+            cx, cy = rw.uniform(60, w - 60), rw.uniform(60, h - 60)
+            r = rw.uniform(32, 68)
+            lin = mix(lin, blob_mask(h, w, [(cx, cy, r, r, 0.0, 1.0, 1.2)]) * 0.9, (0, 0, 0))
+        mould = W.blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(8, 22), rw.uniform(6, 16), rw.uniform(0, 3), 1.0) for _ in range(18)]) * np.clip(T.smooth_noise(12, w, rw) + 0.4, 0, 1)
+        lin = mix(lin, mould * 0.5, (36, 42, 24))
+    if g >= 4:
+        # green fuzzy patches and dark hanging drip spots
+        green = [(rb.uniform(0, w), rb.uniform(0, h), rb.uniform(60, 180), rb.uniform(60, 180), rb.uniform(0, 3.14), 0.6) for _ in range(40)]
+        for _ in range(3):
+            col = (int(rb.integers(40, 70)), int(rb.integers(70, 100)), int(rb.integers(25, 55)))
             lin = mix(lin, blob_mask(h, w, green) * 0.33, col)
-        specks = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(1.4, 3.6), rng.uniform(1.4, 3.6), rng.uniform(0.15, 0.45)) for _ in range(1400)]
+        specks = [(rb.uniform(0, w), rb.uniform(0, h), rb.uniform(1.4, 3.6), rb.uniform(1.4, 3.6), rb.uniform(0.15, 0.45)) for _ in range(1400)]
 
         def draw_specks(d, ox, oy):
             for x, y, sw, sh, a in specks:
                 d.rectangle([x + ox, y + oy, x + sw + ox, y + sh + oy], fill=int(255 * a))
 
         lin = mix(lin, wrapped_mask(w, h, draw_specks), (48, 84, 34))
-        drips = [(rng.uniform(0, w), rng.uniform(h * 0.6, h), rng.uniform(12, 28), rng.uniform(12, 28), 0.0, 0.7) for _ in range(15)]
+        drips = [(rb.uniform(0, w), rb.uniform(h * 0.6, h), rb.uniform(12, 28), rw.uniform(12, 28), 0.0, 0.7) for _ in range(15)]
         lin = mix(lin, blob_mask(h, w, drips), (0, 0, 0))
-    lin *= grain(rng, h, w, 0.6, 0.02)[..., None]
-    return T.to_srgb(match_mean(lin, CEIL_TARGET[g], sat=1.0 if g == 4 else 0.9, warm=1.0 if g == 4 else 0.85))
+    lin *= grain(rb, h, w, 0.6, 0.02)[..., None]
+    return T.to_srgb(match_mean(lin, ceil_target(g), sat=1.0 if g == 4 else 0.9, warm=1.0 if g == 4 else 0.85))
 
 
 def wallpaper_paper():

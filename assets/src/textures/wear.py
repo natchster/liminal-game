@@ -17,8 +17,9 @@ tide line, stains with rims, runs from a cause, mould in the damp), 3 ruined
 the backing through the pile).
 
 Walls: the image's last row is the floor (the game lays v = y / scale from
-the floor): 4 m across and 3.1 m up a repeat (drywall, paint, concrete),
-brick 3.6 x 1.2 m, glazed tile 1.2 x 1.2 m (15 cm squares) on the walls and
+the floor): 3.2 x 3.2 m for the concrete, 4 x 5 m for the drywall and the
+paint (taller than any room's wall, so the skirting and the foot's damp never
+repeat up the Showroom's 4.4-4.9 m walls), brick 3.6 x 1.2 m, glazed tile 1.2 x 1.2 m (15 cm squares) on the walls and
 4 x 4 m (50 cm) on the floor; floors and ceilings 4 x 4 m.
 
 Needs the photographs `build.py` fetches (its `ambientcg`) and `texlib`.
@@ -29,9 +30,12 @@ from scipy import ndimage
 import texlib as T
 
 ROOM = 1024
-# px a metre: 4 m across a repeat; 3.1 m up a wall
+# px a metre: 4 m across a repeat (3.2 m for the concrete wall); 3.1 m up a
+# wall by default, 3.2 for the concrete, 5 for the drywall and the paint
 PPM = ROOM / 4.0
 PPM_Y = ROOM / 3.1
+PPM_Y_DW = ROOM / 5.0
+PPM_C = ROOM / 3.2
 
 # The mean sRGB colour (0-255) of the old canvas surface for each grime 0-3
 # (target/texture-stats.tsv, the test textures_and_surfaces)
@@ -47,6 +51,21 @@ TARGET = {
     "ceil_slab": [(128.91, 126.16, 119.82), (115.36, 112.67, 106.51), (100.07, 97.20, 89.99), (81.99, 78.98, 72.46)],
     "ceil_plaster": [(221.03, 219.09, 210.69), (209.60, 206.61, 194.96), (193.83, 188.60, 171.02), (171.48, 164.20, 141.29)],
 }
+
+# How much of the old canvas's darkening with grime the albedo keeps: the
+# place's light fails with its grime (`GRIME_LIGHT`, to 30%), and a wall whose
+# paint also darkened by half read as a dimmer, not as dirt. The clean and
+# aged levels keep the old means; the dirty and ruined keep half and 40% of
+# their drop from the aged one, and the marks carry the rest.
+KEEP = [1.0, 1.0, 0.5, 0.4]
+
+
+def target(kind, g):
+    """The mean sRGB colour of the canvas surface at grime `g`, the dirty and
+    ruined levels brought back toward the aged one (`KEEP`)."""
+    aged, own = TARGET[kind][1], TARGET[kind][g]
+    return tuple(a + (o - a) * KEEP[g] for a, o in zip(aged, own))
+
 
 # the colours of the wear (sRGB 0-255)
 SOOT = (28, 26, 22)
@@ -204,12 +223,14 @@ def runs(h, w, ppm, rng, sources, length=(0.3, 1.4), width=(0.004, 0.012), alpha
         step = rng.uniform(*length) * ppm / n
         wpx = rng.uniform(*width) * ppm
         a = rng.uniform(*alpha)
-        wander = rng.uniform(0.3, 1.0)
+        wander = rng.uniform(0.8, 2.2)
         x, y = float(x0), float(y0)
+        drift = 0.0
         for k in range(n):
-            nx = x + rng.normal() * wander * step * 0.25
-            ny = y + step
-            segs.append((x, y, nx, ny, max(1.0, wpx * (1.0 - 0.7 * k / n)), a * (1.0 - k / n) ** 1.2))
+            drift = drift * 0.7 + rng.normal() * wander * step * 0.3
+            nx = x + drift
+            ny = y + step * rng.uniform(0.8, 1.2)
+            segs.append((x, y, nx, ny, max(1.0, wpx * (1.0 - 0.7 * k / n) * rng.uniform(0.7, 1.3)), a * (1.0 - k / n) ** 1.2 * rng.uniform(0.8, 1.2)))
             x, y = nx, ny
         heads.append((float(x0), float(y0), rng.uniform(0.004, 0.008) * ppm, a))
 
@@ -244,7 +265,7 @@ def _polar(h, w, cx, cy, rad):
     return rho / (r_at + 1e-6)
 
 
-def ring_stain(h, w, rng, cx, cy, r, lobes=(2, 5), amp=(0.04, 0.14), rim_w=0.08, rings=(1.0, 0.74, 0.52)):
+def ring_stain(h, w, rng, cx, cy, r, lobes=(2, 6), amp=(0.08, 0.22), rim_w=0.11, rings=(1.0, 0.74, 0.52)):
     """A stain a drying pool left (the coffee ring): a lobed outline, its rim
     the darkest (where the last water dried: thicker where it lay longest,
     thin where it dried first), the middle paler and uneven, and an older rim
@@ -345,6 +366,7 @@ def wall_drywall(g, base):
     rs = np.random.default_rng(2410 if base else 2460)  # the scuffs (their count grows: a stream of their own)
     h = w = ROOM
     gf = float(g)
+    py = PPM_Y_DW
     lin = T.to_lin(room_photo("PaintedPlaster017", sigma=200, strength=0.6))
     lin *= grain(rb, h, w, 0.6, 0.022)[..., None]
     lin *= (1 + 0.025 * T.smooth_noise(8, w, rb))[..., None]
@@ -352,80 +374,79 @@ def wall_drywall(g, base):
     sx = line_mask(w, [0.0, w / 3.0, 2.0 * w / 3.0], 2.4)
     seam = np.broadcast_to(sx[None, :], (h, w)).astype(np.float32)
     lin *= (1 - 0.05 * seam)[..., None]
-    up = up_m(h)
+    up = up_m(h, py)
     # the cove base (10 cm), painted before the wear so the damp soils it too
     if base:
-        bh = int(round(h * 0.1 / 3.1))
+        bh = int(round(h * 0.1 / 5.0))
         lin[h - bh:] = T.to_lin(np.array([58, 57, 53], np.float32) / 255.0)[None, None, :] * grain(rb, bh, w, 0.6, 0.06)[..., None]
         lin[h - bh:h - bh + 2] *= 1.06
     # ---- the wear, in a fixed order: each level keeps the last one's marks
     # the scuffs at chair and shoulder height, more with the years
-    lin = mix(lin, scuffs(h, w, rs, int(10 + gf * 10), 0.7, 1.15), SOOT)
+    lin = mix(lin, scuffs(h, w, rs, int(10 + gf * 10), 0.7, 1.15, ppm_y=py), SOOT)
     if g >= 1:
         # yellowed unevenly, a little more up high and toward one side
-        yel = 0.03 * gf * (0.6 + 0.4 * T.smooth_noise(5, w, rw)) * (0.7 + 0.3 * up / 3.1)
+        yel = 0.03 * gf * (0.6 + 0.4 * T.smooth_noise(5, w, rw)) * (0.7 + 0.3 * up / 5.0)
         L = T.lum(lin)[..., None]
         lin = L + (lin - L) * (1 - yel[..., None]) + yel[..., None] * T.to_lin(np.array([1.0, 0.9, 0.7], np.float32)) * L
         # dust against the skirting: a faint band at the foot
-        below, _ = tide_line(h, w, PPM_Y, rw, 0.12, fade=0.12)
+        below, _ = tide_line(h, w, py, rw, 0.12, fade=0.12)
         lin = mix(lin, below * 0.06, DAMP)
         # the first stain: tea-coloured water, a rim and a paler middle
         f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0.15, 0.5) * h, rw.uniform(0.09, 0.16) * PPM)
-        lin = mix(lin, f * 0.10, TAN)
-        lin = mix(lin, r * 0.12, BROWN)
+        lin = mix(lin, f * 0.08, TAN)
+        lin = mix(lin, r * 0.09, BROWN)
         # the dirt in the seams and along the skirting's top edge
-        lin = mix(lin, seam * 0.07, GRIME)
+        lin = mix(lin, seam * 0.05, GRIME)
         if base:
             lin = mix(lin, np.exp(-((up - 0.1) / 0.008) ** 2) * 0.25, GRIME)
     if g >= 2:
         # a dingy film uneven over the wall (soot and dust that settled)
         lin *= (1 - 0.09 * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1.5) / 1.3)[..., None]
         # a damp foot, splash and rising damp, with a ragged tide line
-        below, line = tide_line(h, w, PPM_Y, rw, 0.42, fade=0.3)
+        below, line = tide_line(h, w, py, rw, 0.42, fade=0.3)
         lin = mix(lin, below * 0.2, DAMP)
         lin = mix(lin, line * 0.10, BROWN)
         # damp patches darker at the foot, unevenly
-        damp = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.25) * PPM_Y, rw.uniform(40, 160), rw.uniform(15, 60), 0.0, 1.0) for _ in range(4)]) * np.clip(1 - up / 0.5, 0, 1)
+        damp = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.25) * py, rw.uniform(40, 160), rw.uniform(15, 60), 0.0, 1.0) for _ in range(4)]) * np.clip(1 - up / 0.5, 0, 1)
         lin = mix(lin, damp * 0.12, DAMP)
         # more stains, the older ones darker; runs from the seams high up
         for k in range(3):
             f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0.1, 0.8) * h, rw.uniform(0.1, 0.22) * PPM)
-            lin = mix(lin, f * 0.12, TAN if k % 2 else BROWN)
-            lin = mix(lin, r * 0.16, BROWN)
-        lin = mix(lin, runs(h, w, PPM_Y, rw, [(rw.choice([0.0, w / 3.0, 2.0 * w / 3.0]) + rw.normal(0, 2), rw.uniform(0.05, 0.25) * h) for _ in range(3)], alpha=(0.08, 0.16)), BROWN)
+            lin = mix(lin, f * 0.1, TAN if k % 2 else BROWN)
+            lin = mix(lin, r * 0.12, BROWN)
+        lin = mix(lin, runs(h, w, py, rw, [(rw.choice([0.0, w / 3.0, 2.0 * w / 3.0]) + rw.normal(0, 14), rw.uniform(0.05, 0.25) * h) for _ in range(3)], alpha=(0.07, 0.13)), BROWN)
         # mould in the damp of the foot
-        mould = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.3) * PPM_Y, rw.uniform(6, 18), rw.uniform(5, 14), rw.uniform(0, 3), 1.0) for _ in range(10)]) * np.clip(1 - up / 0.35, 0, 1)
+        mould = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.3) * py, rw.uniform(6, 18), rw.uniform(5, 14), rw.uniform(0, 3), 1.0) for _ in range(10)]) * np.clip(1 - up / 0.35, 0, 1)
         lin = mix(lin, mould * 0.35, MOULD)
         lin = mix(lin, seam * 0.08, GRIME)
     if g >= 3:
         # the tide higher, a salt bloom under it in the pores; paint flaked
         # off above the line and along a seam; long runs; heavy mould
-        below, line = tide_line(h, w, PPM_Y, rw, 0.7, wander=(0.25, 0.1, 0.02), fade=0.35)
+        below, line = tide_line(h, w, py, rw, 0.7, wander=(0.25, 0.1, 0.02), fade=0.35)
         lin *= (1 - 0.14 * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1.5) / 1.3)[..., None]
         lin = mix(lin, below * 0.18, DAMP)
         lin = mix(lin, line * 0.16, BROWN)
         lin = mix(lin, below * (0.06 + 0.3 * pores(lin)) * 0.8, SALT)
         for k in range(3):
             cx = rw.choice([0.0, w / 3.0, 2.0 * w / 3.0]) + rw.normal(0, 8) if k == 0 else rw.uniform(0, w)
-            cy = h - rw.uniform(0.5, 0.95) * PPM_Y
+            cy = h - rw.uniform(0.5, 0.95) * py
             lin = flaked(lin, h, w, rw, cx, cy, rw.uniform(0.05, 0.12) * PPM, PLASTER, soot=0.45)
-            lin = mix(lin, np.roll(edge, 2, axis=0) * (1 - inside) * 0.35, (226, 220, 204))
-        lin = mix(lin, runs(h, w, PPM_Y, rw, [(rw.choice([0.0, w / 3.0, 2.0 * w / 3.0]) + rw.normal(0, 2), rw.uniform(0.0, 0.15) * h) for _ in range(5)], length=(0.6, 2.0), alpha=(0.1, 0.2)), BROWN)
+        lin = mix(lin, runs(h, w, py, rw, [(rw.choice([0.0, w / 3.0, 2.0 * w / 3.0]) + rw.normal(0, 14) if k % 2 else rw.uniform(0, w), rw.uniform(0.0, 0.12) * h) for k in range(5)], length=(0.6, 2.0), alpha=(0.08, 0.16)), BROWN)
         f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0.1, 0.6) * h, rw.uniform(0.2, 0.32) * PPM)
         lin = mix(lin, f * 0.14, BROWN)
         lin = mix(lin, r * 0.2, (60, 42, 18))
         lin = mix(lin, cracks(h, w, rw, 1, lambda r, k: (r.choice([0.0, w / 3.0, 2.0 * w / 3.0]) + r.normal(0, 1), r.uniform(0.1, 0.6) * h), step=60, turns=10, alpha=0.35), SOOT)
-        mould = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.5) * PPM_Y, rw.uniform(8, 22), rw.uniform(6, 16), rw.uniform(0, 3), 1.0) for _ in range(16)]) * np.clip(1 - up / 0.55, 0, 1)
+        mould = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.5) * py, rw.uniform(8, 22), rw.uniform(6, 16), rw.uniform(0, 3), 1.0) for _ in range(16)]) * np.clip(1 - up / 0.55, 0, 1)
         lin = mix(lin, mould * 0.45, MOULD)
         lin = mix(lin, seam * 0.1, GRIME)
     # the cove base's face: kicks and rubs, lighter where shoes and trolleys
     # rubbed it, from the aged level (over its damp)
     if base and g >= 1:
-        lin = mix(lin, scuffs(h, w, rs, int(6 * gf), 0.02, 0.08, length=(10, 60), alpha=(0.1, 0.3), width=(1.0, 3.0)) * (up < 0.1), (120, 118, 110))
+        lin = mix(lin, scuffs(h, w, rs, int(6 * gf), 0.02, 0.08, ppm_y=py, length=(10, 60), alpha=(0.1, 0.3), width=(1.0, 3.0)) * (up < 0.1), (120, 118, 110))
     # the ceiling line's shadow at the head of the wall
     t = np.clip(1.0 - np.arange(60, dtype=np.float32) / 60.0, 0.0, 1.0)[:, None, None]
     lin[:60] *= 1.0 - 0.22 * t
-    return T.to_srgb(match_mean(lin, TARGET[kind][g], sat=0.9, warm=0.85))
+    return T.to_srgb(match_mean(lin, target(kind, g), sat=0.9, warm=0.85))
 
 
 def wall_concrete(g):
@@ -440,6 +461,7 @@ def wall_concrete(g):
     rs = np.random.default_rng(2810)  # the scuffs: a stream of their own
     h = w = ROOM
     gf = float(g)
+    pc = PPM_C
     lin = T.to_lin(room_photo("Concrete028", sigma=200, strength=0.7))
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     dx = np.minimum(xx % (w / 2.0), w / 2.0 - xx % (w / 2.0))
@@ -462,54 +484,54 @@ def wall_concrete(g):
     lin = mix(lin, hm, (15, 14, 12))
     lin *= grain(rb, h, w, 0.5, 0.015)[..., None]
     lin *= (1 + 0.04 * T.smooth_noise(10, w, rb))[..., None]
-    up = up_m(h)
+    up = up_m(h, pc)
     open_holes = [holes[i] for i in rb.permutation(len(holes))[:6]]
     if g >= 1:
         # the seams and the holes dirty first; a short rust run from an open hole
         lin = mix(lin, seam * 0.5, GRIME)
         lin = mix(lin, fin * 0.3, (160, 156, 146))
-        lin = mix(lin, runs(h, w, PPM_Y, rw, open_holes[:2], length=(0.08, 0.3), alpha=(0.2, 0.35)), RUST)
-        below, _ = tide_line(h, w, PPM_Y, rw, 0.1, fade=0.1)
+        lin = mix(lin, runs(h, w, pc, rw, open_holes[:2], length=(0.08, 0.3), alpha=(0.2, 0.35)), RUST)
+        below, _ = tide_line(h, w, pc, rw, 0.1, fade=0.1)
         lin = mix(lin, below * 0.07, DAMP)
-        f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0.2, 0.9) * h, rw.uniform(0.1, 0.18) * PPM)
+        f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0.2, 0.9) * h, rw.uniform(0.1, 0.18) * pc)
         lin = mix(lin, f * 0.08, (170, 150, 100))
         lin = mix(lin, r * 0.1, BROWN)
     if g >= 2:
-        below, line = tide_line(h, w, PPM_Y, rw, 0.45, fade=0.3)
+        below, line = tide_line(h, w, pc, rw, 0.45, fade=0.3)
         lin *= (1 - 0.1 * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1.5) / 1.3)[..., None]
         lin = mix(lin, below * 0.2, DAMP)
         lin = mix(lin, line * 0.14, BROWN)
         lin = mix(lin, below * 0.3 * pores(lin), SALT)
-        lin = mix(lin, runs(h, w, PPM_Y, rw, open_holes[2:4], length=(0.2, 0.8), alpha=(0.22, 0.4)), RUST)
+        lin = mix(lin, runs(h, w, pc, rw, open_holes[2:4], length=(0.2, 0.8), alpha=(0.22, 0.4)), RUST)
         for k in range(3):
-            f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0.1, 0.9) * h, rw.uniform(0.12, 0.24) * PPM)
+            f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0.1, 0.9) * h, rw.uniform(0.12, 0.24) * pc)
             lin = mix(lin, f * 0.1, TAN if k % 2 else (170, 150, 100))
             lin = mix(lin, r * 0.14, BROWN)
         lin = mix(lin, cracks(h, w, rw, 1, lambda r, k: open_holes[4], step=50, turns=14, alpha=0.4), SOOT)
-        damp = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.3) * PPM_Y, rw.uniform(50, 180), rw.uniform(20, 70), 0.0, 1.0) for _ in range(4)]) * np.clip(1 - up / 0.6, 0, 1)
+        damp = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.3) * pc, rw.uniform(50, 180), rw.uniform(20, 70), 0.0, 1.0) for _ in range(4)]) * np.clip(1 - up / 0.6, 0, 1)
         lin = mix(lin, damp * 0.1, DAMP)
-        mould = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.35) * PPM_Y, rw.uniform(6, 18), rw.uniform(5, 12), rw.uniform(0, 3), 1.0) for _ in range(8)]) * np.clip(1 - up / 0.4, 0, 1)
+        mould = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.35) * pc, rw.uniform(6, 18), rw.uniform(5, 12), rw.uniform(0, 3), 1.0) for _ in range(8)]) * np.clip(1 - up / 0.4, 0, 1)
         lin = mix(lin, mould * 0.3, MOULD)
-        lin = mix(lin, scuffs(h, w, rs, 6, 0.3, 0.9, alpha=(0.06, 0.14)), SOOT)
+        lin = mix(lin, scuffs(h, w, rs, 6, 0.3, 0.9, ppm_y=pc, alpha=(0.06, 0.14)), SOOT)
     if g >= 3:
-        below, line = tide_line(h, w, PPM_Y, rw, 0.75, wander=(0.25, 0.1, 0.02), fade=0.35)
+        below, line = tide_line(h, w, pc, rw, 0.75, wander=(0.25, 0.1, 0.02), fade=0.35)
         lin *= (1 - 0.14 * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1.5) / 1.3)[..., None]
         lin = mix(lin, below * 0.16, DAMP)
         lin = mix(lin, line * 0.18, BROWN)
         lin = mix(lin, below * 0.5 * pores(lin), SALT)
-        lin = mix(lin, runs(h, w, PPM_Y, rw, open_holes[4:], length=(0.5, 1.6), alpha=(0.25, 0.45)), RUST)
+        lin = mix(lin, runs(h, w, pc, rw, open_holes[4:], length=(0.5, 1.6), alpha=(0.25, 0.45)), RUST)
         # the skin spalled: the aggregate under it, paler and rough, a dark rim
         for k in range(2):
-            lin = flaked(lin, h, w, rw, rw.uniform(0, w), rw.uniform(0.1, 0.9) * h, rw.uniform(0.08, 0.18) * PPM, GRAVEL, soot=0.55, keep=0.6)
+            lin = flaked(lin, h, w, rw, rw.uniform(0, w), rw.uniform(0.1, 0.9) * h, rw.uniform(0.08, 0.18) * pc, GRAVEL, soot=0.55, keep=0.6)
         lin = mix(lin, cracks(h, w, rw, 1, lambda r, k: (rb.choice([0.0, w / 2.0]), rb.choice([0.0, h / 2.0])), step=70, turns=16, alpha=0.5), SOOT)
         for k in range(2):
-            f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0.1, 0.8) * h, rw.uniform(0.2, 0.3) * PPM, rings=(1.0, 0.7, 0.45))
+            f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0.1, 0.8) * h, rw.uniform(0.2, 0.3) * pc, rings=(1.0, 0.7, 0.45))
             lin = mix(lin, f * 0.12, (60, 56, 48))
             lin = mix(lin, r * 0.18, (40, 36, 30))
-        mould = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.6) * PPM_Y, rw.uniform(8, 22), rw.uniform(6, 16), rw.uniform(0, 3), 1.0) for _ in range(14)]) * np.clip(1 - up / 0.7, 0, 1)
+        mould = blob_mask(h, w, [(rw.uniform(0, w), h - rw.uniform(0, 0.6) * pc, rw.uniform(8, 22), rw.uniform(6, 16), rw.uniform(0, 3), 1.0) for _ in range(14)]) * np.clip(1 - up / 0.7, 0, 1)
         lin = mix(lin, mould * 0.4, MOULD)
         lin = mix(lin, seam * 0.25, SOOT)
-    return T.to_srgb(match_mean(lin, TARGET["wall_concrete"][g], sat=0.95, warm=0.75))
+    return T.to_srgb(match_mean(lin, target("wall_concrete", g), sat=0.95, warm=0.75))
 
 
 def wall_brick(g):
@@ -528,23 +550,21 @@ def wall_brick(g):
     mortar = ndimage.binary_opening(mortar > 0.4, iterations=1).astype(np.float32)
     mortar = ndimage.gaussian_filter(mortar, 0.6, mode="wrap").astype(np.float32)
     lin *= grain(rb, h, w, 0.5, 0.02)[..., None]
+    soot = blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(60, 240), rw.uniform(30, 120), rw.uniform(0, 3.14), 1.0) for _ in range(14)])
     if g >= 1:
         lin = mix(lin, mortar * 0.35, GRIME)
-        dark = [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(60, 240), rw.uniform(30, 120), rw.uniform(0, 3.14), 1.0) for _ in range(6)]
-        lin = mix(lin, blob_mask(h, w, dark) * 0.08, SOOT)
+        lin = mix(lin, soot * (0.05 + 0.12 * mortar) * 1.0, SOOT)
     if g >= 2:
         lin = mix(lin, mortar * 0.3, (40, 36, 30))
-        dark = [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(60, 240), rw.uniform(30, 120), rw.uniform(0, 3.14), 1.0) for _ in range(6)]
-        lin = mix(lin, blob_mask(h, w, dark) * 0.12, SOOT)
+        lin = mix(lin, soot * (0.05 + 0.12 * mortar) * 2.0, SOOT)
         pale = [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(40, 140), rw.uniform(25, 80), rw.uniform(0, 3.14), 1.0) for _ in range(3)]
         lin = mix(lin, blob_mask(h, w, pale) * 0.5 * pores(lin), SALT)
     if g >= 3:
         lin = mix(lin, mortar * 0.45, (25, 22, 18))
-        dark = [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(60, 240), rw.uniform(30, 120), rw.uniform(0, 3.14), 1.0) for _ in range(8)]
-        lin = mix(lin, blob_mask(h, w, dark) * 0.16, SOOT)
+        lin = mix(lin, soot * (0.05 + 0.12 * mortar) * 2.8, SOOT)
         pale = [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(40, 160), rw.uniform(25, 90), rw.uniform(0, 3.14), 1.0) for _ in range(5)]
         lin = mix(lin, blob_mask(h, w, pale) * 0.8 * pores(lin), SALT)
-    return T.to_srgb(match_mean(lin, TARGET["wall_brick"][g], sat=1.0, warm=0.85))
+    return T.to_srgb(match_mean(lin, target("wall_brick", g), sat=1.0, warm=0.85))
 
 
 _TILE_FACES = []
@@ -579,6 +599,12 @@ def tile_faces():
             ys = np.arange(y0, y1) % hh
             f = np.clip(T.resize(img[np.ix_(ys, xs)], 128, 128), 0.0, 1.0)
             f = T.delight(f, 40, 0.5)
+            # (the photograph's own rust specks would repeat on every tile
+            # that took the face: the clean faces only)
+            fl = T.to_lin(f)
+            specks = ((fl.max(-1) - fl.min(-1)) / (fl.max(-1) + 1e-4) > 0.3).mean()
+            if specks > 0.01:
+                continue
             m = f.reshape(-1, 3).mean(0, keepdims=True)
             _TILE_FACES.append(m + (f - m) * 0.82)
     return _TILE_FACES
@@ -640,8 +666,8 @@ def room_tile(g, floor):
             r0, c0 = int(rw.integers(0, n)), int(rw.integers(0, n))
             tm = np.zeros((h, w), np.float32)
             tm[r0 * cell + gh:(r0 + 1) * cell - gh, c0 * cell + gh:(c0 + 1) * cell - gh] = 1.0
-            cloud = np.clip(0.5 + 0.6 * T.smooth_noise(64, w, rw), 0, 1) * inside
-            lin = mix(lin, tm * cloud * 0.35, (236, 236, 230))
+            cloud = np.clip(T.smooth_noise(48, w, rw) - 0.25, 0, 1) ** 1.3 * inside
+            lin = mix(lin, tm * cloud * 0.6, (236, 236, 230))
         lin = mix(lin, blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(40, 160), rw.uniform(30, 120), rw.uniform(0, 3.14), 1.0) for _ in range(4)]) * 0.1, (90, 80, 50))
         # mould in the dirtiest grout
         lin = mix(lin, grout * np.clip(T.smooth_noise(24, w, rw) - 0.9, 0, 1) * 2.0, MOULD)
@@ -668,7 +694,7 @@ def room_tile(g, floor):
             lin = mix(lin, r * 0.12, BROWN)
     lin *= grain(rw, h, w, 0.7, 0.012 + gf * 0.006)[..., None]
     name = "floor_tile" if floor else "wall_tile"
-    return T.to_srgb(match_mean(lin, TARGET[name][g], sat=0.9, warm=0.9))
+    return T.to_srgb(match_mean(lin, target(name, g), sat=0.9, warm=0.9))
 
 
 # ----------------------------------------------------------------- floors ---
@@ -730,7 +756,7 @@ def floor_concrete(g):
             lin = mix(lin, r * 0.18, (16, 14, 10))
         lin = mix(lin, blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(80, 260), rw.uniform(60, 200), rw.uniform(0, 3.14), 1.0) for _ in range(5)]) * 0.1, DAMP)
         lin = mix(lin, joint_wide * np.clip(T.smooth_noise(24, w, rw) - 0.5, 0, 1) * 0.8, MOULD)
-    return T.to_srgb(match_mean(lin, TARGET["floor_concrete"][g], sat=0.9, warm=0.8))
+    return T.to_srgb(match_mean(lin, target("floor_concrete", g), sat=0.9, warm=0.8))
 
 
 def floor_office(g):
@@ -829,7 +855,7 @@ def floor_office(g):
             lin = mix(lin, f * 0.14, (60, 42, 22))
             lin = mix(lin, r * 0.22, (40, 26, 12))
         lin = mix(lin, seam * 0.35, (26, 22, 18))
-    return T.to_srgb(match_mean(lin, TARGET["floor_office"][g], sat=1.0, warm=0.9))
+    return T.to_srgb(match_mean(lin, target("floor_office", g), sat=1.0, warm=0.9))
 
 
 # --------------------------------------------------------------- ceilings ---
@@ -884,7 +910,7 @@ def ceil_slab(g):
         lin = flaked(lin, h, w, rw, rw.uniform(0, w), rw.uniform(0, h), rw.uniform(0.08, 0.16) * PPM, GRAVEL, soot=0.6, keep=0.6)
         mould = blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(8, 22), rw.uniform(6, 16), rw.uniform(0, 3), 1.0) for _ in range(18)]) * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1)
         lin = mix(lin, mould * 0.5, MOULD)
-    return T.to_srgb(match_mean(lin, TARGET["ceil_slab"][g], sat=0.9, warm=0.8))
+    return T.to_srgb(match_mean(lin, target("ceil_slab", g), sat=0.9, warm=0.8))
 
 
 def ceil_plaster(g):
@@ -935,7 +961,7 @@ def ceil_plaster(g):
         lin = flaked(lin, h, w, rw, rw.uniform(0, w), rw.uniform(0, h), rw.uniform(0.1, 0.2) * PPM, PLASTER, soot=0.45)
         mould = blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(8, 20), rw.uniform(6, 14), rw.uniform(0, 3), 1.0) for _ in range(16)]) * np.clip(T.smooth_noise(10, w, rw) + 0.4, 0, 1)
         lin = mix(lin, mould * 0.5, MOULD)
-    return T.to_srgb(match_mean(lin, TARGET["ceil_plaster"][g], sat=0.9, warm=0.85))
+    return T.to_srgb(match_mean(lin, target("ceil_plaster", g), sat=0.9, warm=0.85))
 
 
 def room_textures():
@@ -952,3 +978,10 @@ def room_textures():
         out[f"ceil_slab_{g}"] = (lambda g=g: ceil_slab(g))
         out[f"ceil_plaster_{g}"] = (lambda g=g: ceil_plaster(g))
     return out
+
+
+def blobs_fixed(h, w, rng, n, size=(14, 104), size2=(10, 60), amp=(0.03, 0.15), take=None):
+    """`n` soft blobs from a fixed sequence, the first `take` of them used (so
+    a dirtier level holds the cleaner one's stains where they were)."""
+    b = [(rng.uniform(0, w), rng.uniform(0, h), rng.uniform(*size), rng.uniform(*size2), rng.uniform(0, 3.14), rng.uniform(*amp)) for _ in range(n)]
+    return blob_mask(h, w, b if take is None else b[:take])

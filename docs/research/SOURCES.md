@@ -700,3 +700,59 @@ light and materials).
   1.0, photogrammetry of rough concrete): the Utility Halls' sprayed
   concrete and its grain (`shotcrete`, `shotcrete_grain`; F5).
 
+## 24. The wear of the rooms
+
+Gathered on 2026-12-26 for "Make rooms wear better"
+([`../design/ROOMS.md`](../design/ROOMS.md), the materials remake's M5 in
+[`../plan/STYLE.md`](../plan/STYLE.md)); the note is kept whole in
+[`wear.md`](wear.md), every claim linked.
+
+**Water at the foot of a wall** (Tim Hutton, *Rising Damp*, Building
+Conservation; InterNACHI, *Efflorescence for Inspectors*; Dryvatec on
+blistering paint; the note's section 1).
+- Says: moisture rises by capillary action and dries at a height, leaving a
+  tide mark of salt at the edge of the damp, the wall darker under it, white,
+  yellow or brown efflorescence in the pores and joints; the salt crystals
+  push the paint and plaster off above the skirting; damp at the foot moulds
+  the paper and the carpet against it.
+- Used for: the damp foot and the ragged tide line of every wall at the dirty
+  level, the bloom in the pores under it, the paint flaked above it at the
+  ruined level, the mould in the foot.
+
+**A leak's stain** (Deegan et al., *Contact line deposits in an evaporating
+drop*, 2000; Dryvatec on ceiling stains; the note's section 2).
+- Says: a drying drop pins its contact line and carries its solute to the
+  edge, so a stain is a ring (a dark rim, a paler middle), each wetting a
+  ring of its own; on a ceiling the rings are brown-yellow, with a dark
+  point where the water came through.
+- Used for: the stains with rims and older rims inside on every surface, the
+  drip point at a ceiling stain's centre, the runs from a seam, a tie hole
+  or the ceiling line and never from nowhere.
+
+**Paint and paper failing** (Dryvatec; Sherwin-Williams; Kathy Millatt's
+modelling; Hutton for the paste; the note's section 3).
+- Says: paint and plaster are pushed off by moisture and salt from within,
+  failing first and again at the foot and at the joints, the island's edge
+  darker (dirt in the crack) and the undercoat pale and chalky inside; a
+  paper's paste lets go at the seams and the damp foot, the plaster pale
+  under it, a white fringe of torn fibre along the edge.
+- Used for: the flaked islands at the ruined level (plaster under paint,
+  aggregate under a concrete skin, the backing under a carpet), the paper
+  torn along its seams and at its foot.
+
+**Carpet** (the traffic-lane and pile-reversal notes; Deegan et al.; the
+note's section 4).
+- Says: a traffic lane is part soil and part crushed pile; pile laid one way
+  by use takes the light differently (watermarks); the pile filters the dust
+  into the seams and edges; a drop dries into a ring.
+- Used for: the pile-direction patches and the dark seams from the aged
+  level, the soil and ring stains at the dirty level, the lane and the
+  backing through the pile at the ruined level.
+
+**Dirt and touch** (the Conservation Wiki's *Grime*; the style's own wear
+rule; the note's section 5).
+- Says: grime collects in the interstices (recesses, joints, the tops of
+  ledges) and stays where nothing rubs; a wall has bands: damp at the foot,
+  scuffs where hands, shoulders and trolleys reach, quiet above.
+- Used for: the recesses dirtying first (seams, tie holes, grout, mortar),
+  the scuff band, the dust along a skirting, the ceiling grid.

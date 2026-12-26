@@ -886,7 +886,7 @@ pub fn make_wallpaper(palette: &WallPalette, pattern_kind: &str, grime_lvl: i64)
         tg.add_color_stop(1, "rgba(15,10,5,0)");
         ctx.set_fill_style(&tg);
         ctx.fill_rect(0, 0, w, 38);
-        with_own_stream(wear_seed, || paper_wear(ctx, w, h, g));
+        paper_wear(ctx, w, h, g, wear_seed);
     })
 }
 
@@ -920,32 +920,38 @@ fn stain_ring(ctx: &mut Canvas, w: f64, cx: f64, cy: f64, rx: f64, ry: f64, rot:
 }
 
 /// The wear of a paper over its layers (a stream of its own): see `make_wallpaper`.
-fn paper_wear(ctx: &mut Canvas, w: f64, h: f64, g: f64) {
-    // the grime of years, dark translucent ellipses: more when dirty, the
-    // first ones still where they were
-    grime(ctx, w, h, 20.0 + 40.0 * g, 0.05 + 0.06 * g);
+fn paper_wear(ctx: &mut Canvas, w: f64, h: f64, g: f64, seed: u32) {
+    // each kind of mark draws from a stream of its own: a count that grows
+    // with the level moves no other mark, and the first of a kind stay put
+    with_own_stream(seed ^ 0xA001, || {
+    // the grime of years, dark translucent ellipses: fewer and softer than the
+    // marks below (a film, not the dirt itself), more when dirty, the first
+    // ones still where they were
+    grime(ctx, w, h, 12.0 + 20.0 * g, 0.04 + 0.04 * g);
     // yellow/brown age spots — always some, more when dirty
-    for _ in 0..times(8.0 + 10.0 * g) {
+    for _ in 0..times(8.0 + 8.0 * g) {
         let cx = rand1(w);
         let cy = rand1(h);
-        radial_wrap(ctx, w, h, cx, cy, 2.0, rand2(12.0, 40.0), &format!("rgba(80,50,20,{})", 0.08 + 0.06 * g), "rgba(80,50,20,0)");
+        radial_wrap(ctx, w, h, cx, cy, 2.0, rand2(12.0, 40.0), &format!("rgba(80,50,20,{})", 0.06 + 0.04 * g), "rgba(80,50,20,0)");
     }
+    });
+    with_own_stream(seed ^ 0xB002, || {
     // the stains of leaks and spills: a rim where the water dried, a paler
-    // middle; the first ones stay, more come
-    for _ in 0..times(2.0 * g) {
+    // middle; the first ones stay, more come, and from the dirty level the
+    // older ones have a second rim inside (each wetting a ring of its own)
+    for k in 0..times(2.0 * g) {
         let (cx, cy) = (rand1(w), rand2(40.0, 420.0));
-        stain_ring(
-            ctx,
-            w,
-            cx,
-            cy,
-            rand2(10.0, 36.0),
-            rand2(7.0, 26.0),
-            rand1(PI),
-            &format!("rgba(140,100,40,{})", 0.10 + 0.03 * g),
-            &format!("rgba(90,60,20,{})", 0.14 + 0.04 * g),
-        );
+        let (rx, ry) = (rand2(10.0, 36.0), rand2(7.0, 26.0));
+        let rot = rand1(PI);
+        let (fill, rim) = (&format!("rgba(140,100,40,{})", 0.10 + 0.03 * g), &format!("rgba(90,60,20,{})", 0.22 + 0.06 * g));
+        let (ox, oy) = (rand2(-4.0, 4.0), rand2(-3.0, 3.0));
+        stain_ring(ctx, w, cx, cy, rx, ry, rot, fill, rim);
+        if g >= 2.0 && k % 2 == 0 {
+            stain_ring(ctx, w, cx + ox, cy + oy, rx * 0.7, ry * 0.7, rot, "rgba(0,0,0,0)", &format!("rgba(90,60,20,{})", 0.12 + 0.04 * g));
+        }
     }
+    });
+    with_own_stream(seed ^ 0xC003, || {
     if g >= 1.0 {
         // yellowed unevenly (smoke and years), more toward the ceiling
         let yg = ctx.create_linear_gradient(0.0, 0.0, 0.0, h);
@@ -968,23 +974,30 @@ fn paper_wear(ctx: &mut Canvas, w: f64, h: f64, g: f64) {
             );
         }
         // the joints dirtied
-        ctx.set_fill_style(format!("rgba(40,30,10,{})", 0.05 * g));
+        ctx.set_fill_style(format!("rgba(40,30,10,{})", 0.07 * g));
         let mut x = 2.0;
         while x < w {
             ctx.fill_rect(x, 38.0, 1.0, 410.0);
             x += w / 7.5;
         }
-        // dust lying along the skirting's top edge
-        let dg = ctx.create_linear_gradient(0.0, 408.0, 0.0, 448.0);
-        dg.add_color_stop(0.0, "rgba(40,30,15,0)");
-        dg.add_color_stop(1.0, &format!("rgba(40,30,15,{})", 0.14 * g));
+        // the skirting: the floor's damp and splash rising over it from the
+        // floor line, dust lying along its top edge, its face rubbed lighter
+        // where shoes and trolleys passed and kicked darker where they hit
+        let dg = ctx.create_linear_gradient(0.0, h, 0.0, h - 50.0);
+        dg.add_color_stop(0.0, &format!("rgba(30,22,10,{})", 0.3 * g));
+        dg.add_color_stop(0.5, &format!("rgba(30,22,10,{})", 0.12 * g));
+        dg.add_color_stop(1.0, "rgba(30,22,10,0)");
         ctx.set_fill_style(&dg);
-        ctx.fill_rect(0.0, 408.0, w, 40.0);
-        ctx.set_fill_style(format!("rgba(40,30,15,{})", 0.2 * g));
-        ctx.fill_rect(0.0, 446.0, w, 2.0);
-        // the skirting's face rubbed lighter where shoes and trolleys passed
-        ctx.set_stroke_style(format!("rgba(190,185,170,{})", 0.14 * g));
-        for _ in 0..8 {
+        ctx.fill_rect(0.0, h - 50.0, w, 50.0);
+        let dg2 = ctx.create_linear_gradient(0.0, 410.0, 0.0, 448.0);
+        dg2.add_color_stop(0.0, "rgba(40,30,15,0)");
+        dg2.add_color_stop(1.0, &format!("rgba(40,30,15,{})", 0.22 * g));
+        ctx.set_fill_style(&dg2);
+        ctx.fill_rect(0.0, 410.0, w, 38.0);
+        ctx.set_fill_style(format!("rgba(30,22,10,{})", 0.35 * g));
+        ctx.fill_rect(0.0, 446.0, w, 2.5);
+        for _ in 0..10 {
+            ctx.set_stroke_style(format!("rgba(205,200,185,{})", 0.16 * g));
             ctx.set_line_width(rand2(1.0, 2.5));
             let (x, y) = (rand1(w), rand2(456.0, 500.0));
             ctx.begin_path();
@@ -992,34 +1005,58 @@ fn paper_wear(ctx: &mut Canvas, w: f64, h: f64, g: f64) {
             ctx.line_to(x + rand2(12.0, 60.0), y + rand2(-2.0, 2.0));
             ctx.stroke();
         }
+        for _ in 0..4 {
+            ctx.set_stroke_style(format!("rgba(15,12,8,{})", 0.24 * g));
+            ctx.set_line_width(rand2(1.5, 3.5));
+            let (x, y) = (rand1(w), rand2(460.0, 500.0));
+            ctx.begin_path();
+            ctx.move_to(x, y);
+            ctx.line_to(x + rand2(6.0, 20.0), y + rand2(-3.0, 1.0));
+            ctx.stroke();
+        }
     }
+    });
+    with_own_stream(seed ^ 0xD004, || {
     if g >= 2.0 {
-        // a damp foot: streaks rising from the floor, patchy, stronger with rot
+        // a damp foot: a continuous band from the skirting's top fading upward
+        let band = ctx.create_linear_gradient(0.0, 448.0, 0.0, 448.0 - 90.0);
+        band.add_color_stop(0.0, &format!("rgba(30,20,8,{})", 0.36 + 0.16 * (g - 2.0)));
+        band.add_color_stop(0.4, &format!("rgba(30,20,8,{})", 0.16 + 0.1 * (g - 2.0)));
+        band.add_color_stop(1.0, "rgba(30,20,8,0)");
+        ctx.set_fill_style(&band);
+        ctx.fill_rect(0.0, 448.0 - 90.0, w, 90.0);
+        // streaks rising from the floor, patchy, stronger with rot
         for _ in 0..times(8.0) {
             let x = rand1(w);
             let top = rand2(60.0, 180.0);
             let grad = ctx.create_linear_gradient(0, h, 0, h - top);
-            grad.add_color_stop(0, &format!("rgba(30,20,8,{})", 0.15 + 0.10 * (g - 2.0)));
+            grad.add_color_stop(0, &format!("rgba(30,20,8,{})", 0.3 + 0.14 * (g - 2.0)));
             grad.add_color_stop(1, "rgba(30,20,8,0)");
             ctx.set_fill_style(&grad);
             for dx in [0.0, -w, w] {
-                ctx.fill_rect(x + dx, h - top, rand2(6.0, 24.0), top);
+                ctx.fill_rect(x + dx, h - top, rand2(8.0, 28.0), top);
             }
         }
-        // the tide line where the damp dried: ragged, a few centimetres high
-        let y0 = rand2(420.0, 436.0);
-        ctx.set_stroke_style(format!("rgba(60,40,10,{})", 0.12 + 0.05 * (g - 2.0)));
-        ctx.set_line_width(1.6);
-        ctx.begin_path();
-        let mut x = 0.0;
-        ctx.move_to(0.0, y0);
-        while x < w {
-            x += rand2(3.0, 9.0);
-            ctx.line_to(x, y0 + rand2(-2.5, 2.5));
+        // the tide lines where the damp dried: ragged, a few centimetres
+        // high, the higher one fainter and older
+        ctx.save();
+        ctx.set_shadow_blur(2.0);
+        for (y0, a, wd) in [(rand2(428.0, 442.0), 0.55 + 0.12 * (g - 2.0), 5.0), (rand2(410.0, 424.0), 0.3 + 0.08 * (g - 2.0), 3.0)] {
+            ctx.set_stroke_style(format!("rgba(60,40,10,{a})"));
+            ctx.set_shadow_color(&format!("rgba(60,40,10,{a})"));
+            ctx.set_line_width(wd);
+            ctx.begin_path();
+            let mut x = 0.0;
+            ctx.move_to(0.0, y0);
+            while x < w {
+                x += rand2(3.0, 9.0);
+                ctx.line_to(x, y0 + rand2(-2.5, 2.5));
+            }
+            ctx.stroke();
         }
-        ctx.stroke();
+        ctx.restore();
         // knocks and scuffs at chair and shoulder height (0.7-1.15 m up)
-        ctx.set_stroke_style("rgba(30,28,24,0.12)");
+        ctx.set_stroke_style("rgba(30,28,24,0.18)");
         for _ in 0..times(10.0) {
             ctx.set_line_width(rand2(0.6, 1.6));
             let y = h - (rand2(0.7, 1.15) / 3.1) * h;
@@ -1029,60 +1066,103 @@ fn paper_wear(ctx: &mut Canvas, w: f64, h: f64, g: f64) {
             ctx.line_to(x + rand2(4.0, 26.0), y + rand2(-2.0, 2.0));
             ctx.stroke();
         }
+        // runs from the ceiling line: where water came through, a darker
+        // point and a body that wanders a little and thins as it goes
+        for _ in 0..times(4.0 * (g - 1.0)) {
+            let (mut x, y0) = (rand1(w), rand2(0.0, 30.0));
+            let len = rand2(40.0, 160.0);
+            let (wd, a) = (rand2(1.5, 3.0), 0.26 + 0.1 * (g - 2.0));
+            ctx.save();
+            ctx.set_stroke_style(format!("rgba(70,50,20,{a})"));
+            ctx.set_shadow_blur(1.5);
+            ctx.set_shadow_color(&format!("rgba(70,50,20,{a})"));
+            for dx in [0.0, -w, w] {
+                ctx.set_fill_style(format!("rgba(50,36,14,{a})"));
+                ctx.begin_path();
+                ctx.arc(x + dx, y0, wd * 0.9, 0.0, 7.0);
+                ctx.fill();
+                ctx.set_line_width(wd);
+                ctx.begin_path();
+                ctx.move_to(x + dx, y0);
+                let mut y = y0;
+                while y < y0 + len {
+                    y += rand2(6.0, 12.0);
+                    x += rand2(-3.0, 3.0);
+                    ctx.line_to(x + dx, y);
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
         // mould in the damp of the foot and in the ceiling's corners (condensation)
         for _ in 0..times(6.0 + 6.0 * (g - 2.0)) {
             let cx = rand1(w);
             let cy = if rnd() < 0.7 { rand2(400.0, 500.0) } else { rand2(0.0, 40.0) };
-            radial_wrap(ctx, w, h, cx, cy, 1.5, rand2(8.0, 22.0), &format!("rgba(25,30,14,{})", 0.3 + 0.1 * (g - 2.0)), "rgba(25,30,14,0)");
+            radial_wrap(ctx, w, h, cx, cy, 1.5, rand2(6.0, 16.0), &format!("rgba(25,30,14,{})", 0.24 + 0.08 * (g - 2.0)), "rgba(25,30,14,0)");
         }
     }
+    });
+    with_own_stream(seed ^ 0xE005, || {
     if g >= 3.0 {
         // the paper torn away: at its damp foot and along its joints, the
-        // paler backing paper under it, its torn edge ragged and soft, a pale
-        // fringe of the paper's core along it and the lifted edge's faint
-        // shadow (the same draws; they were a hard polygon fanned from its
-        // middle, outlined dark, read as a leaf or an arrow cut out and
-        // stuck on: M8)
-        for k in 0..times(4.0) {
-            let cx = if k % 2 == 0 { (irand(1, 7) as f64) * w / 7.5 + rand2(-6.0, 6.0) } else { rand1(w) };
-            let cy = if k < 2 { rand2(400.0, 440.0) } else { rand2(120.0, 400.0) };
-            let rr = rand2(14.0, 34.0);
+        // backing paper under it (duller than the face, and grimy), its torn
+        // edge ragged and soft, a dark line of the crack and the lifted
+        // edge's shadow, a pale fringe of the paper's core along it (the same
+        // draws; they were a hard polygon fanned from its middle, outlined
+        // dark, read as a leaf or an arrow cut out and stuck on: M8; and with
+        // no outline at all, a pale blob: the wear triage)
+        for k in 0..times(3.0) {
+            let cx = if k == 0 { (irand(1, 7) as f64) * w / 7.5 + rand2(-6.0, 6.0) } else { rand1(w) };
+            let cy = if k == 0 { rand2(160.0, 380.0) } else { rand2(400.0, 440.0) };
+            // (a tear at the foot is wide; one on a joint runs down along it)
+            let (rr, tall) = if k == 0 { (rand2(9.0, 18.0), 1.8) } else { (rand2(11.0, 22.0), 0.6) };
             let pts = irand(6, 10);
             let mut outline = vec![];
             for p in 0..pts {
-                let a = (p as f64 / pts as f64) * PI * 2.0 + rand2(-0.4, 0.4);
-                let r = rr * rand2(0.55, 1.2);
-                outline.push((cx + a.dcos() * r, cy + a.dsin() * r * 0.7));
+                let a = (p as f64 / pts as f64) * PI * 2.0 + rand2(-0.5, 0.5);
+                let r = rr * rand2(0.45, 1.3);
+                outline.push((cx + a.dcos() * r, cy + a.dsin() * r * tall));
             }
             let torn = torn_edge(&outline, cx);
-            let trace = |ctx: &mut Canvas, dy: f64| {
+            let trace = |ctx: &mut Canvas, dx: f64, dy: f64| {
                 ctx.begin_path();
-                ctx.move_to(torn[0].0, torn[0].1 + dy);
+                ctx.move_to(torn[0].0 + dx, torn[0].1 + dy);
                 for &(x, y) in &torn[1..] {
-                    ctx.line_to(x, y + dy);
+                    ctx.line_to(x + dx, y + dy);
                 }
                 ctx.close_path();
             };
+            // the lifted edge's shadow, then the backing
             ctx.save();
-            ctx.set_shadow_blur(3.0);
-            ctx.set_shadow_color("rgba(196,182,136,0.18)");
-            ctx.set_fill_style("rgba(200,187,142,0.6)");
-            trace(ctx, 0.0);
+            ctx.set_shadow_blur(2.5);
+            ctx.set_shadow_color("rgba(20,14,6,0.45)");
+            ctx.set_fill_style("rgba(20,14,6,0.5)");
+            trace(ctx, 2.0, 2.0);
             ctx.fill();
             ctx.restore();
-            ctx.set_line_width(1.1);
-            ctx.set_stroke_style("rgba(40,28,10,0.25)");
-            trace(ctx, 1.3);
+            ctx.set_fill_style("rgba(150,140,116,0.9)");
+            trace(ctx, 0.0, 0.0);
+            ctx.fill();
+            // the grime of the backing, a few darker flecks
+            for _ in 0..6 {
+                let (fx, fy) = (cx + rand2(-rr * 0.6, rr * 0.6), cy + rand2(-rr * 0.4, rr * 0.4));
+                ctx.set_fill_style("rgba(110,96,70,0.35)");
+                ctx.fill_rect(fx, fy, rand2(1.5, 4.0), rand2(1.5, 3.0));
+            }
+            ctx.set_line_width(1.8);
+            ctx.set_stroke_style("rgba(40,28,10,0.55)");
+            trace(ctx, 0.0, 1.3);
             ctx.stroke();
-            ctx.set_stroke_style("rgba(226,216,184,0.3)");
-            trace(ctx, 0.0);
+            ctx.set_stroke_style("rgba(226,216,184,0.35)");
+            trace(ctx, 0.0, 0.0);
             ctx.stroke();
         }
         // heavy mould where it stayed wet
-        for _ in 0..times(12.0) {
-            radial_wrap(ctx, w, h, rand1(w), rand2(380.0, 508.0), 1.5, rand2(10.0, 26.0), "rgba(22,28,12,0.4)", "rgba(22,28,12,0)");
+        for _ in 0..times(16.0) {
+            radial_wrap(ctx, w, h, rand1(w), rand2(380.0, 508.0), 1.5, rand2(6.0, 16.0), "rgba(22,28,12,0.3)", "rgba(22,28,12,0)");
         }
     }
+    });
 }
 
 /// A torn edge round `outline`: each side broken into short jagged steps,

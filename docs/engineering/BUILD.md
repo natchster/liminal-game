@@ -58,7 +58,7 @@ executable reads and this file does not name.
 |---|---|
 | `--fullscreen` / `--windowed` | Start full screen (borderless) or in a window (default 1280×800) |
 | `--width W --height H` | The window's size in points (or a headless render's) |
-| `--flags 'seed=4242&nosound&scp=loop@2,store@3'` | Launch flags: a fixed run seed, sound off, anomalies forced onto levels, … (`prologue=1` / `prologue=0`: New descent goes through the way in, the tunnel, or not; by default it does, but for a run on a chosen seed or level) |
+| `--flags 'seed=4242&nosound&scp=loop@2,store@3'` | Launch flags: a fixed run seed, sound off, anomalies forced onto levels, … (`prologue=1` / `prologue=0`: New descent goes through the way in, the tunnel, or not; by default it does, but for a run on a chosen seed or level; `grime=0`–`3`: every region of a level wears that one level, its paper the same palette's and its light unchanged, to see one place at each) |
 | `--save NAME` | The save play reads and writes, `saves/NAME.ocsave` (`default`) |
 | `--from-save FILE` | Play on from a save, or from a recording's in-point; with a headless mode, that mode starts from it |
 | `--help` | The options, in short |

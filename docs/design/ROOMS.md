@@ -72,6 +72,27 @@ above them (levels 1–3) went through the same for its surfaces in
   grey-green enamel and rust runs, Metal009's and Metal010's brushed grain
   under hairline stainless and the lift panels, Plastic013B under the
   interior door's paint and Plastic010 under the sign housing.
+- **Each surface wears as one surface aging in place**
+  ([`../research/wear.md`](../research/wear.md)): its base and the marks of
+  the cleaner levels are the same at every grime level, and each level adds
+  a kind of dirt rather than only darkness. Kept (0): its own age, the
+  seams and a scuff. Aged (1): yellowed unevenly, dust along the skirting
+  and in the joints, the recesses (seams, tie holes, grout, mortar) dirty
+  before the faces, the first stain with the rim where its water dried.
+  Dirty (2): a damp foot with a ragged tide line and a salt bloom in the
+  pores, runs from a cause (a seam, a tie hole, the ceiling line) and never
+  from nowhere, stains with rims and older rims inside them, mould in the
+  damp. Ruined (3): a higher tide, the paint flaked off it to paler
+  plaster, a spall to its aggregate, a crack, the paper torn along its
+  seams, the carpet worn through to its backing, a missing ceiling tile.
+  The Lobby's wallpaper (canvas, `make_wallpaper`) wears so from two streams
+  of its own; its carpet, the ceiling tiles and the rooms' ten kinds are
+  images made so (`build.py` `carpet_tex`, `ceiling_tex`; `wear.py`). A
+  place's grime is its region's (0..3, `world::build_regions`; moss 3) and
+  its light fails with it; each level's albedo is graded to the old canvas
+  surface's mean, so the dirt is where dirt goes and the parts between are
+  the cleaner for it, not a darker paint. `--flags grime=N` wears a whole
+  level at one level, to see one place at each.
 - **Each change is kept only where a blind review prefers it** (both
   orders, a fresh reviewer), with light from the light map and no lamp
   cones, and no texture read in a global shader patch without its cost
@@ -97,6 +118,13 @@ CC0 photographs found for the rooms (to be listed in
   fibre tiles in a grid, for the ceiling tiles' face.
 - Not used: ambientCG's `OfficeCeiling001`–`006` (procedural, the flat CG
   look this replaces).
+- How real rooms age, and what a surface should show of it:
+  [`../research/wear.md`](../research/wear.md) (rising damp and its tide
+  mark, efflorescence, the ring a drying leak leaves, paint and paper
+  failing, a carpet's traffic lanes, where dirt collects and where it is
+  rubbed away); what the four levels looked like before and after, and the
+  questions asked of them:
+  [`../research/playtests/visual/2026-12-26-rooms-wear.md`](../research/playtests/visual/2026-12-26-rooms-wear.md).
 
 ## What only people can tell
 
@@ -104,4 +132,6 @@ Whether the leaning walls make the rooms read less like a grid as you walk
 through them (no reviewer could tell from still frames);
 whether the narrower view feels like being there or like tunnel vision;
 whether the photographed rooms still feel like the Backrooms (the uncanny
-sameness) or merely like an old office.
+sameness) or merely like an old office;
+whether a floor's ruined rooms read as rotted rather than as dim, and the
+kept ones as kept rather than as new.
