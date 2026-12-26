@@ -228,6 +228,23 @@ fn textures_and_surfaces() {
         (pc_map.r().wrap_s, pc_map.r().wrap_t, pc_map.r().color_space, pc_map.r().anisotropy),
         (Wrap::Repeat, Wrap::Repeat, ColorSpace::Srgb, 4)
     );
+    // the doors' painted surfaces: photographs under their canvases' wear, clamped
+    for (what, t, w, h) in [
+        ("door veneer", game::visuals::photo::door_veneer_tex(), 512, 1024),
+        ("door frame", game::visuals::photo::door_frame_tex(), 512, 1024),
+        ("door enamel push", game::visuals::photo::door_enamel_push_tex(), 512, 1024),
+        ("door enamel pull", game::visuals::photo::door_enamel_pull_tex(), 512, 1024),
+        ("door hermetic", game::visuals::photo::door_hermetic_tex(), 512, 1024),
+        ("door hairline", game::visuals::photo::door_hairline_tex(), 512, 1024),
+        ("door lift panel", game::visuals::photo::door_lift_panel_tex(), 512, 1024),
+        ("door interior", game::visuals::photo::door_interior_tex(), 512, 1024),
+        ("door thermo", game::visuals::photo::door_thermo_tex(), 256, 256),
+        ("door spray", game::visuals::photo::door_spray_tex(), 256, 256),
+    ] {
+        assert_size(&t, w, h, what);
+        let r = t.r();
+        assert_eq!((r.wrap_s, r.wrap_t, r.color_space, r.anisotropy), (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4), "{what}: sampling");
+    }
 
     // ---- run-time factories
     assert_eq!(strokes('A').map(|g| g.len()), Some(2));
@@ -368,6 +385,19 @@ fn textures_and_surfaces() {
             item("pool_curb", game::visuals::photo::pool_curb_tex()),
         ];
         secs.push(Section { name: "shared materials", cw: 256.0, ch: 256.0, cols: 5, items: shared_items });
+        let door_items = vec![
+            item("door_veneer", game::visuals::photo::door_veneer_tex()),
+            item("door_frame", game::visuals::photo::door_frame_tex()),
+            item("door_enamel_push", game::visuals::photo::door_enamel_push_tex()),
+            item("door_enamel_pull", game::visuals::photo::door_enamel_pull_tex()),
+            item("door_hermetic", game::visuals::photo::door_hermetic_tex()),
+            item("door_hairline", game::visuals::photo::door_hairline_tex()),
+            item("door_lift_panel", game::visuals::photo::door_lift_panel_tex()),
+            item("door_interior", game::visuals::photo::door_interior_tex()),
+            item("door_thermo", game::visuals::photo::door_thermo_tex()),
+            item("door_spray", game::visuals::photo::door_spray_tex()),
+        ];
+        secs.push(Section { name: "doors", cw: 128.0, ch: 256.0, cols: 5, items: door_items });
         let hand_items = vec![
             ("CALL ME", hand("rgba(10,10,10,0.9)", 4.0, 1.6, 0.02, 1.2, false, false, 256.0, 64.0)),
             ("OUT OF SERVICE", hand("rgba(160,30,20,0.98)", 8.0, 2.2, 0.02, 1.6, true, true, 1024.0, 220.0)),

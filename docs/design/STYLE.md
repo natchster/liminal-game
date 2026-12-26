@@ -73,7 +73,20 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   puddle-wet stains; the cardboard boxes' shared board
   (`textures::corrugated_kraft`, `photo::corrugated_kraft_tex`) is
   Cardboard004's kraft paper under the flute's fine ribs, the ghost of
-  torn tape's glue, scuffs and the foot's grime.
+  torn tape's glue, scuffs and the foot's grime. The doors' painted
+  surfaces are prebuilt the same way (`photo::door_veneer_tex`,
+  `door_frame_tex`, `door_enamel_push_tex`, `door_enamel_pull_tex`,
+  `door_hermetic_tex`, `door_hairline_tex`, `door_lift_panel_tex`,
+  `door_interior_tex`, `door_thermo_tex`, `door_spray_tex`): Poly Haven's
+  plain-sliced red oak under the exit door's amber lacquer, open pores and
+  hand wear, ambientCG Metal032 under the steel doors' grey enamel, the
+  frame's warm grey and the closer's sprayed aluminium, Metal033 under the
+  shelter door's grey-green enamel with its mottled coats and rust runs,
+  Metal009's brushed grain under hairline stainless, Metal010's under the
+  lift panels, Plastic013B under the interior door's paint and Plastic010
+  under the sign housing; all are clamped to the face and graded to the
+  old canvases' mean colours, the exit sign's face and the spill under the
+  Works' door still painted canvases.
 - **Light** comes from places: panels, tubes, lamps. Never ambient tied to
   the camera, never a lamp cone that follows the player except the
   flashlight itself. It is held in a hand: 0.28 m right of and 0.22 m

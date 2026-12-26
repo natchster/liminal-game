@@ -590,6 +590,156 @@
         "assets/src/textures/sources.json"
       ]
     },
+    "textures/door_enamel_pull.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal032 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the steel door's grey enamel, pull side: the push side's recipe mirrored so the lock's side is on the left (512 x 1024, clamped)",
+      "fingerprint": "a24cfe111cbf1cd3",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/door_enamel_push.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal032 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the steel door's grey enamel, push side: smooth blue-grey steel (Metal032) graded to the old canvas, under soft blotches, the hands' grime round the lock and above it, chips to the primer and the steel round the lock, rust come through along the foot and a cart's dent low on the hinge side (512 x 1024, clamped)",
+      "fingerprint": "ec4cb322c7a01ac9",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/door_frame.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal032 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the pressed-steel door frame's enamel: smooth blue-grey steel (Metal032) graded to the old canvas's warm grey, under soft blotches, the chips at the strike down to the primer and the steel, and the rust where the mop's water stood at the jambs' feet (512 x 1024, clamped)",
+      "fingerprint": "5e24e52f66d68c91",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/door_hairline.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal009 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "hairline stainless for the levers, kick plates and wheels: brushed steel (Metal009) turned so its grain runs down, graded to the old canvas, under fine vertical light and dark lines, the light down the sheet, hands' prints at hand height and scuffs at kick height (512 x 1024, clamped)",
+      "fingerprint": "6785c77ba7887052",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/door_hermetic.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal033 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the shelter door's grey-green enamel: smooth slate-blue steel (Metal033) graded to the old canvas, under the coats' mottling, worn edges chipped to the primer and the steel, the hub's wear where hands turned the wheel, rust runs down from the hinges and rust come up at its foot (512 x 1024, clamped)",
+      "fingerprint": "6257ef8829bfa40c",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/door_interior.jpg": {
+      "authors": "ambientCG (Lennart Demes) Plastic013B (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the interior door's painted hardboard under its paint's colour: scratched white plastic (Plastic013B) with its scratches toned to a paint's level, graded to the old canvas, under the faint pressed grain, the yellowing toward the top, grime round the knob and up the latch edge, the latch edge chipped and the foot scuffed (512 x 1024, clamped)",
+      "fingerprint": "9c8dea55338ae89c",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/door_lift_panel.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal010 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the lift panel's stainless: brushed streaked steel (Metal010) turned so its grain runs down, graded to the old canvas, under fine broken grain runs, the light down it, dulled clouds, a wipe's dried runs, grey bands and prints at both edges, the key's thin bright scratches and the foot grimed and kicked (512 x 1024, clamped)",
+      "fingerprint": "24146875eefc02c5",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/door_spray.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal032 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "sprayed aluminium's orange peel: smooth blue-grey steel (Metal032) graded to the old canvas, under soft mottle and the gun's speckle (256 x 256, clamped)",
+      "fingerprint": "261d73e55fd00fae",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/door_thermo.jpg": {
+      "authors": "ambientCG (Lennart Demes) Plastic010 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "moulded thermoplastic, a little yellowed: smooth white plastic (Plastic010) graded to the old canvas, under a fine speckle and the years' yellowing at top and bottom (256 x 256, clamped)",
+      "fingerprint": "738ecee33e111d92",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/door_veneer.jpg": {
+      "authors": "Jenelle van Heerden (Poly Haven, red_oak_veneer, CC0); processed by coding agents under the developer's direction",
+      "built_with": "the exit door's red oak veneer: plain-sliced red oak (red_oak_veneer), its slow light divided out and its grain turned to run up the leaf, with three slip-matched leaves' joints and shade, the open pores along the grain, the lacquer deeper toward the foot, the hands' grey round the lever and above it, the latch edge handled dark and the scuffs low over the kick plate, graded to the old canvas's mean colour (512 x 1024, clamped)",
+      "fingerprint": "2dd706ac0051644d",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
     "textures/factory.jpg": {
       "authors": "Kureca (PanelkaPack, CC0); processed by coding agents under the developer's direction",
       "built_with": "a factory slab quilted (Efros-Freeman) from the crack-free parts of a photographed post-Soviet yard slab, with saw-cut joints every 4 m and old oil stains",

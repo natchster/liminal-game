@@ -217,6 +217,48 @@
     "files": {
      "Cardboard004_2K-JPG_Color.jpg": "aeb6750d02e2189644a2910d4011d6351d0f6911"
     }
+   },
+   "Metal032": {
+    "what": "smooth blue-grey steel, softly mottled (photogrammetry), for the steel door's blue-grey enamel leaf (push and pull faces), the pressed-steel frame's warm grey enamel and the closer's sprayed aluminium",
+    "zip_sha1": "c278f80774277f909a18b6479041ed13aae42f7b",
+    "files": {
+     "Metal032_2K-JPG_Color.jpg": "62553cd3ee6dccc28fe152e7a31854ad6b54dda2"
+    }
+   },
+   "Metal033": {
+    "what": "smooth dark slate-blue steel, softly mottled (photogrammetry), for the shelter door's grey-green enamel leaf",
+    "zip_sha1": "fa746ce43360102ecc2788641cf9024a1424a2d7",
+    "files": {
+     "Metal033_2K-JPG_Color.jpg": "9998a83e297cc9690ee66c5563002ae198e62859"
+    }
+   },
+   "Metal009": {
+    "what": "brushed silver steel, fine linear grain (photogrammetry), for the hairline stainless of the door hardware and wheel",
+    "zip_sha1": "91fa76dfae813a3023bdbde2d1c7a00f59e04c71",
+    "files": {
+     "Metal009_2K-JPG_Color.jpg": "e35e365561c4eb664bc322136a15a82922b60ac8"
+    }
+   },
+   "Metal010": {
+    "what": "brushed, streaked steel (photogrammetry), for the lift's landing panels",
+    "zip_sha1": "a395ba427e6f08f5981d4f5d64b9de507e28f15c",
+    "files": {
+     "Metal010_2K-JPG_Color.jpg": "134786651a77e9c881b1e349f1eb26abf52eba69"
+    }
+   },
+   "Plastic010": {
+    "what": "smooth white plastic (photogrammetry), for the exit sign's moulded thermoplastic housing",
+    "zip_sha1": "f6ce71d8add04b223e1132f05daeac540b9b8749",
+    "files": {
+     "Plastic010_2K-JPG_Color.jpg": "c5938124e44654b6d07f6f633d1424ec19cb5c4d"
+    }
+   },
+   "Plastic013B": {
+    "what": "white plastic, lightly scratched (photogrammetry), for the interior door's painted hardboard",
+    "zip_sha1": "20a7f9f81e7b9b1d9acc8dab67aa2f1e7921e20e",
+    "files": {
+     "Plastic013B_2K-JPG_Color.jpg": "2a4bc7b85357bf66150e1490da2ab25cdd6c6972"
+    }
    }
   }
  },
@@ -267,6 +309,13 @@
     "files": {
      "rough_concrete_diff_2k.jpg": "aabfc3e798777b59830ec29083c5f3e8c6915074",
      "rough_concrete_disp_2k.jpg": "ccfad47f8e2e5762b9faf367a57e649777497ad5"
+    }
+   },
+   "red_oak_veneer": {
+    "what": "red oak veneer, plain sliced, its grain and cathedral figure (photogrammetry), for the exit door's leaf",
+    "authors": "Jenelle van Heerden",
+    "files": {
+     "red_oak_veneer_diff_2k.jpg": "003624bd3508066d36fbf08bf560d2b028031464"
     }
    }
   }

@@ -13,7 +13,9 @@ the references and what they were used for; the work itself is planned in
   `assets/src/textures/sources.json`. Licence: CC0 1.0 Universal, no
   attribution required (given here anyway).
 - **Poly Haven** (CC0): already used by the facilities' surfaces and the
-  rooms' detail maps; looked at for the remake's surfaces, none taken.
+  rooms' detail maps; looked at for the remake's surfaces in stages 1–4,
+  none taken then; stage 5 takes its `red_oak_veneer` (Jenelle van Heerden,
+  CC0) for the exit door's veneer.
 - **Wikimedia Commons** (CC0 only): the existing `ussr_ceiling` photograph
   of a Soviet dropped ceiling (Georg Pik, CC0) is reused for the acoustic
   ceiling tile faces.
@@ -38,6 +40,13 @@ the references and what they were used for; the work itself is planned in
   edges), Cardboard002 (clean but flatter) and Paper005 (brown packaging
   paper) for the boxes; Cardboard004 taken for its fibres and dark
   recycled specks.
+- Stage 5's search (the doors' painted surfaces): ambientCG Metal032 (smooth
+  blue-grey steel), Metal033 (smooth slate-blue steel), Metal009 (brushed
+  steel), Metal010 (brushed, streaked steel), Plastic010 (smooth white
+  plastic), Plastic013B (scratched white plastic) and Poly Haven's
+  `red_oak_veneer`; Metal016 (the shared painted steel's photograph) was
+  tried for the frame and the closer and dropped, its crusty peeled steel
+  reading wrong on smooth paint.
 
 ## References chosen (stage 1: the rooms' surfaces)
 
@@ -74,6 +83,18 @@ the references and what they were used for; the work itself is planned in
 | [Tiles132B](https://ambientcg.com/view?id=Tiles132B) | glazed aqua pool tiles, aged and dirty, grey grout (photogrammetry; 12 x 12 tiles a repeat) | the pool room's tiled bottom and side walls (`pool_bottom`, `pool_wall`): its 120 clean tile faces laid 4 x 4 a repeat in a dark grout bed (glaze pits, grout dirt and algae, mould at some crossings, limescale clouds on the walls, the "3 FT" stencil on the bottom) |
 | [Tiles141](https://ambientcg.com/view?id=Tiles141) | the rooms' 6 x 6 sheet of stained glazed tiles (already in `sources.json`) | the pool's perimeter curb (`pool_curb`): its pale glazed faces 4 x 4 a repeat in a warm grey grout bed, puddle-wet stains on some tiles |
 | [Cardboard004](https://ambientcg.com/view?id=Cardboard004) | plain brown corrugated kraft board, its fibres and dark specks (photogrammetry) | the shared corrugated cardboard of the boxes (`corrugated_kraft`): under the flute's fine vertical ribs, the ghost of torn tape's glue, scuffs and the foot's grime |
+
+## References chosen (stage 5: the doors' painted surfaces)
+
+| reference | What it is | Used for |
+|---|---|---|
+| [red_oak_veneer](https://polyhaven.com/a/red_oak_veneer) (Poly Haven, Jenelle van Heerden, CC0 1.0) | plain-sliced red oak veneer, 2K colour map | the exit door's leaf (`door_veneer`): turned so the grain runs up the leaf and cut to its proportion, under the lacquer, open pores, three slip-matched leaves, the hands' wear and the feet's scuffs |
+| [Metal032](https://ambientcg.com/view?id=Metal032) | smooth blue-grey painted steel (photogrammetry) | the pressed-steel frame's warm grey enamel (`door_frame`), the steel door's blue-grey enamel (`door_enamel_push`, `door_enamel_pull`) and sprayed aluminium's orange peel (`door_spray`) |
+| [Metal033](https://ambientcg.com/view?id=Metal033) | smooth slate-blue painted steel (photogrammetry) | the shelter door's grey-green enamel over red-brown primer (`door_hermetic`) |
+| [Metal009](https://ambientcg.com/view?id=Metal009) | brushed stainless steel | hairline stainless (`door_hairline`): turned so the grain runs down the sheet, under the fine vertical lines, prints and scuffs |
+| [Metal010](https://ambientcg.com/view?id=Metal010) | brushed, streaked stainless steel | the lift panel's stainless (`door_lift_panel`), years on a landing: turned so its grain runs down, under the broken grain runs, dried wipe runs, hands' prints, key scratches and the foot's grime |
+| [Plastic013B](https://ambientcg.com/view?id=Plastic013B) | scratched white plastic (photogrammetry) | the interior door's painted hardboard (`door_interior`): its scratches toned to a paint's level, under the pressed grain, yellowing, knob grime and foot scuffs |
+| [Plastic010](https://ambientcg.com/view?id=Plastic010) | smooth white plastic (photogrammetry) | moulded thermoplastic (`door_thermo`): speckle and the years' yellowing |
 
 ## How a surface is made (`assets/src/textures/build.py`, `room_*`)
 
@@ -220,8 +241,88 @@ the references and what they were used for; the work itself is planned in
   `textures::corrugated_kraft` in place of its fourth; fingerprinted in
   `MANIFEST.json`.
 
-## What was found
+## How the doors' painted surfaces are made (stage 5)
 
+- **The shared recipe** (`_door_photo`): an ambientCG colour map, `T.delight`
+  (sigma 100–140 px) to divide out slow light, an optional quarter turn
+  (`rot=1` so the brushed steels' grain runs down), `T.resize` to the
+  output size and an optional contrast scale about the sRGB mean (0.45 on
+  the frame, 0.62 on the interior paint, 0.9 on the closer, 1.40 on the
+  veneer); `match_mean` in linear light to the old canvas's mean (the
+  `DOOR_*_TARGET` constants), the old painter's procedural work laid back
+  over it as soft ellipses, drawn masks blurred through `_grey_mask` and
+  ramps, then a final `match_mean`. 512 x 1024 px (twice the old
+  256 x 512 faces) for the eight door faces and 256 x 256 px (twice the
+  old 128 px) for the thermostat and the closer; clamped 4:4:4 JPEG q90.
+- **The exit door's veneer** (`door_veneer`, 512 x 1024): `red_oak_veneer`'s
+  colour map, slow light divided out (420 px, 0.8), turned a quarter turn
+  so the grain runs up the leaf and cut to the leaf's centre 1024 px
+  column, resized; contrast 1.40 about the mean; graded to (145.7, 108.0,
+  59.5) saturation 1.05; three slip-matched leaves (two faint dark joints,
+  a 0.8 px band at 0.26; the outer leaves shaded 0.05 dark and 0.035
+  light); 3200 open pores as short dark dashes along the grain (0.16); the
+  lacquer's warm veil at the head (0.05) and deeper foot (0.16); the
+  hands' grime round the lever (0.34) and above it (0.24) and a lighter
+  palm-lift (0.10); the latch edge handled dark (0.30); 12 soft foot
+  smudges over the kick plate; final `match_mean` saturation 1.0, warm 0.8.
+- **The frame** (`door_frame`, 512 x 1024, S = 2): Metal032 graded to
+  (136.8, 131.8, 122.1) saturation 0.22, warm 1.0; 90 soft blotches (about
+  half light at 0.05, half dark at 0.06; radii 10–54 px); 7 chips at the
+  strike down to the primer (112, 106, 98) and the steel (150, 148, 142)
+  under a 0.35 dark rim; rust at both jambs' feet (the bottom 5% x the
+  outer 5% each side, 0.55, colour (96, 62, 36)).
+- **The steel doors' enamel** (`_door_enamel(push|pull)`, 512 x 1024,
+  S = 2): Metal032 graded to (113.3, 116.4, 118.8) saturation 0.28, warm
+  0.9; 70 soft blotches (0.04 light, 0.05 dark; radii 16–76 px); the hands'
+  grime round the lock (0.26) and above it (0.16); 14 chips round the lock
+  to the primer (140, 90, 60) and the steel (154, 155, 154) under a 0.5
+  dark rim; the foot's rust come up (two ramps, 0.45 then 0.55) with 22
+  rising streaks (0.15–0.45); a cart's dent low on the hinge side (lit
+  above 0.10, shaded below 0.16); the side that pulls mirrors the hands,
+  chips, dent and streaks (x -> W - x).
+- **The shelter door** (`door_hermetic`, 512 x 1024): Metal033 graded to
+  (86.4, 95.3, 87.1) saturation 0.30, warm 1.0; 60 large mottled patches
+  (radii 20–110 px, 0.20); 260 worn edge chips round all four edges to the
+  primer (122, 59, 40) and a few to the steel (140, 140, 134) at 0.85; 70
+  chips round the hub where hands turned the wheel (0.7); rust runs down
+  from the two hinges along the hinge edge (a pixel-unit profile, 0.80,
+  colour (110, 58, 28)); rust come up at the foot (the bottom 7%, 0.60).
+- **Hairline stainless** (`door_hairline`, 512 x 1024, S = 2): Metal009
+  turned (rot=1) so its grain runs down the sheet, graded to (125.4,
+  126.6, 130.8) saturation 0.55, warm 0.9; 420 fine vertical lines laid
+  alpha-over along the width (half light 0.09, half dark 0.10, 1.2–3.6 px
+  wide); the light down it (top 0.08, foot 0.10); 26 prints at hand
+  height at both edges (0.14); 16 scuffs at kick height (0.06–0.16).
+- **The lift panel** (`door_lift_panel`, 512 x 1024, S = 2): Metal010
+  turned (rot=1), graded to (117.6, 118.0, 118.1) saturation 0.25, warm
+  0.85; 1600 fine broken grain runs (0.03–0.065, blurred 0.4); the light
+  down it (0.06, 0.10); 14 dulled clouds (0.05–0.12); 7 dried wipe runs
+  (triangular profile, 0.10); grey hand bands at both edges (0.16) and 34
+  prints (0.22); 14 thin bright key scratches (0.18–0.38); the foot
+  grimed in two ramps (0.30, 0.36) and 22 kicks (0.08–0.22).
+- **The interior door's paint** (`door_interior`, 512 x 1024, S = 2):
+  Plastic013B, slow light divided out (140 px), contrast 0.62, graded to
+  (231.7, 228.6, 221.3) saturation 0.8, warm 0.8; 60 wandering faint
+  pressed-grain lines (0.03–0.08); the paint yellower toward the top
+  (0.10); grime round the knob (0.42) and above it (0.22); 10 chips up the
+  latch edge (0.8); the foot scuffed (0.30).
+- **The thermostat** (`door_thermo`, 256 x 256, S = 2): Plastic010, slow
+  light divided out (100 px), graded to (196.9, 188.5, 170.0) saturation
+  0.30; 700 speckles (0.08 light and dark); yellowing at the top (0.10)
+  and bottom (0.14).
+- **The closer** (`door_spray`, 256 x 256, S = 2): Metal032, contrast 0.9,
+  graded to (152.5, 151.4, 147.3) saturation 0.18, warm 0.85; 26 drawn
+  soft-edged ellipse blots (0.07–0.15, colour (70, 68, 64)); 500 gun
+  speckles (0.06 light, 0.08 dark).
+- **The files and code**: decoded once lazily by `photo::door_veneer_tex`,
+  `door_frame_tex`, `door_enamel_push_tex`, `door_enamel_pull_tex`,
+  `door_hermetic_tex`, `door_hairline_tex`, `door_lift_panel_tex`,
+  `door_interior_tex`, `door_thermo_tex` and `door_spray_tex` (sRGB,
+  anisotropy 4, clamped); `core_props/doors.rs` reads them in place of its
+  ten canvas painters (the exit sign's face and the spill under the Works'
+  door remain canvases); fingerprinted in `MANIFEST.json`.
+
+## What was found
 - Grading to the old means held every stage-1 surface within 1.0 sRGB level
   of the old painted mean (worst 0.97 on `floor_concrete` g0; most within
   0.4); stage 2 held every carpet and ceiling image within 0.31 (worst
@@ -285,6 +386,41 @@ the references and what they were used for; the work itself is planned in
   ones keep the bed free of a distinct crack that would repeat every
   1.5 m.
 
+- Stage 5's ten images match the old canvases' means within 0.1 sRGB
+  level (veneers (145.7, 108.0, 59.5), frame (136.8, 131.8, 122.1),
+  enamel (113.3, 116.4, 118.8), shelter (86.4, 95.3, 87.1), hairline
+  (125.4, 126.6, 130.8), lift panel (117.6, 118.0, 118.1), interior
+  (231.7, 228.6, 221.3), thermostat (196.9, 188.5, 170.0), closer (152.5,
+  151.4, 147.3)).
+- The ten removed canvas painters ran on `canvas_tex`'s own `painter_seed`
+  stream, never the level's or the native one, so no seeded or native draw
+  was added or removed; the reference fixtures re-recorded differ only in
+  the faces' width and height (36 builders maps 256 -> 512; 46 head maps,
+  29 of them 256 -> 512 and 17 of them 128 -> 256; 30 tail maps
+  256 -> 512).
+- Six golden frames were re-accepted with the reason (along the doors:
+  `4242_L1_spawn` mean 0.0018, `4242_L1_well` 0.0015, `4242_L2_spawn`
+  0.0002, `4242_L3_works` 0.0006, `shaft_eyes` 0.0053, `way_in_mid`
+  0.0005; 71 shots match, the change confined to door pixels: the exit
+  door, frame, steel doors, shelter door, lift panel and frame, interior
+  door, sign housing and closer); the look anchors hold (the set's median
+  colourfulness -0.02, luminance -0.0031, contrast -0.0003, shadow
+  +0.0040, all within bands).
+- `cargo xtask bench` on the stage-5 tree: all steps within budget and
+  no slowdown in the history (7 L5 build 484.06 ms of 600, first frame
+  45.14 ms of 100, worst gpu p99 5.07 ms of 6; creature pack 2.87 / 3.91;
+  replays 22.90 us; the way in 6.47 / 8.06); the ten door textures decode
+  lazily and added no measurable GPU cost (4242 L1 gpu p99 4.79 against
+  4.86 in stage 4, p50 4.56 against 4.61); the earlier 7 L5 first_frame
+  step at `1313b729+` recorded in stage 4 remains in `perf/history.csv`.
+- The doors were looked at by headless cameras close up: the exit door's
+  red oak veneer and its frame and sign housing, the lift panel, the
+  shelter door, a steel door under the ceiling's full lamp beam and an
+  interior painted door; the old-canvas-versus-new comparison sheets and
+  the texture contact sheet show the grain, the brushed steels'
+  direction, the enamel's wear and the paint's scuffs reading as real
+  surfaces rather than painted gradients.
+
 ## What is open
 
 - No person has played the new surfaces yet; the visual playtests of the
@@ -292,7 +428,7 @@ the references and what they were used for; the work itself is planned in
   [`playtests/visual/README.md`](playtests/visual/README.md) and the blind
   A/B pairs remain the next evidence.
 - The props' remaining painted canvas materials (`caustics_tex`,
-  `sodium_bloom`, the light, dust and face sprites, the doors', blast
-  doors' and vending machines' painted skins) and the facility surfaces
-  still use their procedural canvases; whether they follow the remake is
-  open.
+  `sodium_bloom`, the light, dust and face sprites, the exit sign's face
+  and the spill under the Works' door, the blast doors', vending machines'
+  and barricades' painted skins) and the facility surfaces still use their
+  procedural canvases; whether they follow the remake is open.

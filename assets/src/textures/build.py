@@ -1720,6 +1720,602 @@ def corrugated_kraft():
     return T.to_srgb(np.clip(lin, 0.0, 1.0))
 
 
+# -------------------------------------------------------- door surfaces ---
+# The doors' painted faces (core_props::doors, visuals::photo::door_*_tex):
+# the exit door's red oak veneer (Poly Haven red_oak_veneer), the pressed-steel
+# frame and the sprayed closer (ambientCG Metal016), the steel door's blue-grey
+# enamel push and pull faces (ambientCG Metal032), the shelter door's grey-green
+# enamel (ambientCG Metal033), the hairline stainless of the levers, kick plates
+# and wheel (ambientCG Metal009), the lift's landing panels (ambientCG Metal010),
+# the interior door's painted hardboard (ambientCG Plastic013B) and the exit
+# sign's moulded thermoplastic (ambientCG Plastic010). Each is a CC0 photograph
+# with the old canvas's wear laid over it in its own shapes; graded to the old
+# canvas's mean colour so every door keeps its light.
+
+DOOR_VENEER_TARGET = (145.71, 108.01, 59.53)
+DOOR_FRAME_TARGET = (136.81, 131.75, 122.08)
+DOOR_ENAMEL_TARGET = (113.30, 116.42, 118.83)
+DOOR_HERMETIC_TARGET = (86.38, 95.33, 87.09)
+DOOR_HAIRLINE_TARGET = (125.44, 126.64, 130.84)
+DOOR_LIFT_PANEL_TARGET = (117.58, 117.98, 118.13)
+DOOR_INTERIOR_TARGET = (231.72, 228.59, 221.33)
+DOOR_THERMO_TARGET = (196.93, 188.53, 169.94)
+DOOR_SPRAY_TARGET = (152.46, 151.37, 147.31)
+
+
+def _door_photo(asset, w, h, sigma=120.0, rot=0, contrast=1.0):
+    """An ambientCG colour photograph, its slow light divided out, turned
+    rot quarter turns, resized, and its detail scaled about its mean."""
+    img = T.delight(T.load(ambientcg(asset, "Color")), sigma, 1.0)
+    if rot:
+        img = np.ascontiguousarray(np.rot90(img, rot))
+    img = np.clip(T.resize(img, w, h), 0.0, 1.0)
+    if contrast != 1.0:
+        m = img.reshape(-1, 3).mean(0)
+        img = np.clip(m + (img - m) * contrast, 0.0, 1.0)
+    return img
+
+
+def door_veneer():
+    """The exit door's red oak veneer: Poly Haven's red_oak_veneer (plain-sliced
+    red oak), turned so the grain runs up the leaf and cut to the leaf's
+    proportion; under the amber lacquer gone deeper at the foot, the open pores
+    as dark dashes, the three slip-matched leaves (their faint joints and tone),
+    the hands' grey round the lever and above it, the latch edge handled dark
+    and the scuffs of feet low over the kick plate, graded to the old canvas's
+    mean (145.7, 108.0, 59.5). Clamp: the leaf's face maps it whole."""
+    W, H = 512, 1024
+    rng = np.random.default_rng(5101)
+    img = T.delight(T.load(polyhaven("red_oak_veneer", "diff")), 420.0, 0.8)
+    img = np.ascontiguousarray(np.rot90(img, 1))
+    hh, ww = img.shape[:2]
+    cw = hh // 2
+    img = np.ascontiguousarray(img[:, ww // 2 - cw // 2: ww // 2 + cw // 2])
+    img = np.clip(T.resize(img, W, H), 0.0, 1.0)
+    m = img.reshape(-1, 3).mean(0)
+    img = np.clip(m + (img - m) * 1.40, 0.0, 1.0)
+    lin = match_mean(T.to_lin(img), DOOR_VENEER_TARGET, sat=1.05, warm=1.0)
+    # three slip-matched leaves: the joints, and each leaf's own shade
+    xs = np.arange(W, dtype=np.float32)
+    for i in range(1, 3):
+        x = W * i / 3.0
+        band = np.exp(-((xs - x) / 0.8) ** 2)
+        lin = mix(lin, np.repeat(band[None, :], H, 0) * 0.26, (50, 28, 12))
+    for i in range(3):
+        x0, x1 = int(W * i / 3.0), int(W * (i + 1) / 3.0)
+        if i % 2 == 0:
+            lin[:, x0:x1] = mix(lin[:, x0:x1], np.full((H, x1 - x0), 0.05, np.float32), (70, 40, 15))
+        else:
+            lin[:, x0:x1] = mix(lin[:, x0:x1], np.full((H, x1 - x0), 0.035, np.float32), (255, 210, 150))
+    # the open pores: short dashes along the grain
+    def pores(d, ox, oy):
+        for _ in range(3200):
+            x = rng.uniform(0, W)
+            y = rng.uniform(0, H)
+            d.rectangle([x + ox, y + oy, x + 0.8 + ox, y + 2.0 + rng.uniform(0, 5.0) + oy], fill=int(255 * 0.16))
+    lin = mix(lin, _grey_mask(W, H, pores, blur=0.5), (52, 30, 14))
+    # the lacquer: a warm veil at the head, deeper toward the foot
+    yy = (np.arange(H, dtype=np.float32) / H)[:, None]
+    top = np.clip(1.0 - yy / 0.8, 0.0, 1.0) * 0.05 * np.ones((1, W), np.float32)
+    lin = mix(lin, top, (255, 200, 120))
+    foot = np.clip((yy - 0.5) / 0.5, 0.0, 1.0) * 0.16 * np.ones((1, W), np.float32)
+    lin = mix(lin, foot, (60, 35, 15))
+    # hands round the lever and where a palm pushes
+    lin = mix(lin, _soft_ellipses(H, W, [(0.92 * W, 0.52 * H, 0.16 * W, 0.16 * W, 0.0, 0.34), (0.86 * W, 0.38 * H, 0.13 * W, 0.13 * W, 0.0, 0.24)]), (58, 44, 30))
+    lin = mix(lin, _soft_ellipses(H, W, [(0.90 * W, 0.45 * H, 0.10 * W, 0.10 * W, 0.0, 0.10)]), (150, 135, 115))
+    # the latch edge handled all its height
+    xx = (np.arange(W, dtype=np.float32) / W)[None, :]
+    lin = mix(lin, np.clip((xx - 0.95) / 0.05, 0.0, 1.0) * 0.30 * np.ones((H, 1), np.float32), (40, 28, 18))
+    # feet, over the kick plate: soft grey smudges
+    sm = []
+    for _ in range(12):
+        x = rng.uniform(0, W)
+        y = H * (0.80 + rng.uniform(0, 0.07))
+        rx = 10.0 + rng.uniform(0, 26.0)
+        ry = 3.0 + rng.uniform(0, 6.0)
+        sm.append((x, y, rx * 2.0, ry * 2.0, 0.0, 0.10 + rng.uniform(0, 0.12)))
+    lin = mix(lin, _soft_ellipses(H, W, sm), (52, 46, 40))
+    lin = match_mean(lin, DOOR_VENEER_TARGET, sat=1.0, warm=0.8)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def door_frame():
+    """The pressed-steel door frame's enamel, warm grey: Metal032 (smooth
+    blue-grey steel) graded to the old canvas, under the old painter's soft
+    blotches, the chips at the strike down to the primer and the steel, and
+    the scuffs and rust where the mop's water stood at the jambs' feet,
+    graded to the old canvas's mean (136.8, 131.8, 122.1). Clamp."""
+    W, H, S = 512, 1024, 2.0
+    rng = np.random.default_rng(5201)
+    lin = match_mean(T.to_lin(_door_photo("Metal032", W, H, sigma=140.0, contrast=0.45)), DOOR_FRAME_TARGET, sat=0.22, warm=1.0)
+    light, dark = [], []
+    for _ in range(90):
+        x = rng.uniform(0, W)
+        y = rng.uniform(0, H)
+        r = (6.0 + rng.uniform(0, 26.0)) * S * 0.85
+        if rng.uniform() < 0.5:
+            light.append((x, y, r, r, 0.0, 0.05))
+        else:
+            dark.append((x, y, r, r, 0.0, 0.06))
+    lin = mix(lin, _soft_ellipses(H, W, light), (255, 250, 240))
+    lin = mix(lin, _soft_ellipses(H, W, dark), (40, 36, 30))
+    # chips at the strike (the latch jamb, at the lever's height)
+    chips = []
+    for _ in range(7):
+        x = W * (0.955 + rng.uniform(0, 0.04))
+        y = H * (0.51 + rng.uniform(0, 0.04))
+        rx = (0.8 + rng.uniform(0, 1.8)) * S
+        ry = (0.8 + rng.uniform(0, 2.6)) * S
+        col = 0 if rng.uniform() < 0.5 else 1
+        chips.append((x, y, rx, ry, col))
+
+    def chip_draw(which, grow):
+        def f(d, ox, oy):
+            for (x, y, rx, ry, col) in chips:
+                if which == "rim" or col == which:
+                    d.ellipse([x - rx - grow + ox, y - ry - grow + oy, x + rx + grow + ox, y + ry + grow + oy], fill=255)
+        return f
+    lin = mix(lin, _grey_mask(W, H, chip_draw("rim", 0.6 * S), blur=0.5) * 0.35, (70, 66, 60))
+    lin = mix(lin, _grey_mask(W, H, chip_draw(0, 0.0), blur=0.4), (112, 106, 98))
+    lin = mix(lin, _grey_mask(W, H, chip_draw(1, 0.0), blur=0.4), (150, 148, 142))
+    # the feet: rust where the mop's water stood, both jambs
+    yy = (np.arange(H, dtype=np.float32) / H)[:, None]
+    xx = (np.arange(W, dtype=np.float32) / W)[None, :]
+    ramp = np.clip((yy - 0.95) / 0.05, 0.0, 1.0) * 0.55
+    fm = np.maximum(np.clip((0.05 - xx) / 0.05, 0.0, 1.0), np.clip((xx - 0.95) / 0.05, 0.0, 1.0))
+    lin = mix(lin, (ramp * fm).astype(np.float32), (96, 62, 36))
+    lin = match_mean(lin, DOOR_FRAME_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def _door_enamel(pull):
+    """The steel door's enamel, blue-grey: Metal032 (smooth blue-grey steel)
+    graded to the old canvas (#73777a), under the old painter's soft blotches,
+    the hands' grime round the lock and above it, the chips round the lock to
+    the primer and the steel, the rust come up at the foot and the cart's dent
+    low on the hinge side (mirrored for the side that pulls). Graded to the old
+    canvas's mean (113.3, 116.4, 118.8). Clamp."""
+    W, H, S = 512, 1024, 2.0
+    rng = np.random.default_rng(5301)
+    lin = match_mean(T.to_lin(_door_photo("Metal032", W, H)), DOOR_ENAMEL_TARGET, sat=0.28, warm=0.9)
+    u = (lambda x: 1.0 - x) if pull else (lambda x: x)
+    light, dark = [], []
+    for _ in range(70):
+        x = rng.uniform(0, W)
+        y = rng.uniform(0, H)
+        r = (8.0 + rng.uniform(0, 30.0)) * S
+        if rng.uniform() < 0.5:
+            light.append((x, y, r, r, 0.0, 0.04))
+        else:
+            dark.append((x, y, r, r, 0.0, 0.05))
+    lin = mix(lin, _soft_ellipses(H, W, light), (255, 255, 255))
+    lin = mix(lin, _soft_ellipses(H, W, dark), (20, 22, 24))
+    # hands, round the lock and above it
+    lin = mix(lin, _soft_ellipses(H, W, [(u(0.92) * W, 0.52 * H, 0.18 * W, 0.18 * W, 0.0, 0.26)]), (40, 38, 34))
+    lin = mix(lin, _soft_ellipses(H, W, [(u(0.85) * W, 0.40 * H, 0.14 * W, 0.14 * W, 0.0, 0.16)]), (45, 42, 38))
+    # chips round the lock, to the primer and the steel
+    chips = []
+    for _ in range(14):
+        x = W * u(0.86 + rng.uniform(0, 0.12))
+        y = H * (0.49 + rng.uniform(0, 0.07))
+        cw = (1.2 + rng.uniform(0, 3.5)) * S
+        ch = (1.2 + rng.uniform(0, 3.5)) * S
+        primer = rng.uniform() < 0.6
+        chips.append((x, y, cw, ch, primer))
+
+    def chip_draw(which):
+        def f(d, ox, oy):
+            for (x, y, cw, ch, primer) in chips:
+                if which == "rim" or (which == "primer") == primer:
+                    grow = 0.5 * S if which == "rim" else 0.0
+                    d.rectangle([x - grow + ox, y - grow + oy, x + cw + grow + ox, y + ch + grow + oy], fill=255)
+        return f
+    lin = mix(lin, _grey_mask(W, H, chip_draw("rim"), blur=0.5) * 0.5, (36, 36, 36))
+    lin = mix(lin, _grey_mask(W, H, chip_draw("primer"), blur=0.4), (140, 90, 60))
+    lin = mix(lin, _grey_mask(W, H, chip_draw("steel"), blur=0.4), (154, 155, 154))
+    # the foot: rust come through along it, run up a little
+    yy = (np.arange(H, dtype=np.float32) / H)[:, None]
+    t = np.clip((yy - 0.955) / 0.045, 0.0, 1.0) * np.ones((1, W), np.float32)
+    a1 = np.where(t < 0.6, t / 0.6 * 0.45, 0.45).astype(np.float32)
+    lin = mix(lin, a1, (104, 60, 30))
+    a2 = (np.clip((t - 0.6) / 0.4, 0.0, 1.0) * 0.55).astype(np.float32)
+    lin = mix(lin, a2, (80, 44, 22))
+
+    def streaks(d, ox, oy):
+        for _ in range(22):
+            x = rng.uniform(0, W)
+            y = H * (0.93 + rng.uniform(0, 0.03))
+            wd = (1.0 + rng.uniform(0, 2.0)) * S
+            d.rectangle([x + ox, y + oy, x + wd + ox, y + H * 0.04 + oy], fill=int(255 * (0.15 + rng.uniform(0, 0.30))))
+    lin = mix(lin, _grey_mask(W, H, streaks, blur=0.6), (98, 56, 28))
+    # a cart's dent, low on the hinge side: lit above, shaded below
+    dx, dy, dr = W * u(0.3), H * 0.83, W * 0.09
+    lin = mix(lin, _soft_ellipses(H, W, [(dx, dy - 0.3 * dr, dr, dr * 0.8, 0.0, 0.10)]), (255, 255, 255))
+    lin = mix(lin, _soft_ellipses(H, W, [(dx, dy + 0.3 * dr, dr, dr * 0.8, 0.0, 0.16)]), (0, 0, 0))
+    lin = match_mean(lin, DOOR_ENAMEL_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def door_enamel_push():
+    return _door_enamel(False)
+
+
+def door_enamel_pull():
+    return _door_enamel(True)
+
+
+def door_hermetic():
+    """The shelter door's enamel, grey-green over red-brown primer: Metal033
+    (smooth slate-blue steel) graded to the old canvas's grey-green, under the
+    old painter's mottled coats, the worn edges chipped to the primer and the
+    steel, the hub's wear where hands turned the wheel, the rust runs down from
+    the hinges along the hinge edge and the rust come up at its foot, graded to
+    the old canvas's mean (86.4, 95.3, 87.1). Clamp."""
+    W, H = 512, 1024
+    rng = np.random.default_rng(5401)
+    lin = match_mean(T.to_lin(_door_photo("Metal033", W, H, sigma=140.0)), DOOR_HERMETIC_TARGET, sat=0.30, warm=1.0)
+    light, dark = [], []
+    for _ in range(60):
+        x = rng.uniform(0, W)
+        y = rng.uniform(0, H)
+        r = 20.0 + rng.uniform(0, 90.0)
+        if rng.uniform() < 0.5:
+            light.append((x, y, r, r, 0.0, 0.20))
+        else:
+            dark.append((x, y, r, r, 0.0, 0.20))
+    lin = mix(lin, _soft_ellipses(H, W, light), (120, 132, 118))
+    lin = mix(lin, _soft_ellipses(H, W, dark), (52, 60, 54))
+    # worn at its edges: chips to the primer, a few to the steel
+    chips = []
+    for _ in range(260):
+        side = int(rng.uniform() * 4.0)
+        t = rng.uniform()
+        e = rng.uniform() * rng.uniform() * 18.0
+        x, y = [(e, t * H), (W - e, t * H), (t * W, e), (t * W, H - e)][min(side, 3)]
+        r = 0.8 + rng.uniform() * 2.6
+        primer = rng.uniform() < 0.7
+        ry = r * (0.5 + rng.uniform())
+        chips.append((x, y, r, ry, primer))
+
+    def chip_draw(primer):
+        def f(d, ox, oy):
+            for (x, y, r, ry, pr) in chips:
+                if pr == primer:
+                    d.ellipse([x - r + ox, y - ry + oy, x + r + ox, y + ry + oy], fill=255)
+        return f
+    lin = mix(lin, _grey_mask(W, H, chip_draw(True), blur=0.4) * 0.85, (122, 59, 40))
+    lin = mix(lin, _grey_mask(W, H, chip_draw(False), blur=0.4) * 0.85, (140, 140, 134))
+    # round the hub where hands turned the wheel
+    cx, cy = W * 0.5, H * 0.5
+    rects = []
+    for _ in range(70):
+        a = rng.uniform(0, np.pi * 2.0)
+        dd = W * (0.06 + rng.uniform(0, 0.36))
+        x = cx + np.cos(a) * dd
+        y = cy + np.sin(a) * dd * 0.5
+        primer = rng.uniform() < 0.6
+        rects.append((x, y, 1.0 + rng.uniform(0, 2.5), 1.0 + rng.uniform(0, 2.0), primer))
+
+    def hub_draw(primer):
+        def f(d, ox, oy):
+            for (x, y, rw, rh, pr) in rects:
+                if pr == primer:
+                    d.rectangle([x + ox, y + oy, x + rw + ox, y + rh + oy], fill=255)
+        return f
+    lin = mix(lin, _grey_mask(W, H, hub_draw(True), blur=0.3) * 0.7, (122, 59, 40))
+    lin = mix(lin, _grey_mask(W, H, hub_draw(False), blur=0.3) * 0.7, (150, 150, 144))
+    # rust run down from the hinges along the hinge edge
+    yy = np.arange(H, dtype=np.float32)[:, None]
+    xx = np.arange(W, dtype=np.float32)[None, :]
+    runs = np.zeros((H, W), np.float32)
+    for hy in (0.11, 0.79):
+        for _ in range(9):
+            x = rng.uniform(0, W * 0.07)
+            ln = H * (0.04 + rng.uniform(0, 0.12))
+            wd = 1.5 + rng.uniform(0, 3.0)
+            y0 = H * hy
+            prof_x = np.clip((xx - x) / wd + 1.0, 0.0, 1.0) * (xx >= x - wd) * (xx <= x + wd)
+            prof_y = np.clip(1.0 - (yy - y0) / ln, 0.0, 1.0) * (yy >= y0)
+            runs = np.maximum(runs, (0.80 * prof_x * prof_y).astype(np.float32))
+    lin = mix(lin, runs, (110, 58, 28))
+    # and come up at its foot, where the floor's wet stood
+    foot = np.clip((yy / H - 0.93) / 0.07, 0.0, 1.0) * 0.60 * np.ones((1, W), np.float32)
+    lin = mix(lin, foot.astype(np.float32), (100, 56, 30))
+    lin = match_mean(lin, DOOR_HERMETIC_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def door_hairline():
+    """Hairline stainless: Metal009 (brushed steel) turned so its grain runs
+    down the sheet, graded to the old canvas, under fine vertical lines (a
+    light and a dark half), the light down it as a brushed sheet takes a
+    ceiling's, the hands' prints at hand height toward the middle and the
+    scuffs at kick height, graded to the old canvas's mean (125.4, 126.6,
+    130.8). Clamp."""
+    W, H, S = 512, 1024, 2.0
+    rng = np.random.default_rng(5501)
+    lin = match_mean(T.to_lin(_door_photo("Metal009", W, H, rot=1)), DOOR_HAIRLINE_TARGET, sat=0.55, warm=0.9)
+    # fine vertical lines, laid alpha-over along the width
+    la = np.zeros(W, np.float32)
+    da = np.zeros(W, np.float32)
+    for _ in range(420):
+        x = rng.uniform(0, W)
+        wd = (0.6 + rng.uniform(0, 1.2)) * S
+        light = rng.uniform() < 0.5
+        a = 0.09 if light else 0.10
+        x0, x1 = int(np.floor(x)), int(np.ceil(x + wd))
+        for i in range(max(0, x0), min(W, x1)):
+            cov = max(0.0, min(i + 1.0, x + wd) - max(float(i), x))
+            if light:
+                la[i] = la[i] + (1 - la[i]) * a * cov
+            else:
+                da[i] = da[i] + (1 - da[i]) * a * cov
+    lin = mix(lin, np.repeat(la[None, :], H, 0), (255, 255, 255))
+    lin = mix(lin, np.repeat(da[None, :], H, 0), (30, 32, 36))
+    # the light down it
+    yy = (np.arange(H, dtype=np.float32) / H)[:, None]
+    lin = mix(lin, np.clip(1.0 - yy / 0.6, 0.0, 1.0) * 0.08 * np.ones((1, W), np.float32), (255, 255, 255))
+    lin = mix(lin, np.clip((yy - 0.6) / 0.4, 0.0, 1.0) * 0.10 * np.ones((1, W), np.float32), (20, 20, 24))
+    # prints, 1.0-1.4 m up, at both edges
+    prints = []
+    for _ in range(26):
+        x = W * rng.uniform(0, 0.25) if rng.uniform() < 0.5 else W * (1.0 - rng.uniform(0, 0.25))
+        y = H * (0.33 + rng.uniform(0, 0.19))
+        r = (4.0 + rng.uniform(0, 7.0)) * S
+        prints.append((x, y, r, r, 0.0, 0.14))
+    lin = mix(lin, _soft_ellipses(H, W, prints), (60, 58, 52))
+    # scuffs at kick height
+    scuffs = []
+    for _ in range(16):
+        x = rng.uniform(0, W)
+        y = H * (0.86 + rng.uniform(0, 0.1))
+        a = 0.06 + rng.uniform(0, 0.10)
+        wd = (8.0 + rng.uniform(0, 30.0)) * S
+        ht = (1.0 + rng.uniform(0, 2.0)) * S
+        scuffs.append((x, y, wd, ht, a))
+
+    def scuff_draw(d, ox, oy):
+        for (x, y, wd, ht, a) in scuffs:
+            d.rectangle([x + ox, y + oy, x + wd + ox, y + ht + oy], fill=int(255 * a))
+    lin = mix(lin, _grey_mask(W, H, scuff_draw, blur=0.5), (40, 40, 40))
+    lin = match_mean(lin, DOOR_HAIRLINE_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def door_lift_panel():
+    """The lift panel's stainless, years on a landing: Metal010 (brushed,
+    streaked steel) turned so its grain runs down, graded to the old canvas,
+    under the old painter's fine broken grain runs, the light down it, the
+    dulled clouds and the wipe's dried runs, the grey bands and prints where
+    hands meet at both edges, the key's thin bright scratches, the foot grimed
+    and kicked, graded to the old canvas's mean (117.6, 118.0, 118.1). Clamp."""
+    W, H, S = 512, 1024, 2.0
+    rng = np.random.default_rng(5601)
+    lin = match_mean(T.to_lin(_door_photo("Metal010", W, H, rot=1)), DOOR_LIFT_PANEL_TARGET, sat=0.25, warm=0.85)
+    # fine broken grain: runs of every length
+    runs = []
+    for _ in range(1600):
+        x = rng.uniform(0, W)
+        y0 = rng.uniform(0, H)
+        ln = H * (0.15 + rng.uniform(0, 0.7))
+        a = 0.03 + rng.uniform(0, 0.035)
+        light = rng.uniform() < 0.5
+        wd = (0.5 + rng.uniform(0, 0.5)) * S
+        runs.append((x, y0 - ln / 2.0, wd, ln, a, light))
+
+    def run_draw(light):
+        def f(d, ox, oy):
+            for (x, y, wd, ln, a, lt) in runs:
+                if lt == light:
+                    d.rectangle([x + ox, y + oy, x + wd + ox, y + ln + oy], fill=int(255 * a))
+        return f
+    lin = mix(lin, _grey_mask(W, H, run_draw(True), blur=0.4), (255, 255, 255))
+    lin = mix(lin, _grey_mask(W, H, run_draw(False), blur=0.4), (28, 30, 32))
+    # the light down it
+    yy = (np.arange(H, dtype=np.float32) / H)[:, None]
+    lin = mix(lin, np.clip(1.0 - yy / 0.6, 0.0, 1.0) * 0.06 * np.ones((1, W), np.float32), (255, 255, 255))
+    lin = mix(lin, np.clip((yy - 0.6) / 0.4, 0.0, 1.0) * 0.10 * np.ones((1, W), np.float32), (20, 20, 24))
+    # dulled in clouds: wiped with a grey rag, never polished
+    clouds = []
+    for _ in range(14):
+        x = rng.uniform(0, W)
+        y = rng.uniform(0, H)
+        r = (30.0 + rng.uniform(0, 70.0)) * S
+        clouds.append((x, y, r, r, 0.0, 0.05 + rng.uniform(0, 0.07)))
+    lin = mix(lin, _soft_ellipses(H, W, clouds), (74, 68, 58))
+    # a wipe's runs, dried down it
+    xx = np.arange(W, dtype=np.float32)[None, :]
+    yv = np.arange(H, dtype=np.float32)[:, None]
+    wipe = np.zeros((H, W), np.float32)
+    for _ in range(7):
+        x = rng.uniform(0, W)
+        y0 = H * (0.15 + rng.uniform(0, 0.45))
+        ln = H * (0.1 + rng.uniform(0, 0.3))
+        wd = (1.5 + rng.uniform(0, 2.5)) * S
+        prof = np.clip((yv - y0) / ln, 0.0, 1.0)
+        tri = np.where(prof < 0.3, prof / 0.3, (1.0 - prof) / 0.7) * (yv <= y0 + ln)
+        box = np.clip((xx - x) / wd + 1.0, 0.0, 1.0) * (xx >= x - wd) * (xx <= x + wd)
+        wipe = np.maximum(wipe, (0.10 * tri * box).astype(np.float32))
+    lin = mix(lin, wipe, (60, 56, 48))
+    # hands at both edges (one is where the doors meet)
+    band = np.zeros((H, W), np.float32)
+    for x0 in (0.0, W * 0.82):
+        prof = np.clip((yv / H - 0.24) / 0.33, 0.0, 1.0)
+        tri = np.where(prof < 0.5, prof / 0.5, (1.0 - prof) / 0.5) * (prof > 0)
+        prof_x = np.clip((xx - x0) / (W * 0.18), 0.0, 1.0) * (xx >= x0) * (xx <= x0 + W * 0.18)
+        band = np.maximum(band, (0.16 * tri * prof_x).astype(np.float32))
+    lin = mix(lin, band, (58, 54, 48))
+    prints = []
+    for _ in range(34):
+        x = W * rng.uniform(0, 0.2) if rng.uniform() < 0.5 else W * (1.0 - rng.uniform(0, 0.2))
+        y = H * (0.28 + rng.uniform(0, 0.26))
+        r = (4.0 + rng.uniform(0, 8.0)) * S
+        prints.append((x, y, r, r, 0.0, 0.22))
+    lin = mix(lin, _soft_ellipses(H, W, prints), (52, 48, 42))
+    # keyed: thin bright scratches through the grain, waist to chest
+    keys = []
+    for _ in range(14):
+        x = rng.uniform(0, W)
+        y = H * (0.3 + rng.uniform(0, 0.35))
+        dx = (12.0 + rng.uniform(0, 50.0)) * S
+        dy = (rng.uniform() - 0.5) * 18.0 * S
+        a = 0.18 + rng.uniform(0, 0.2)
+        keys.append((x, y, x + dx, y + dy, a))
+
+    def key_draw(d, ox, oy):
+        for (x0, y0, x1, y1, a) in keys:
+            d.line([(x0 + ox, y0 + oy), (x1 + ox, y1 + oy)], fill=int(255 * a), width=int(0.8 * S))
+    lin = mix(lin, _grey_mask(W, H, key_draw, blur=0.4), (214, 214, 208))
+    # the foot grimed, and kicked
+    g1 = (np.clip((yv / H - 0.88) / 0.084, 0.0, 1.0) * 0.30 * np.ones((1, W), np.float32)).astype(np.float32)
+    lin = mix(lin, g1, (54, 46, 36))
+    g2 = (np.clip((yv / H - 0.964) / 0.036, 0.0, 1.0) * 0.36 * np.ones((1, W), np.float32)).astype(np.float32)
+    lin = mix(lin, g2, (40, 34, 26))
+    kicks = []
+    for _ in range(22):
+        x = rng.uniform(0, W)
+        y = H * (0.84 + rng.uniform(0, 0.14))
+        a = 0.08 + rng.uniform(0, 0.14)
+        wd = (8.0 + rng.uniform(0, 34.0)) * S
+        ht = (1.0 + rng.uniform(0, 2.5)) * S
+        kicks.append((x, y, wd, ht, a))
+
+    def kick_draw(d, ox, oy):
+        for (x, y, wd, ht, a) in kicks:
+            d.rectangle([x + ox, y + oy, x + wd + ox, y + ht + oy], fill=int(255 * a))
+    lin = mix(lin, _grey_mask(W, H, kick_draw, blur=0.5), (34, 32, 30))
+    lin = match_mean(lin, DOOR_LIFT_PANEL_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def door_interior():
+    """The interior door's painted hardboard under its paint's colour:
+    Plastic013B (scratched white plastic) with its scratches toned to a
+    paint's level, graded to the old canvas, under the old painter's faint
+    pressed grain, the yellowing toward the top, the grime round the knob and
+    up the latch edge, the latch edge chipped and the foot scuffed, graded to
+    the old canvas's mean (231.7, 228.6, 221.3). Clamp."""
+    W, H, S = 512, 1024, 2.0
+    rng = np.random.default_rng(5701)
+    img = np.clip(T.resize(T.delight(T.load(ambientcg("Plastic013B", "Color")), 140.0, 1.0), W, H), 0.0, 1.0)
+    m = img.reshape(-1, 3).mean(0)
+    img = np.clip(m + (img - m) * 0.62, 0.0, 1.0)
+    lin = match_mean(T.to_lin(img), DOOR_INTERIOR_TARGET, sat=0.8, warm=0.8)
+    # the faint grain pressed into the hardboard
+    lines = []
+    for _ in range(60):
+        x = rng.uniform(0, W)
+        a = 0.03 + rng.uniform(0, 0.05)
+        wd = (0.6 + rng.uniform(0, 1.0)) * S
+        pts = [(x, 0.0)]
+        y = 0.0
+        while y < H:
+            y += 32.0 * S
+            x += (rng.uniform() * 1.4 - 0.7) * S
+            pts.append((x, y))
+        lines.append((pts, a, wd))
+
+    def grain_draw(d, ox, oy):
+        for (pts, a, wd) in lines:
+            d.line([(px + ox, py + oy) for (px, py) in pts], fill=int(255 * a), width=int(round(wd)))
+    lin = mix(lin, _grey_mask(W, H, grain_draw, blur=0.5), (120, 110, 95))
+    # the paint a little yellower toward the top
+    yy = (np.arange(H, dtype=np.float32) / H)[:, None]
+    lin = mix(lin, np.clip(1.0 - yy, 0.0, 1.0) * 0.10 * np.ones((1, W), np.float32), (220, 190, 120))
+    # grime round the knob and up the latch edge
+    lin = mix(lin, _soft_ellipses(H, W, [(0.93 * W, 0.55 * H, 0.20 * W, 0.20 * W, 0.0, 0.42), (0.88 * W, 0.45 * H, 0.14 * W, 0.14 * W, 0.0, 0.22)]), (70, 60, 48))
+    chips = []
+    for _ in range(10):
+        x = W * (0.965 + rng.uniform(0, 0.03))
+        y = H * (0.3 + rng.uniform(0, 0.4))
+        rx = (0.8 + rng.uniform(0, 1.4)) * S
+        ry = (1.0 + rng.uniform(0, 2.5)) * S
+        chips.append((x, y, rx, ry))
+
+    def chip_draw(d, ox, oy):
+        for (x, y, rx, ry) in chips:
+            d.ellipse([x - rx + ox, y - ry + oy, x + rx + ox, y + ry + oy], fill=255)
+    lin = mix(lin, _grey_mask(W, H, chip_draw, blur=0.4) * 0.8, (150, 140, 120))
+    # the foot, scuffed by feet and a vacuum's head
+    foot = np.clip((yy - 0.9) / 0.1, 0.0, 1.0) * 0.30 * np.ones((1, W), np.float32)
+    lin = mix(lin, foot.astype(np.float32), (60, 54, 46))
+    lin = match_mean(lin, DOOR_INTERIOR_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def door_thermo():
+    """Moulded thermoplastic, a little yellowed: Plastic010 (smooth white
+    plastic) graded to the old canvas, under the old painter's fine speckle
+    and the years' yellowing at top and bottom, graded to the old canvas's
+    mean (196.9, 188.5, 170.0). Clamp."""
+    W = H = 256
+    S = 2.0
+    rng = np.random.default_rng(5801)
+    lin = match_mean(T.to_lin(_door_photo("Plastic010", W, H, sigma=100.0)), DOOR_THERMO_TARGET, sat=0.30, warm=1.0)
+    specks = []
+    for _ in range(700):
+        x = rng.uniform(0, W)
+        y = rng.uniform(0, H)
+        light = rng.uniform() < 0.5
+        specks.append((x, y, light))
+
+    def speck_draw(light):
+        def f(d, ox, oy):
+            for (x, y, lt) in specks:
+                if lt == light:
+                    d.rectangle([x + ox, y + oy, x + S + ox, y + S + oy], fill=int(255 * 0.08))
+        return f
+    lin = mix(lin, _grey_mask(W, H, speck_draw(True)), (255, 250, 240))
+    lin = mix(lin, _grey_mask(W, H, speck_draw(False)), (96, 88, 70))
+    yy = (np.arange(H, dtype=np.float32) / H)[:, None]
+    top = np.clip(1.0 - yy / 0.5, 0.0, 1.0) * 0.10
+    bot = np.clip((yy - 0.5) / 0.5, 0.0, 1.0) * 0.14
+    lin = mix(lin, ((top + bot) * np.ones((1, W), np.float32)).astype(np.float32), (150, 120, 60))
+    lin = match_mean(lin, DOOR_THERMO_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def door_spray():
+    """Sprayed aluminium's orange peel: Metal032 (smooth blue-grey steel)
+    graded to the old canvas, under the old painter's soft mottle and the
+    gun's speckle, graded to the old canvas's mean (152.5, 151.4, 147.3).
+    Clamp."""
+    W = H = 256
+    S = 2.0
+    rng = np.random.default_rng(5901)
+    lin = match_mean(T.to_lin(_door_photo("Metal032", W, H, sigma=120.0, contrast=0.9)), DOOR_SPRAY_TARGET, sat=0.18, warm=0.85)
+    blots = []
+    for _ in range(26):
+        x = rng.uniform(0, W)
+        y = rng.uniform(0, H)
+        r = (4.0 + rng.uniform(0, 9.0)) * S
+        a = 0.07 + rng.uniform(0, 0.08)
+        ry = r * (0.7 + rng.uniform(0, 0.5))
+        blots.append((x, y, r, ry, a))
+
+    def blot_draw(d, ox, oy):
+        for (x, y, r, ry, a) in blots:
+            d.ellipse([x - r + ox, y - ry + oy, x + r + ox, y + ry + oy], fill=int(255 * a))
+    lin = mix(lin, _grey_mask(W, H, blot_draw, blur=0.5), (70, 68, 64))
+    specks = []
+    for _ in range(500):
+        x = rng.uniform(0, W)
+        y = rng.uniform(0, H)
+        light = rng.uniform() < 0.5
+        specks.append((x, y, light))
+
+    def speck_draw(light):
+        def f(d, ox, oy):
+            for (x, y, lt) in specks:
+                if lt == light:
+                    d.rectangle([x + ox, y + oy, x + S + ox, y + S + oy], fill=255)
+        return f
+    lin = mix(lin, _grey_mask(W, H, speck_draw(True)) * 0.06, (230, 228, 222))
+    lin = mix(lin, _grey_mask(W, H, speck_draw(False)) * 0.08, (60, 58, 54))
+    lin = match_mean(lin, DOOR_SPRAY_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
 SHARED_TEXTURES = {
     "painted_steel": painted_steel,
     "work_wood": work_wood,
@@ -1730,6 +2326,20 @@ SHARED_TEXTURES = {
     "corrugated_kraft": corrugated_kraft,
 }
 TEXTURES.update(SHARED_TEXTURES)
+
+DOOR_TEXTURES = {
+    "door_veneer": door_veneer,
+    "door_frame": door_frame,
+    "door_enamel_push": door_enamel_push,
+    "door_enamel_pull": door_enamel_pull,
+    "door_hermetic": door_hermetic,
+    "door_hairline": door_hairline,
+    "door_lift_panel": door_lift_panel,
+    "door_interior": door_interior,
+    "door_thermo": door_thermo,
+    "door_spray": door_spray,
+}
+TEXTURES.update(DOOR_TEXTURES)
 
 
 def pictures():

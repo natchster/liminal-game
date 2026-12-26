@@ -2020,6 +2020,28 @@
         "test:game/textures": true,
         "test:backrooms/structure": true
       }
+    },
+    {
+      "checks": [
+        "shots:4242_L1_spawn",
+        "shots:4242_L3_works",
+        "shots:shaft_eyes",
+        "test:game/textures",
+        "test:backrooms/structure"
+      ],
+      "id": "materials/doors",
+      "kind": "system",
+      "last_checked": "2026-12-26",
+      "last_human_review": null,
+      "name": "the doors' painted surfaces remade from photographs and procedural work (10 images: door_veneer 512 x 1024, door_frame, door_enamel_push and door_enamel_pull, door_hermetic, door_hairline, door_lift_panel and door_interior 512 x 1024, door_thermo and door_spray 256 x 256)",
+      "notes": "CC0 references: Poly Haven red_oak_veneer (the exit door's leaf door_veneer: turned so the grain runs up the leaf, three slip-matched leaves, open pores, the lacquer deeper at the foot, hands and feet wear), ambientCG Metal032 (the pressed-steel frame door_frame warm grey enamel, the steel doors' blue-grey enamel door_enamel_push and door_enamel_pull mirrored for the pulling side, and sprayed aluminium's orange peel door_spray), Metal033 (the shelter door door_hermetic grey-green over red-brown primer, worn edge chips, hub wear, hinge rust runs), Metal009 (hairline stainless door_hairline turned, under fine vertical lines, prints and scuffs), Metal010 (the lift panel door_lift_panel turned, under broken grain runs, wipe runs, key scratches and foot grime), Plastic013B (the interior door's painted hardboard door_interior) and Plastic010 (the thermostat door_thermo); assets/src/textures/build.py _door_photo, door_veneer, door_frame, _door_enamel, door_hermetic, door_hairline, door_lift_panel, door_interior, door_thermo, door_spray; docs/research/room-material-remake.md; means matched to the old canvases (within 0.1 sRGB level); the eight door faces 512 x 1024 (twice the old 256 x 512) and the thermostat and closer 256 x 256 (twice the old 128); clamped 4:4:4 JPEG q90. Decoded once lazily (photo::door_veneer_tex, door_frame_tex, door_enamel_push_tex, door_enamel_pull_tex, door_hermetic_tex, door_hairline_tex, door_lift_panel_tex, door_interior_tex, door_thermo_tex, door_spray_tex); the ten canvas painters removed from core_props/doors.rs (the exit sign's face and the spill under the Works' door stay canvases), no seeded or native draw shifted. Golden shots re-accepted with the reason in crates/backrooms/tests/golden/ACCEPTED.md (6 frames along door pixels: 4242_L1_spawn mean 0.0018, 4242_L1_well 0.0015, 4242_L2_spawn 0.0002, 4242_L3_works 0.0006, shaft_eyes 0.0053, way_in_mid 0.0005; 71 shots match, look anchors hold); test:game/textures (sizes, clamp, sRGB, anisotropy 4, contact sheet); the core_props reference fixtures re-recorded (only map width and height: 36 builders maps 256 -> 512, 46 head maps (29 256 -> 512, 17 128 -> 256), 30 tail maps 256 -> 512); the visual playtest of seed 4242 levels 1-3 and seed 7 level 5 recorded in docs/research/playtests/visual/2026-12-26-doors.md (every detector count identical to stage 4's tour); cargo xtask bench all steps within budget and reported no slowdown in the history (7 L5 build 484.06 ms of 600, first frame 45.14 ms of 100, worst gpu_p99 5.07 ms of 6; creature pack 2.87 / 3.91; replays 22.90 us; the way in 6.47 / 8.06), the earlier 7 L5 first_frame step at 1313b729+ remains in perf/history.csv (pre-existing, from the renderer swap, not this change); cargo xtask range --look holds; no person has played it yet; blind A/B pairs pending.",
+      "passes": {
+        "shots:4242_L1_spawn": true,
+        "shots:4242_L3_works": true,
+        "shots:shaft_eyes": true,
+        "test:game/textures": true,
+        "test:backrooms/structure": true
+      }
     }
   ]
 }

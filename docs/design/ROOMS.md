@@ -61,7 +61,17 @@ above them (levels 1–3) went through the same for its surfaces in
   dark or warm grout bed with glaze pits, mould, algae, limescale, puddle
   stains and the "3 FT" stencil; the cardboard boxes' board
   (`textures::corrugated_kraft`, Cardboard004) carries its flute ribs,
-  tape ghost, scuffs and foot grime.
+  tape ghost, scuffs and foot grime. The doors follow the same way
+  (`photo::door_veneer_tex`, `door_frame_tex`, `door_enamel_push_tex`,
+  `door_enamel_pull_tex`, `door_hermetic_tex`, `door_hairline_tex`,
+  `door_lift_panel_tex`, `door_interior_tex`, `door_thermo_tex`,
+  `door_spray_tex`): Poly Haven's plain-sliced red oak turned up the leaf
+  under the exit door's lacquer, pores and hand wear, Metal032's smooth
+  steel under the steel doors' grey enamel, the frame's warm grey and the
+  closer's sprayed aluminium, Metal033's under the shelter door's
+  grey-green enamel and rust runs, Metal009's and Metal010's brushed grain
+  under hairline stainless and the lift panels, Plastic013B under the
+  interior door's paint and Plastic010 under the sign housing.
 - **Each change is kept only where a blind review prefers it** (both
   orders, a fresh reviewer), with light from the light map and no lamp
   cones, and no texture read in a global shader patch without its cost

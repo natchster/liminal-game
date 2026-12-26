@@ -25,7 +25,12 @@
 //! `textures::murky_water`, `textures::corrugated_kraft`); the pool room's
 //! tiled bottom, walls and curb are photographs laid on the old canvases'
 //! grids (`POOL_BOTTOM`, `POOL_WALL`, `POOL_CURB`, decoded per pool room by
-//! `pool_bottom_tex`, `pool_wall_tex`, `pool_curb_tex`).
+//! `pool_bottom_tex`, `pool_wall_tex`, `pool_curb_tex`); the doors'
+//! painted surfaces — the exit door's red oak, the frame, the steel doors'
+//! enamel, the shelter door, hairline stainless, the lift panel, the
+//! interior door, the exit sign's thermoplastic and the closer's sprayed
+//! aluminium — are photographs under their canvases' wear (`DOOR_*`, decoded
+//! once a thread by `core_props::doors`).
 //!
 //! The JPEGs in `crates/game/assets/textures/` are built by
 //! `assets/src/textures/build.py` from the CC0 photographs it lists (their
@@ -207,6 +212,45 @@ static POOL_CURB: &[u8] = texture!("pool_curb.jpg");
 /// (ambientCG Cardboard004) under the flute's ribs, the ghost of torn tape's
 /// glue, scuffs and the foot's grime
 static CORRUGATED_KRAFT: &[u8] = texture!("corrugated_kraft.jpg");
+/// The exit door's red oak veneer (`core_props::doors`), 512 x 1024,
+/// clamped: a CC0 photograph (Poly Haven red_oak_veneer) turned so its grain
+/// runs up the leaf, under the three leaves' joints, the open pores, the
+/// lacquer and the hands' wear
+static DOOR_VENEER: &[u8] = texture!("door_veneer.jpg");
+/// The pressed-steel door frame's warm grey enamel, 512 x 1024, clamped: a
+/// CC0 photograph (ambientCG Metal032) under the blotches, the strike's
+/// chips and the jambs' rust
+static DOOR_FRAME: &[u8] = texture!("door_frame.jpg");
+/// The hollow-metal door's grey enamel, push side, 512 x 1024, clamped: a
+/// CC0 photograph (ambientCG Metal032) under the blotches, the hands' grime
+/// round the lock, the chips, the foot's rust and the cart's dent
+static DOOR_ENAMEL_PUSH: &[u8] = texture!("door_enamel_push.jpg");
+/// The hollow-metal door's grey enamel, pull side (the lock on the left),
+/// 512 x 1024, clamped: the same recipe mirrored
+static DOOR_ENAMEL_PULL: &[u8] = texture!("door_enamel_pull.jpg");
+/// The shelter door's grey-green enamel, 512 x 1024, clamped: a CC0
+/// photograph (ambientCG Metal033) under the coats' mottling, the worn
+/// edges, the hub's wear, the hinges' rust runs and the rust at its foot
+static DOOR_HERMETIC: &[u8] = texture!("door_hermetic.jpg");
+/// Hairline stainless for the levers, kick plates and wheels, 512 x 1024,
+/// clamped: a CC0 photograph (ambientCG Metal009) turned so its grain runs
+/// down, under fine vertical lines, prints and scuffs
+static DOOR_HAIRLINE: &[u8] = texture!("door_hairline.jpg");
+/// The lift panel's stainless, 512 x 1024, clamped: a CC0 photograph
+/// (ambientCG Metal010) turned so its grain runs down, under broken grain
+/// runs, clouds, wipes, hands, key scratches and a grimed foot
+static DOOR_LIFT_PANEL: &[u8] = texture!("door_lift_panel.jpg");
+/// The interior door's painted hardboard under its paint's colour, 512 x
+/// 1024, clamped: a CC0 photograph (ambientCG Plastic013B) under the
+/// hardboard's pressed grain, the knob's grime and the foot's scuffs
+static DOOR_INTERIOR: &[u8] = texture!("door_interior.jpg");
+/// The exit sign's moulded thermoplastic, 256 px square, clamped: a CC0
+/// photograph (ambientCG Plastic010) under fine specks and the years'
+/// yellowing
+static DOOR_THERMO: &[u8] = texture!("door_thermo.jpg");
+/// The closer's sprayed aluminium, 256 px square, clamped: a CC0 photograph
+/// (ambientCG Metal032) under soft mottle and the gun's speckle
+static DOOR_SPRAY: &[u8] = texture!("door_spray.jpg");
 
 /// A shared material's image: sRGB, anisotropy 4, repeating or clamped
 /// to match the canvas it replaced
@@ -244,6 +288,56 @@ pub fn murky_water_tex() -> Tex {
 /// The shared corrugated kraft board (`textures::corrugated_kraft`), clamped
 pub fn corrugated_kraft_tex() -> Tex {
     shared_tex(CORRUGATED_KRAFT, "corrugated_kraft.jpg", false)
+}
+
+/// The exit door's red oak veneer (`core_props::doors`), clamped
+pub fn door_veneer_tex() -> Tex {
+    shared_tex(DOOR_VENEER, "door_veneer.jpg", false)
+}
+
+/// The pressed-steel door frame's enamel, clamped
+pub fn door_frame_tex() -> Tex {
+    shared_tex(DOOR_FRAME, "door_frame.jpg", false)
+}
+
+/// The steel door's enamel, push side, clamped
+pub fn door_enamel_push_tex() -> Tex {
+    shared_tex(DOOR_ENAMEL_PUSH, "door_enamel_push.jpg", false)
+}
+
+/// The steel door's enamel, pull side, clamped
+pub fn door_enamel_pull_tex() -> Tex {
+    shared_tex(DOOR_ENAMEL_PULL, "door_enamel_pull.jpg", false)
+}
+
+/// The shelter door's enamel, clamped
+pub fn door_hermetic_tex() -> Tex {
+    shared_tex(DOOR_HERMETIC, "door_hermetic.jpg", false)
+}
+
+/// Hairline stainless, clamped
+pub fn door_hairline_tex() -> Tex {
+    shared_tex(DOOR_HAIRLINE, "door_hairline.jpg", false)
+}
+
+/// The lift panel's stainless, clamped
+pub fn door_lift_panel_tex() -> Tex {
+    shared_tex(DOOR_LIFT_PANEL, "door_lift_panel.jpg", false)
+}
+
+/// The interior door's painted hardboard, clamped
+pub fn door_interior_tex() -> Tex {
+    shared_tex(DOOR_INTERIOR, "door_interior.jpg", false)
+}
+
+/// The exit sign's thermoplastic, clamped
+pub fn door_thermo_tex() -> Tex {
+    shared_tex(DOOR_THERMO, "door_thermo.jpg", false)
+}
+
+/// The closer's sprayed aluminium, clamped
+pub fn door_spray_tex() -> Tex {
+    shared_tex(DOOR_SPRAY, "door_spray.jpg", false)
 }
 
 /// The pool room's tiled bottom (`core_props::tail::tail_pool_room`), repeating
