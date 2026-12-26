@@ -12,10 +12,8 @@ use engine::geometry::cylinder_geometry;
 use engine::gfx::scene::{Light, Material, Mesh, ParticleSystem};
 use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
 use engine::math::Mat4;
-use engine_demo::kit::{
-    cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_y, rot_z, translate, v3,
-};
-use engine_demo::textures::{photo_mat, tex_mat};
+use engine_demo::kit::{cam, child, f3, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_y, translate, v3};
+use engine_demo::textures::{photo_mat, tex_mat, twotone_mat};
 use game::core_props::blast_door::BlastDoor;
 use game::core_props::vending::model as vm;
 use std::f64::consts::TAU;
