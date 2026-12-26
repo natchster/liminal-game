@@ -119,10 +119,10 @@ pub struct Shot {
 pub const SHOTS: [Shot; 8] = [
     Shot {
         name: "pool_wide",
-        note: "the hall from the door side: the basin diagonal, the columns, three skylights and their shafts",
-        eye: [7.9, 1.65, 6.1],
-        target: [-2.6, 0.4, -2.6],
-        fov: 62.0,
+        note: "the hall from the door side, low: the water across the frame, the columns, three skylights and their shafts",
+        eye: [5.6, 1.15, 4.4],
+        target: [-2.6, -0.1, -1.8],
+        fov: 64.0,
     },
     Shot {
         name: "pool_stair",
@@ -664,6 +664,10 @@ pub fn build(seed: u64) -> Set {
     c.bx([0.012, 0.1, (hz1 - hz0) as f32], &grime, translate(hx0 + 0.006, 0.05, (hz0 + hz1) * 0.5));
     c.bx([0.012, 0.1, (hz1 - hz0) as f32], &grime, translate(hx1 - 0.006, 0.05, (hz0 + hz1) * 0.5));
 
+    // the water's bounce: a dim turquoise light low over the middle of the basin,
+    // so the columns' feet and the walls near the water take its colour
+    c.light(Light::point(v3(-1.0, 0.35, -0.5), [0.45, 0.95, 0.9], 1.6, 7.0));
+
     // the columns, two rows on the deck and two in the water
     for (x, z, floor) in COLUMNS {
         let wet_column = paint("wet_column", [176, 192, 190], 0.16, 0.0);
@@ -731,9 +735,9 @@ pub fn build(seed: u64) -> Set {
     // the way out with its tube; the trash can; the mop bucket; the sign; the drains; the ladder; the duck
     let tube_levels: Vec<Arc<Material>> = [0.6f32, 1.6, 2.8, 4.2, 5.6].iter().map(|s| glow("tube", [214, 236, 228], *s)).collect();
     let (tube, tube_light) = exit(&mut c, 6.0, hz0 + 0.07, 0.0, &tube_levels[4]);
-    // two steady tubes on the ceiling: over the stair's corner, over the near deck
+    // four steady tubes on the ceiling: the stair's corner, the near deck, two over the back deck
     let steady = glow("tube_steady", [214, 236, 228], 3.5);
-    for (fx, fz, fyaw) in [(-7.4, 1.0, 90.0), (-0.6, 5.6, 0.0)] {
+    for (fx, fz, fyaw) in [(-7.4, 1.0, 90.0), (-0.6, 5.6, 0.0), (-2.0, -5.6, 0.0), (4.0, -5.6, 0.0)] {
         let fb = pose(fx, H - 0.14, fz, fyaw);
         c.bx([1.3, 0.08, 0.16], &paint("tube_housing", [214, 214, 208], 0.5, 0.1), fb);
         c.bx([1.2, 0.04, 0.06], &steady, child(&fb, translate(0.0, -0.05, 0.0)));
@@ -767,7 +771,7 @@ pub fn build(seed: u64) -> Set {
 
     let environment = Environment {
         ambient_sky: [0.40, 0.46, 0.52],
-        ambient_ground: [0.38, 0.40, 0.40],
+        ambient_ground: [0.56, 0.58, 0.58],
         ambient_intensity: 0.15,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.26, 0.30, 0.32],
@@ -786,7 +790,7 @@ pub fn build(seed: u64) -> Set {
         contrast: 1.06,
         saturation: 1.02,
         temperature: -0.03,
-        ssr_intensity: 4.0,
+        ssr_intensity: 5.5,
         ssao_radius: 0.6,
         ssao_intensity: 1.3,
     };

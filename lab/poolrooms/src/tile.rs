@@ -118,6 +118,7 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
             let bright = 1.0 + r.signed(spec.variation as f64) as f32;
             let hue = r.signed(spec.hue as f64) as f32;
             let (tilt_x, tilt_y) = (r.signed(spec.lippage) as f32, r.signed(spec.lippage) as f32);
+            let gloss_tile = r.signed(0.09) as f32; // each glaze a little duller or brighter than its neighbours
             let joint = r.range(0.8, 1.35) as f32;
             let streak = (r.f() < spec.stains as f64).then(|| (r.range(0.1, 0.9), r.range(0.06, 0.22), r.range(0.72, 0.86) as f32));
             let blotch = (r.f() < spec.blotches as f64)
@@ -199,6 +200,7 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     // roughness: the glaze a third of the material's, mottled; mop strokes dried
                     // into it; a damp patch rougher; the grout matte; a chip matte
                     let mut gl = (if spec.mopped { 0.48 } else { 0.34 })
+                        + gloss_tile * (1.0 - g)
                         + (hash(px as u64, py as u64, seed ^ 13) - 0.5) as f32 * 0.1
                         + vnoise(px as f64, py as f64, 90.0, seed ^ 17) as f32 * 0.08
                         + damp * 0.08;
@@ -310,7 +312,7 @@ pub fn water_body(seed: u64) -> Surface {
             let (sx, sy) = ((x as f64 + wobble(seed ^ 0xb0)).rem_euclid(WN as f64), (y as f64 + wobble(seed ^ 0xb2)).rem_euclid(WN as f64));
             let tone = (hash((sx / 32.0) as u64, (sy / 32.0) as u64, seed ^ 0xb4) - 0.5) * 0.1;
             let edge = (sx.rem_euclid(32.0)).min(32.0 - sx.rem_euclid(32.0)).min(sy.rem_euclid(32.0)).min(32.0 - sy.rem_euclid(32.0));
-            let grout = if edge < 1.5 { 0.62 + 0.3 * deepness } else { 1.0 };
+            let grout = if edge < 1.5 { 0.55 + 0.3 * deepness } else { 1.0 };
             let k = (0.3 + tone * 4.0 + (hash((sx / 8.0) as u64, (sy / 8.0) as u64, seed ^ 0xb5) - 0.5) * 0.16).clamp(0.0, 1.0);
             let i = (y * WN + x) * 4;
             for c in 0..3 {
@@ -330,7 +332,7 @@ pub fn water_body(seed: u64) -> Surface {
         base: texture(base, true, WN, WN),
         normal: texture(normal, false, WN, WN),
         orm: texture(orm, false, WN, WN),
-        roughness: 0.5,
+        roughness: 0.36,
         metallic: 0.0,
         normal_scale: 1.0,
     }
@@ -375,9 +377,9 @@ pub fn caustics(body: &Surface, phase: usize, seed: u64) -> Arc<Texture> {
                 web += (1.0 - ((f2 - f1) / width).clamp(0.0, 1.0)).dpowi(4) * weight;
             }
             let i = (y * WN + x) * 4;
-            let w = (web * 0.55).clamp(0.0, 1.0);
+            let w = (web * 0.7).clamp(0.0, 1.0);
             for c in 0..3 {
-                out[i + c] = (out[i + c] as f64 + (210.0 - out[i + c] as f64) * w) as u8;
+                out[i + c] = (out[i + c] as f64 + (236.0 - out[i + c] as f64) * w) as u8;
             }
         }
     }

@@ -176,9 +176,10 @@ those measurements: the tile-to-tile brightness spread is 2.8 per cent, the
 per-tile tilt a standard deviation of 0.55° and at most 1.1°, the glaze's
 roughness 0.39 against the grout's 0.69, the grout dirtied patchily over
 centimetres, damp patches and mop strokes dried into the deck's roughness,
-chips with the matte bisque showing; the waterline's scum is 2–4 cm tall,
-broken where the tile was wiped, the limescale thins over 30 cm above it in
-runs. The water's bottom is the basin's grid seen through a surface that
+chips with the matte bisque showing, each glaze a little duller or brighter
+than its neighbours (a per-tile gloss of 0.35, spread 0.06); the waterline's
+scum is 2–4 cm tall, broken where the tile was wiped, the limescale thins
+over 30 cm above it in runs. The water's bottom is the basin's grid seen through a surface that
 bends it, more where it is deep, and three webs of focused light on the
 edges of a jittered lattice, drifting a phase at a time.
 
@@ -196,6 +197,22 @@ water, a pale chalky band just above it, matte, desaturated: a tide mark").
 What is still open: the basin walls stand in shade, so their waterline shows
 only where the sun reaches; the chalky band's contrast against aqua tile is
 mild under ambient light; the caustic web repeats over 4.8 m.
+
+**The photograph test.** The vision pass, asked to judge the stills as a
+photograph of a real abandoned bath on a scale of ten, gives the wide shot a
+5 after this sitting (a 4 before the camera was lowered to 1.15 m so the
+water fills the frame): "the scale, composition and liminal mood are right;
+inspection kills it." What it asks for and the engine has: per-tile gloss
+(the signature of glazed ceramic — in the ORM now), the water's bounce (a dim
+turquoise light low over the basin, on the columns' feet), four tubes on the
+ceiling so the back half is lit, the hemisphere's ground term raised so the
+ceiling is not murky. What it asks for and the engine has not: refraction
+through the water (its surface is opaque; the bottom is painted into the base
+map, bent by hand), caustics thrown on the walls, reflections of the columns
+on the surface at these angles (screen-space reflections are faint), hard
+shadow edges, colour bounce, grain. The tile maps repeat every 1.2 m, which
+a close shot shows. Those are the next sitting's work, in the engine or in a
+larger map.
 
 **What the engine gives, and what it does not** (learned over eight rounds of
 reading the contact sheet, 2026-12-26): a place with white tile and a bright
