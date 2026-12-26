@@ -1,0 +1,774 @@
+//! The Poolrooms: a public bath's main hall, left to itself. White glazed
+//! tile to the ceiling in a grid of fifteen centimetres; a basin of
+//! turquoise water sunk into the deck, a wide stair of three treads into it
+//! at one end and a steel ladder at the other; square columns in two rows,
+//! two of them standing in the water; a coffered ceiling with three
+//! skylights whose shafts cross the humid air; and the way out: an exit door
+//! under a tired fluorescent tube, and a dark corridor beyond the far
+//! columns. A mop bucket, a wet floor sign, two drains, a rubber duck:
+//! somebody was here.
+//!
+//! Who used it: a municipal bath in the Building's lower floors, closed long
+//! enough for the water to have found its level and the air its humidity.
+//! What the camera looks at: the water under the skylights (wide, low, from
+//! the stair), the columns and the corridor (the hall's depth), the way out.
+//! What moves: dust in the shafts, haze over the water, the water's ripples,
+//! the tube's flicker, the duck's bob; nothing in step.
+//!
+//! Built by the `make-set` skill on nanolize's method (`.claude/skills/make-set/SKILL.md`):
+//! one table of shots, one factory a family of things, every moving thing a
+//! function of `time` and the seed. The fault to avoid is the toy-like one:
+//! everything too tidy, too clean, too evenly lit, nothing moving.
+
+use crate::tile::{TileSpec, tile, water};
+use engine::dmath::DMath;
+use engine::gfx::scene::{Light, Material, Mesh, MeshVertex, ParticleSystem};
+use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
+use engine::math::Mat4;
+use engine_demo::kit::{cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_z, translate, v3};
+use engine_demo::meshes::{Props, box_mesh, face, face_at};
+use engine_demo::textures::{Surface, Surfaces, tex_mat};
+use std::f64::consts::TAU;
+use std::sync::Arc;
+
+/// The hall: x0, x1, z0, z1 and its height.
+pub const HALL: (f64, f64, f64, f64) = (-9.0, 9.0, -7.0, 7.0);
+pub const H: f64 = 4.6;
+/// The basin: x0, x1, z0, z1; its floor and the water's level.
+pub const POOL: (f64, f64, f64, f64) = (-5.0, 3.0, -3.5, 2.5);
+pub const BASIN: f64 = -1.5;
+pub const WATER_Y: f64 = -0.22;
+/// The stair's three treads: (where the tread begins in x, its top), 0.35 m going each.
+const TREADS: [(f64, f64); 3] = [(-5.0, -0.3), (-4.65, -0.6), (-4.3, -0.9)];
+/// Where the stair ends and the basin's floor begins.
+const STAIR_END: f64 = -3.95;
+/// The columns: (x, z, the floor they stand on): four on the deck, two in the water.
+const COLUMNS: [(f64, f64, f64); 6] =
+    [(-6.6, -4.6, 0.0), (-6.6, 3.6, 0.0), (4.6, -4.6, 0.0), (4.6, 3.6, 0.0), (-1.5, -1.4, BASIN), (-1.5, 1.6, BASIN)];
+/// The skylights: (centre x, centre z, half width, half length).
+const SKYLIGHTS: [(f64, f64, f64, f64); 3] = [(-4.05, -0.5, 1.0, 1.7), (1.55, -0.5, 1.0, 1.7), (6.9, -0.5, 1.0, 1.7)];
+/// The corridor out of the back wall: x0, x1, its height and how far it goes.
+pub const CORRIDOR: (f64, f64, f64, f64) = (-5.2, -2.8, 2.7, 3.0);
+
+/// One view of the set: where a person stands and what the view is about.
+pub struct Shot {
+    pub name: &'static str,
+    pub note: &'static str,
+    pub eye: [f64; 3],
+    pub target: [f64; 3],
+    pub fov: f64,
+}
+
+pub const SHOTS: [Shot; 7] = [
+    Shot {
+        name: "pool_wide",
+        note: "the hall from the door side: the basin diagonal, the columns, three skylights and their shafts",
+        eye: [7.9, 1.65, 6.1],
+        target: [-2.6, 0.4, -2.6],
+        fov: 62.0,
+    },
+    Shot {
+        name: "pool_stair",
+        note: "the stair into the water, the wet floor sign, the coping and the wet ring",
+        eye: [-7.2, 1.4, 2.4],
+        target: [-4.4, -0.35, -0.4],
+        fov: 54.0,
+    },
+    Shot {
+        name: "pool_water",
+        note: "low over the deck across the water: the columns and skylights in its ripples",
+        eye: [4.6, 0.72, 3.9],
+        target: [-2.4, -0.15, -1.8],
+        fov: 50.0,
+    },
+    Shot {
+        name: "pool_ladder",
+        note: "the ladder at the deep end, the waterline stain on the basin wall",
+        eye: [4.9, 1.15, -0.6],
+        target: [2.92, -0.25, 0.35],
+        fov: 46.0,
+    },
+    Shot {
+        name: "pool_door",
+        note: "the way out: exit door and sign under the fluorescent tube, a trash can",
+        eye: [5.3, 1.6, -2.2],
+        target: [6.0, 1.5, -6.9],
+        fov: 54.0,
+    },
+    Shot {
+        name: "pool_corridor",
+        note: "past the water column to the dark corridor in the back wall",
+        eye: [-1.9, 1.6, 4.4],
+        target: [-4.0, 1.3, -7.0],
+        fov: 56.0,
+    },
+    Shot {
+        name: "pool_ceiling",
+        note: "up at the coffers and the skylights, their shafts crossing the haze",
+        eye: [1.0, 1.55, 4.4],
+        target: [-0.6, 4.5, -1.6],
+        fov: 72.0,
+    },
+];
+
+/// The built set: its scene, what moves in it and the frame it is seen in.
+pub struct Set {
+    pub scene: Scene,
+    pub settings: FrameSettings,
+    /// the water's two sheets (the deep one, the shallow over the stair) and
+    /// the material each takes at a phase of the ripples' drift
+    water: [usize; 3],
+    phases: [Vec<Arc<Material>>; 3],
+    waves: Vec<[Arc<Mesh>; 3]>,
+    duck: usize,
+    duck_at: (f64, f64),
+    /// the tube's glowing body, its light and its levels of brightness
+    tube: usize,
+    tube_light: usize,
+    tube_levels: Vec<Arc<Material>>,
+    seed: u64,
+}
+
+/// The ground under a point of the hall: the deck, a tread or the basin's floor.
+pub fn ground(x: f64, z: f64) -> f64 {
+    let (x0, x1, z0, z1) = POOL;
+    if x > x0 && x < x1 && z > z0 && z < z1 { TREADS.iter().find(|(tx0, _)| x < tx0 + 0.35).map_or(BASIN, |(_, top)| *top) } else { 0.0 }
+}
+
+/// What a body cannot walk through: the columns, as (x0, x1, z0, z1).
+pub fn solids() -> Vec<[f64; 4]> {
+    COLUMNS.iter().map(|(x, z, _)| [x - 0.3, x + 0.3, z - 0.3, z + 0.3]).collect()
+}
+
+/// A material from a painted surface; one repeat every `repeat` metres.
+fn surface_mat(name: &'static str, surf: &Surface, repeat: f64, tint: [f32; 3], roughness: f32) -> Arc<Material> {
+    Arc::new(
+        Material::new(name)
+            .base_color_map(surf.base.clone())
+            .normal_map(surf.normal.clone(), surf.normal_scale)
+            .orm_map(surf.orm.clone())
+            .base_color(tint)
+            .roughness(roughness)
+            .uv([1.0 / repeat as f32, 1.0 / repeat as f32], [0.0, 0.0]),
+    )
+}
+
+/// The builder: the scene as it grows, the prop parts, the photographed surfaces.
+struct Ctx {
+    scene: Scene,
+    props: Props,
+    surfaces: Surfaces,
+}
+
+impl Ctx {
+    fn add(&mut self, mesh: Arc<Mesh>, mat: &Arc<Material>, model: Mat4) -> usize {
+        let i = self.scene.instances.len();
+        self.scene.add(mesh, mat.clone(), model);
+        i
+    }
+
+    fn part(&mut self, part: &'static str, mat: &Arc<Material>, model: Mat4) -> usize {
+        let mesh = self.props.get(part);
+        self.add(mesh, mat, model)
+    }
+
+    fn bx(&mut self, dims: [f32; 3], mat: &Arc<Material>, model: Mat4) -> usize {
+        self.add(box_mesh(dims[0], dims[1], dims[2], 1.0), mat, model)
+    }
+
+    /// A front-facing quad from corner `o` along `u` then `v` (the normal is
+    /// u x v), its UVs on the world's grid so tiles line up across quads.
+    fn quad(&mut self, mat: &Arc<Material>, o: [f64; 3], u: [f64; 3], v: [f64; 3]) -> usize {
+        let f = |a: [f64; 3]| [a[0] as f32, a[1] as f32, a[2] as f32];
+        self.add(face_at(f(o), f(u), f(v), 1.0), mat, Mat4::new())
+    }
+
+    /// A horizontal quad facing up (a floor, water).
+    fn flat(&mut self, mat: &Arc<Material>, x0: f64, x1: f64, z0: f64, z1: f64, y: f64) -> usize {
+        self.quad(mat, [x0, y, z1], [x1 - x0, 0.0, 0.0], [0.0, 0.0, z0 - z1])
+    }
+
+    /// A horizontal quad facing down (a ceiling, the sky in a skylight).
+    fn ceil(&mut self, mat: &Arc<Material>, x0: f64, x1: f64, z0: f64, z1: f64, y: f64) -> usize {
+        self.quad(mat, [x0, y, z0], [x1 - x0, 0.0, 0.0], [0.0, 0.0, z1 - z0])
+    }
+
+    /// A ring of four quads between an inner and an outer rectangle, at `y`.
+    fn ring(&mut self, mat: &Arc<Material>, inner: (f64, f64, f64, f64), outer: (f64, f64, f64, f64), y: f64) {
+        let (ix0, ix1, iz0, iz1) = inner;
+        let (ox0, ox1, oz0, oz1) = outer;
+        self.flat(mat, ox0, ix0, oz0, oz1, y);
+        self.flat(mat, ix1, ox1, oz0, oz1, y);
+        self.flat(mat, ix0, ix1, oz0, iz0, y);
+        self.flat(mat, ix0, ix1, iz1, oz1, y);
+    }
+
+    fn light(&mut self, light: Light) -> usize {
+        self.scene.lights.push(light);
+        self.scene.lights.len() - 1
+    }
+}
+
+/// A 0.6 m square column standing on `floor` to the ceiling: a plinth, the shaft, a cap.
+fn column(c: &mut Ctx, x: f64, z: f64, floor: f64, tile_m: &Arc<Material>, trim: &Arc<Material>, stain: &Arc<Material>) {
+    c.bx([0.84, 0.15, 0.84], trim, translate(x, floor + 0.075, z));
+    let shaft = H - floor - 0.35;
+    c.bx([0.6, shaft as f32, 0.6], tile_m, translate(x, floor + 0.15 + shaft * 0.5, z));
+    c.bx([0.84, 0.2, 0.84], trim, translate(x, H - 0.1, z));
+    // where it stands in the water: the stain at the waterline, and a pale ring
+    // of disturbed water round it, so it sits in the water and not upon it
+    if floor < 0.0 {
+        for (dx, dz, w, d) in [(0.0, 0.305, 0.6, 0.01), (0.0, -0.305, 0.6, 0.01), (0.305, 0.0, 0.01, 0.6), (-0.305, 0.0, 0.01, 0.6)] {
+            c.bx([w, 0.34, d], stain, translate(x + dx, WATER_Y + 0.07, z + dz));
+        }
+        // the ring is drawn as a frame of four thin quads just over the water
+        // the tile above the waterline wet to half a metre, as splashed tile is
+        let wet = paint("wet_column", [176, 192, 190], 0.16, 0.0);
+        for (dx, dz, w, d) in [(0.0, 0.305, 0.6, 0.01), (0.0, -0.305, 0.6, 0.01), (0.305, 0.0, 0.01, 0.6), (-0.305, 0.0, 0.01, 0.6)] {
+            c.bx([w, 0.34, d], &wet, translate(x + dx, WATER_Y + 0.42, z + dz));
+        }
+        let foam = paint("water_ring", [214, 236, 232], 0.5, 0.0);
+        for (dx, dz, w, d) in [(0.0, 0.4, 1.0, 0.14), (0.0, -0.4, 1.0, 0.14), (0.4, 0.0, 0.14, 1.0), (-0.4, 0.0, 0.14, 1.0)] {
+            c.flat(&foam, x + dx - w * 0.5, x + dx + w * 0.5, z + dz - d * 0.5, z + dz + d * 0.5, WATER_Y + 0.03);
+        }
+    }
+}
+
+/// The game's metal exit door with its frame at the floor, front toward +Z,
+/// its green sign above it, and a fluorescent tube in a housing over that.
+fn exit(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64, tube_m: &Arc<Material>) -> (usize, usize) {
+    let base = pose(x, 0.0, z, yaw_deg);
+    let frame_m = paint("exit_frame", [46, 58, 48], 0.42, 0.65);
+    let leaf_m = paint("exit_leaf", [116, 130, 108], 0.5, 0.25);
+    let kick_m = paint("exit_kick", [168, 166, 158], 0.28, 1.0);
+    let lever_m = paint("exit_lever", [198, 198, 192], 0.2, 1.0);
+    let closer_m = paint("exit_closer", [72, 72, 68], 0.5, 0.55);
+    c.part("ExitDoor__frame", &frame_m, base);
+    c.part("ExitDoor__leaf", &leaf_m, base);
+    c.part("ExitDoor__kickPlate", &kick_m, base);
+    c.part("ExitDoor__lever", &lever_m, base);
+    c.part("ExitDoor__closer", &closer_m, base);
+    let sign = glow("exit_sign", [76, 240, 132], 3.6);
+    let housing = paint("exit_sign_housing", [32, 36, 34], 0.5, 0.5);
+    let sb = pose(x, 2.44, z, yaw_deg);
+    c.bx([0.46, 0.19, 0.05], &housing, sb);
+    c.bx([0.40, 0.14, 0.016], &sign, child(&sb, translate(0.0, 0.0, 0.032)));
+    let (lx, lz) = local_point(x, z, yaw_deg, 0.0, 0.42);
+    c.light(Light::point(v3(lx, 2.44, lz), [0.28, 1.0, 0.48], 1.5, 4.0));
+    // the tube: a housing on the wall over the sign, the tube under it
+    let tb = pose(x, 3.0, z, yaw_deg);
+    c.bx([1.3, 0.08, 0.16], &paint("tube_housing", [214, 214, 208], 0.5, 0.1), tb);
+    let tube = c.bx([1.2, 0.04, 0.06], tube_m, child(&tb, translate(0.0, -0.05, 0.06)));
+    let (tx, tz) = local_point(x, z, yaw_deg, 0.0, 0.6);
+    let light = c.light(Light::point(v3(tx, 2.9, tz), [0.80, 0.95, 0.88], 3.6, 7.0));
+    (tube, light)
+}
+
+/// The game's trash can: body, rim, bag and knot, front toward local +Z.
+fn trash_can(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
+    let steel = paint("trash_steel", [118, 120, 122], 0.36, 0.9);
+    let bag = paint("trash_bag", [24, 24, 24], 0.55, 0.0);
+    let base = pose(x, 0.0, z, yaw_deg);
+    c.part("TrashCans__body", &steel, child(&base, translate(0.0, 0.25, 0.0)));
+    c.part("TrashCans__rim", &steel, child(&base, translate(0.0, 0.505, 0.0)));
+    c.part("TrashCans__bag", &bag, child(&base, translate(0.0, 0.40, 0.0)));
+    c.part("TrashCans__knot", &bag, child(&base, translate(0.0, 0.50, 0.0)));
+}
+
+/// A mop standing in its bucket: the bucket, its handle, the stick leaning in it.
+fn mop_bucket(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
+    let bucket = paint("bucket_yellow", [214, 176, 40], 0.5, 0.0);
+    let grey = paint("bucket_grey", [96, 98, 96], 0.6, 0.2);
+    let mop = paint("mop", [200, 196, 180], 0.9, 0.0);
+    c.part("MopBuckets__body", &bucket, pose(x, 0.075, z, yaw_deg));
+    c.part("MopBuckets__handle", &grey, pose(x, 0.075, z, yaw_deg));
+    c.part("MopBuckets__stick", &mop, pose_tilt(x, 0.34, z, yaw_deg, 14.0, 0.0));
+    c.part("MopBuckets__mopHead", &mop, translate(x, 0.11, z - 0.03));
+}
+
+/// A wet floor sign: two yellow panels leaning to an A, CAUTION WET FLOOR
+/// painted on each, front toward +Z. The panels are quads of the sign's own
+/// (0.28 x 0.42 m) so the painting fits them exactly; the texture's rows run
+/// top-down and the quad's v runs up, so v is turned over in the material.
+fn wet_floor_sign(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
+    use engine::canvas::Canvas;
+    use engine::gfx::scene::Texture;
+    let mut cv = Canvas::new(256, 384);
+    cv.set_fill_style("#e8c822");
+    cv.fill_rect(0, 0, 256, 384);
+    cv.set_fill_style("#1a1a1a");
+    cv.set_text_align("center");
+    cv.set_font("bold 44px Helvetica");
+    cv.fill_text("CAUTION", 128, 70);
+    cv.set_font("bold 72px Helvetica");
+    cv.fill_text("WET", 128, 170);
+    cv.fill_text("FLOOR", 128, 250);
+    // a figure slipping: a leaning body over a leg, the floor a line
+    cv.set_line_width(9.0);
+    cv.set_stroke_style("#1a1a1a");
+    cv.begin_path();
+    cv.move_to(70.0, 350.0);
+    cv.line_to(186.0, 350.0);
+    cv.move_to(120.0, 340.0);
+    cv.line_to(150.0, 300.0);
+    cv.line_to(128.0, 276.0);
+    cv.stroke();
+    cv.begin_path();
+    cv.arc(164.0, 288.0, 14.0, 0.0, TAU);
+    cv.fill();
+    let tex = Arc::new(Texture::rgba8(256, 384, cv.pixels(), true).with_mipmaps());
+    let yellow = Arc::new(Material::new("wet_floor_sign").base_color_map(tex).roughness(0.5).uv([1.0 / 0.28, -1.0 / 0.42], [0.0, 1.0]));
+    let base = pose(x, 0.0, z, yaw_deg);
+    // the panel toward +Z leans back 15 degrees; the one toward -Z leans the other way
+    let front = child(&base, Mat4::mul(&translate(0.0, 0.21, 0.062), &rot_x(-15.0)));
+    let back = child(&base, Mat4::mul(&translate(0.0, 0.21, -0.062), &rot_x(15.0)));
+    c.add(face([-0.14, -0.21, 0.0], [0.28, 0.0, 0.0], [0.0, 0.42, 0.0], 1.0), &yellow, front);
+    // seen from -Z, +X is on the viewer's left: the back quad's u runs the other way
+    c.add(face([0.14, -0.21, 0.0], [-0.28, 0.0, 0.0], [0.0, 0.42, 0.0], 1.0), &yellow, back);
+}
+
+/// A floor drain in the deck: its rim, plate and bars, flush with the tile.
+fn drain(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
+    let steel = paint("drain_steel", [124, 128, 126], 0.45, 0.8);
+    let dark = paint("drain_dark", [72, 76, 74], 0.8, 0.0);
+    // the parts are modelled in a wall's plane (facing +Z): laid flat, they face up
+    let base = pose_tilt(x, 0.004, z, yaw_deg, -90.0, 0.0);
+    c.part("FloorDrainGrates__plate", &dark, base);
+    c.part("FloorDrainGrates__rim", &steel, base);
+    for by in [-0.06, -0.03, 0.0, 0.03, 0.06] {
+        c.part("FloorDrainGrates__bar", &steel, child(&base, translate(0.0, by, 0.004)));
+    }
+}
+
+/// The ladder at the deep end: two rails from below the water to above the deck,
+/// four rungs between them, chrome.
+fn ladder(c: &mut Ctx, x: f64, z: f64) {
+    let chrome = paint("ladder_chrome", [190, 192, 196], 0.22, 1.0);
+    for dz in [-0.22, 0.22] {
+        c.part("Handrails__rail", &chrome, pose_scaled(x, -0.325, z + dz, 0.0, 1.0, 0.5, 1.0));
+    }
+    for ry in [-0.9, -0.5, -0.1, 0.3] {
+        let mut r = rot_x(90.0);
+        let mut s = Mat4::new();
+        s.make_scale(1.0, 0.15, 1.0);
+        r.multiply(&s);
+        c.part("Handrails__rail", &chrome, child(&translate(x, ry, z), r));
+    }
+}
+
+/// The stair's rails: two of the game's handrails sloping from the deck down
+/// into the water, each on a post at its high end.
+fn stair_rails(c: &mut Ctx) {
+    let chrome = paint("rail_chrome", [190, 192, 196], 0.22, 1.0);
+    for rz in [-2.9, 1.9] {
+        // the rail from (-5.9, 0.95) down to (-4.0, -0.35): 2.3 m long, 124 degrees from upright
+        let mut r = rot_z(-124.0);
+        let mut s = Mat4::new();
+        s.make_scale(1.0, 0.74, 1.0);
+        r.multiply(&s);
+        c.part("Handrails__rail", &chrome, child(&translate(-4.95, 0.3, rz), r));
+        c.part("Handrails__rail", &chrome, pose_scaled(-5.9, 0.475, rz, 0.0, 1.0, 0.306, 1.0));
+    }
+}
+
+/// A depth marker set into the coping: the number painted on a tile, read
+/// from the water side.
+fn depth_marker(c: &mut Ctx, text: &'static str, x: f64, z: f64) {
+    use engine::canvas::Canvas;
+    let mut cv = Canvas::new(256, 256);
+    cv.set_fill_style("#bad0dc");
+    cv.fill_rect(0, 0, 256, 256);
+    cv.set_fill_style("#1c2c38");
+    cv.set_font("bold 150px Helvetica");
+    cv.set_text_align("center");
+    cv.set_text_baseline("middle");
+    cv.fill_text(text, 128, 136);
+    let tex = Arc::new(engine::gfx::scene::Texture::rgba8(256, 256, cv.pixels(), true).with_mipmaps());
+    let mat = Arc::new(Material::new("depth_marker").base_color_map(tex).roughness(0.45));
+    c.flat(&mat, x - 0.15, x + 0.15, z - 0.15, z + 0.15, 0.002);
+}
+
+/// A rubber duck on the water, facing local +Z: body, head and bill (each
+/// part modelled about its own centre, so placed by hand).
+fn duck(c: &mut Ctx, x: f64, y: f64, z: f64) -> usize {
+    let yellow = paint("duck_yellow", [244, 196, 40], 0.35, 0.0);
+    let orange = paint("duck_bill", [236, 120, 40], 0.4, 0.0);
+    let mut s = Mat4::new();
+    s.make_scale(1.6, 1.6, 1.6);
+    let root = Mat4::mul(&translate(x, y, z), &s);
+    c.part("RubberDucks__head", &yellow, child(&root, translate(0.0, 0.036, 0.018)));
+    c.part("RubberDucks__bill", &orange, child(&root, translate(0.0, 0.05, 0.042)));
+    c.part("RubberDucks__body", &yellow, root)
+}
+
+/// The water's periods: the ripples' phases close a loop over it.
+const WATER_PERIOD: f32 = 12.0;
+const WATER_PHASES: usize = 48;
+/// Three waves that make the water's surface: (wavelength m, direction as
+/// (kx, kz) normalised, amplitude m, cycles over the period).
+const WAVES: [(f64, (f64, f64), f64, f32); 4] =
+    [(1.7, (0.94, 0.34), 0.012, 9.0), (1.1, (-0.42, 0.91), 0.008, 14.0), (0.7, (0.57, -0.82), 0.005, 22.0), (2.9, (0.2, 0.98), 0.014, 5.0)];
+
+/// The water over a rectangle as a grid of 25 cm, its vertices on the waves at
+/// a phase of the period, normals from the waves' slopes. A phase a quarter
+/// of a second; the same phase always gives the same surface.
+fn water_mesh(x0: f64, x1: f64, z0: f64, z1: f64, phase: usize) -> Arc<Mesh> {
+    let t = phase as f64 / WATER_PHASES as f64 * WATER_PERIOD as f64;
+    let (nx, nz) = (((x1 - x0) / 0.25).round() as usize, ((z1 - z0) / 0.25).round() as usize);
+    let height = |x: f64, z: f64| -> f64 {
+        WAVES
+            .iter()
+            .map(|(l, (kx, kz), a, cycles)| {
+                let w = TAU * (x * kx + z * kz) / l - TAU * *cycles as f64 * t / WATER_PERIOD as f64;
+                a * w.dsin()
+            })
+            .sum::<f64>()
+    };
+    let (mut verts, mut idx) = (Vec::with_capacity((nx + 1) * (nz + 1)), Vec::with_capacity(nx * nz * 6));
+    for j in 0..=nz {
+        for i in 0..=nx {
+            let (x, z) = (x0 + (x1 - x0) * i as f64 / nx as f64, z1 + (z0 - z1) * j as f64 / nz as f64);
+            let e = 0.02;
+            let (hx, hz) = ((height(x + e, z) - height(x - e, z)) / (2.0 * e), (height(x, z + e) - height(x, z - e)) / (2.0 * e));
+            let n = [-hx, 1.0, -hz];
+            let len = (n[0] * n[0] + 1.0 + n[2] * n[2]).sqrt();
+            verts.push(MeshVertex {
+                position: [x as f32, (WATER_Y + height(x, z)) as f32, z as f32],
+                normal: [(n[0] / len) as f32, (1.0 / len) as f32, (n[2] / len) as f32],
+                uv: [x as f32, -z as f32],
+            });
+        }
+    }
+    for j in 0..nz {
+        for i in 0..nx {
+            let (a, b) = (j * (nx + 1) + i, (j + 1) * (nx + 1) + i);
+            idx.extend_from_slice(&[a as u32, b as u32, (b + 1) as u32, a as u32, (b + 1) as u32, (a + 1) as u32]);
+        }
+    }
+    Arc::new(Mesh::from_vertices(verts, idx))
+}
+
+/// An irregular smooth motion in -1 .. 1 from two sines that never meet in
+/// step: a duck's bob. Never one sine: that reads as a machine.
+fn waver(t: f32, seed: u32) -> f64 {
+    let (t, p) = (t as f64, seed as f64 * 1.618);
+    0.65 * (t * 1.3 + p).dsin() + 0.35 * (t * 2.9 + p * 1.7).dsin()
+}
+
+/// A tired tube: mostly on, a dip now and then, a flutter within the dip. A
+/// step function of time: the same time always gives the same light.
+fn flicker(t: f32, seed: u32) -> f32 {
+    let step = (t * 9.0).floor();
+    let h = |k: u64| {
+        let z = (step as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ k ^ ((seed as u64) << 32);
+        let z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        (z >> 40) as f32 / (1u32 << 24) as f32
+    };
+    let roll = h(1);
+    if roll < 0.08 {
+        0.2 + 0.5 * h(2)
+    } else if roll < 0.2 {
+        0.75 + 0.25 * h(3)
+    } else {
+        1.0
+    }
+}
+
+/// Build the set. Every placement is a function of `seed`.
+pub fn build(seed: u64) -> Set {
+    let mut c = Ctx { scene: Scene::new(), props: Props::new(), surfaces: Surfaces::new() };
+
+    // the surfaces: four tiles, the water, the ceiling's plaster, the stain
+    let wall_tile = tile(
+        TileSpec { face: [226, 231, 229], grout: [192, 196, 192], variation: 0.035, stains: 0.26, blotches: 0.07, roughness: 0.5 },
+        seed,
+    );
+    let deck_tile = tile(
+        TileSpec { face: [222, 224, 220], grout: [184, 186, 182], variation: 0.04, stains: 0.0, blotches: 0.2, roughness: 0.55 },
+        seed ^ 0xdec0,
+    );
+    let basin_tile = tile(
+        TileSpec { face: [160, 206, 200], grout: [178, 196, 190], variation: 0.05, stains: 0.3, blotches: 0.2, roughness: 0.4 },
+        seed ^ 0xba51,
+    );
+    let coping_tile = tile(
+        TileSpec { face: [186, 208, 222], grout: [196, 204, 208], variation: 0.04, stains: 0.0, blotches: 0.06, roughness: 0.45 },
+        seed ^ 0xc0de,
+    );
+    let water_surf = water(seed);
+    let wall = surface_mat("wall_tile", &wall_tile, 1.2, [1.0, 1.0, 1.0], wall_tile.roughness);
+    let deck = surface_mat("deck_tile", &deck_tile, 1.2, [1.0, 1.0, 1.0], deck_tile.roughness);
+    let wet = surface_mat("wet_tile", &deck_tile, 1.2, [0.84, 0.87, 0.88], 0.22);
+    let basin = surface_mat("basin_tile", &basin_tile, 1.2, [1.0, 1.0, 1.0], basin_tile.roughness);
+    let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], coping_tile.roughness);
+    let trim = surface_mat("trim_tile", &coping_tile, 1.2, [0.9, 0.92, 0.94], 0.45);
+    let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [1.9, 2.0, 2.0]);
+    let stain = paint("waterline", [44, 68, 66], 0.75, 0.0);
+
+    // the water: a material a phase of its ripples' drift, the drift a full
+    // repeat over the period so the loop closes; the sheet over the stair is lighter
+    let water_mat = |name: &'static str, tint: [f32; 3], p: usize| {
+        Arc::new(
+            Material::new(name)
+                .base_color_map(water_surf.base.clone())
+                .normal_map(water_surf.normal.clone(), 0.5)
+                .orm_map(water_surf.orm.clone())
+                .base_color(tint)
+                .roughness(water_surf.roughness)
+                .uv([1.0 / 4.8, 1.0 / 4.8], [p as f32 / WATER_PHASES as f32, 2.0 * p as f32 / WATER_PHASES as f32])
+                .double_sided(true),
+        )
+    };
+    let mid: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water", [1.0, 1.0, 1.0], p)).collect();
+    let deep: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water_deep", [0.74, 0.84, 0.86], p)).collect();
+    let shallow: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water_shallow", [1.12, 1.16, 1.14], p)).collect();
+
+    let (hx0, hx1, hz0, hz1) = HALL;
+    let (px0, px1, pz0, pz1) = POOL;
+
+    // the deck: the coping round the water, the wet ring beyond it, the dry deck
+    c.ring(&coping, (px0, px1, pz0, pz1), (px0 - 0.3, px1 + 0.3, pz0 - 0.3, pz1 + 0.3), 0.0);
+    c.ring(&wet, (px0 - 0.3, px1 + 0.3, pz0 - 0.3, pz1 + 0.3), (px0 - 1.2, px1 + 1.2, pz0 - 1.2, pz1 + 1.2), 0.0);
+    c.flat(&deck, hx0, hx1, pz1 + 1.2, hz1, 0.0);
+    c.flat(&deck, hx0, hx1, hz0, pz0 - 1.2, 0.0);
+    c.flat(&deck, hx0, px0 - 1.2, pz0 - 1.2, pz1 + 1.2, 0.0);
+    c.flat(&deck, px1 + 1.2, hx1, pz0 - 1.2, pz1 + 1.2, 0.0);
+
+    // the basin: its floor and three walls in aqua tile, the stair at the fourth
+    c.flat(&basin, px0, px1, pz0, pz1, BASIN);
+    c.quad(&basin, [px1, BASIN, pz0], [0.0, 0.0, pz1 - pz0], [0.0, -BASIN, 0.0]);
+    c.quad(&basin, [px0, BASIN, pz0], [px1 - px0, 0.0, 0.0], [0.0, -BASIN, 0.0]);
+    c.quad(&basin, [px1, BASIN, pz1], [px0 - px1, 0.0, 0.0], [0.0, -BASIN, 0.0]);
+    for (tx0, top) in TREADS {
+        let hgt = top - BASIN;
+        c.bx([0.35, hgt as f32, (pz1 - pz0) as f32], &basin, translate(tx0 + 0.175, BASIN + hgt * 0.5, (pz0 + pz1) * 0.5));
+    }
+    // the riser from the deck down to the first tread, in the wall's tile
+    c.quad(&wall, [px0, TREADS[0].1, pz1], [0.0, 0.0, pz0 - pz1], [0.0, -TREADS[0].1, 0.0]);
+    // the stain at the waterline: the basin's three walls, the riser, 8 cm either side of it
+    let sy = WATER_Y - 0.08;
+    c.quad(&stain, [px1 - 0.01, sy, pz0 + 0.01], [0.0, 0.0, pz1 - pz0 - 0.02], [0.0, 0.16, 0.0]);
+    c.quad(&stain, [STAIR_END, sy, pz0 + 0.01], [px1 - STAIR_END - 0.01, 0.0, 0.0], [0.0, 0.16, 0.0]);
+    c.quad(&stain, [px1 - 0.01, sy, pz1 - 0.01], [-(px1 - STAIR_END - 0.01), 0.0, 0.0], [0.0, 0.16, 0.0]);
+    c.quad(&stain, [px0 + 0.01, sy, pz1 - 0.01], [0.0, 0.0, -(pz1 - pz0 - 0.02)], [0.0, 0.16, 0.0]);
+
+    // the water in three depths: the shallow sheet over the stair, the mid
+    // water, the deep end; each a mesh a phase of the waves
+    let regions = [(px0, STAIR_END), (STAIR_END, 0.3), (0.3, px1)];
+    let waves: Vec<[Arc<Mesh>; 3]> =
+        (0..WATER_PHASES).map(|p| std::array::from_fn(|r| water_mesh(regions[r].0, regions[r].1, pz0, pz1, p))).collect();
+    let water_shallow = c.add(waves[0][0].clone(), &shallow[0], Mat4::new());
+    let water_mid = c.add(waves[0][1].clone(), &mid[0], Mat4::new());
+    let water_deep = c.add(waves[0][2].clone(), &deep[0], Mat4::new());
+
+    // the walls; the back one with the corridor's opening
+    let (cx0, cx1, ch, cd) = CORRIDOR;
+    c.quad(&wall, [hx0, 0.0, hz0], [cx0 - hx0, 0.0, 0.0], [0.0, H, 0.0]);
+    c.quad(&wall, [cx1, 0.0, hz0], [hx1 - cx1, 0.0, 0.0], [0.0, H, 0.0]);
+    c.quad(&wall, [cx0, ch, hz0], [cx1 - cx0, 0.0, 0.0], [0.0, H - ch, 0.0]);
+    c.quad(&wall, [hx1, 0.0, hz1], [hx0 - hx1, 0.0, 0.0], [0.0, H, 0.0]);
+    c.quad(&wall, [hx0, 0.0, hz1], [0.0, 0.0, hz0 - hz1], [0.0, H, 0.0]);
+    c.quad(&wall, [hx1, 0.0, hz0], [0.0, 0.0, hz1 - hz0], [0.0, H, 0.0]);
+    // the corridor: three metres of the same tile going dark, a light far in
+    c.flat(&deck, cx0, cx1, hz0 - cd, hz0, 0.0);
+    c.ceil(&plaster, cx0, cx1, hz0 - cd, hz0, ch);
+    c.quad(&wall, [cx0, 0.0, hz0], [0.0, 0.0, -cd], [0.0, ch, 0.0]);
+    c.quad(&wall, [cx1, 0.0, hz0 - cd], [0.0, 0.0, cd], [0.0, ch, 0.0]);
+    c.quad(&paint("corridor_end", [40, 44, 44], 0.8, 0.0), [cx0, 0.0, hz0 - cd], [cx1 - cx0, 0.0, 0.0], [0.0, ch, 0.0]);
+    c.light(Light::spot(
+        v3((cx0 + cx1) * 0.5, ch - 0.1, hz0 - 1.6),
+        v3((cx0 + cx1) * 0.5, 0.0, hz0 - 1.9),
+        [0.8, 0.95, 0.9],
+        5.0,
+        6.0,
+        50.0,
+        80.0,
+    ));
+    c.bx([0.9, 0.05, 0.12], &glow("corridor_tube", [214, 236, 228], 3.0), translate((cx0 + cx1) * 0.5, ch - 0.03, hz0 - 1.6));
+
+    // grime where the walls meet the floor, as a mop leaves it
+    let grime = paint("grime", [150, 152, 144], 0.9, 0.0);
+    c.bx([(hx1 - hx0) as f32, 0.1, 0.012], &grime, translate((hx0 + hx1) * 0.5, 0.05, hz0 + 0.006));
+    c.bx([(hx1 - hx0) as f32, 0.1, 0.012], &grime, translate((hx0 + hx1) * 0.5, 0.05, hz1 - 0.006));
+    c.bx([0.012, 0.1, (hz1 - hz0) as f32], &grime, translate(hx0 + 0.006, 0.05, (hz0 + hz1) * 0.5));
+    c.bx([0.012, 0.1, (hz1 - hz0) as f32], &grime, translate(hx1 - 0.006, 0.05, (hz0 + hz1) * 0.5));
+
+    // the columns, two rows on the deck and two in the water
+    for (x, z, floor) in COLUMNS {
+        column(&mut c, x, z, floor, &wall, &trim, &stain);
+    }
+
+    // the ceiling: coffers between beams over the column rows, three openings for the skylights
+    let xs = [-9.0, -5.05, -3.05, 0.55, 2.55, 5.9, 7.9, 9.0];
+    let zs = [-7.0, -2.2, 1.2, 7.0];
+    for (i, wx) in xs.windows(2).enumerate() {
+        for (j, wz) in zs.windows(2).enumerate() {
+            if !(j == 1 && [1, 3, 5].contains(&i)) {
+                c.ceil(&plaster, wx[0], wx[1], wz[0], wz[1], H);
+            }
+        }
+    }
+    let beam = paint("beam", [222, 226, 224], 0.7, 0.0);
+    for bx_ in [-6.6, -1.5, 4.6] {
+        c.bx([0.24, 0.3, (hz1 - hz0) as f32], &beam, translate(bx_, H - 0.15, (hz0 + hz1) * 0.5));
+    }
+    for bz in [-4.6, 3.6] {
+        c.bx([(hx1 - hx0) as f32, 0.3, 0.24], &beam, translate((hx0 + hx1) * 0.5, H - 0.15, bz));
+    }
+    // the skylights: a white well 0.6 m deep, a panel of sky alight at its top, a spot beneath
+    // the sky in a skylight: a pale gradient, brighter toward the sun, behind mullions
+    let sky = {
+        use engine::canvas::Canvas;
+        use engine::gfx::scene::Texture;
+        let mut cv = Canvas::new(256, 256);
+        let g = cv.create_linear_gradient(0.0, 0.0, 0.0, 256.0);
+        g.add_color_stop(0.0, "#7aa6cf");
+        g.add_color_stop(0.55, "#d6e6f2");
+        g.add_color_stop(1.0, "#fff8ec");
+        cv.set_fill_style(g);
+        cv.fill_rect(0, 0, 256, 256);
+        let tex = Arc::new(Texture::rgba8(256, 256, cv.pixels(), true).with_mipmaps());
+        Arc::new(Material::new("sky_panel").emissive_map(tex).emissive_srgb(255, 255, 255, 1.0).roughness(0.9))
+    };
+    let mullion = paint("mullion", [70, 74, 76], 0.5, 0.6);
+    let well = paint("well", [240, 244, 246], 0.8, 0.0);
+    for (sx, sz, hw, hl) in SKYLIGHTS {
+        let top = H + 0.6;
+        c.quad(&well, [sx - hw, H, sz + hl], [0.0, 0.0, -2.0 * hl], [0.0, 0.6, 0.0]);
+        c.quad(&well, [sx + hw, H, sz - hl], [0.0, 0.0, 2.0 * hl], [0.0, 0.6, 0.0]);
+        c.quad(&well, [sx - hw, H, sz - hl], [2.0 * hw, 0.0, 0.0], [0.0, 0.6, 0.0]);
+        c.quad(&well, [sx + hw, H, sz + hl], [-2.0 * hw, 0.0, 0.0], [0.0, 0.6, 0.0]);
+        c.ceil(&sky, sx - hw, sx + hw, sz - hl, sz + hl, top);
+        for mz in [sz - hl * 0.5, sz, sz + hl * 0.5] {
+            c.bx([(2.0 * hw) as f32, 0.08, 0.09], &mullion, translate(sx, top - 0.07, mz));
+        }
+        c.bx([0.09, 0.08, (2.0 * hl) as f32], &mullion, translate(sx, top - 0.07, sz));
+        // a lip of trim round the opening, flush with the ceiling
+        c.bx([(2.0 * hw + 0.24) as f32, 0.08, 0.12], &beam, translate(sx, H - 0.04, sz - hl - 0.06));
+        c.bx([(2.0 * hw + 0.24) as f32, 0.08, 0.12], &beam, translate(sx, H - 0.04, sz + hl + 0.06));
+        c.bx([0.12, 0.08, (2.0 * hl) as f32], &beam, translate(sx - hw - 0.06, H - 0.04, sz));
+        c.bx([0.12, 0.08, (2.0 * hl) as f32], &beam, translate(sx + hw + 0.06, H - 0.04, sz));
+        c.light(
+            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + 2.4, 0.0, sz + 0.6), [1.0, 0.95, 0.88], 55.0, 16.0, 13.0, 24.0)
+                .with_shadow(true),
+        );
+    }
+
+    // the way out with its tube; the trash can; the mop bucket; the sign; the drains; the ladder; the duck
+    let tube_levels: Vec<Arc<Material>> = [0.6f32, 1.6, 2.8, 4.2, 5.6].iter().map(|s| glow("tube", [214, 236, 228], *s)).collect();
+    let (tube, tube_light) = exit(&mut c, 6.0, hz0 + 0.07, 0.0, &tube_levels[4]);
+    // two steady tubes on the ceiling: over the stair's corner, over the near deck
+    let steady = glow("tube_steady", [214, 236, 228], 3.5);
+    for (fx, fz, fyaw) in [(-7.4, 1.0, 90.0), (-0.6, 5.6, 0.0)] {
+        let fb = pose(fx, H - 0.14, fz, fyaw);
+        c.bx([1.3, 0.08, 0.16], &paint("tube_housing", [214, 214, 208], 0.5, 0.1), fb);
+        c.bx([1.2, 0.04, 0.06], &steady, child(&fb, translate(0.0, -0.05, 0.0)));
+        c.light(Light::point(v3(fx, H - 0.3, fz), [0.85, 0.95, 0.92], 5.0, 10.0));
+    }
+    trash_can(&mut c, 7.3, hz0 + 0.55, 20.0);
+    mop_bucket(&mut c, 7.2, 5.6, -30.0);
+    wet_floor_sign(&mut c, -6.2, 1.5, -35.0);
+    stair_rails(&mut c);
+    depth_marker(&mut c, "1.5", 2.65, 2.65);
+    depth_marker(&mut c, "0.3", -5.15, 2.65);
+    drain(&mut c, -6.6, -0.2, 0.0);
+    drain(&mut c, 4.4, -1.2, 30.0);
+    ladder(&mut c, px1 - 0.1, 0.3);
+    let duck_at = (-3.2, 1.0);
+    let duck = duck(&mut c, duck_at.0, WATER_Y + 0.012, duck_at.1);
+
+    // what moves besides: dust in the shafts, haze over the water
+    c.scene.add_particles(
+        ParticleSystem::dust(v3(-1.5, 2.6, -0.5), v3(5.5, 1.6, 3.2), 340, seed as u32 ^ 0x00d0_57ee)
+            .color([1.0, 0.97, 0.9], 0.5)
+            .size(0.006),
+    );
+    c.scene.add_particles(
+        ParticleSystem::steam(v3(-1.0, WATER_Y, -0.5), v3(3.8, 0.05, 2.8), 200, seed as u32 ^ 0x00a2_e000)
+            .color([0.86, 0.92, 0.94], 0.1)
+            .size(0.9)
+            .speed(0.1)
+            .lifetime(9.0),
+    );
+
+    let environment = Environment {
+        ambient_sky: [0.40, 0.46, 0.52],
+        ambient_ground: [0.38, 0.40, 0.40],
+        ambient_intensity: 0.15,
+        background: [0.80, 0.85, 0.90],
+        fog_color: [0.26, 0.30, 0.32],
+        fog_density: 0.01,
+        fog_anisotropy: 0.7,
+        fog_max_distance: 22.0,
+        ambient: [0.0, 0.0, 0.0],
+        hemisphere_dir: [0.0, 1.0, 0.0],
+        light_map: None,
+    };
+    let post = PostSettings {
+        exposure: 1.0,
+        bloom_intensity: 0.25,
+        bloom_threshold: 1.1,
+        vignette: 0.28,
+        contrast: 1.06,
+        saturation: 1.02,
+        temperature: -0.03,
+        ssr_intensity: 4.0,
+        ssao_radius: 0.6,
+        ssao_intensity: 1.3,
+    };
+    Set {
+        scene: c.scene,
+        settings: frame_settings(environment, post, 2.0),
+        water: [water_deep, water_mid, water_shallow],
+        phases: [deep, mid, shallow],
+        waves,
+        duck,
+        duck_at,
+        tube,
+        tube_light,
+        tube_levels,
+        seed,
+    }
+}
+
+impl Set {
+    /// Move what moves to `time`: the water's drift (a phase a quarter of a
+    /// second), the duck's bob, the tube's flicker. The same time gives the
+    /// same frame.
+    pub fn animate(&mut self, time: f32) {
+        self.settings.time = time;
+        let p = ((time * WATER_PHASES as f32 / WATER_PERIOD).max(0.0) as usize) % WATER_PHASES;
+        for (i, w) in self.water.iter().enumerate() {
+            self.scene.instances[*w].material = self.phases[i][p].clone();
+            self.scene.instances[*w].mesh = self.waves[p][i].clone();
+        }
+        let (dx, dz) = self.duck_at;
+        self.scene.instances[self.duck].model = pose_tilt(
+            dx + waver(time, 5) * 0.05,
+            WATER_Y + 0.012 + waver(time, 3) * 0.012,
+            dz + waver(time, 9) * 0.05,
+            40.0 + waver(time, 11) * 8.0,
+            waver(time, 13) * 6.0,
+            waver(time, 17) * 6.0,
+        );
+        let f = flicker(time, self.seed as u32);
+        let level = if f < 0.5 {
+            0
+        } else if f < 0.85 {
+            1
+        } else if f < 0.97 {
+            2
+        } else if f < 0.995 {
+            3
+        } else {
+            4
+        };
+        self.scene.instances[self.tube].material = self.tube_levels[level].clone();
+        self.scene.lights[self.tube_light].intensity = 3.6 * f;
+    }
+}
+
+/// The camera of a shot.
+pub fn camera(shot: &Shot) -> Camera {
+    cam(shot.eye, shot.target, shot.fov)
+}

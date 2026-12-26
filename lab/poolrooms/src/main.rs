@@ -1,0 +1,190 @@
+//! The Poolrooms, a set of The Backrooms apart from the game (`lab/README.md`,
+//! made by the `make-set` skill): a bath hall of white tile and water on the
+//! engine's gfx layer, built by `set.rs` from painted surfaces (`tile.rs`) and
+//! the game's prop parts, and walked in `window.rs`.
+//!
+//! Usage: poolrooms                        # the window: walk it (keys: window.rs)
+//!        poolrooms --shots [options]      # the shots: PNGs, a contact sheet, a manifest
+//!        poolrooms --walk [options]       # headless: a frame every --every seconds along the scripted walk
+//!        poolrooms --list                 # the shots
+//!   --out DIR     where the pictures go (default target/scratch/poolrooms/)
+//!   --seed N      the set's seed (default 4242); the same seed and time give the same pixels
+//!   --time T      the moment the stills show (default 2.0)
+//!   --width W --height H   of a still (default 1600x900)
+
+mod set;
+mod tile;
+mod window;
+
+use engine::gfx::{ImageRgba, Renderer};
+use engine::png::write_rgba;
+use engine_demo::sheet::contact_sheet;
+use set::SHOTS;
+use std::fs;
+use std::path::PathBuf;
+use std::time::Instant;
+
+struct Options {
+    out: PathBuf,
+    seed: u64,
+    width: u32,
+    height: u32,
+    time: f32,
+    every: f64,
+    mode: Mode,
+}
+
+#[derive(PartialEq)]
+enum Mode {
+    Window,
+    Shots,
+    Walk,
+    List,
+}
+
+fn parse() -> Result<Options, String> {
+    let mut o = Options {
+        out: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/scratch/poolrooms"),
+        seed: 4242,
+        width: 1600,
+        height: 900,
+        time: 2.0,
+        every: 0.5,
+        mode: Mode::Window,
+    };
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut i = 0;
+    while i < args.len() {
+        let arg = args[i].as_str();
+        let mut value = || -> Result<String, String> {
+            i += 1;
+            args.get(i).cloned().ok_or_else(|| format!("{arg} needs a value"))
+        };
+        match arg {
+            "--out" => o.out = PathBuf::from(value()?),
+            "--seed" => o.seed = value()?.parse().map_err(|_| "--seed must be an unsigned integer".to_string())?,
+            "--width" => o.width = value()?.parse().map_err(|_| "--width must be a positive integer".to_string())?,
+            "--height" => o.height = value()?.parse().map_err(|_| "--height must be a positive integer".to_string())?,
+            "--time" => o.time = value()?.parse().map_err(|_| "--time must be a number".to_string())?,
+            "--every" => o.every = value()?.parse().map_err(|_| "--every must be a number".to_string())?,
+            "--shots" => o.mode = Mode::Shots,
+            "--walk" => o.mode = Mode::Walk,
+            "--list" => o.mode = Mode::List,
+            "--help" | "-h" => {
+                println!(
+                    "{}",
+                    include_str!("main.rs").lines().take_while(|l| l.starts_with("//!")).map(|l| &l[3..]).collect::<Vec<_>>().join("\n")
+                );
+                std::process::exit(0);
+            }
+            other => return Err(format!("unknown option {other} (try --help)")),
+        }
+        i += 1;
+    }
+    if o.width == 0 || o.height == 0 || o.width > 8192 || o.height > 8192 {
+        return Err(format!("invalid size {}x{}", o.width, o.height));
+    }
+    Ok(o)
+}
+
+fn main() {
+    let opts = match parse() {
+        Ok(o) => o,
+        Err(e) => {
+            eprintln!("poolrooms: {e}");
+            std::process::exit(2);
+        }
+    };
+    if opts.mode == Mode::List {
+        for shot in SHOTS {
+            println!("{}: {}", shot.name, shot.note);
+        }
+        return;
+    }
+    if let Err(e) = match opts.mode {
+        Mode::Shots => shots(&opts),
+        Mode::Walk => walk(&opts),
+        Mode::Window | Mode::List => {
+            window::run(set::build(opts.seed), opts.out);
+            Ok(())
+        }
+    } {
+        eprintln!("poolrooms: {e}");
+        std::process::exit(1);
+    }
+}
+
+fn renderer() -> Result<Renderer, String> {
+    Renderer::new().map_err(|e| format!("no graphics backend: {e:?}"))
+}
+
+/// The shots: each a PNG, then the contact sheet and the manifest.
+fn shots(opts: &Options) -> Result<(), String> {
+    let t0 = Instant::now();
+    let mut set = set::build(opts.seed);
+    let mut renderer = renderer()?;
+    let target = renderer.create_target(opts.width, opts.height).map_err(|e| format!("{e:?}"))?;
+    println!(
+        "poolrooms: backend={} size={}x{} seed={} time={} built in {:.1}s",
+        renderer.backend_name(),
+        opts.width,
+        opts.height,
+        opts.seed,
+        opts.time,
+        t0.elapsed().as_secs_f64()
+    );
+    fs::create_dir_all(&opts.out).map_err(|e| format!("cannot create {}: {e}", opts.out.display()))?;
+    set.animate(opts.time);
+    let mut images: Vec<ImageRgba> = Vec::new();
+    let mut manifest = String::from("# The Poolrooms — render manifest\n");
+    manifest.push_str(&format!(
+        "backend: {}\nresolution: {}x{}\nseed: {}\ntime: {}\n",
+        renderer.backend_name(),
+        opts.width,
+        opts.height,
+        opts.seed,
+        opts.time
+    ));
+    manifest.push_str("set: a bath hall of white glazed tile (painted: tile.rs), a basin of turquoise water with a stair and a ladder, six columns, three skylights, an exit door under a fluorescent tube, a dark corridor; the game's prop parts: exit door, trash can, mop bucket, wet floor sign, floor drains, handrail (the ladder), rubber duck\n");
+    manifest.push_str("\nshots:\n");
+    for shot in SHOTS {
+        let stats =
+            renderer.render(&set.scene, &set::camera(&shot), &set.settings, target).map_err(|e| format!("render {}: {e:?}", shot.name))?;
+        let image = renderer.read_target(target).map_err(|e| format!("read {}: {e:?}", shot.name))?;
+        let path = opts.out.join(format!("{}.png", shot.name));
+        write_rgba(&path.to_string_lossy(), image.width, image.height, &image.data)
+            .map_err(|e| format!("write {}: {e}", path.display()))?;
+        let line = format!(
+            "draws={} tris={} lights={} shadow_maps={} particles={} passes={} frame_ms={:.2}",
+            stats.draw_calls, stats.triangles, stats.lights, stats.shadow_maps, stats.particles, stats.passes, stats.frame_ms
+        );
+        println!("  {:14} {}  {}", shot.name, line, shot.note);
+        manifest.push_str(&format!("{}. {} — {}\n   {}\n   {}.png\n", images.len() + 1, shot.name, shot.note, line, shot.name));
+        images.push(image);
+    }
+    let sheet = contact_sheet(&images, 2, 640, 360, 12);
+    let path = opts.out.join("contact_sheet.png");
+    write_rgba(&path.to_string_lossy(), sheet.width, sheet.height, &sheet.data).map_err(|e| format!("write {}: {e}", path.display()))?;
+    manifest.push_str("\nwhat moves with time: the water's ripples (a material a phase), the duck's bob, the tube's flicker, dust and haze (particles). The same seed and time give the same pixels.\n");
+    let manifest_path = opts.out.join("manifest.txt");
+    fs::write(&manifest_path, manifest).map_err(|e| format!("write {}: {e}", manifest_path.display()))?;
+    println!("contact sheet: {} ({}x{})", path.display(), sheet.width, sheet.height);
+    println!("out: {}  ({} image(s), {:.1}s total)", opts.out.display(), images.len(), t0.elapsed().as_secs_f64());
+    Ok(())
+}
+
+/// The headless walk: the scripted path, a frame every `every` seconds, a sheet.
+fn walk(opts: &Options) -> Result<(), String> {
+    let t0 = Instant::now();
+    let mut set = set::build(opts.seed);
+    let mut renderer = renderer()?;
+    fs::create_dir_all(&opts.out).map_err(|e| format!("cannot create {}: {e}", opts.out.display()))?;
+    println!("poolrooms: the walk, a frame every {} s at {}x{}", opts.every, opts.width, opts.height);
+    let (names, frames) = window::walk_path(&mut set, &mut renderer, opts.width, opts.height, opts.every, &opts.out)?;
+    let sheet = contact_sheet(&frames, 4, 400, 225, 10);
+    let sheet_path = opts.out.join("walk_sheet.png");
+    write_rgba(&sheet_path.to_string_lossy(), sheet.width, sheet.height, &sheet.data)
+        .map_err(|e| format!("write {}: {e}", sheet_path.display()))?;
+    println!("walk sheet: {}  ({} frames, {:.1}s)", sheet_path.display(), names.len(), t0.elapsed().as_secs_f64());
+    Ok(())
+}

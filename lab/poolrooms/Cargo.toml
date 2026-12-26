@@ -1,0 +1,24 @@
+[package]
+name = "poolrooms"
+description = "The Poolrooms: a set of The Backrooms apart from the game (lab/README.md): white tile, water and skylight on the engine's gfx layer, as stills, a headless walk and a window to walk in"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license-file = "../../LICENSE"
+
+[[bin]]
+name = "poolrooms"
+path = "src/main.rs"
+
+[dependencies]
+# the engine's platform-neutral graphics layer and its PNG writer; the
+# window and input loop
+engine = { path = "../../crates/engine" }
+# read-only: the game's embedded prop part meshes (prop_meshes.bin) and their decoder
+game = { path = "../../crates/game" }
+# the demo's kit: geometry factories, the prop part cache, the seeded
+# generator, the map makers, the contact sheet
+engine-demo = { path = "../engine-demo" }
+# the window's drawable handed to the gfx backend (window.rs only)
+objc2 = "0.6"
+objc2-metal = "0.3"

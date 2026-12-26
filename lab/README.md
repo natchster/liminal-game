@@ -4,7 +4,8 @@ A workspace of its own for **the creatures' motion** (an open motion model on
 this Mac, retargeted onto their bodies), **generated plants** (the
 office's potted plants, alive, dying and dead) and **the engine demo**
 (`engine::gfx`, the neutral graphics layer, shown on four sets built from
-the game's assets), each made and looked at here first. The creatures'
+the game's assets, and the kit the Poolrooms set is built with), each made
+and looked at here first. The creatures'
 motion has gone into the game: the clips the pipeline makes are copied into
 `crates/game/assets/motion/` and the game plays them
 (`entities::motion`, `docs/design/ENTITIES.md` §6); the lab's viewer calls the
@@ -25,7 +26,8 @@ The research behind it: [`../docs/research/character-motion.md`](../docs/researc
 | `motion/` | the pipeline (Python, uv): briefs → NVIDIA Kimodo on MLX → each creature's clip library |
 | `motion/clips/` | what it made: `<kind>.motion` (the clips) and `<kind>.md` (each clip's candidates and scores) |
 | `viewer/` | `creature-lab` (Rust, the game's Metal renderer): every creature moved by the game's code, the old animation beside it, the plants; a window, or frames offscreen |
-| `engine-demo/` | `engine-demo` (Rust, `engine::gfx`): four sets built from the game's prop parts and photographed surfaces, rendered offscreen through the platform-neutral gfx layer and its Metal backend |
+| `engine-demo/` | `engine-demo` (Rust, `engine::gfx`): four sets built from the game's prop parts and photographed surfaces, rendered offscreen through the platform-neutral gfx layer and its Metal backend; its library is the kit a set is built with |
+| `poolrooms/` | `poolrooms` (Rust, `engine::gfx`): the Poolrooms, a set made by the `make-set` skill on that kit — painted tile and water, the game's prop parts — as stills, a headless walk and a window to walk in |
 
 ## The viewer
 
@@ -93,6 +95,92 @@ particles, passes and frame time. Rendering is deterministic: the same seed
 and options reproduce the same pixels, and the gallery's layout, locker
 counts and colours, ceiling jitter, box placement and accent light colour all
 come from `--seed`.
+
+The demo is also a library, the kit a set is built with (`engine-demo/src/lib.rs`):
+its geometry factories and prop part cache (`meshes`: faces, boxes,
+cylinders, the game's parts; a quad whose UVs continue the world's grid, so
+tiles line up across a floor built in parts), its poses, camera, frame
+settings and paints (`kit`), its photographed surfaces and the map makers a
+painted surface reuses (`textures`: a normal map and an ORM map from a height
+field), the seeded generator (`rng`) and the contact sheet (`sheet`). The
+Poolrooms below is the first set built on it.
+
+## The Poolrooms
+
+`poolrooms` is a set made by the `make-set` skill
+(`.claude/skills/make-set/SKILL.md`): a public bath's main hall, left to
+itself — white glazed tile to the ceiling in a grid of fifteen centimetres,
+a basin of turquoise water sunk into the deck with a wide stair of three
+treads into it at one end and a steel ladder at the other, square columns in
+two rows (two of them standing in the water), a coffered ceiling with three
+skylights whose shafts cross the humid air, an exit door under a tired
+fluorescent tube, a dark corridor in the back wall, and what somebody left:
+a mop bucket, a wet floor sign, two drains, a rubber duck. It is apart from
+the game as the demo is: it depends only on `engine`, `game` (read-only) and
+the demo's kit, and the window is the one file that touches Metal.
+
+```sh
+cd lab
+cargo run --release -p poolrooms                       # the window: walk it
+cargo run --release -p poolrooms -- --shots            # seven stills, 1600x900, a contact sheet, a manifest
+cargo run --release -p poolrooms -- --walk --every 0.8 # headless: a frame every 0.8 s along the scripted walk
+cargo run --release -p poolrooms -- --list             # the shots
+```
+
+| Key | Does |
+|---|---|
+| W A S D | walk (1.6 m/s); `ShiftLeft` runs (3.6 m/s) |
+| click | lock the pointer; the mouse then turns the view |
+| F2 | a screenshot of the frame, to the output folder |
+| R | back to where you came in |
+| Esc | quit |
+
+The eye is 1.65 m over the ground — the deck, a tread, the basin's floor,
+eased as it changes — and the walls and the columns stop a body. The stills
+(`--shots`) go to `../target/scratch/poolrooms/` with `contact_sheet.png` and
+`manifest.txt`; `--walk` follows a scripted path (`window.rs`: in by the
+door, along the deck, down the stair, along the basin with the water at eye
+level, back up, round to the ladder) and writes its frames under `walk/`
+with `walk_sheet.png`. The same seed and time give the same pixels (checked:
+run after run, the same SHA-256 for every PNG), with one run in five
+differing in a few dozen pixels of a hazy frame, where many particles of the
+haze overlap: the particle pass is not bit-exact there.
+
+**How it is built** (`set.rs`, `tile.rs`, `window.rs`, `main.rs`): one table of
+shots, one factory a family of things (a column, a skylight, a drain, the
+ladder), repeated things from tables, every placement a function of the seed.
+The surfaces are painted, not photographed (`tile.rs`): a tile is a square
+with a bevelled edge in a bed of grout, its glaze varied a little from tile to
+tile, a share of them stained where water ran down them or blotched with
+ground-in dirt; the normal and ORM maps come from the same height field. The
+water is a grid of 25 cm whose vertices ride four waves, a mesh a phase of a
+12 s period, its material a phase of the ripples' drift, in three depths
+(lighter over the stair, darker at the deep end), with two webs of light and,
+faint under them, the grid of the tiles it lies on. What moves is a function of
+`time`: the water's phases, the duck's bob (two sines that never meet in
+step), the tube's flicker (a step function of time), dust in the shafts and
+haze over the water.
+
+**What the engine gives, and what it does not** (learned over eight rounds of
+reading the contact sheet, 2026-12-26): a place with white tile and a bright
+haze has no contrast unless the sun is angled and the ambient is held low —
+the first stills were a milky 160–230 everywhere with no black anywhere; the
+spots through the skylights were made narrow and oblique, the hemisphere
+ambient brought down to a quarter of the lobby's, the fog's colour kept below the lit tile
+so the shafts show (16 steps over 22 m: a longer view makes the shafts a
+blob). A spot placed inside a skylight's well lit its walls to paper white,
+which read as blown windows: it hangs under the ceiling now. Screen-space
+reflections in this engine are faint by design (Fresnel at 4 %, a 22-step
+march): a column's reflection falls on the deck, not the water, from these
+cameras, and what sells the water is the depth tint, the waves, the webs and
+the sheen at grazing angles — not a mirror. A wall built with its edge
+vector the wrong way round is back-face culled into a hole that reads as a
+blown window (the left wall, for six rounds): the normal of a quad is u x v,
+and a hole is checked by turning the fog off and asking what is behind. The `WET FLOOR` sign is painted
+on quads of its own with UVs from zero (the prop part's plane took four
+copies of the painting). What is still open: the far water's reflections are
+weak at every angle; the caustic web repeats over 4.8 m; the ceiling is lit
+by the ground term of the hemisphere alone and reads murky from below.
 
 ## The motion pipeline
 

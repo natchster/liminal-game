@@ -524,7 +524,12 @@ it; there is no second renderer path.
   ```
 
   The demo depends only on `engine` and `game` (no `objc2`, no windowing
-  crate) and reads the game's asset files as data. The game renders through
+  crate) and reads the game's asset files as data. Its library is the kit a
+  set is built with (geometry and prop parts, poses, surfaces and map makers,
+  the seeded generator, the contact sheet), and the Poolrooms
+  (`lab/poolrooms/`, made by the `make-set` skill) is the first set on it:
+  painted tile and water on the same layer, as stills, a headless walk and a
+  window to walk in (`lab/README.md`). The game renders through
   `engine::render`, a compatibility facade over this backend's
   legacy-compatible style.
 
