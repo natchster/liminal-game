@@ -71,7 +71,16 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    prop part's plane takes metre UVs and repeats the painting four times. A
    place is full where it was used and bare where it was not: rich where the
    camera looks, air around the subject, and the place going on beyond the
-   frame (a door, a corridor, a grating).
+   frame (a door, a corridor, a grating). A painted surface is measured, not
+   guessed: a CC0 photograph of the real material (ambientCG) gives the
+   albedo, the tile-to-tile spread (three per cent), the lippage (half a
+   degree, a degree at most), the gloss of a glaze against its grout, and the
+   photographs of the place worn give what time does to it (a scum line, a
+   chalky band above it, dirt in the grout, a chip). Write the maps out
+   (`--tiles`) and measure them before a scene reads them: a flat map is
+   caught by its numbers, not by a render. A map's placement is proven with a
+   stripe test — the rows above a line white, below black — before its
+   feature is looked for.
 5. **Light from the place**: every light from a fixture a viewer could name
    (a skylight, a tube, a sign), never from nowhere; a key with shadows (at
    most four spots cast), a fill, a rim; fog the colour of the place's air
@@ -102,9 +111,14 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    ~1000 px: the full sheet times out) and by its numbers (the share of a
    frame clipped above 250 or below 40: a milky frame has neither); the
    faults named (framing, occlusion, tiling, flatness, blown highlights, a
-   dark frame hiding a fault), fixed, and the sheet read once more. A frame
-   that looks wrong is triaged in seconds (`triage-shot`), a round is judged
-   by the `art-critic` (`visual-review`), never by its author's eye alone.
+   dark frame hiding a fault), fixed, and the sheet read once more. A detail
+   in a map reads only where light falls on it: the Poolrooms' waterline was
+   in its maps for three rounds and read as absent until a sun pool was moved
+   onto the column and the shot set on its lit face — aim a shot at what it
+   is about, lit, and check a face's pixels by its numbers (a face in shade
+   turns a chalky band and a dark film into two greys). A frame that looks
+   wrong is triaged in seconds (`triage-shot`), a round is judged by the
+   `art-critic` (`visual-review`), never by its author's eye alone.
 8. **Walk it**: the window (`cargo run --release -p <set>`) is first person:
    WASD, the mouse when the pointer is locked (click), eye 1.65 m over the
    ground (a height function: the deck, the steps, the basin), collision

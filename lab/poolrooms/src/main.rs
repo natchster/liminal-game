@@ -7,6 +7,8 @@
 //!        poolrooms --shots [options]      # the shots: PNGs, a contact sheet, a manifest
 //!        poolrooms --walk [options]       # headless: a frame every --every seconds along the scripted walk
 //!        poolrooms --list                 # the shots
+//!        poolrooms --tiles                # the painted maps themselves (tile, waterline, water), to look at
+//!   --out DIR     where the pictures go (default target/scratch/poolrooms/)
 //!   --out DIR     where the pictures go (default target/scratch/poolrooms/)
 //!   --seed N      the set's seed (default 4242); the same seed and time give the same pixels
 //!   --time T      the moment the stills show (default 2.0)
@@ -19,7 +21,7 @@ mod window;
 use engine::gfx::{ImageRgba, Renderer};
 use engine::png::write_rgba;
 use engine_demo::sheet::contact_sheet;
-use set::SHOTS;
+use set::{BASIN_SPEC, COPING_SPEC, DECK_SPEC, SHOTS, WALL_SPEC, WATER_Y};
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -40,6 +42,7 @@ enum Mode {
     Shots,
     Walk,
     List,
+    Tiles,
 }
 
 fn parse() -> Result<Options, String> {
@@ -70,6 +73,7 @@ fn parse() -> Result<Options, String> {
             "--shots" => o.mode = Mode::Shots,
             "--walk" => o.mode = Mode::Walk,
             "--list" => o.mode = Mode::List,
+            "--tiles" => o.mode = Mode::Tiles,
             "--help" | "-h" => {
                 println!(
                     "{}",
@@ -103,6 +107,7 @@ fn main() {
     }
     if let Err(e) = match opts.mode {
         Mode::Shots => shots(&opts),
+        Mode::Tiles => tiles(&opts),
         Mode::Walk => walk(&opts),
         Mode::Window | Mode::List => {
             window::run(set::build(opts.seed), opts.out);
@@ -186,5 +191,44 @@ fn walk(opts: &Options) -> Result<(), String> {
     write_rgba(&sheet_path.to_string_lossy(), sheet.width, sheet.height, &sheet.data)
         .map_err(|e| format!("write {}: {e}", sheet_path.display()))?;
     println!("walk sheet: {}  ({} frames, {:.1}s)", sheet_path.display(), names.len(), t0.elapsed().as_secs_f64());
+    Ok(())
+}
+
+/// The painted maps as they are, before a scene reads them: each surface's
+/// base colour, normal and ORM, a web of the water's light, and a sheet of
+/// the base maps — the way to see whether a layer landed where it should.
+fn tiles(opts: &Options) -> Result<(), String> {
+    use engine_demo::textures::Surface;
+    use tile::{TileSpec, caustics, tile, water_body, waterline};
+    let seed = opts.seed;
+    let maps: Vec<(&str, Surface)> = vec![
+        ("wall", tile(WALL_SPEC, seed)),
+        ("deck", tile(DECK_SPEC, seed ^ 0xdec0)),
+        ("coping", tile(COPING_SPEC, seed ^ 0xc0de)),
+        ("basin_line", waterline(BASIN_SPEC, seed ^ 0xba51, WATER_Y, 0.0)),
+        ("column_line", waterline(BASIN_SPEC, seed ^ 0xba51, WATER_Y, set::BASIN + 0.15)),
+        ("riser_line", waterline(WALL_SPEC, seed, WATER_Y, 0.0)),
+        ("water", water_body(seed)),
+    ];
+    let dir = opts.out.join("tiles");
+    fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    let mut bases: Vec<ImageRgba> = Vec::new();
+    for (name, surf) in &maps {
+        for (kind, tex) in [("base", &surf.base), ("normal", &surf.normal), ("orm", &surf.orm)] {
+            let path = dir.join(format!("{name}_{kind}.png"));
+            write_rgba(&path.to_string_lossy(), tex.width, tex.height, &tex.data).map_err(|e| format!("write {}: {e}", path.display()))?;
+        }
+        bases.push(ImageRgba { width: surf.base.width, height: surf.base.height, data: surf.base.data.clone() });
+    }
+    let web = caustics(&maps[6].1, 0, seed);
+    let path = dir.join("water_web_0.png");
+    write_rgba(&path.to_string_lossy(), web.width, web.height, &web.data).map_err(|e| format!("write {}: {e}", path.display()))?;
+    bases.push(ImageRgba { width: web.width, height: web.height, data: web.data.clone() });
+    let sheet = contact_sheet(&bases, 4, 320, 320, 8);
+    let sheet_path = opts.out.join("tiles_sheet.png");
+    write_rgba(&sheet_path.to_string_lossy(), sheet.width, sheet.height, &sheet.data)
+        .map_err(|e| format!("write {}: {e}", sheet_path.display()))?;
+    println!("tiles: {} ({} maps), sheet: {}", dir.display(), maps.len() * 3 + 1, sheet_path.display());
+    let _ = TileSpec { ..WALL_SPEC };
     Ok(())
 }

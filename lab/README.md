@@ -122,8 +122,9 @@ the demo's kit, and the window is the one file that touches Metal.
 ```sh
 cd lab
 cargo run --release -p poolrooms                       # the window: walk it
-cargo run --release -p poolrooms -- --shots            # seven stills, 1600x900, a contact sheet, a manifest
+cargo run --release -p poolrooms -- --shots            # eight stills, 1600x900, a contact sheet, a manifest
 cargo run --release -p poolrooms -- --walk --every 0.8 # headless: a frame every 0.8 s along the scripted walk
+cargo run --release -p poolrooms -- --tiles            # the painted maps themselves, and a sheet of them
 cargo run --release -p poolrooms -- --list             # the shots
 ```
 
@@ -149,37 +150,72 @@ haze overlap: the particle pass is not bit-exact there.
 **How it is built** (`set.rs`, `tile.rs`, `window.rs`, `main.rs`): one table of
 shots, one factory a family of things (a column, a skylight, a drain, the
 ladder), repeated things from tables, every placement a function of the seed.
-The surfaces are painted, not photographed (`tile.rs`): a tile is a square
-with a bevelled edge in a bed of grout, its glaze varied a little from tile to
-tile, a share of them stained where water ran down them or blotched with
-ground-in dirt; the normal and ORM maps come from the same height field. The
-water is a grid of 25 cm whose vertices ride four waves, a mesh a phase of a
-12 s period, its material a phase of the ripples' drift, in three depths
-(lighter over the stair, darker at the deep end), with two webs of light and,
-faint under them, the grid of the tiles it lies on. What moves is a function of
-`time`: the water's phases, the duck's bob (two sines that never meet in
-step), the tube's flicker (a step function of time), dust in the shafts and
-haze over the water.
+The surfaces are painted, not photographed (`tile.rs`; the next section says
+from what). The water is a grid of 25 cm whose vertices ride four waves, a
+mesh a phase of a 12 s period, its material a phase of a web of focused light
+drifting over the bottom, in three depths (lighter over the stair, darker at
+the deep end). What moves is a function of `time`: the water's phases, the
+duck's bob (two sines that never meet in step), the tube's flicker (a step
+function of time), dust in the shafts and haze over the water.
+
+**The surfaces, and the bar they were held to** (2026-12-26, the second
+sitting). The bar asked for was the set quality of Astra 6.3 — its frames
+were not at hand, so it was taken as this: a frame that reads as a photograph
+of a real, slightly worn bath at a glance, judged by the same vision pass and
+by numbers. Nothing in the set is a photograph; each layer of a map is
+measured from one. The references: ambientCG's CC0 tile sets (Tiles012, a
+glazed wall tile: near-white #ECE9E4, a spread of about three per cent from
+tile to tile and almost no hue change; Tiles006, a ceramic mosaic whose
+displacement map shows every tile set proud or shallow of its neighbours —
+the lippage that makes a tiled wall wavy in reflection), and what the
+photographs of closed baths show at a waterline: a dark scum line at the
+water, a chalky zone of limescale above it climbing in runs, a greenish film
+below, grout darkened by dirt, damp patches spanning tiles, a few tiles
+chipped at a corner. The maps (`--tiles` writes them and a sheet) hold to
+those measurements: the tile-to-tile brightness spread is 2.8 per cent, the
+per-tile tilt a standard deviation of 0.55° and at most 1.1°, the glaze's
+roughness 0.39 against the grout's 0.69, the grout dirtied patchily over
+centimetres, damp patches and mop strokes dried into the deck's roughness,
+chips with the matte bisque showing; the waterline's scum is 2–4 cm tall,
+broken where the tile was wiped, the limescale thins over 30 cm above it in
+runs. The water's bottom is the basin's grid seen through a surface that
+bends it, more where it is deep, and three webs of focused light on the
+edges of a jittered lattice, drifting a phase at a time.
+
+What it taught: a map's placement is proven with a stripe test (the rows above
+the line white, below black: the band landed at the water and repeated 1.2 m
+up the shaft, so the sampler's v is zero at the image's first row); a map's
+feature is invisible without light on it — the waterline was in the maps for
+three rounds of looking and read as "absent" until the first skylight's pool
+was moved onto the water column and the shot set on its lit face (a face in
+shade turns a 213 chalky band and a 112 film into 90 and 85); a foam ring 3 cm
+above the water hid the scum line under it (it lies 6 mm over the surface
+now); boxes painted as a wet band over the shaft covered the very map they
+meant to help. The limescale and the scum read now ("a crisp dark line at the
+water, a pale chalky band just above it, matte, desaturated: a tide mark").
+What is still open: the basin walls stand in shade, so their waterline shows
+only where the sun reaches; the chalky band's contrast against aqua tile is
+mild under ambient light; the caustic web repeats over 4.8 m.
 
 **What the engine gives, and what it does not** (learned over eight rounds of
 reading the contact sheet, 2026-12-26): a place with white tile and a bright
 haze has no contrast unless the sun is angled and the ambient is held low —
 the first stills were a milky 160–230 everywhere with no black anywhere; the
 spots through the skylights were made narrow and oblique, the hemisphere
-ambient brought down to a quarter of the lobby's, the fog's colour kept below the lit tile
-so the shafts show (16 steps over 22 m: a longer view makes the shafts a
-blob). A spot placed inside a skylight's well lit its walls to paper white,
-which read as blown windows: it hangs under the ceiling now. Screen-space
-reflections in this engine are faint by design (Fresnel at 4 %, a 22-step
-march): a column's reflection falls on the deck, not the water, from these
-cameras, and what sells the water is the depth tint, the waves, the webs and
-the sheen at grazing angles — not a mirror. A wall built with its edge
-vector the wrong way round is back-face culled into a hole that reads as a
-blown window (the left wall, for six rounds): the normal of a quad is u x v,
-and a hole is checked by turning the fog off and asking what is behind. The `WET FLOOR` sign is painted
-on quads of its own with UVs from zero (the prop part's plane took four
-copies of the painting). What is still open: the far water's reflections are
-weak at every angle; the caustic web repeats over 4.8 m; the ceiling is lit
+ambient brought down to a quarter of the lobby's, the fog's colour kept below
+the lit tile so the shafts show (16 steps over 22 m: a longer view makes the
+shafts a blob). A spot placed inside a skylight's well lit its walls to paper
+white, which read as blown windows: it hangs under the ceiling now.
+Screen-space reflections in this engine are faint by design (Fresnel at 4 %,
+a 22-step march): a column's reflection falls on the deck, not the water,
+from these cameras, and what sells the water is the depth tint, the waves,
+the webs and the sheen at grazing angles — not a mirror. A wall built with
+its edge vector the wrong way round is back-face culled into a hole that
+reads as a blown window (the left wall, for six rounds): the normal of a quad
+is u x v, and a hole is checked by turning the fog off and asking what is
+behind. The `WET FLOOR` sign is painted on quads of its own with UVs from
+zero (the prop part's plane took four copies of the painting). What is still
+open: the far water's reflections are weak at every angle; the ceiling is lit
 by the ground term of the hemisphere alone and reads murky from below.
 
 ## The motion pipeline

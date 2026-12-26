@@ -20,8 +20,9 @@
 //! function of `time` and the seed. The fault to avoid is the toy-like one:
 //! everything too tidy, too clean, too evenly lit, nothing moving.
 
-use crate::tile::{TileSpec, tile, water};
+use crate::tile::{CAUSTIC_PHASE, TileSpec, WATER_REPEAT, caustics, tile, water_body, waterline};
 use engine::dmath::DMath;
+use engine::gfx::scene::Texture;
 use engine::gfx::scene::{Light, Material, Mesh, MeshVertex, ParticleSystem};
 use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
 use engine::math::Mat4;
@@ -50,6 +51,62 @@ const SKYLIGHTS: [(f64, f64, f64, f64); 3] = [(-4.05, -0.5, 1.0, 1.7), (1.55, -0
 /// The corridor out of the back wall: x0, x1, its height and how far it goes.
 pub const CORRIDOR: (f64, f64, f64, f64) = (-5.2, -2.8, 2.7, 3.0);
 
+/// The four tiles, measured from the references (tile.rs): a glazed wall tile
+/// near-white with a spread of three per cent; a deck mopped dry and dirtier
+/// in its grout; the basin's aqua; a coping of pale blue.
+pub const WALL_SPEC: TileSpec = TileSpec {
+    face: [236, 233, 228],
+    grout: [180, 184, 180],
+    variation: 0.03,
+    stains: 0.26,
+    blotches: 0.07,
+    chips: 0.04,
+    lippage: 0.3,
+    hue: 0.012,
+    roughness: 0.5,
+    mopped: false,
+    grout_dirt: 0.3,
+};
+pub const DECK_SPEC: TileSpec = TileSpec {
+    face: [226, 224, 220],
+    grout: [176, 178, 174],
+    variation: 0.03,
+    stains: 0.0,
+    blotches: 0.2,
+    chips: 0.03,
+    lippage: 0.35,
+    hue: 0.012,
+    roughness: 0.55,
+    mopped: true,
+    grout_dirt: 0.5,
+};
+pub const BASIN_SPEC: TileSpec = TileSpec {
+    face: [160, 206, 200],
+    grout: [178, 196, 190],
+    variation: 0.04,
+    stains: 0.3,
+    blotches: 0.2,
+    chips: 0.02,
+    lippage: 0.25,
+    hue: 0.045,
+    roughness: 0.4,
+    mopped: false,
+    grout_dirt: 0.35,
+};
+pub const COPING_SPEC: TileSpec = TileSpec {
+    face: [186, 208, 222],
+    grout: [196, 204, 208],
+    variation: 0.03,
+    stains: 0.0,
+    blotches: 0.06,
+    chips: 0.03,
+    lippage: 0.2,
+    hue: 0.02,
+    roughness: 0.45,
+    mopped: true,
+    grout_dirt: 0.25,
+};
+
 /// One view of the set: where a person stands and what the view is about.
 pub struct Shot {
     pub name: &'static str,
@@ -59,7 +116,7 @@ pub struct Shot {
     pub fov: f64,
 }
 
-pub const SHOTS: [Shot; 7] = [
+pub const SHOTS: [Shot; 8] = [
     Shot {
         name: "pool_wide",
         note: "the hall from the door side: the basin diagonal, the columns, three skylights and their shafts",
@@ -87,6 +144,13 @@ pub const SHOTS: [Shot; 7] = [
         eye: [4.9, 1.15, -0.6],
         target: [2.92, -0.25, 0.35],
         fov: 46.0,
+    },
+    Shot {
+        name: "pool_wall",
+        note: "the water column's waterline in the sun's pool: the scum line, limescale above, the wet band",
+        eye: [-3.4, 0.3, 3.3],
+        target: [-1.75, -0.1, 1.55],
+        fov: 50.0,
     },
     Shot {
         name: "pool_door",
@@ -209,27 +273,31 @@ impl Ctx {
     }
 }
 
-/// A 0.6 m square column standing on `floor` to the ceiling: a plinth, the shaft, a cap.
-fn column(c: &mut Ctx, x: f64, z: f64, floor: f64, tile_m: &Arc<Material>, trim: &Arc<Material>, stain: &Arc<Material>) {
+/// A 0.6 m square column standing on `floor` to the ceiling: a plinth, the
+/// shaft, a cap. In the water the shaft is in the tile with the waterline
+/// painted in, the tile above the line wet, and a pale ring of disturbed
+/// water round it, so it sits in the water and not upon it.
+fn column(
+    c: &mut Ctx,
+    x: f64,
+    z: f64,
+    floor: f64,
+    tile_m: &Arc<Material>,
+    trim: &Arc<Material>,
+    lined: &Arc<Material>,
+    _wet: &Arc<Material>,
+) {
     c.bx([0.84, 0.15, 0.84], trim, translate(x, floor + 0.075, z));
     let shaft = H - floor - 0.35;
-    c.bx([0.6, shaft as f32, 0.6], tile_m, translate(x, floor + 0.15 + shaft * 0.5, z));
+    let shaft_m = if floor < 0.0 { lined } else { tile_m };
+    c.bx([0.6, shaft as f32, 0.6], shaft_m, translate(x, floor + 0.15 + shaft * 0.5, z));
     c.bx([0.84, 0.2, 0.84], trim, translate(x, H - 0.1, z));
-    // where it stands in the water: the stain at the waterline, and a pale ring
-    // of disturbed water round it, so it sits in the water and not upon it
     if floor < 0.0 {
-        for (dx, dz, w, d) in [(0.0, 0.305, 0.6, 0.01), (0.0, -0.305, 0.6, 0.01), (0.305, 0.0, 0.01, 0.6), (-0.305, 0.0, 0.01, 0.6)] {
-            c.bx([w, 0.34, d], stain, translate(x + dx, WATER_Y + 0.07, z + dz));
-        }
-        // the ring is drawn as a frame of four thin quads just over the water
-        // the tile above the waterline wet to half a metre, as splashed tile is
-        let wet = paint("wet_column", [176, 192, 190], 0.16, 0.0);
-        for (dx, dz, w, d) in [(0.0, 0.305, 0.6, 0.01), (0.0, -0.305, 0.6, 0.01), (0.305, 0.0, 0.01, 0.6), (-0.305, 0.0, 0.01, 0.6)] {
-            c.bx([w, 0.34, d], &wet, translate(x + dx, WATER_Y + 0.42, z + dz));
-        }
+        // the waterline itself is in the shaft's map (scum, limescale, the wet gloss
+        // above it); here only the pale ring of disturbed water round it
         let foam = paint("water_ring", [214, 236, 232], 0.5, 0.0);
         for (dx, dz, w, d) in [(0.0, 0.4, 1.0, 0.14), (0.0, -0.4, 1.0, 0.14), (0.4, 0.0, 0.14, 1.0), (-0.4, 0.0, 0.14, 1.0)] {
-            c.flat(&foam, x + dx - w * 0.5, x + dx + w * 0.5, z + dz - d * 0.5, z + dz + d * 0.5, WATER_Y + 0.03);
+            c.flat(&foam, x + dx - w * 0.5, x + dx + w * 0.5, z + dz - d * 0.5, z + dz + d * 0.5, WATER_Y + 0.006);
         }
     }
 }
@@ -343,7 +411,7 @@ fn drain(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
 /// The ladder at the deep end: two rails from below the water to above the deck,
 /// four rungs between them, chrome.
 fn ladder(c: &mut Ctx, x: f64, z: f64) {
-    let chrome = paint("ladder_chrome", [190, 192, 196], 0.22, 1.0);
+    let chrome = paint("ladder_steel", [190, 192, 196], 0.3, 0.85);
     for dz in [-0.22, 0.22] {
         c.part("Handrails__rail", &chrome, pose_scaled(x, -0.325, z + dz, 0.0, 1.0, 0.5, 1.0));
     }
@@ -359,7 +427,7 @@ fn ladder(c: &mut Ctx, x: f64, z: f64) {
 /// The stair's rails: two of the game's handrails sloping from the deck down
 /// into the water, each on a post at its high end.
 fn stair_rails(c: &mut Ctx) {
-    let chrome = paint("rail_chrome", [190, 192, 196], 0.22, 1.0);
+    let chrome = paint("rail_steel", [190, 192, 196], 0.3, 0.85);
     for rz in [-2.9, 1.9] {
         // the rail from (-5.9, 0.95) down to (-4.0, -0.35): 2.3 m long, 124 degrees from upright
         let mut r = rot_z(-124.0);
@@ -398,7 +466,16 @@ fn duck(c: &mut Ctx, x: f64, y: f64, z: f64) -> usize {
     let root = Mat4::mul(&translate(x, y, z), &s);
     c.part("RubberDucks__head", &yellow, child(&root, translate(0.0, 0.036, 0.018)));
     c.part("RubberDucks__bill", &orange, child(&root, translate(0.0, 0.05, 0.042)));
-    c.part("RubberDucks__body", &yellow, root)
+    c.part("RubberDucks__body", &yellow, root);
+    // the rings of disturbed water round it, two, the outer fainter
+    let (ring, faint) = (paint("duck_ring", [206, 232, 228], 0.5, 0.0), paint("duck_ring_faint", [168, 206, 202], 0.5, 0.0));
+    for (dx, dz, w, d) in [(0.0, 0.17, 0.4, 0.04), (0.0, -0.17, 0.4, 0.04), (0.17, 0.0, 0.04, 0.4), (-0.17, 0.0, 0.04, 0.4)] {
+        c.flat(&ring, x + dx - w * 0.5, x + dx + w * 0.5, z + dz - d * 0.5, z + dz + d * 0.5, WATER_Y + 0.035);
+    }
+    for (dx, dz, w, d) in [(0.0, 0.3, 0.66, 0.03), (0.0, -0.3, 0.66, 0.03), (0.3, 0.0, 0.03, 0.66), (-0.3, 0.0, 0.03, 0.66)] {
+        c.flat(&faint, x + dx - w * 0.5, x + dx + w * 0.5, z + dz - d * 0.5, z + dz + d * 0.5, WATER_Y + 0.033);
+    }
+    c.scene.instances.len() - 1
 }
 
 /// The water's periods: the ripples' phases close a loop over it.
@@ -478,44 +555,44 @@ fn flicker(t: f32, seed: u32) -> f32 {
 pub fn build(seed: u64) -> Set {
     let mut c = Ctx { scene: Scene::new(), props: Props::new(), surfaces: Surfaces::new() };
 
-    // the surfaces: four tiles, the water, the ceiling's plaster, the stain
-    let wall_tile = tile(
-        TileSpec { face: [226, 231, 229], grout: [192, 196, 192], variation: 0.035, stains: 0.26, blotches: 0.07, roughness: 0.5 },
-        seed,
-    );
-    let deck_tile = tile(
-        TileSpec { face: [222, 224, 220], grout: [184, 186, 182], variation: 0.04, stains: 0.0, blotches: 0.2, roughness: 0.55 },
-        seed ^ 0xdec0,
-    );
-    let basin_tile = tile(
-        TileSpec { face: [160, 206, 200], grout: [178, 196, 190], variation: 0.05, stains: 0.3, blotches: 0.2, roughness: 0.4 },
-        seed ^ 0xba51,
-    );
-    let coping_tile = tile(
-        TileSpec { face: [186, 208, 222], grout: [196, 204, 208], variation: 0.04, stains: 0.0, blotches: 0.06, roughness: 0.45 },
-        seed ^ 0xc0de,
-    );
-    let water_surf = water(seed);
+    // the surfaces: four tiles measured from the references (tile.rs), the
+    // basin's and the riser's tile with the waterline painted in, the water's
+    // body under eight webs of light, the ceiling's plaster
+    let (wall_spec, deck_spec, basin_spec, coping_spec) = (WALL_SPEC, DECK_SPEC, BASIN_SPEC, COPING_SPEC);
+    let wall_tile = tile(wall_spec, seed);
+    let deck_tile = tile(deck_spec, seed ^ 0xdec0);
+    let coping_tile = tile(coping_spec, seed ^ 0xc0de);
+    let basin_tile = waterline(basin_spec, seed ^ 0xba51, WATER_Y, 0.0);
+    let riser_tile = waterline(wall_spec, seed, WATER_Y, 0.0);
+    // a column's shaft is a box whose UVs start at its own foot
+    let column_tile = waterline(basin_spec, seed ^ 0xba51, WATER_Y, BASIN + 0.15);
+    let water_surf = water_body(seed);
+    let webs: Vec<Arc<Texture>> = (0..CAUSTIC_PHASE).map(|k| caustics(&water_surf, k, seed)).collect();
     let wall = surface_mat("wall_tile", &wall_tile, 1.2, [1.0, 1.0, 1.0], wall_tile.roughness);
     let deck = surface_mat("deck_tile", &deck_tile, 1.2, [1.0, 1.0, 1.0], deck_tile.roughness);
-    let wet = surface_mat("wet_tile", &deck_tile, 1.2, [0.84, 0.87, 0.88], 0.22);
+    let wet = surface_mat("wet_tile", &deck_tile, 1.2, [0.78, 0.82, 0.84], 0.1);
     let basin = surface_mat("basin_tile", &basin_tile, 1.2, [1.0, 1.0, 1.0], basin_tile.roughness);
+    let riser = surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness);
     let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], coping_tile.roughness);
     let trim = surface_mat("trim_tile", &coping_tile, 1.2, [0.9, 0.92, 0.94], 0.45);
     let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [1.9, 2.0, 2.0]);
-    let stain = paint("waterline", [44, 68, 66], 0.75, 0.0);
+    let column_lined = surface_mat("column_lined", &column_tile, 1.2, [1.0, 1.0, 1.0], column_tile.roughness);
 
-    // the water: a material a phase of its ripples' drift, the drift a full
-    // repeat over the period so the loop closes; the sheet over the stair is lighter
+    // the water: a material a phase of its ripples' drift (a full repeat over
+    // the period, so the loop closes) under a web of light that moves (eight
+    // webs over the period); the sheet over the stair is lighter, the deep end darker
     let water_mat = |name: &'static str, tint: [f32; 3], p: usize| {
         Arc::new(
             Material::new(name)
-                .base_color_map(water_surf.base.clone())
+                .base_color_map(webs[p * CAUSTIC_PHASE / WATER_PHASES].clone())
                 .normal_map(water_surf.normal.clone(), 0.5)
                 .orm_map(water_surf.orm.clone())
                 .base_color(tint)
                 .roughness(water_surf.roughness)
-                .uv([1.0 / 4.8, 1.0 / 4.8], [p as f32 / WATER_PHASES as f32, 2.0 * p as f32 / WATER_PHASES as f32])
+                .uv(
+                    [1.0 / WATER_REPEAT as f32, 1.0 / WATER_REPEAT as f32],
+                    [p as f32 / WATER_PHASES as f32, 2.0 * p as f32 / WATER_PHASES as f32],
+                )
                 .double_sided(true),
         )
     };
@@ -543,14 +620,8 @@ pub fn build(seed: u64) -> Set {
         let hgt = top - BASIN;
         c.bx([0.35, hgt as f32, (pz1 - pz0) as f32], &basin, translate(tx0 + 0.175, BASIN + hgt * 0.5, (pz0 + pz1) * 0.5));
     }
-    // the riser from the deck down to the first tread, in the wall's tile
-    c.quad(&wall, [px0, TREADS[0].1, pz1], [0.0, 0.0, pz0 - pz1], [0.0, -TREADS[0].1, 0.0]);
-    // the stain at the waterline: the basin's three walls, the riser, 8 cm either side of it
-    let sy = WATER_Y - 0.08;
-    c.quad(&stain, [px1 - 0.01, sy, pz0 + 0.01], [0.0, 0.0, pz1 - pz0 - 0.02], [0.0, 0.16, 0.0]);
-    c.quad(&stain, [STAIR_END, sy, pz0 + 0.01], [px1 - STAIR_END - 0.01, 0.0, 0.0], [0.0, 0.16, 0.0]);
-    c.quad(&stain, [px1 - 0.01, sy, pz1 - 0.01], [-(px1 - STAIR_END - 0.01), 0.0, 0.0], [0.0, 0.16, 0.0]);
-    c.quad(&stain, [px0 + 0.01, sy, pz1 - 0.01], [0.0, 0.0, -(pz1 - pz0 - 0.02)], [0.0, 0.16, 0.0]);
+    // the riser from the deck down to the first tread, in the wall's tile with its waterline
+    c.quad(&riser, [px0, TREADS[0].1, pz1], [0.0, 0.0, pz0 - pz1], [0.0, -TREADS[0].1, 0.0]);
 
     // the water in three depths: the shallow sheet over the stair, the mid
     // water, the deep end; each a mesh a phase of the waves
@@ -595,7 +666,8 @@ pub fn build(seed: u64) -> Set {
 
     // the columns, two rows on the deck and two in the water
     for (x, z, floor) in COLUMNS {
-        column(&mut c, x, z, floor, &wall, &trim, &stain);
+        let wet_column = paint("wet_column", [176, 192, 190], 0.16, 0.0);
+        column(&mut c, x, z, floor, &wall, &trim, &column_lined, &wet_column);
     }
 
     // the ceiling: coffers between beams over the column rows, three openings for the skylights
@@ -648,8 +720,10 @@ pub fn build(seed: u64) -> Set {
         c.bx([(2.0 * hw + 0.24) as f32, 0.08, 0.12], &beam, translate(sx, H - 0.04, sz + hl + 0.06));
         c.bx([0.12, 0.08, (2.0 * hl) as f32], &beam, translate(sx - hw - 0.06, H - 0.04, sz));
         c.bx([0.12, 0.08, (2.0 * hl) as f32], &beam, translate(sx + hw + 0.06, H - 0.04, sz));
+        // the first skylight's pool falls on the water column at (-1.5, 1.6), the others obliquely
+        let (tx, tz) = if sx < 0.0 { (2.55, 2.1) } else { (2.4, 0.6) };
         c.light(
-            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + 2.4, 0.0, sz + 0.6), [1.0, 0.95, 0.88], 55.0, 16.0, 13.0, 24.0)
+            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 55.0, 16.0, 13.0, 24.0)
                 .with_shadow(true),
         );
     }
