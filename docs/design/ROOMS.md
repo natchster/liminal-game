@@ -71,7 +71,15 @@ above them (levels 1–3) went through the same for its surfaces in
   closer's sprayed aluminium, Metal033's under the shelter door's
   grey-green enamel and rust runs, Metal009's and Metal010's brushed grain
   under hairline stainless and the lift panels, Plastic013B under the
-  interior door's paint and Plastic010 under the sign housing.
+  interior door's paint and Plastic010 under the sign housing. The blast
+  doors follow the same way (`photo::blast_field_tex`, `blast_coat_tex`,
+  `blast_steel_tex`, `blast_rubber_tex`, `blast_rust_tex`): PaintedMetal013's
+  chipped pale green paint under the leaf's coats, chips, hands' wear,
+  edge grime, scuffs and foot rust, PaintedMetal014 under the frame's
+  coat, Metal020's mottled steel graded to the old near-white map under
+  the old painter's blotches, scratches and freckles, Rubber004's grain
+  under the seal's dashes and blotches, and Rust010's flaking patches under
+  the rusted block's; all graded to the old canvases' mean colours.
 - **Each surface wears as one surface aging in place**
   ([`../research/wear.md`](../research/wear.md)): its base and the marks of
   the cleaner levels are the same at every grime level, and each level adds

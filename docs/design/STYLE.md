@@ -92,9 +92,14 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   shelter door's grey-green enamel with its mottled coats and rust runs,
   Metal009's brushed grain under hairline stainless, Metal010's under the
   lift panels, Plastic013B under the interior door's paint and Plastic010
-  under the sign housing; all are clamped to the face and graded to the
-  old canvases' mean colours, the exit sign's face and the spill under the
-  Works' door still painted canvases.
+  under the sign housing; the blast doors' five surfaces the same way
+  (`photo::blast_field_tex`, `blast_coat_tex`, `blast_steel_tex`,
+  `blast_rubber_tex`, `blast_rust_tex`): PaintedMetal013's chipped pale
+  green paint on the leaf, PaintedMetal014 on the frame, Metal020's
+  mottled steel on the rim and levers, Rubber004's grain on the seal and
+  Rust010's flaking rust on the block; all are clamped to the face and
+  graded to the old canvases' mean colours, the exit sign's face and the
+  spill under the Works' door still painted canvases.
 - **Light** comes from places: panels, tubes, lamps. Never ambient tied to
   the camera, never a lamp cone that follows the player except the
   flashlight itself. It is held in a hand: 0.28 m right of and 0.22 m

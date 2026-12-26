@@ -2408,6 +2408,239 @@ DOOR_TEXTURES = {
 TEXTURES.update(DOOR_TEXTURES)
 
 
+# ------------------------------------------------------------- blast doors ---
+# The blast doors' five surfaces (core_props::blast_door): the leaf's painted
+# field, its frame's coat, the bare steel of the rim, levers, sill and pins,
+# the seal's rubber and the rusted block. Each is a CC0 photograph with the old
+# canvas's wear laid over it in its own shapes; graded to the old canvas's mean
+# colour so every blast door keeps its light.
+
+BLAST_FIELD_TARGET = (105.35, 114.61, 93.21)
+BLAST_COAT_TARGET = (99.97, 109.69, 89.56)
+BLAST_STEEL_TARGET = (235.34, 234.91, 234.35)
+BLAST_RUBBER_TARGET = (245.45, 245.45, 245.45)
+BLAST_RUST_TARGET = (231.70, 229.34, 227.39)
+
+
+def _blast_photo(asset, w, h, sigma=150.0, contrast=1.0):
+    """An ambientCG colour photograph, its slow light divided out, resized,
+    and its detail scaled about its mean."""
+    img = np.clip(T.resize(T.delight(T.load(ambientcg(asset, "Color")), sigma, 1.0), w, h), 0.0, 1.0)
+    if contrast != 1.0:
+        m = img.reshape(-1, 3).mean(0)
+        img = np.clip(m + (img - m) * contrast, 0.0, 1.0)
+    return img
+
+
+def _blast_paint(lin, w, h, s, chips, rng):
+    """The old paint's coats a shade apart, and its chips to the grey primer
+    and the steel, rust freckled through here and there (ref 15)."""
+    light, dark = [], []
+    for _ in range(50):
+        x, y, r = rng.uniform(0, w), rng.uniform(0, h), (24.0 + rng.uniform(0, 110.0)) * s
+        if rng.uniform() < 0.4:
+            light.append((x, y, r, r, 0.0, 0.10))
+        else:
+            dark.append((x, y, r, r, 0.0, 0.16))
+    lin = mix(lin, _soft_ellipses(h, w, light), (160, 170, 144))
+    lin = mix(lin, _soft_ellipses(h, w, dark), (78, 86, 68))
+    marks = []
+    for _ in range(chips):
+        x, y = rng.uniform(0, w), rng.uniform(0, h)
+        r = (0.6 + rng.uniform(0, 2.2)) * s
+        k = rng.uniform()
+        kind = 0 if k < 0.6 else (1 if k < 0.9 else 2)
+        marks.append((x, y, r, r * (0.5 + rng.uniform(0.0, 1.0)), kind))
+
+    def mark_draw(kind):
+        def f(d, ox, oy):
+            for (x, y, rx, ry, k) in marks:
+                if k == kind:
+                    d.ellipse([x - rx + ox, y - ry + oy, x + rx + ox, y + ry + oy], fill=255)
+        return f
+    lin = mix(lin, _grey_mask(w, h, mark_draw(0), blur=0.4) * 0.8, (122, 122, 114))
+    lin = mix(lin, _grey_mask(w, h, mark_draw(1), blur=0.4) * 0.85, (84, 80, 72))
+    lin = mix(lin, _grey_mask(w, h, mark_draw(2), blur=0.4) * 0.8, (128, 82, 46))
+    return lin
+
+
+def blast_field():
+    """The blast door leaf's painted field, as its face takes it whole (u
+    across it from the hinges' axis, the texture's top its head): PaintedMetal013
+    (pale green painted metal, chipped and rusted through) graded to the old
+    canvas, under the old painter's coats a shade apart and its chips to the
+    primer and the steel, worn to the steel round the levers near its free edge
+    (0.55 and 1.62 m up) where hands threw them, the grime gathered toward its
+    edges, the scuffs low where feet and carts went by, the rust come up at its
+    foot, graded to the old canvas's mean (105.4, 114.6, 93.2). Clamp."""
+    W, H, S = 512, 1024, 1.0
+    rng = np.random.default_rng(6101)
+    lin = match_mean(T.to_lin(_blast_photo("PaintedMetal013", W, H, contrast=0.5)), BLAST_FIELD_TARGET, sat=0.55, warm=1.0)
+    lin = _blast_paint(lin, W, H, S, 160, rng)
+    # (the leaf's part spans 1.33 m from the axis, its levers 1.1 m along it;
+    # 2.12 m up, its levers 0.55 and 1.62 m up)
+    rects = []
+    for ly in [0.55, 1.62]:
+        cx, cy = W * 1.1 / 1.33, H * (1.0 - (ly + 0.012) / 2.124)
+        for _ in range(60):
+            a = rng.uniform(0, np.pi * 2.0)
+            dd = W * (0.02 + rng.uniform(0, 0.16))
+            x, y = cx + np.cos(a) * dd, cy + np.sin(a) * dd * 0.6
+            rects.append((x, y, 1.0 + rng.uniform(0, 2.5), 1.0 + rng.uniform(0, 2.0), rng.uniform() < 0.6))
+
+    def hand_draw(light):
+        def f(d, ox, oy):
+            for (x, y, rw, rh, lt) in rects:
+                if lt == light:
+                    d.rectangle([x + ox, y + oy, x + rw + ox, y + rh + oy], fill=255)
+        return f
+    lin = mix(lin, _grey_mask(W, H, hand_draw(True), blur=0.3) * 0.7, (110, 108, 100))
+    lin = mix(lin, _grey_mask(W, H, hand_draw(False), blur=0.3) * 0.7, (80, 76, 68))
+    # grime gathered toward its edges, where no hand cleans it
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    dist = np.sqrt((xx - W * 0.5) ** 2 + (yy - H * 0.5) ** 2)
+    edge = np.clip((dist - W * 0.35) / (H * 0.62 - W * 0.35), 0.0, 1.0) * 0.35
+    lin = mix(lin, edge.astype(np.float32), (40, 42, 34))
+    # scuffed low, grime at the foot
+    scuffs = []
+    for _ in range(90):
+        x, y = rng.uniform(0, W), H * (0.86 + rng.uniform(0, 0.13))
+        scuffs.append((x, y, 4.0 + rng.uniform(0, 26.0), 1.0 + rng.uniform(0, 2.0)))
+
+    def scuff_draw(d, ox, oy):
+        for (x, y, rw, rh) in scuffs:
+            d.rectangle([x + ox, y + oy, x + rw + ox, y + rh + oy], fill=int(255 * 0.35))
+    lin = mix(lin, _grey_mask(W, H, scuff_draw), (70, 68, 60))
+    yyf = (np.arange(H, dtype=np.float32) / H)[:, None]
+    foot = (np.clip((yyf - 0.9) / 0.1, 0.0, 1.0) * 0.55 * np.ones((1, W), np.float32)).astype(np.float32)
+    lin = mix(lin, foot, (96, 70, 44))
+    lin = match_mean(lin, BLAST_FIELD_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def blast_coat():
+    """The frame's coat: the same paint, chipped, no hand's wear:
+    PaintedMetal014 (pale mint-green painted metal, freckled with rust) graded
+    to the old canvas, under the old painter's coats a shade apart and its
+    chips to the primer and the steel, graded to the old canvas's mean
+    (100.0, 109.7, 89.6). Clamp."""
+    W, H, S = 512, 1024, 2.0
+    rng = np.random.default_rng(6201)
+    lin = match_mean(T.to_lin(_blast_photo("PaintedMetal014", W, H, contrast=0.45)), BLAST_COAT_TARGET, sat=0.55, warm=1.0)
+    lin = _blast_paint(lin, W, H, S, 120, rng)
+    lin = match_mean(lin, BLAST_COAT_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def blast_steel():
+    """Bare steel for the leaf's rim, its levers and its sill: Metal020
+    (mottled light steel with rust freckles) graded to the old near-white map,
+    under the old painter's soft blotches dark and light, the bright scratches
+    where things rubbed it and the rust freckles, graded to the old canvas's
+    mean (235.3, 234.9, 234.4); the material's tint darkens it. Clamp."""
+    W = H = 512
+    S = 2.0
+    rng = np.random.default_rng(6301)
+    lin = match_mean(T.to_lin(_blast_photo("Metal020", W, H, contrast=0.55)), BLAST_STEEL_TARGET, sat=0.35, warm=1.0)
+    dark, light = [], []
+    for _ in range(40):
+        x, y, r = rng.uniform(0, W), rng.uniform(0, H), (10.0 + rng.uniform(0, 40.0)) * S
+        if rng.uniform() < 0.5:
+            dark.append((x, y, r, r, 0.0, 0.22))
+        else:
+            light.append((x, y, r, r, 0.0, 0.12))
+    lin = mix(lin, _soft_ellipses(H, W, dark), (60, 58, 52))
+    lin = mix(lin, _soft_ellipses(H, W, light), (255, 250, 240))
+    scratches = []
+    for _ in range(70):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        scratches.append((x, y, (3.0 + rng.uniform(0, 16.0)) * S, (0.6 + rng.uniform(0, 0.8)) * S))
+
+    def scratch_draw(d, ox, oy):
+        for (x, y, rw, rh) in scratches:
+            d.rectangle([x + ox, y + oy, x + rw + ox, y + rh + oy], fill=int(255 * 0.35))
+    lin = mix(lin, _grey_mask(W, H, scratch_draw), (255, 255, 250))
+    freckles = []
+    for _ in range(50):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        r = (0.6 + rng.uniform(0, 2.0)) * S
+        freckles.append((x, y, r, r * (0.6 + rng.uniform(0.0, 1.0))))
+
+    def freckle_draw(d, ox, oy):
+        for (x, y, rx, ry) in freckles:
+            d.ellipse([x - rx + ox, y - ry + oy, x + rx + ox, y + ry + oy], fill=int(255 * 0.55))
+    lin = mix(lin, _grey_mask(W, H, freckle_draw, blur=0.4), (150, 84, 40))
+    lin = match_mean(lin, BLAST_STEEL_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def blast_rubber():
+    """The seal's rubber: Rubber004 (fine-grained dark rubber) laid as its
+    luminance grain over the old near-white map, under the old painter's
+    dashes and soft dark blotches, graded to the old canvas's mean (245.5,
+    245.5, 245.5); the material's near-black tint makes it the seal. Clamp."""
+    W = H = 256
+    S = 2.0
+    rng = np.random.default_rng(6401)
+    img = np.clip(T.resize(T.delight(T.load(ambientcg("Rubber004", "Color")), 110.0, 1.0), W, H), 0.0, 1.0)
+    L = ndimage.gaussian_filter(T.lum(T.to_lin(img)), 0.6, mode="reflect")
+    rel = ndimage.gaussian_filter((L - L.mean()) / (L.mean() + 1e-4), 0.5, mode="reflect")
+    base = T.to_lin(np.array(BLAST_RUBBER_TARGET, np.float32) / 255.0)
+    lin = np.clip(base[None, None, :] * (1.0 + 0.45 * np.clip(rel, -0.6, 0.6)[..., None]), 0.0, 1.0)
+    dashes = []
+    for _ in range(30):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        dashes.append((x, y, (1.0 + rng.uniform(0, 6.0)) * S, (0.6 + rng.uniform(0, 1.0)) * S))
+
+    def dash_draw(d, ox, oy):
+        for (x, y, rw, rh) in dashes:
+            d.rectangle([x + ox, y + oy, x + rw + ox, y + rh + oy], fill=int(255 * 0.25))
+    lin = mix(lin, _grey_mask(W, H, dash_draw), (0, 0, 0))
+    blots = []
+    for _ in range(30):
+        x, y, r = rng.uniform(0, W), rng.uniform(0, H), (5.0 + rng.uniform(0, 15.0)) * S
+        blots.append((x, y, r, r, 0.0, 0.24))
+    lin = mix(lin, _soft_ellipses(H, W, blots), (0, 0, 0))
+    lin = match_mean(lin, BLAST_RUBBER_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def blast_rust():
+    """Rust through and through: Rust010 (orange-brown flaking rust) laid as
+    its flaking detail over the old near-white map, under the old painter's
+    dark pits and pale orange blooms, graded to the old canvas's mean (231.7,
+    229.3, 227.4); the material's brown tint colours it. Clamp."""
+    W = H = 256
+    S = 2.0
+    rng = np.random.default_rng(6501)
+    img = np.clip(T.resize(T.delight(T.load(ambientcg("Rust010", "Color")), 110.0, 1.0), W, H), 0.0, 1.0)
+    L = ndimage.gaussian_filter(T.lum(T.to_lin(img)), 1.4, mode="reflect")
+    rel = ndimage.gaussian_filter((L - L.mean()) / (L.mean() + 1e-4), 1.0, mode="reflect")
+    base = T.to_lin(np.array(BLAST_RUST_TARGET, np.float32) / 255.0)
+    lin = np.clip(base[None, None, :] * (1.0 + 2.0 * np.clip(rel, -0.35, 0.35)[..., None]), 0.0, 1.0)
+    dark, light = [], []
+    for _ in range(50):
+        x, y, r = rng.uniform(0, W), rng.uniform(0, H), (3.0 + rng.uniform(0, 14.0)) * S
+        if rng.uniform() < 0.5:
+            dark.append((x, y, r, r, 0.0, 0.50))
+        else:
+            light.append((x, y, r, r, 0.0, 0.33))
+    lin = mix(lin, _soft_ellipses(H, W, dark), (40, 22, 12))
+    lin = mix(lin, _soft_ellipses(H, W, light), (255, 190, 130))
+    lin = match_mean(lin, BLAST_RUST_TARGET, sat=1.0, warm=0.5)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+BLAST_TEXTURES = {
+    "blast_field": blast_field,
+    "blast_coat": blast_coat,
+    "blast_steel": blast_steel,
+    "blast_rubber": blast_rubber,
+    "blast_rust": blast_rust,
+}
+TEXTURES.update(BLAST_TEXTURES)
+
+
 def pictures():
     """The pictures the rooms' framed photographs and paintings show: old
     photographs and paintings (CC0, the Rijksmuseum via Commons), each in its

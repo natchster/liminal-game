@@ -245,6 +245,18 @@ fn textures_and_surfaces() {
         let r = t.r();
         assert_eq!((r.wrap_s, r.wrap_t, r.color_space, r.anisotropy), (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4), "{what}: sampling");
     }
+    // the blast doors' five surfaces: photographs under their canvases' wear, clamped
+    for (what, t, w, h) in [
+        ("blast field", game::visuals::photo::blast_field_tex(), 512, 1024),
+        ("blast coat", game::visuals::photo::blast_coat_tex(), 512, 1024),
+        ("blast steel", game::visuals::photo::blast_steel_tex(), 512, 512),
+        ("blast rubber", game::visuals::photo::blast_rubber_tex(), 256, 256),
+        ("blast rust", game::visuals::photo::blast_rust_tex(), 256, 256),
+    ] {
+        assert_size(&t, w, h, what);
+        let r = t.r();
+        assert_eq!((r.wrap_s, r.wrap_t, r.color_space, r.anisotropy), (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4), "{what}: sampling");
+    }
 
     // ---- run-time factories
     assert_eq!(strokes('A').map(|g| g.len()), Some(2));
@@ -398,6 +410,14 @@ fn textures_and_surfaces() {
             item("door_spray", game::visuals::photo::door_spray_tex()),
         ];
         secs.push(Section { name: "doors", cw: 128.0, ch: 256.0, cols: 5, items: door_items });
+        let blast_items = vec![
+            item("blast_field", game::visuals::photo::blast_field_tex()),
+            item("blast_coat", game::visuals::photo::blast_coat_tex()),
+            item("blast_steel", game::visuals::photo::blast_steel_tex()),
+            item("blast_rubber", game::visuals::photo::blast_rubber_tex()),
+            item("blast_rust", game::visuals::photo::blast_rust_tex()),
+        ];
+        secs.push(Section { name: "blast doors", cw: 128.0, ch: 256.0, cols: 5, items: blast_items });
         let hand_items = vec![
             ("CALL ME", hand("rgba(10,10,10,0.9)", 4.0, 1.6, 0.02, 1.2, false, false, 256.0, 64.0)),
             ("OUT OF SERVICE", hand("rgba(160,30,20,0.98)", 8.0, 2.2, 0.02, 1.6, true, true, 1024.0, 220.0)),

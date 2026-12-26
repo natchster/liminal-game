@@ -30,7 +30,11 @@
 //! enamel, the shelter door, hairline stainless, the lift panel, the
 //! interior door, the exit sign's thermoplastic and the closer's sprayed
 //! aluminium — are photographs under their canvases' wear (`DOOR_*`, decoded
-//! once a thread by `core_props::doors`).
+//! once a thread by `core_props::doors`); the blast doors' five surfaces —
+//! the leaf's painted field, the frame's coat, the bare steel, the seal's
+//! rubber and the rusted block — are the same kind of JPEG with their old
+//! canvases' wear over the photographs (`BLAST_*`, decoded once a thread by
+//! `core_props::blast_door`).
 //!
 //! The JPEGs in `crates/game/assets/textures/` are built by
 //! `assets/src/textures/build.py` from the CC0 photographs it lists (their
@@ -251,6 +255,28 @@ static DOOR_THERMO: &[u8] = texture!("door_thermo.jpg");
 /// The closer's sprayed aluminium, 256 px square, clamped: a CC0 photograph
 /// (ambientCG Metal032) under soft mottle and the gun's speckle
 static DOOR_SPRAY: &[u8] = texture!("door_spray.jpg");
+/// The blast door leaf's painted field, 512 x 1024, clamped: a CC0
+/// photograph (ambientCG PaintedMetal013) under the coats' blots, the chips
+/// to the primer, the hands' wear at the levers, the edge grime, the scuffs
+/// low down and the rust come up at its foot
+static BLAST_FIELD: &[u8] = texture!("blast_field.jpg");
+/// The blast door frame's pale green coat, 512 x 1024, clamped: a CC0
+/// photograph (ambientCG PaintedMetal014) under the coats' blots and the
+/// chips to the primer
+static BLAST_COAT: &[u8] = texture!("blast_coat.jpg");
+/// The blast doors' bare steel, 512 px square, clamped: a CC0 photograph
+/// (ambientCG Metal020) under the soft blotches, the bright scratches and the
+/// rust freckles (the material's tint darkens it)
+static BLAST_STEEL: &[u8] = texture!("blast_steel.jpg");
+/// The blast doors' seal rubber, 256 px square, clamped: a CC0 photograph
+/// (ambientCG Rubber004) laid as its grain over the near-white map, under the
+/// dashes and soft dark blotches (the material's near-black tint makes it the
+/// seal)
+static BLAST_RUBBER: &[u8] = texture!("blast_rubber.jpg");
+/// The blast doors' rusted block, 256 px square, clamped: a CC0 photograph
+/// (ambientCG Rust010) laid as its flaking patches over the near-white map,
+/// under the dark and orange patches (the material's brown tint colours it)
+static BLAST_RUST: &[u8] = texture!("blast_rust.jpg");
 
 /// A shared material's image: sRGB, anisotropy 4, repeating or clamped
 /// to match the canvas it replaced
@@ -338,6 +364,31 @@ pub fn door_thermo_tex() -> Tex {
 /// The closer's sprayed aluminium, clamped
 pub fn door_spray_tex() -> Tex {
     shared_tex(DOOR_SPRAY, "door_spray.jpg", false)
+}
+
+/// The blast door leaf's painted field (`core_props::blast_door`), clamped
+pub fn blast_field_tex() -> Tex {
+    shared_tex(BLAST_FIELD, "blast_field.jpg", false)
+}
+
+/// The blast door frame's coat, clamped
+pub fn blast_coat_tex() -> Tex {
+    shared_tex(BLAST_COAT, "blast_coat.jpg", false)
+}
+
+/// The blast doors' bare steel, clamped
+pub fn blast_steel_tex() -> Tex {
+    shared_tex(BLAST_STEEL, "blast_steel.jpg", false)
+}
+
+/// The blast doors' seal rubber, clamped
+pub fn blast_rubber_tex() -> Tex {
+    shared_tex(BLAST_RUBBER, "blast_rubber.jpg", false)
+}
+
+/// The blast doors' rusted block, clamped
+pub fn blast_rust_tex() -> Tex {
+    shared_tex(BLAST_RUST, "blast_rust.jpg", false)
 }
 
 /// The pool room's tiled bottom (`core_props::tail::tail_pool_room`), repeating

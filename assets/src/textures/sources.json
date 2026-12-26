@@ -259,6 +259,41 @@
     "files": {
      "Plastic013B_2K-JPG_Color.jpg": "2a4bc7b85357bf66150e1490da2ab25cdd6c6972"
     }
+   },
+   "PaintedMetal013": {
+    "what": "pale green painted metal, the paint chipped and rusted through in patches (photogrammetry), for the blast door leaf's painted field",
+    "zip_sha1": "91e6f4e20839624b782e9e49a7075d36b233c257",
+    "files": {
+     "PaintedMetal013_2K-JPG_Color.jpg": "c9ae2b96359e8d2dab4e404e763f62e8001a1761"
+    }
+   },
+   "PaintedMetal014": {
+    "what": "pale mint-green painted metal, freckled with rust (photogrammetry), for the blast door's frame coat and its painted parts",
+    "zip_sha1": "f25309a4b032ba150d131fa1de3e3745f8fde50b",
+    "files": {
+     "PaintedMetal014_2K-JPG_Color.jpg": "d0b15b069749203bb386597727c0e5296271a597"
+    }
+   },
+   "Metal020": {
+    "what": "mottled light steel with rust freckles (photogrammetry), for the blast door's bare steel rim, levers, sill and pins",
+    "zip_sha1": "fa35614f860d24ff944e0019b16f3c233fc8081c",
+    "files": {
+     "Metal020_2K-JPG_Color.jpg": "e38b5f9714460361cd388a5f91d7c6b27fb59f61"
+    }
+   },
+   "Rubber004": {
+    "what": "fine-grained dark rubber (photogrammetry), for the blast door's seal",
+    "zip_sha1": "c19238c191149f1e727f6c996b815d0954355189",
+    "files": {
+     "Rubber004_2K-JPG_Color.jpg": "981a7ff98fb8aad4ff5e44725a72d44bb1c53491"
+    }
+   },
+   "Rust010": {
+    "what": "orange-brown flaking rust (photogrammetry), for the blast door's rusted lock block",
+    "zip_sha1": "dd60c47ce928fa8a70cba5253b3a3d92990ad7fc",
+    "files": {
+     "Rust010_2K-JPG_Color.jpg": "e0c0690ec3ac80a1cdd27ac809fe3ab77753c762"
+    }
    }
   }
  },

@@ -21,12 +21,14 @@
 //! deep, its clear opening `OPEN_W` by `OPEN_H` in the middle, the leaf on
 //! its face, hinged on the left as you face it (-x). The wall's concrete is
 //! laid with the architecture (`lay_blast_walls`), the door's steel is a
-//! prop's (its kind `blast_door`).
+//! prop's (its kind `blast_door`). Its five surfaces — the leaf's painted field, the
+//! frame's coat, the bare steel, the seal's rubber and the rusted block — are
+//! photographs under their old canvases' wear (`visuals::photo`,
+//! `assets/src/textures/build.py`).
 use crate::assets::props::prop_part_as_modelled;
 use crate::base::records::Barricade;
 use crate::core_props::barricade::{APART, Opening};
 use crate::level::archgen::{PITS, VAULT};
-use crate::placers::kit::canvas_tex_opt;
 use crate::prelude::*;
 use crate::visuals::lighting::RF_MOSS;
 use crate::world::lining::Face;
@@ -583,86 +585,22 @@ thread_local! {
     static RUST: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
 }
 
-/// The paint's colour: the Titan II leaf's pale green (refs 1-3, sampled
-/// under flash 155, 171, 136), two shades down for the rooms' light and its
-/// years (paler, it read in a dark room as lit by itself: the playtest)
-const PAINT: &str = "#76826a";
-
-/// Coats a shade apart, laid on over the years, and chips to the grey
-/// primer and the steel; rust freckled through here and there (ref 15)
-fn paint_coats(ctx: &mut Canvas, w: f64, h: f64, chips: usize) {
-    ctx.set_fill_style(PAINT);
-    ctx.fill_rect(0, 0, w, h);
-    for _ in 0..50 {
-        let (x, y, r) = (rnd() * w, rnd() * h, 24.0 + rnd() * 110.0);
-        let gr = ctx.create_radial_gradient(x, y, 0, x, y, r);
-        gr.add_color_stop(0.0, if rnd() < 0.4 { "rgba(160,170,144,0.10)" } else { "rgba(78,86,68,0.16)" });
-        gr.add_color_stop(1.0, "rgba(0,0,0,0)");
-        ctx.set_fill_style(&gr);
-        ctx.fill_rect(x - r, y - r, r * 2.0, r * 2.0);
-    }
-    for _ in 0..chips {
-        let (x, y) = (rnd() * w, rnd() * h);
-        let r = 0.6 + rnd() * 2.2;
-        ctx.set_fill_style(match (rnd() * 10.0) as i32 {
-            0..=5 => "rgba(122,122,114,0.8)",
-            6..=8 => "rgba(84,80,72,0.85)",
-            _ => "rgba(128,82,46,0.8)",
-        });
-        ctx.begin_path();
-        ctx.ellipse(x, y, r, r * (0.5 + rnd()), rnd() * 3.0, 0, PI * 2.0);
-        ctx.fill();
-    }
-}
-
 /// The leaf's painted field, as its face takes it whole (u across it from
-/// the hinges' axis, the texture's top its head): its coats; worn to the
-/// steel round the levers near its free edge (0.55 and 1.62 m up) where
-/// hands threw them, scuffed and grimed low where feet and carts went by,
-/// rust come up at its foot
+/// the hinges' axis, the texture's top its head): the Titan II leaf's pale
+/// green (refs 1-3, sampled under flash 155, 171, 136; two shades down for the
+/// rooms' light and its years), chipped and rusted through patches, its coats
+/// a shade apart, worn to the steel round the levers near its free edge (0.55
+/// and 1.62 m up) where hands threw them, the grime gathered toward its
+/// edges, scuffed and grimed low where feet and carts went by, rust come up at
+/// its foot (`photo::blast_field_tex`)
 fn field_tex() -> Tex {
-    FIELD.with(|c| {
-        c.get_or_init(|| {
-            canvas_tex_opt(512, 1024, false, |ctx, w, h| {
-                paint_coats(ctx, w, h, 160);
-                // (the leaf's part spans 1.33 m from the axis, its levers
-                // 1.1 m along it; 2.12 m up, its levers 0.55 and 1.62 m up)
-                for ly in [0.55, 1.62] {
-                    let (cx, cy) = (w * 1.1 / 1.33, h * (1.0 - (ly + 0.012) / 2.124));
-                    for _ in 0..60 {
-                        let a = rnd() * PI * 2.0;
-                        let d = w * (0.02 + rnd() * 0.16);
-                        let (x, y) = (cx + a.dcos() * d, cy + a.dsin() * d * 0.6);
-                        ctx.set_fill_style(if rnd() < 0.6 { "rgba(110,108,100,0.7)" } else { "rgba(80,76,68,0.7)" });
-                        ctx.fill_rect(x, y, 1.0 + rnd() * 2.5, 1.0 + rnd() * 2.0);
-                    }
-                }
-                // grime gathered toward its edges, where no hand cleans it
-                let gr = ctx.create_radial_gradient(w * 0.5, h * 0.5, w * 0.35, w * 0.5, h * 0.5, h * 0.62);
-                gr.add_color_stop(0.0, "rgba(40,42,34,0)");
-                gr.add_color_stop(1.0, "rgba(40,42,34,0.35)");
-                ctx.set_fill_style(&gr);
-                ctx.fill_rect(0, 0, w, h);
-                // scuffed low, grime at the foot
-                for _ in 0..90 {
-                    let (x, y) = (rnd() * w, h * (0.86 + rnd() * 0.13));
-                    ctx.set_fill_style("rgba(70,68,60,0.35)");
-                    ctx.fill_rect(x, y, 4.0 + rnd() * 26.0, 1.0 + rnd() * 2.0);
-                }
-                let gr = ctx.create_linear_gradient(0, h * 0.9, 0, h);
-                gr.add_color_stop(0.0, "rgba(96,70,44,0)");
-                gr.add_color_stop(1.0, "rgba(96,70,44,0.55)");
-                ctx.set_fill_style(&gr);
-                ctx.fill_rect(0, h * 0.9, w, h * 0.1);
-            })
-        })
-        .clone()
-    })
+    FIELD.with(|c| c.get_or_init(crate::visuals::photo::blast_field_tex).clone())
 }
 
 /// The frame's coat: the same paint, chipped, no hand's wear
+/// (`photo::blast_coat_tex`)
 fn coat_tex() -> Tex {
-    COAT.with(|c| c.get_or_init(|| canvas_tex_opt(256, 512, false, |ctx, w, h| paint_coats(ctx, w, h, 120))).clone())
+    COAT.with(|c| c.get_or_init(crate::visuals::photo::blast_coat_tex).clone())
 }
 
 /// The leaf's paint
@@ -674,82 +612,20 @@ fn frame_paint() -> Mat {
     phong!({ color: 0xffffff, map: &coat_tex(), specular: 0x2a2c28, shininess: 18 })
 }
 /// Bare steel: mottled where it oxidised unevenly, scratched bright where
-/// things rubbed it, freckled with rust (refs 1, 2, 11)
+/// things rubbed it, freckled with rust (refs 1, 2, 11;
+/// `photo::blast_steel_tex`)
 fn steel_tex() -> Tex {
-    STEEL.with(|c| {
-        c.get_or_init(|| {
-            canvas_tex_opt(256, 256, false, |ctx, w, h| {
-                ctx.set_fill_style("#ffffff");
-                ctx.fill_rect(0, 0, w, h);
-                for _ in 0..40 {
-                    let (x, y, r) = (rnd() * w, rnd() * h, 10.0 + rnd() * 40.0);
-                    let gr = ctx.create_radial_gradient(x, y, 0, x, y, r);
-                    gr.add_color_stop(0.0, if rnd() < 0.5 { "rgba(60,58,52,0.22)" } else { "rgba(255,250,240,0.12)" });
-                    gr.add_color_stop(1.0, "rgba(0,0,0,0)");
-                    ctx.set_fill_style(&gr);
-                    ctx.fill_rect(x - r, y - r, r * 2.0, r * 2.0);
-                }
-                for _ in 0..70 {
-                    let (x, y) = (rnd() * w, rnd() * h);
-                    ctx.set_fill_style("rgba(255,255,250,0.35)");
-                    ctx.fill_rect(x, y, 3.0 + rnd() * 16.0, 0.6 + rnd() * 0.8);
-                }
-                for _ in 0..50 {
-                    let (x, y, r) = (rnd() * w, rnd() * h, 0.6 + rnd() * 2.0);
-                    ctx.set_fill_style("rgba(150,84,40,0.55)");
-                    ctx.begin_path();
-                    ctx.ellipse(x, y, r, r * (0.6 + rnd()), rnd() * 3.0, 0, PI * 2.0);
-                    ctx.fill();
-                }
-            })
-        })
-        .clone()
-    })
+    STEEL.with(|c| c.get_or_init(crate::visuals::photo::blast_steel_tex).clone())
 }
 /// Rubber gone grey with dust at its edges, a little cracked
+/// (`photo::blast_rubber_tex`)
 fn rubber_tex() -> Tex {
-    RUBBER.with(|c| {
-        c.get_or_init(|| {
-            canvas_tex_opt(128, 128, false, |ctx, w, h| {
-                ctx.set_fill_style("#ffffff");
-                ctx.fill_rect(0, 0, w, h);
-                for _ in 0..60 {
-                    let (x, y) = (rnd() * w, rnd() * h);
-                    ctx.set_fill_style(if rnd() < 0.5 { "rgba(255,255,255,0.0)" } else { "rgba(0,0,0,0.25)" });
-                    ctx.fill_rect(x, y, 1.0 + rnd() * 6.0, 0.6 + rnd());
-                }
-                for _ in 0..30 {
-                    let (x, y, r) = (rnd() * w, rnd() * h, 4.0 + rnd() * 12.0);
-                    let gr = ctx.create_radial_gradient(x, y, 0, x, y, r);
-                    gr.add_color_stop(0.0, "rgba(0,0,0,0.2)");
-                    gr.add_color_stop(1.0, "rgba(0,0,0,0)");
-                    ctx.set_fill_style(&gr);
-                    ctx.fill_rect(x - r, y - r, r * 2.0, r * 2.0);
-                }
-            })
-        })
-        .clone()
-    })
+    RUBBER.with(|c| c.get_or_init(crate::visuals::photo::blast_rubber_tex).clone())
 }
 /// Rust through and through: flaking dark and orange in patches
+/// (`photo::blast_rust_tex`)
 fn rust_tex() -> Tex {
-    RUST.with(|c| {
-        c.get_or_init(|| {
-            canvas_tex_opt(128, 128, false, |ctx, w, h| {
-                ctx.set_fill_style("#ffffff");
-                ctx.fill_rect(0, 0, w, h);
-                for _ in 0..50 {
-                    let (x, y, r) = (rnd() * w, rnd() * h, 3.0 + rnd() * 14.0);
-                    let gr = ctx.create_radial_gradient(x, y, 0, x, y, r);
-                    gr.add_color_stop(0.0, if rnd() < 0.5 { "rgba(40,22,12,0.45)" } else { "rgba(255,190,130,0.30)" });
-                    gr.add_color_stop(1.0, "rgba(0,0,0,0)");
-                    ctx.set_fill_style(&gr);
-                    ctx.fill_rect(x - r, y - r, r * 2.0, r * 2.0);
-                }
-            })
-        })
-        .clone()
-    })
+    RUST.with(|c| c.get_or_init(crate::visuals::photo::blast_rust_tex).clone())
 }
 /// Its rim, its levers and its sill: bare steel gone dark (refs 1, 2: 87,
 /// 80, 65 in shade), dark in diffuse as metals are (`STYLE.md`)

@@ -96,6 +96,16 @@ the references and what they were used for; the work itself is planned in
 | [Plastic013B](https://ambientcg.com/view?id=Plastic013B) | scratched white plastic (photogrammetry) | the interior door's painted hardboard (`door_interior`): its scratches toned to a paint's level, under the pressed grain, yellowing, knob grime and foot scuffs |
 | [Plastic010](https://ambientcg.com/view?id=Plastic010) | smooth white plastic (photogrammetry) | moulded thermoplastic (`door_thermo`): speckle and the years' yellowing |
 
+## References chosen (stage 6: the blast doors' five surfaces)
+
+| reference | What it is | Used for |
+|---|---|---|
+| [PaintedMetal013](https://ambientcg.com/view?id=PaintedMetal013) | pale green painted metal, the paint chipped and rusted through in patches (photogrammetry) | the blast door leaf's painted field (`blast_field`), graded to the old Titan II pale green, under the coats' blots, chips to the primer and the steel, hands' wear round the levers, edge grime, low scuffs and rust at the foot |
+| [PaintedMetal014](https://ambientcg.com/view?id=PaintedMetal014) | pale mint-green painted metal, freckled with rust (photogrammetry) | the frame's coat (`blast_coat`): graded to the old canvas, under the coats' blots and chips |
+| [Metal020](https://ambientcg.com/view?id=Metal020) | mottled light steel with rust freckles (photogrammetry) | the bare steel of the leaf's rim, levers, sill and pins (`blast_steel`): graded to the old near-white map, under soft dark and light blotches, bright scratches and rust freckles |
+| [Rubber004](https://ambientcg.com/view?id=Rubber004) | fine-grained dark rubber (photogrammetry) | the seal's rubber (`blast_rubber`): its grain over the old near-white map, under the old painter's dashes and soft dark blotches |
+| [Rust010](https://ambientcg.com/view?id=Rust010) | orange-brown flaking rust (photogrammetry) | the rusted lock block's map (`blast_rust`): its flaking patches over the old near-white map, under dark pits and pale orange blooms |
+
 ## How a surface is made (`assets/src/textures/build.py`, `room_*`)
 
 1. **The photograph**: `T.load` the colour map, `T.delight` to divide out
@@ -322,6 +332,52 @@ the references and what they were used for; the work itself is planned in
   ten canvas painters (the exit sign's face and the spill under the Works'
   door remain canvases); fingerprinted in `MANIFEST.json`.
 
+## How the blast doors' five surfaces are made (stage 6)
+
+- **The shared recipe** (`_blast_photo`): an ambientCG colour map,
+  `T.delight` (sigma 150 px), `T.resize` to the output size and a contrast
+  scale about the sRGB mean (0.5 on the field, 0.45 on the coat, 0.55 on
+  the steel); `match_mean` in linear light to the old canvas's mean (the
+  `BLAST_*_TARGET` constants), the old painter's marks laid back over it
+  (soft ellipses, masks through `_grey_mask`, ramps), a final `match_mean`.
+  The field keeps its old 512 x 1024 size while the coat (old 256 x 512),
+  the steel (old 256 px) and the rubber and rust (old 128 px) double to
+  512 x 1024, 512 x 512 and 256 x 256 (S = 2); clamped 4:4:4 JPEG q90.
+- **The leaf's field** (`blast_field`, 512 x 1024, S = 1):
+  PaintedMetal013, contrast 0.5, graded to (105.4, 114.6, 93.2)
+  saturation 0.55; `_blast_paint`'s 50 coats a shade apart (light
+  (160, 170, 144) at 0.10, dark (78, 86, 68) at 0.16) and 160 chips
+  (60% grey primer (122, 122, 114) at 0.8, 30% dark (84, 80, 72) at 0.85,
+  10% rust (128, 82, 46) at 0.8); 120 hand-wear marks round the levers
+  (0.55 and 1.62 m up, at 1.1/1.33 of the width; 60% light (110, 108, 100)
+  and 40% dark (80, 76, 68) at 0.7); the edge grime's radial ramp from
+  0.35 W to 0.62 H (0.35, (40, 42, 34)); 90 low scuffs (0.35, (70, 68,
+  60)); the foot's rust ramp over the bottom 10% (0.55, (96, 70, 44)).
+- **The frame's coat** (`blast_coat`, 512 x 1024, S = 2):
+  PaintedMetal014, contrast 0.45, graded to (100.0, 109.7, 89.6)
+  saturation 0.55; `_blast_paint`'s 50 coats and 120 chips at double the
+  old radii, no hand wear.
+- **The bare steel** (`blast_steel`, 512 x 512, S = 2): Metal020, contrast
+  0.55, graded to the old near-white map (235.3, 234.9, 234.4) saturation
+  0.35; 40 soft blotches (50% dark (60, 58, 52) at 0.22, 50% light
+  (255, 250, 240) at 0.12; radii 20–100 px); 70 bright scratches (0.35,
+  (255, 255, 250)); 50 rust freckles (0.55, (150, 84, 40)).
+- **The rubber** (`blast_rubber`, 256 x 256, S = 2): Rubber004's luminance
+  detail (smoothed 0.6/0.5 px, relative amplitude 0.45, clipped ±0.6) laid
+  over the linear near-white base, under 30 dark dashes (0.25, (0, 0, 0))
+  and 30 soft dark blotches (0.24, radii 10–40 px), graded to (245.5,
+  245.5, 245.5).
+- **The rust** (`blast_rust`, 256 x 256, S = 2): Rust010's luminance detail
+  (smoothed 1.4/1.0 px, relative amplitude 2.0, clipped ±0.35) laid over
+  the linear near-white base, under 50 soft patches (50% dark (40, 22, 12)
+  at 0.50, 50% light (255, 190, 130) at 0.33), graded to (231.7, 229.3,
+  227.4).
+- **The files and code**: decoded once lazily by `photo::blast_field_tex`,
+  `blast_coat_tex`, `blast_steel_tex`, `blast_rubber_tex` and
+  `blast_rust_tex` (sRGB, anisotropy 4, clamped); `core_props/blast_door.rs`
+  reads them in place of its five canvas painters (`paint_coats`, the field,
+  coat, steel, rubber and rust); fingerprinted in `MANIFEST.json`.
+
 ## What was found
 - Grading to the old means held every stage-1 surface within 1.0 sRGB level
   of the old painted mean (worst 0.97 on `floor_concrete` g0; most within
@@ -420,6 +476,46 @@ the references and what they were used for; the work itself is planned in
   the texture contact sheet show the grain, the brushed steels'
   direction, the enamel's wear and the paint's scuffs reading as real
   surfaces rather than painted gradients.
+- Stage 6's five images match the old canvases' means within 0.1 sRGB
+  level (field (105.4, 114.6, 93.2), coat (100.0, 109.7, 89.6), steel
+  (235.3, 234.9, 234.4), rubber (245.5, 245.5, 245.5), rust (231.7, 229.3,
+  227.4)); the field keeps its old 512 x 1024 size while the coat, steel,
+  rubber and rust double it. The two dark references (Rubber004, Rust010)
+  graded straight to the near-white maps turned to speckle, so their
+  luminance detail is laid softly over the linear base instead (relative
+  amplitude 0.45 and 2.0, blurred 0.6/1.4 px).
+- The five removed canvas painters ran on `canvas_tex`'s own `painter_seed`
+  stream, never the level's or the native one, so no seeded or native draw
+  was added or removed and no fixture records the blast door textures; only
+  one golden frame failed its threshold (`4242_L7_storage_hall`, mean
+  0.0001, p99 0.079: the open blast door's frame and leaf at the far end of
+  the storage hall) and was re-accepted with the reason; 76 shots pass,
+  the set's median look shift within bands (colourfulness -0.02, luminance
+  -0.0031, contrast -0.0003, shadow +0.0040).
+- The blast doors were looked at by headless cameras close up on seed 7
+  levels 7 and 13 (shut and open leaves and their frames, the back of a
+  doorway and a leaf swung back against its wall); the old-canvas-versus-new
+  comparison sheets show the flaking pale-green paint, rust patches, primer
+  chips, steel mottling and rubber/rust grain reading as real surfaces.
+- `cargo xtask bench` on the stage-6 tree: all steps within budget and
+  no slowdown in the history (7 L5 build 473.87 ms of 600, first frame
+  40.55 ms of 100, worst gpu p99 4.90 ms of 6 at 4242 L1; creature pack
+  2.90 / 3.92; replays 22.80 us; the way in 6.46 / 8.11); the five blast
+  door textures decode lazily and added no measurable GPU cost (4242 L1
+  gpu p99 4.90 against 4.79 in stage 5, p50 4.60 against 4.56; the tunnel's
+  calls 1576 against 1575); the earlier 7 L5 first_frame step at
+  `1313b729+` recorded in stage 4 remains in `perf/history.csv`.
+- The visual playtest of seed 7 levels 7 and 13, the levels the blast doors
+  stand on, is recorded in
+  [`playtests/visual/2026-12-27-blast-doors.md`](playtests/visual/2026-12-27-blast-doors.md):
+  no flagged finding names a blast door, its only blast-door rows the
+  unflagged `coplanar_alike` frame self-pairs; level 7's 5 gaps, 28
+  flicker, 22 clip, 5 body, 0 doors, 69 plain and 82 flagged coplanar
+  (1858 alike), and level 13's 0 / 67 / 4 / 1 / 0 / 5 / 49 (777 alike),
+  level 13's gaps, clip, body, doors and coplanar identical to the
+  2026-11-23 tour and its flicker risen with the 2026-12-25 renderer swap;
+  the contact sheets were read and the range look holds (energy distance
+  0.0121, p = 1.000).
 
 ## What is open
 
@@ -429,6 +525,6 @@ the references and what they were used for; the work itself is planned in
   A/B pairs remain the next evidence.
 - The props' remaining painted canvas materials (`caustics_tex`,
   `sodium_bloom`, the light, dust and face sprites, the exit sign's face
-  and the spill under the Works' door, the blast doors', vending machines'
-  and barricades' painted skins) and the facility surfaces still use their
+  and the spill under the Works' door, vending machines' and barricades'
+  painted skins) and the facility surfaces still use their
   procedural canvases; whether they follow the remake is open.

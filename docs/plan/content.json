@@ -2066,6 +2066,24 @@
         "test:game/textures": true,
         "test:backrooms/structure": true
       }
+    },
+    {
+      "checks": [
+        "shots:4242_L7_storage_hall",
+        "test:game/textures",
+        "test:backrooms/structure"
+      ],
+      "id": "materials/blast-doors",
+      "kind": "system",
+      "last_checked": "2026-12-27",
+      "last_human_review": null,
+      "name": "the blast doors' five painted surfaces remade from photographs and procedural work (5 images: blast_field 512 x 1024, blast_coat 512 x 1024, blast_steel 512 x 512, blast_rubber 256 x 256, blast_rust 256 x 256)",
+      "notes": "CC0 references: ambientCG PaintedMetal013 (the blast door leaf's painted field blast_field: pale green painted metal chipped and rusted through, graded to the old Titan II pale green, under the old painter's coats a shade apart, 160 chips to the primer and the steel, hands' wear round the levers, edge grime, low scuffs and foot rust), PaintedMetal014 (the frame's coat blast_coat: pale mint-green painted metal freckled with rust, under the coats and 120 chips), Metal020 (the bare steel of the rim, levers, sill and pins blast_steel: mottled light steel with rust freckles graded to the old near-white map, under soft dark and light blotches, bright scratches and rust freckles), Rubber004 (the seal's rubber blast_rubber: fine-grained dark rubber laid as its luminance grain over the old near-white map, under dashes and soft dark blotches) and Rust010 (the rusted block blast_rust: orange-brown flaking rust laid as its luminance detail over the old near-white map, under dark pits and pale orange blooms); assets/src/textures/build.py _blast_photo, _blast_paint, blast_field, blast_coat, blast_steel, blast_rubber, blast_rust; docs/research/room-material-remake.md; means matched to the old canvases (within 0.1 sRGB level: field (105.4, 114.6, 93.2), coat (100.0, 109.7, 89.6), steel (235.3, 234.9, 234.4), rubber (245.5, 245.5, 245.5), rust (231.7, 229.3, 227.4)); the field keeps its 512 x 1024 size and the coat, steel, rubber and rust double the old canvases (512 x 1024, 512 x 512, 256 x 256, 256 x 256); clamped 4:4:4 JPEG q90. Decoded once lazily (photo::blast_field_tex, blast_coat_tex, blast_steel_tex, blast_rubber_tex, blast_rust_tex); the five canvas painters removed from core_props/blast_door.rs, no seeded or native draw shifted and no fixture names the blast door textures. Golden shots: one frame re-accepted with the reason in crates/backrooms/tests/golden/ACCEPTED.md (4242_L7_storage_hall, mean 0.0001, p99 0.079: the open blast door's frame and leaf at the far end of the storage hall; 76 shots pass, look anchors hold, set median within bands); test:game/textures (sizes, clamp, sRGB, anisotropy 4, contact sheet). The visual playtest of seed 7 levels 7 and 13 recorded in docs/research/playtests/visual/2026-12-27-blast-doors.md (no flagged finding names a blast door; level 7 5 gaps / 28 flicker / 22 clip / 5 body / 0 doors / 69 plain / 82 coplanar; level 13 0 / 67 / 4 / 1 / 0 / 5 / 49, its gaps, clip, body, doors and coplanar identical to the 2026-11-23 tour, its flicker risen with the renderer swap); cargo xtask bench all steps within budget and reported no slowdown in the history (7 L5 build 473.87 ms of 600, first frame 40.55 ms of 100, worst gpu_p99 4.90 ms of 6 at 4242 L1; creature pack 2.90 / 3.92; replays 22.80 us; the way in 6.46 / 8.11; perf CSVs 2026-12-27); cargo xtask range --look holds (energy distance 0.0121, p = 1.000); no person has played it yet; blind A/B pairs pending.",
+      "passes": {
+        "shots:4242_L7_storage_hall": true,
+        "test:game/textures": true,
+        "test:backrooms/structure": true
+      }
     }
   ]
 }
