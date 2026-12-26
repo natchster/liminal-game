@@ -77,10 +77,14 @@ bx = sorted((p.x for p in ws)); by = sorted((p.y for p in ws)); bz = sorted((p.z
 print(f'bounds x {bx[0]:.1f}..{bx[-1]:.1f} y {by[0]:.1f}..{by[-1]:.1f} z {bz[0]:.1f}..{bz[-1]:.1f}')
 scale = REAL[KIND][0] / max(L, Wd)
 print(f'scale {scale:.5f} (the real {REAL[KIND][0]} m; the model {L:.1f} x {Wd:.1f} x {H:.1f})')
-# the model's nose: the K5's at -y (the lamps at y -140), the Sportage at
-# +y? measure: the sportage's big-body mesh y -8..168 — the hood/lamps?
-# use the given nose sign per source
-NOSE = +1  # both models' own rear lamps sit at their -y, the nose at +y
+# the model's nose: both sources' at their -y (the K5's own headlamp
+# objects and the low end of its hood sit there, its light_rear and
+# bumper_rear at +y; the Sportage's headlamps likewise), and the shipped
+# files agreed: with NOSE = +1 the mirrors, the headlamps' part and the
+# long low hood all sat at +z - every car drove tail first (W22 took the
+# lamps W21 had found at -y for rear lamps). NOSE is the sign of the nose
+# along the model's y, as the game's frame takes it (the nose at -z).
+NOSE = -1
 
 # ------------------------------------------------------- merge by material --
 groups = {}
@@ -177,7 +181,10 @@ for (key, obs_mis) in sorted(groups.items()):
 # -------------------------------------------------- the scale and the frame --
 # the game's frame: x across, y up, z the length with the nose at -z. The
 # model's: x across, z up, y the length (the nose by NOSE). To the game:
-# (x, z, -NOSE*y), scaled, the wheels to the ground.
+# (NOSE*x, z, -NOSE*y), scaled, the wheels to the ground - a rotation
+# either way (x turns with z: a model whose nose is at -y is turned about
+# to the game's frame, never mirrored, so its faces keep their winding and
+# its left side stays its left).
 total_tris = sum(len(o.data.polygons) for (_, _, o) in parts)
 print(f'total {total_tris} tris in {len(parts)} parts')
 
@@ -185,7 +192,7 @@ print(f'total {total_tris} tris in {len(parts)} parts')
 # ground), before the game's frame
 cx, cy = (bx[0] + bx[-1]) / 2.0, (by[0] + by[-1]) / 2.0
 def to_game(p):
-    x = (p[0] - cx) * scale
+    x = NOSE * (p[0] - cx) * scale
     y = (p[2] - bz[0]) * scale
     z = -NOSE * (p[1] - cy) * scale
     return (x, y, z)
@@ -219,7 +226,9 @@ for (game_part, mat_name, ob) in parts:
     for (vi, v) in enumerate(me.vertices):
         g = to_game(v.co[:])
         pos.extend((g[0], g[1] - y_min, g[2]))
-        nrm.extend(vn[vi])
+        # (the normal turned with the position: the same rotation, or the
+        # game's lights fall on a roof that faces along the road)
+        nrm.extend((NOSE * vn[vi][0], vn[vi][2], -NOSE * vn[vi][1]))
         uv.extend((0.5, 0.5))
     for p in me.polygons:
         vs = list(p.vertices)

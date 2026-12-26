@@ -282,10 +282,11 @@ impl Car {
             g.add(&sign);
         }
         // a rear plate, as every car on the city's roads carries: white,
-        // the city's name and its number, at the tail's middle
+        // the city's name and its number, at the tail's middle (the plane
+        // faces +z, the tail's own way: seen from behind, its text the
+        // right way round)
         {
             let plate = mesh(plane_geo!(0.44, 0.11), plate_mat());
-            plate.rotation().y = PI;
             plate.position().set(0.0, 0.5, -nose + 0.02);
             g.add(&plate);
         }
