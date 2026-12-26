@@ -106,10 +106,13 @@ game generates (`add-zone`) and never a prop (`make-asset`).
 9. **Determinism and the gates**: the same seed and time give the same
    pixels (render twice, compare the SHA-256 of the PNGs; another seed must
    differ); no clock, no foreign randomness, the engine's `dmath` for every
-   transcendental (`clippy.toml`). `cargo build --release` in `lab/`,
-   `cargo test -p engine --test gfx_backend_boundary` (the set's files stay
-   platform-neutral; only `window.rs` touches Metal), `cargo xtask check --fast`
-   for the repository (the structure test: the paths a doc names exist).
+   transcendental (`clippy.toml`). Build every binary that shares the kit
+   (`cargo build --release -p engine-demo --bins` in `lab/`): a set depends
+   on the demo's library alone, so a moved helper breaks the demo's binary
+   where no set is looking. `cargo test -p engine --test gfx_backend_boundary`
+   (the set's files stay platform-neutral; only `window.rs` touches Metal),
+   `cargo xtask check --fast` for the repository (the structure test: the
+   paths a doc names exist).
 10. **Record**: `lab/README.md` (what the set shows, its commands, its
     keys, what the engine gave and what it did not), a line in
     `docs/engineering/ARCHITECTURE.md` where it lists the demo, the contact
