@@ -257,7 +257,10 @@ again), and `record-gameplay` (a floor or several recorded, by the bot or a
 person, verified on this build, its frames rendered and looked at), and
 `make-asset` (a prop made or remade from what it is and why it is here:
 its brief, references, model and surfaces, placement rules, and the
-playtest's "why could this be here?"), and `mcode-critic` (the full
+playtest's "why could this be here?"), `make-set` (a set apart from the game
+on the gfx layer, `lab/<set>`: its brief, blockout, dressing from tables,
+light from the place, motion that is seen, the contact sheet read, a window
+to walk, determinism — the first the Poolrooms), and `mcode-critic` (the full
 rounds' reviewer of another model family through MiniMax Code's headless
 CLI, run as a measuring critic at high effort: the art critic's and the
 inspector's briefs on MiniMax-M4, with the style's numeric bands,

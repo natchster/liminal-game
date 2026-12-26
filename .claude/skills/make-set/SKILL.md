@@ -1,0 +1,117 @@
+---
+name: make-set
+description: Make a set for The Backrooms on the engine's gfx layer, apart from the game (lab/<set>) - a place built from the game's prop parts and painted or photographed surfaces - its brief, blockout, dressing from tables, light from the place, motion that is seen, the contact sheet read in one or two passes, a navigable window and a headless walk, determinism - ending in the lab's README and the gates. Use for a new set (a lobby, a facility, the Poolrooms) or a change to one; never for a level the game generates (add-zone) or a prop (make-asset).
+---
+
+# Make a set
+
+A **set** is a place built by hand on `engine::gfx`, apart from the game: a
+room, its light and what moves in it, made to be looked at through stills and
+walked in a window (`lab/README.md`). The game's four are in
+`lab/engine-demo/src/sets.rs`; the first set made by this skill is the
+Poolrooms (`lab/poolrooms/`), and what it taught is in its section of the
+lab's README. The method is nanolize's (NVlabs/nanolize,
+`nano-code2video`): the fewest files that render, one table of shots, one
+factory per family of things, everything a function of a seed and a time,
+and a contact sheet read in one or two passes. A set is never a level the
+game generates (`add-zone`) and never a prop (`make-asset`).
+
+1. **Brief** (the set's first lines in its `set.rs`): the place as a person
+   would name it (a public bath's hall, an office lobby), who used it and
+   when, what the camera looks at (each shot has one thing it is about), and
+   what moves. Keep the style's rules (`docs/design/STYLE.md`: realistic
+   albedo, light from the place, a thing worn where hands and water touch).
+   Write down the toy-like faults to avoid: things in rows at right angles,
+   colours too well matched, edges too clean, every light even, nothing
+   moving.
+2. **Where it lives**: a crate in `lab/` (its own workspace, never built by
+   the game), depending only on `engine` and `game` (read-only: the prop
+   part meshes and the photographed surfaces) and on the demo's kit
+   (`lab/engine-demo/src/lib.rs`: `meshes`, `kit`, `textures`, `rng`,
+   `sheet`). Topology: `set.rs` (the place, its shots), `main.rs` (the
+   render path and the modes), `window.rs` (the walk: the only file that may
+   touch `objc2-metal`), and a surface file when the place needs a painted
+   surface (`tile.rs` for the Poolrooms). Add it to `lab/Cargo.toml` and
+   `lab/README.md`.
+3. **Blockout first**: floor, ceiling, walls, the pool or the corridor, and
+   the shots' cameras as one table (`SHOTS: [(name, note, eye, target, fov)]`),
+   each camera where a person would stand (eye 1.5–1.7 m). Render
+   (`cargo run --release -p <set> -- --shots`) and read the contact sheet:
+   the room's proportions, where the shots look, what is empty. Fix it here;
+   nothing is dressed before it reads. Build the quads with `meshes::face_at`,
+   whose UVs continue the world's grid, or every part of a floor gets a tile
+   grid of its own. A quad's normal is u x v: a wall with its edge vector
+   reversed is back-face culled into a hole that reads, once dressed, as a
+   blown window (the Poolrooms' left wall, for six rounds of looking). In the
+   blockout, turn the fog off and look for the background's colour: it shows
+   through every hole.
+4. **Dress from tables**: repeated things (columns, panels, steps, lights,
+   boxes) are one tuple table and a loop, placed by the seeded `Rng` so that
+   no two stand in line: a jitter of a few centimetres and a few degrees,
+   one of a kind turned or set back. The game's parts come from
+   `crates/game/assets/parts.tsv` (name, frame, bounds): a part modelled in
+   its prop's frame is placed by its bounds (the exit door's at the floor,
+   the lockers' at their middle); a part modelled about its own centre (the
+   rubber duck's, the mop bucket's) is assembled by hand, its offsets read
+   from the Blender family that made it. A painting of your own (a sign's
+   face) goes on quads of your own with UVs from zero (`meshes::face`): a
+   prop part's plane takes metre UVs and repeats the painting four times. A
+   place is full where it was used and bare where it was not: rich where the
+   camera looks, air around the subject, and the place going on beyond the
+   frame (a door, a corridor, a grating).
+5. **Light from the place**: every light from a fixture a viewer could name
+   (a skylight, a tube, a sign), never from nowhere; a key with shadows (at
+   most four spots cast), a fill, a rim; fog the colour of the place's air
+   with a density that shows a shaft but keeps the far wall; the post
+   (exposure, bloom on what glows, SSAO, SSR on water and wet tile,
+   vignette). Emissives go on what is a light, nothing else. A bright room
+   (white tile, daylight) has no contrast unless the sun is angled and
+   narrow and the hemisphere ambient is held low: the Poolrooms' first stills
+   were a milky 160–230 everywhere. The sun's spot hangs under the ceiling,
+   never inside a skylight's well (it lit the well's walls to paper white,
+   which read as blown windows). The volumetric fog marches 16 steps over
+   `fog_max_distance`: keep that near the room's far wall or a shaft becomes
+   a blob.
+6. **Motion that is seen**: each moving thing a pure function of `time` and
+   a seed (the particles: `ParticleSystem::dust` in a shaft, `steam` over
+   water; a light's intensity, a fan's turn or a wave's mesh written from
+   `time` on the scene's own `lights` and `instances`), never in step with
+   each other. Five things move in the wide shot, three in a close one, and
+   together they take a tenth of the frame or more: dust in the light, water
+   that ripples (a grid mesh a phase of a period, its material a phase of a
+   drift), a hanging lamp's sway, a fan, a sign that flickers. Water is sold
+   by its depth tint, its waves, its webs of light and its sheen at grazing
+   angles: screen-space reflections in this engine are faint (Fresnel at 4 %,
+   a 22-step march) and fall where the camera is, not where you would like
+   them. A frame in which nothing moves is a photograph of a model.
+7. **Look-dev, one or two passes**: the contact sheet (`--shots`, 2 columns
+   of 640x360) is read once with vision (`image_analysis` on a copy scaled to
+   ~1000 px: the full sheet times out) and by its numbers (the share of a
+   frame clipped above 250 or below 40: a milky frame has neither); the
+   faults named (framing, occlusion, tiling, flatness, blown highlights, a
+   dark frame hiding a fault), fixed, and the sheet read once more. A frame
+   that looks wrong is triaged in seconds (`triage-shot`), a round is judged
+   by the `art-critic` (`visual-review`), never by its author's eye alone.
+8. **Walk it**: the window (`cargo run --release -p <set>`) is first person:
+   WASD, the mouse when the pointer is locked (click), eye 1.65 m over the
+   ground (a height function: the deck, the steps, the basin), collision
+   against the walls and the columns (push-out, never a pass-through), Esc
+   to quit. The frame loop is the engine's (`engine::app`); the set is drawn
+   into the window's drawable by the gfx layer (`render_to_native`), and the
+   facade renderer is given an empty frame on an 8x8 scratch target only so
+   the loop presents. The headless proof is `--walk`: frames every few steps
+   along a scripted path (in at the door, down the steps, along the water),
+   written as a sheet; read it for clipping, the ground under the feet, the
+   far room closing the view.
+9. **Determinism and the gates**: the same seed and time give the same
+   pixels (render twice, compare the SHA-256 of the PNGs; another seed must
+   differ); no clock, no foreign randomness, the engine's `dmath` for every
+   transcendental (`clippy.toml`). `cargo build --release` in `lab/`,
+   `cargo test -p engine --test gfx_backend_boundary` (the set's files stay
+   platform-neutral; only `window.rs` touches Metal), `cargo xtask check --fast`
+   for the repository (the structure test: the paths a doc names exist).
+10. **Record**: `lab/README.md` (what the set shows, its commands, its
+    keys, what the engine gave and what it did not), a line in
+    `docs/engineering/ARCHITECTURE.md` where it lists the demo, the contact
+    sheet and the walk sheet under `target/scratch/<set>/` (untracked). The
+    lab is apart from the game: no ledger entry, no fixture, no golden.

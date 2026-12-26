@@ -52,7 +52,8 @@
   for this game and changed with it). `.claude/skills/<name>/SKILL.md` are
   the content playbooks (zones, props, creatures and their motion, anomalies, sounds, pacing,
   voices, blind visual review, re-recording, the drift sweep, GitHub issues
-  under the maintainer trust); a new one is
+  under the maintainer trust, and a set apart from the game on the gfx layer,
+  `make-set`); a new one is
   followed end to end by a fresh agent before it is committed;
   `.claude/agents/*.md` are read-only
   reviewers (`art-critic` with a checked-in memory of people's verdicts in
