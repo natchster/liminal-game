@@ -6,7 +6,7 @@
 //! (occlusion, roughness detail, metal channel).
 
 use engine::canvas::Canvas;
-use engine::gfx::scene::Texture;
+use engine::gfx::scene::{Material, Texture};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -192,7 +192,11 @@ fn height_field(px: &[u8], w: usize, h: usize) -> Vec<f32> {
 
 /// Tangent-space normal map from the luminance height (wrapping so tiles have no seam).
 fn normal_map(px: &[u8], w: usize, h: usize, strength: f32) -> Vec<u8> {
-    let lum = height_field(px, w, h);
+    normal_from_height(&height_field(px, w, h), w, h, strength)
+}
+
+/// Tangent-space normal map from a height field (wrapping, so a tile has no seam).
+pub fn normal_from_height(lum: &[f32], w: usize, h: usize, strength: f32) -> Vec<u8> {
     let mut out = vec![0u8; w * h * 4];
     let s = strength * 0.0028;
     for y in 0..h {
@@ -226,7 +230,12 @@ fn normal_map(px: &[u8], w: usize, h: usize, strength: f32) -> Vec<u8> {
 
 /// Packed occlusion (R), roughness detail (G) and the metal channel (B).
 fn orm_map(px: &[u8], w: usize, h: usize) -> Vec<u8> {
-    let lum = height_field(px, w, h);
+    orm_from_height(&height_field(px, w, h), w, h)
+}
+
+/// Packed occlusion (R), roughness detail (G) and the metal channel (B) from a
+/// height field: cavities (low) darker and rougher.
+pub fn orm_from_height(lum: &[f32], w: usize, h: usize) -> Vec<u8> {
     // a wider separable box blur (wrap-around) for the broad cavity/roughness variation
     let radius = 4usize;
     let mut tmp = vec![0.0f32; w * h];
@@ -259,4 +268,61 @@ fn orm_map(px: &[u8], w: usize, h: usize) -> Vec<u8> {
         }
     }
     out
+}
+
+/// A photographed surface as a PBR material; tile is the metres one repeat
+/// covers on each axis, tint a linear multiplier on the base colour.
+pub fn tex_mat(s: &mut Surfaces, name: &'static str, tile: [f32; 2], tint: [f32; 3]) -> Arc<Material> {
+    let surf = s.get(name);
+    Arc::new(
+        Material::new(name)
+            .base_color_map(surf.base.clone())
+            .normal_map(surf.normal.clone(), surf.normal_scale)
+            .orm_map(surf.orm.clone())
+            .base_color(tint)
+            .roughness(surf.roughness)
+            .metallic(surf.metallic)
+            .uv([1.0 / tile[0], 1.0 / tile[1]], [0.0, 0.0]),
+    )
+}
+
+/// A photographed surface with explicit UV scale/offset and roughness/metal
+/// overrides (directional photographs and wet floors).
+pub fn photo_mat(
+    s: &mut Surfaces,
+    name: &'static str,
+    uv: [f32; 2],
+    offset: [f32; 2],
+    tint: [f32; 3],
+    roughness: f32,
+    metallic: f32,
+) -> Arc<Material> {
+    let surf = s.get(name);
+    Arc::new(
+        Material::new(name)
+            .base_color_map(surf.base.clone())
+            .normal_map(surf.normal.clone(), surf.normal_scale)
+            .orm_map(surf.orm.clone())
+            .base_color(tint)
+            .roughness(roughness)
+            .metallic(metallic)
+            .uv(uv, offset),
+    )
+}
+
+/// The game's two-tone painted concrete wall, its dark band at the floor:
+/// 4 m a repeat across, 8 m a repeat up, sampled over the lowest 3 m so the
+/// dado meets the carpet.
+pub fn twotone_mat(s: &mut Surfaces) -> Arc<Material> {
+    let surf = s.get("twotone");
+    Arc::new(
+        Material::new("twotone_wall")
+            .base_color_map(surf.base.clone())
+            .normal_map(surf.normal.clone(), surf.normal_scale)
+            .orm_map(surf.orm.clone())
+            .base_color([1.0, 0.98, 0.93])
+            .roughness(surf.roughness)
+            .metallic(0.0)
+            .uv([0.25, -0.125], [0.0, 0.999]),
+    )
 }

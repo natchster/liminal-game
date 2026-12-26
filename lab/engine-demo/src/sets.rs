@@ -8,11 +8,14 @@
 use crate::meshes::{Props, box_mesh, cylinder_mesh, face, sphere_mesh, torus_mesh};
 use crate::rng::Rng;
 use crate::textures::Surfaces;
-use engine::dmath::DMath;
 use engine::geometry::cylinder_geometry;
 use engine::gfx::scene::{Light, Material, Mesh, ParticleSystem};
 use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
-use engine::math::{Mat4, Vec3, deg_to_rad};
+use engine::math::Mat4;
+use engine_demo::kit::{
+    cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_y, rot_z, translate, v3,
+};
+use engine_demo::textures::{photo_mat, tex_mat};
 use game::core_props::blast_door::BlastDoor;
 use game::core_props::vending::model as vm;
 use std::f64::consts::TAU;
@@ -62,153 +65,6 @@ pub const SET_LIST: [(&str, &str); 4] = [
 /// Build all four sets in render order.
 pub fn build_all(surfaces: &mut Surfaces, props: &mut Props, seed: u64) -> Vec<SetScene> {
     vec![lobby(surfaces, props, seed), facility(surfaces, props, seed), materials(surfaces, props, seed), gallery(surfaces, props, seed)]
-}
-
-// ---------------------------------------------------------------------------
-// small geometry and material helpers
-// ---------------------------------------------------------------------------
-
-fn f3(a: [f64; 3]) -> [f32; 3] {
-    [a[0] as f32, a[1] as f32, a[2] as f32]
-}
-
-fn v3(x: f64, y: f64, z: f64) -> Vec3 {
-    Vec3::new(x, y, z)
-}
-
-fn translate(x: f64, y: f64, z: f64) -> Mat4 {
-    let mut m = Mat4::new();
-    m.make_translation(x, y, z);
-    m
-}
-
-fn rot_x(deg: f64) -> Mat4 {
-    let mut m = Mat4::new();
-    m.make_rotation_x(deg_to_rad(deg));
-    m
-}
-
-fn rot_y(deg: f64) -> Mat4 {
-    let mut m = Mat4::new();
-    m.make_rotation_y(deg_to_rad(deg));
-    m
-}
-
-fn rot_z(deg: f64) -> Mat4 {
-    let mut m = Mat4::new();
-    m.make_rotation_z(deg_to_rad(deg));
-    m
-}
-
-/// Translate then turn about Y (yaw_deg degrees).
-fn pose(x: f64, y: f64, z: f64, yaw_deg: f64) -> Mat4 {
-    Mat4::mul(&translate(x, y, z), &rot_y(yaw_deg))
-}
-
-/// Translate, turn about Y and scale.
-fn pose_scaled(x: f64, y: f64, z: f64, yaw_deg: f64, sx: f64, sy: f64, sz: f64) -> Mat4 {
-    let mut s = Mat4::new();
-    s.make_scale(sx, sy, sz);
-    let mut r = rot_y(yaw_deg);
-    r.multiply(&s);
-    Mat4::mul(&translate(x, y, z), &r)
-}
-
-/// Translate then turn about Y, X (pitch) and Z (roll).
-fn pose_tilt(x: f64, y: f64, z: f64, yaw_deg: f64, pitch_x_deg: f64, roll_z_deg: f64) -> Mat4 {
-    let mut m = rot_y(yaw_deg);
-    m.multiply(&rot_x(pitch_x_deg));
-    m.multiply(&rot_z(roll_z_deg));
-    Mat4::mul(&translate(x, y, z), &m)
-}
-
-/// base followed by local (both rigid).
-fn child(base: &Mat4, local: Mat4) -> Mat4 {
-    Mat4::mul(base, &local)
-}
-
-/// World (x, z) of a local (x, z) offset turned by yaw_deg.
-fn local_point(x: f64, z: f64, yaw_deg: f64, lx: f64, lz: f64) -> (f64, f64) {
-    let rad = deg_to_rad(yaw_deg);
-    let (s, c) = (rad.dsin(), rad.dcos());
-    (x + c * lx + s * lz, z - s * lx + c * lz)
-}
-
-fn cam(eye: [f64; 3], target: [f64; 3], fov_y: f64) -> Camera {
-    Camera::look_at(v3(eye[0], eye[1], eye[2]), v3(target[0], target[1], target[2]), fov_y, 0.08, 70.0)
-}
-
-fn frame_settings(environment: Environment, post: PostSettings, time: f32) -> FrameSettings {
-    FrameSettings { environment, post, time, ..FrameSettings::default() }
-}
-
-/// A photographed surface as a PBR material; tile is the metres one repeat
-/// covers on each axis, tint a linear multiplier on the base colour.
-fn tex_mat(s: &mut Surfaces, name: &'static str, tile: [f32; 2], tint: [f32; 3]) -> Arc<Material> {
-    let surf = s.get(name);
-    Arc::new(
-        Material::new(name)
-            .base_color_map(surf.base.clone())
-            .normal_map(surf.normal.clone(), surf.normal_scale)
-            .orm_map(surf.orm.clone())
-            .base_color(tint)
-            .roughness(surf.roughness)
-            .metallic(surf.metallic)
-            .uv([1.0 / tile[0], 1.0 / tile[1]], [0.0, 0.0]),
-    )
-}
-
-/// A photographed surface with explicit UV scale/offset and roughness/metal
-/// overrides (directional photographs and wet floors).
-fn photo_mat(
-    s: &mut Surfaces,
-    name: &'static str,
-    uv: [f32; 2],
-    offset: [f32; 2],
-    tint: [f32; 3],
-    roughness: f32,
-    metallic: f32,
-) -> Arc<Material> {
-    let surf = s.get(name);
-    Arc::new(
-        Material::new(name)
-            .base_color_map(surf.base.clone())
-            .normal_map(surf.normal.clone(), surf.normal_scale)
-            .orm_map(surf.orm.clone())
-            .base_color(tint)
-            .roughness(roughness)
-            .metallic(metallic)
-            .uv(uv, offset),
-    )
-}
-
-/// The game's two-tone painted concrete wall, its dark band at the floor:
-/// 4 m a repeat across, 8 m a repeat up, sampled over the lowest 3 m so the
-/// dado meets the carpet.
-fn twotone_mat(s: &mut Surfaces) -> Arc<Material> {
-    let surf = s.get("twotone");
-    Arc::new(
-        Material::new("twotone_wall")
-            .base_color_map(surf.base.clone())
-            .normal_map(surf.normal.clone(), surf.normal_scale)
-            .orm_map(surf.orm.clone())
-            .base_color([1.0, 0.98, 0.93])
-            .roughness(surf.roughness)
-            .metallic(0.0)
-            .uv([0.25, -0.125], [0.0, 0.999]),
-    )
-}
-
-/// A plain surface colour given in sRGB.
-fn paint(name: &'static str, srgb: [u8; 3], roughness: f32, metallic: f32) -> Arc<Material> {
-    Arc::new(Material::new(name).base_color_srgb(srgb[0], srgb[1], srgb[2]).roughness(roughness).metallic(metallic))
-}
-
-/// A self-lit surface (lamp shades, screens, signs, bulbs).
-fn glow(name: &'static str, srgb: [u8; 3], strength: f32) -> Arc<Material> {
-    Arc::new(
-        Material::new(name).base_color_srgb(srgb[0], srgb[1], srgb[2]).roughness(0.45).emissive_srgb(srgb[0], srgb[1], srgb[2], strength),
-    )
 }
 
 // ---------------------------------------------------------------------------

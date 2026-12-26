@@ -29,10 +29,48 @@ pub fn push_face(verts: &mut Vec<MeshVertex>, idx: &mut Vec<u32>, o: [f32; 3], u
     idx.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
 }
 
-/// A single quad mesh with metre-scaled UVs.
+/// Append a front-facing (counter-clockwise) quad from corner `o` with edge
+/// vectors `u` and `v`; UVs are in metres times `density`, from `uv0`.
+pub fn push_face_at(verts: &mut Vec<MeshVertex>, idx: &mut Vec<u32>, o: [f32; 3], u: [f32; 3], v: [f32; 3], density: f32, uv0: [f32; 2]) {
+    let n = cross(u, v);
+    let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
+    let normal = [n[0] / len, n[1] / len, n[2] / len];
+    let lu = (u[0] * u[0] + u[1] * u[1] + u[2] * u[2]).sqrt() * density;
+    let lv = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt() * density;
+    let base = verts.len() as u32;
+    let corner = |a: f32, b: f32| [o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b, o[2] + u[2] * a + v[2] * b];
+    for (a, b, tu, tv) in [(0.0, 0.0, 0.0, 0.0), (1.0, 0.0, lu, 0.0), (1.0, 1.0, lu, lv), (0.0, 1.0, 0.0, lv)] {
+        verts.push(MeshVertex { position: corner(a, b), normal, uv: [uv0[0] + tu, uv0[1] + tv] });
+    }
+    idx.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+}
+
+/// A front-facing quad with metre-scaled UVs.
 pub fn face(o: [f32; 3], u: [f32; 3], v: [f32; 3], density: f32) -> Arc<Mesh> {
     let (mut verts, mut idx) = (Vec::new(), Vec::new());
     push_face(&mut verts, &mut idx, o, u, v, density);
+    Arc::new(Mesh::from_vertices(verts, idx))
+}
+
+/// A single quad whose UVs continue a grid laid over the world in metres: the
+/// corner's place along each axis-aligned edge vector is where its UVs begin,
+/// so tiles line up across quads built one by one (a floor in four parts, a
+/// wall with an opening).
+pub fn face_at(o: [f32; 3], u: [f32; 3], v: [f32; 3], density: f32) -> Arc<Mesh> {
+    // the world axis each edge runs along, with its sign
+    let axis = |a: [f32; 3]| -> (usize, f32) {
+        if a[0] != 0.0 {
+            (0, a[0].signum())
+        } else if a[1] != 0.0 {
+            (1, a[1].signum())
+        } else {
+            (2, a[2].signum())
+        }
+    };
+    let (au, su) = axis(u);
+    let (av, sv) = axis(v);
+    let (mut verts, mut idx) = (Vec::new(), Vec::new());
+    push_face_at(&mut verts, &mut idx, o, u, v, density, [o[au] * su, o[av] * sv]);
     Arc::new(Mesh::from_vertices(verts, idx))
 }
 

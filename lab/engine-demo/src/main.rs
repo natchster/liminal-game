@@ -6,13 +6,11 @@
 //!                    [--seed N] [--width W] [--height H] [--time T]
 //!                    [--list] [--no-contact-sheet]
 
-mod meshes;
-mod rng;
 mod sets;
-mod textures;
 
 use engine::gfx::{ImageRgba, Renderer};
 use engine::png::write_rgba;
+use engine_demo::{meshes, rng, sheet::contact_sheet, textures};
 use sets::{SET_LIST, SHOT_LIST, SetScene};
 use std::fs;
 use std::path::PathBuf;
@@ -166,7 +164,8 @@ fn run(opts: &Options) -> Result<(), String> {
     }
 
     if opts.contact_sheet && !rendered.is_empty() {
-        let sheet = contact_sheet(&rendered, 2, 640, 360, 12);
+        let images: Vec<&ImageRgba> = rendered.iter().map(|r| &r.image).collect();
+        let sheet = contact_sheet(&images, 2, 640, 360, 12);
         let path = opts.out.join("contact_sheet.png");
         write_rgba(&path.to_string_lossy(), sheet.width, sheet.height, &sheet.data)
             .map_err(|e| format!("write {}: {e}", path.display()))?;
@@ -195,53 +194,4 @@ fn build_manifest(opts: &Options, renderer: &Renderer, rendered: &[Rendered]) ->
     }
     s.push_str("\ngallery seed variation: locker count/colours, ceiling panel jitter, box layout, central spot placement and the accent light colour (amber / teal / magenta) all come from the seed; the same seed reproduces the same pixels.\n");
     s
-}
-
-/// Compose the rendered images into a contact sheet: fixed-size cells, each
-/// image letterboxed into its cell with a 2x2 box downsample.
-fn contact_sheet(shots: &[Rendered], cols: usize, cell_w: u32, cell_h: u32, pad: u32) -> ImageRgba {
-    let n = shots.len();
-    let cols = cols.max(1).min(n);
-    let rows = n.div_ceil(cols);
-    let sheet_w = pad + cols as u32 * (cell_w + pad);
-    let sheet_h = pad + rows as u32 * (cell_h + pad);
-    let mut data = vec![0u8; (sheet_w * sheet_h * 4) as usize];
-    for px in data.as_chunks_mut::<4>().0 {
-        px[0] = 13;
-        px[1] = 14;
-        px[2] = 17;
-        px[3] = 255;
-    }
-    for (i, shot) in shots.iter().enumerate() {
-        let cx = pad + (i % cols) as u32 * (cell_w + pad);
-        let cy = pad + (i / cols) as u32 * (cell_h + pad);
-        let img = &shot.image;
-        // fit preserving aspect ratio
-        let scale = (cell_w as f32 / img.width as f32).min(cell_h as f32 / img.height as f32);
-        let dw = ((img.width as f32 * scale).round() as u32).clamp(1, cell_w);
-        let dh = ((img.height as f32 * scale).round() as u32).clamp(1, cell_h);
-        let ox = cx + (cell_w - dw) / 2;
-        let oy = cy + (cell_h - dh) / 2;
-        for y in 0..dh {
-            for x in 0..dw {
-                let sx = ((x as f32 + 0.5) / dw as f32 * img.width as f32).clamp(0.5, img.width as f32 - 0.5) as i32;
-                let sy = ((y as f32 + 0.5) / dh as f32 * img.height as f32).clamp(0.5, img.height as f32 - 0.5) as i32;
-                let (mut r, mut g, mut b) = (0u32, 0u32, 0u32);
-                for (dy, dx) in [(-1, -1), (-1, 0), (0, -1), (0, 0)] {
-                    let px = (sx + dx).clamp(0, img.width as i32 - 1) as u32;
-                    let py = (sy + dy).clamp(0, img.height as i32 - 1) as u32;
-                    let o = ((py * img.width + px) * 4) as usize;
-                    r += img.data[o] as u32;
-                    g += img.data[o + 1] as u32;
-                    b += img.data[o + 2] as u32;
-                }
-                let o = (((oy + y) * sheet_w + (ox + x)) * 4) as usize;
-                data[o] = (r / 4) as u8;
-                data[o + 1] = (g / 4) as u8;
-                data[o + 2] = (b / 4) as u8;
-                data[o + 3] = 255;
-            }
-        }
-    }
-    ImageRgba { width: sheet_w, height: sheet_h, data }
 }
