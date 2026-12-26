@@ -703,7 +703,7 @@ light and materials).
 ## 24. The wear of the rooms
 
 Gathered on 2026-12-26 for "Make rooms wear better"
-([`../design/ROOMS.md`](../design/ROOMS.md), the materials remake's M5 in
+([`../design/ROOMS.md`](../design/ROOMS.md), the materials remake's M6 in
 [`../plan/STYLE.md`](../plan/STYLE.md)); the note is kept whole in
 [`wear.md`](wear.md), every claim linked.
 

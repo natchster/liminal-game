@@ -74,7 +74,7 @@ from the ground dries at a tide mark with salt under it; water from above
 dries at its rim (the coffee ring); paint and paper fail from the foot and
 the joints; a carpet wears in its pile's direction as much as its colour;
 recesses hold dirt and handled edges lose it; one surface, one history.
-What was done (`../plan/STYLE.md` M5):
+What was done (`../plan/STYLE.md` M6):
 
 - **One surface aging in place** (W1): every kind's base from one fixed
   stream, the same at every level, and its wear from another whose marks are
