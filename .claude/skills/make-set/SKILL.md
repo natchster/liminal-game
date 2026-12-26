@@ -132,3 +132,8 @@ game generates (`add-zone`) and never a prop (`make-asset`).
     `docs/engineering/ARCHITECTURE.md` where it lists the demo, the contact
     sheet and the walk sheet under `target/scratch/<set>/` (untracked). The
     lab is apart from the game: no ledger entry, no fixture, no golden.
+    Commit with pathspecs (`git commit -m … -- <the set's files>`): several
+    sessions share one checkout and one index, and a plain `git commit` takes
+    whatever another session has staged (a commit of the Poolrooms' once
+    carried sixty files of the materials remake under its message; it was
+    unpushed, undone with `reset --soft` and made again with its paths).
