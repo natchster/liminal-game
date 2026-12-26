@@ -54,10 +54,13 @@ TARGET = {
 
 # How much of the old canvas's darkening with grime the albedo keeps: the
 # place's light fails with its grime (`GRIME_LIGHT`, to 30%), and a wall whose
-# paint also darkened by half read as a dimmer, not as dirt. The clean and
-# aged levels keep the old means; the dirty and ruined keep half and 40% of
-# their drop from the aged one, and the marks carry the rest.
-KEEP = [1.0, 1.0, 0.5, 0.4]
+# paint also darkened by the whole of it crushed to black (the office carpet
+# tiles, the floor concrete). The clean and aged levels keep the old means;
+# the dirty and ruined keep three quarters and 65% of their drop from the aged
+# one: a long-abandoned place is dingy all over (a film of soot and dust,
+# `film`), and the marks are over it. (At half and 40% the deep floors read
+# renovated: the wear triage's second look.)
+KEEP = [1.0, 1.0, 0.75, 0.65]
 
 
 def target(kind, g):
@@ -402,6 +405,7 @@ def wall_drywall(g, base):
     if g >= 2:
         # a dingy film uneven over the wall (soot and dust that settled)
         lin *= (1 - 0.09 * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1.5) / 1.3)[..., None]
+        lin = film(lin, h, w, rw, g, 0.1)
         # a damp foot, splash and rising damp, with a ragged tide line
         below, line = tide_line(h, w, py, rw, 0.42, fade=0.3)
         lin = mix(lin, below * 0.2, DAMP)
@@ -424,6 +428,7 @@ def wall_drywall(g, base):
         # off above the line and along a seam; long runs; heavy mould
         below, line = tide_line(h, w, py, rw, 0.7, wander=(0.25, 0.1, 0.02), fade=0.35)
         lin *= (1 - 0.14 * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1.5) / 1.3)[..., None]
+        lin = film(lin, h, w, rw, g, 0.1)
         lin = mix(lin, below * 0.18, DAMP)
         lin = mix(lin, line * 0.16, BROWN)
         lin = mix(lin, below * (0.06 + 0.3 * pores(lin)) * 0.8, SALT)
@@ -499,6 +504,7 @@ def wall_concrete(g):
     if g >= 2:
         below, line = tide_line(h, w, pc, rw, 0.45, fade=0.3)
         lin *= (1 - 0.1 * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1.5) / 1.3)[..., None]
+        lin = film(lin, h, w, rw, g, 0.1)
         lin = mix(lin, below * 0.2, DAMP)
         lin = mix(lin, line * 0.14, BROWN)
         lin = mix(lin, below * 0.3 * pores(lin), SALT)
@@ -516,6 +522,7 @@ def wall_concrete(g):
     if g >= 3:
         below, line = tide_line(h, w, pc, rw, 0.75, wander=(0.25, 0.1, 0.02), fade=0.35)
         lin *= (1 - 0.14 * np.clip(T.smooth_noise(12, w, rw) + 0.3, 0, 1.5) / 1.3)[..., None]
+        lin = film(lin, h, w, rw, g, 0.1)
         lin = mix(lin, below * 0.16, DAMP)
         lin = mix(lin, line * 0.18, BROWN)
         lin = mix(lin, below * 0.5 * pores(lin), SALT)
@@ -659,6 +666,7 @@ def room_tile(g, floor):
         lin = mix(lin, grout_dirt * (0.3 + 0.2 * T.smooth_noise(16, w, rw)), (120, 104, 74))
         lin = mix(lin, blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(60, 200), rw.uniform(50, 160), rw.uniform(0, 3.14), 1.0) for _ in range(3)]) * 0.07, TAN)
     if g >= 2:
+        lin = film(lin, h, w, rw, g, 0.07)
         lin = mix(lin, grout_dirt * 0.5, (70, 60, 42))
         lin = mix(lin, grout * np.clip(T.smooth_noise(48, w, rw) - 0.3, 0, 1) * 0.6, (40, 34, 26))
         # limescale: a milky film on some faces, in their own shapes
@@ -739,6 +747,7 @@ def floor_concrete(g):
         f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0, h), rw.uniform(0.08, 0.15) * PPM)
         lin = mix(lin, f * 0.08, (40, 36, 28))
     if g >= 2:
+        lin = film(lin, h, w, rw, g, 0.1)
         lin = mix(lin, joint_wide * 0.3, (40, 34, 26))
         for k in range(3):
             f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0, h), rw.uniform(0.12, 0.28) * PPM, rings=(1.0, 0.78, 0.6))
@@ -807,6 +816,7 @@ def floor_office(g):
         lin = mix(lin, blob_mask(h, w, [(rw.uniform(0, w), rw.uniform(0, h), rw.uniform(100, 300), rw.uniform(80, 200), rw.uniform(0, 3.14), 1.0) for _ in range(2)]) * 0.06, (40, 34, 22))
         lin = mix(lin, seam * 0.12, (40, 36, 30))
     if g >= 2:
+        lin = film(lin, h, w, rw, g, 0.12)
         for k in range(4):
             cx, cy = rw.uniform(0, w), rw.uniform(0, h)
             rx, ry, rot = rw.uniform(100, 320), rw.uniform(60, 200), rw.uniform(0, 3.14)
@@ -886,6 +896,7 @@ def ceil_slab(g):
         lin = mix(lin, f * 0.12, TAN)
         lin = mix(lin, r * 0.16, BROWN)
     if g >= 2:
+        lin = film(lin, h, w, rw, g, 0.1)
         lin = mix(lin, sm * 0.15, SOOT)
         for k in range(2):
             f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0, h), rw.uniform(0.16, 0.3) * PPM, rings=(1.0, 0.72, 0.5))
@@ -938,6 +949,7 @@ def ceil_plaster(g):
         lin = mix(lin, f * 0.12, (196, 164, 96))
         lin = mix(lin, r * 0.16, (150, 110, 48))
     if g >= 2:
+        lin = film(lin, h, w, rw, g, 0.05)
         for k in range(2):
             f, r = ring_stain(h, w, rw, rw.uniform(0, w), rw.uniform(0, h), rw.uniform(0.2, 0.34) * PPM, rings=(1.0, 0.72, 0.5))
             lin = mix(lin, f * 0.14, TAN)
@@ -978,6 +990,15 @@ def room_textures():
         out[f"ceil_slab_{g}"] = (lambda g=g: ceil_slab(g))
         out[f"ceil_plaster_{g}"] = (lambda g=g: ceil_plaster(g))
     return out
+
+
+def film(lin, h, w, rng, g, amp=0.07):
+    """The grime of years over a surface from the dirty level: broad soft
+    dark patches (soot and dust that settled unevenly), the same ones at the
+    dirty and ruined levels, heavier when ruined."""
+    if g < 2:
+        return lin
+    return mix(lin, blobs_fixed(h, w, rng, 6, size=(120, 360), size2=(90, 260), amp=(0.6, 1.0)) * (amp * (g - 1)), (40, 32, 20))
 
 
 def blobs_fixed(h, w, rng, n, size=(14, 104), size2=(10, 60), amp=(0.03, 0.15), take=None):

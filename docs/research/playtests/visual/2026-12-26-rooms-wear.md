@@ -97,10 +97,11 @@ What was done (`../plan/STYLE.md` M5):
   its seams and at its foot with its backing and the lifted edge's shadow,
   the carpet worn through to its backing, a burn, a missing ceiling tile
   and holes, a tile cracked and a corner chipped.
-- **Not crushed** (W6): the dirty and ruined levels keep half and 40% of
-  the old canvas's darkening of the albedo (`wear.KEEP`), the place's light
-  failing with its grime as before, so the marks carry the wear and the
-  pile and the pores stay readable.
+- **Not crushed** (W6): the dirty and ruined levels keep three quarters and
+  65% of the old canvas's darkening of the albedo (`wear.KEEP`), the place's
+  light failing with its grime as before, a film of years over the marks
+  (`film`), so the pile and the pores stay readable; at half and 40% the
+  deep floors (L13 maintenance, spawn) read renovated: the second look.
 - **Kept is kept** (W8): the clean level has its seams and a scuff and no
   stain; the aged adds yellowing, dust and the first stain with its rim.
 
@@ -131,7 +132,7 @@ The same eleven sheets, the same questions, the same reader.
 | W3 | yes, near | the grid, grout and seams darken first; at the zone views "the ceiling grid darkens much faster than the faces" was read as an overlay (lobby_empty) |
 | W4 | partly | rims are there but soft at a distance; the ceiling's rings "too clean and concentric" (one reader) |
 | W5 | yes | flakes, spalls, tears, the backing, a missing tile: read at the ruined level near ("a ring stain, vertical run, and torn-paper patch"); the torn patch "a hard-edged slab or sticker" |
-| W6 | yes | nothing crushed at the ruined level in the after sheets |
+| W6 | yes | nothing crushed at the ruined level in the after sheets; the albedo keeps three quarters and 65% of the old darkening (half and 40% read renovated) |
 | W7 | yes | no band or skirting mid-wall in `4242_L10_showroom` |
 | W8 | partly | the kept level cleaner; "the wall mottling is already slightly noisy", "the ceiling at grime 0 already speckled" (the photographed tile faces) |
 
