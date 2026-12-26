@@ -343,3 +343,5 @@ Every change to a golden frame or a look anchor, newest last. Written by
 
 - 2026-12-27, on top of b25df84b: look anchors: 4242_L13_maintenance. Reason: rooms: the wear's second look: the maintenance hall's dirty concrete keeps three quarters of the old darkening under the film of years (its shadows 0.706 to 0.644), the intended dinginess of a long-empty place (docs/research/playtests/visual/2026-12-26-rooms-wear.md)
 
+
+- 2026-12-27, on top of adf1f993: frames: shaft_eyes. Reason: rooms: the wear's second look and the doors' painted surfaces (materials remake stage 5) together in one frame: recorded on main with both, since each was accepted with the other absent
