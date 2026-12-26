@@ -1476,7 +1476,259 @@ def murky_water():
     return T.to_srgb(lin)
 
 
-SHARED_TEXTURES = {"painted_steel": painted_steel, "work_wood": work_wood, "murky_water": murky_water}
+
+
+# -------------------------------------------- pool room tiles and kraft ---
+# The pool room's tiled bottom, side walls and curb (core_props::tail,
+# visuals::photo::pool_*_tex) and the shared corrugated kraft board of the
+# cardboard boxes (visuals::textures::corrugated_kraft). The pool keeps the
+# old canvases' grids and sizes so its tiles stay the size they were: the
+# bottom 4 x 4 aqua tiles at 512 px (1.5 m a repeat), the walls 4 x 4 at
+# 256 px (0.7 m a repeat) and the curb 4 x 4 pale tiles at 128 px (0.3 m a
+# repeat). Their faces are CC0 photographs laid a tile at a time, turned and
+# toned, in a procedural grout bed (Tiles132B's 144 aqua tiles for the bottom
+# and walls, Tiles141's pale tiles for the curb); the depth mark "3 FT" stays
+# stencilled on the bottom's first tile. Graded to the old canvases' mean
+# colours so the pool keeps its light.
+
+POOL_BOTTOM_TARGET = (58.04, 115.55, 141.49)
+POOL_WALL_TARGET = (98.41, 146.63, 165.51)
+POOL_CURB_TARGET = (212.49, 206.70, 179.81)
+CORRUGATED_KRAFT_TARGET = (148.84, 115.56, 72.40)
+
+_POOL_FACES = []
+
+
+def pool_faces():
+    """The 144 glazed aqua pool tile faces of Tiles132B (12 x 12 a repeat),
+    cut inside their grout, each its own light divided out, 128 px square."""
+    if _POOL_FACES:
+        return _POOL_FACES
+    img = T.load(ambientcg("Tiles132B", "Color"))
+    hh, ww = img.shape[:2]
+    L = T.lum(T.to_lin(img))
+    pitch = ww / 12.0
+
+    def phase(prof):
+        bins = int(round(pitch))
+        fold = np.zeros(bins, np.float64)
+        for i, v in enumerate(prof):
+            fold[int(((i % pitch) / pitch) * bins) % bins] += v
+        return (int(np.argmin(ndimage.gaussian_filter1d(fold, 2.0))) + 0.5) / bins * pitch
+
+    ox, oy = phase(L.mean(0)), phase(L.mean(1))
+    for r in range(12):
+        for c in range(12):
+            x0 = int(round(ox + (c + 0.12) * pitch))
+            x1 = int(round(ox + (c + 0.88) * pitch))
+            y0 = int(round(oy + (r + 0.12) * pitch))
+            y1 = int(round(oy + (r + 0.88) * pitch))
+            xs = np.arange(x0, x1) % ww
+            ys = np.arange(y0, y1) % hh
+            f = np.clip(T.resize(img[np.ix_(ys, xs)], 128, 128), 0.0, 1.0)
+            f = T.delight(f, 40, 0.5)
+            # (the cracked, rusted and stained tiles are left out: the pool's
+            # bed repeats, and a distinct blemish would repeat with it)
+            if float(((f[..., 0] - f[..., 2]) * 255.0).max()) > 0.0:
+                continue
+            m = f.reshape(-1, 3).mean(0, keepdims=True)
+            _POOL_FACES.append(m + (f - m) * 0.82)
+    return _POOL_FACES
+
+
+def _stencil_3ft(w, h):
+    """The shallow-end depth mark, "3 FT", in dark paint on the pool's floor:
+    a crisp stencilled sans at the place and size the old canvas drew it
+    (x 40..87, y 51..67 of 512)."""
+    from PIL import Image as _I, ImageDraw as _D
+    s = 4
+    im = _I.new("L", (w * s, h * s), 0)
+    d = _D.Draw(im)
+
+    def rect(x0, y0, x1, y1):
+        d.rectangle([int(round(x0 * s)), int(round(y0 * s)), int(round(x1 * s)) - 1, int(round(y1 * s)) - 1], fill=255)
+
+    # 3: the two bowls of a bold rounded three, as one stroked path
+    pts = [(41.5, 52.8), (44.0, 52.0), (46.8, 52.2), (49.0, 54.2), (49.3, 56.2), (47.6, 58.2), (45.3, 59.0), (47.8, 59.9), (49.6, 61.8), (49.7, 64.2), (48.0, 66.0), (45.4, 66.6), (42.8, 66.2), (40.9, 65.0)]
+    d.line([(int(round(x * s)), int(round(y * s))) for x, y in pts], fill=255, width=int(3.3 * s), joint="curve")
+    # F, T: bold stencil bars
+    rect(61.0, 51.0, 64.3, 67.8)
+    rect(61.0, 51.0, 72.8, 54.2)
+    rect(61.0, 58.0, 71.6, 61.1)
+    rect(75.0, 51.0, 88.0, 54.2)
+    rect(81.2, 51.0, 84.5, 67.8)
+    im = im.resize((w, h), _I.LANCZOS)
+    return np.asarray(im, np.float32) / 255.0
+
+
+def _pool_tiles(faces, n, size, gh, grout_c, seed, tone, cast, bevel):
+    """A tile bed n x n tiles in a size square, grout lines 2 * gh wide: the
+    photograph's faces laid a tile at a time, turned and toned, in the grout
+    colour with its grain; returns the linear light, the grout mask and the
+    tile interior mask."""
+    rb = np.random.default_rng(seed)
+    h = w = size
+    cell = size // n
+    interior = cell - 2 * gh
+    lin = np.zeros((h, w, 3), np.float32) + T.to_lin(np.array(grout_c, np.float32) / 255.0)
+    lin *= grain(rb, h, w, 1.0, 0.10)[..., None]
+    for r in range(n):
+        for c in range(n):
+            f = faces[int(rb.integers(len(faces)))]
+            f = np.rot90(f, int(rb.integers(4)))
+            tn = rb.uniform(tone[0], tone[1])
+            ct = 1.0 + rb.uniform(-cast, cast, 3).astype(np.float32)
+            fl_srgb = T.to_srgb(np.clip(T.to_lin(f) * tn * ct, 0.0, 1.0))
+            fl = T.to_lin(np.clip(T.resize(fl_srgb, interior, interior), 0.0, 1.0))
+            y0, x0 = r * cell + gh, c * cell + gh
+            lin[y0:y0 + interior, x0:x0 + interior] = fl
+    yy, xx = np.mgrid[0:h, 0:w]
+    mx = np.minimum(xx % cell, cell - 1 - xx % cell)
+    my = np.minimum(yy % cell, cell - 1 - yy % cell)
+    edge = np.minimum(mx - gh, my - gh).astype(np.float32)
+    inside = (edge >= 0).astype(np.float32)
+    bev = np.clip(1.0 - np.clip(edge, 0, None) / max(1.5, gh * 1.2), 0, 1) * inside
+    lin *= (1.0 - bevel * bev ** 1.5)[..., None]
+    grout = (1.0 - inside).astype(np.float32)
+    return lin, grout, inside
+
+
+def pool_bottom():
+    """The pool room's tiled bottom (512 px, 1.5 m a repeat, 4 x 4 glazed
+    aqua pool tiles): ambientCG Tiles132B's faces in a dark teal grout bed,
+    the glaze's pits, dirt and algae in some joints, the "3 FT" depth mark
+    stencilled on the shallow-end tile, graded to the old canvas's mean
+    colour; repeating."""
+    W = H = SHARED
+    n, cell, gh = 4, 128, 3
+    lin, grout, _inside = _pool_tiles(pool_faces(), n, W, gh, (26, 50, 68), 4201, (0.92, 1.06), 0.035, 0.12)
+    rng = np.random.default_rng(4202)
+
+    # the glaze's pits: small dark spots on the faces (old: six a tile)
+    def specks(d, ox, oy):
+        rr = np.random.default_rng(4203)
+        for r in range(n):
+            for c in range(n):
+                for _ in range(6):
+                    x = c * cell + rr.uniform(gh + 2, cell - gh - 6)
+                    y = r * cell + rr.uniform(gh + 2, cell - gh - 6)
+                    s = rr.uniform(2.0, 4.0)
+                    d.rectangle([x + ox, y + oy, x + s + ox, y + s + oy], fill=int(255 * rr.uniform(0.10, 0.22)))
+    lin = mix(lin, _grey_mask(W, H, specks, blur=0.5, wrap=True), (0, 20, 30))
+    # dirt and algae in the grout
+    lin = mix(lin, grout * np.clip(0.35 + 0.5 * T.smooth_noise(18, W, rng), 0, 1) * 0.35, (44, 72, 66))
+    # mould at some joints (old: six circles at the crossings)
+    rr = np.random.default_rng(4204)
+    moulds = []
+    for _ in range(6):
+        gx = float(int(rr.integers(0, n))) * cell + rr.uniform(-4, 4)
+        gy = float(int(rr.integers(0, n))) * cell + rr.uniform(-4, 4)
+        r = rr.uniform(7.0, 17.0)
+        moulds.append((gx, gy, r * rr.uniform(0.8, 1.25), r * rr.uniform(0.65, 1.05), rr.uniform(0, 3.14), rr.uniform(0.22, 0.42)))
+    lin = mix(lin, blob_mask(H, W, moulds) * (0.5 + 0.5 * T.smooth_noise(64, W, rng)), (50, 90, 30))
+    # the depth mark
+    lin = mix(lin, _stencil_3ft(W, H) * 0.96, (10, 26, 36))
+    lin = match_mean(lin, POOL_BOTTOM_TARGET, sat=0.9, warm=0.85)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def pool_wall():
+    """The pool room's side walls (256 px, 0.7 m a repeat, 4 x 4 glazed aqua
+    tiles): Tiles132B's faces in a dark teal grout bed, dirt and algae in the
+    joints, a few faces clouded with limescale, graded to the old canvas's
+    mean colour; repeating."""
+    W = H = 256
+    n, cell, gh = 4, 64, 2
+    lin, grout, inside = _pool_tiles(pool_faces(), n, W, gh, (42, 70, 88), 4301, (0.93, 1.06), 0.035, 0.14)
+    rw = np.random.default_rng(4302)
+    runs = np.repeat(np.repeat(rw.random((n + 1, n + 1)), cell, axis=0), cell, axis=1)[:H, :W]
+    dirt = grout * (0.3 + 0.55 * runs) * np.clip(0.5 + 0.5 * T.smooth_noise(16, W, rw), 0, 1)
+    lin = mix(lin, dirt * 0.40, (40, 68, 60))
+    for _ in range(2):
+        r0, c0 = int(rw.integers(0, n)), int(rw.integers(0, n))
+        tm = np.zeros((H, W), np.float32)
+        tm[r0 * cell + gh:(r0 + 1) * cell - gh, c0 * cell + gh:(c0 + 1) * cell - gh] = 1.0
+        cloud = np.clip(0.5 + 0.6 * T.smooth_noise(48, W, rw), 0, 1) * inside
+        lin = mix(lin, tm * cloud * 0.055, (214, 230, 232))
+    lin = match_mean(lin, POOL_WALL_TARGET, sat=0.88, warm=0.85)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def pool_curb():
+    """The pool's perimeter curb (128 px, 0.3 m a repeat, 4 x 4 pale
+    ceramic tiles): the rooms' glazed tile photograph (Tiles141) faces in a
+    warm grey grout bed, puddle-wet stains on some tiles, graded to the old
+    canvas's mean colour; repeating."""
+    W = H = 128
+    n, cell, gh = 4, 32, 1
+    lin, grout, _inside = _pool_tiles(wear.tile_faces(), n, W, gh, (138, 133, 106), 4401, (0.97, 1.03), 0.012, 0.10)
+    rw = np.random.default_rng(4402)
+    lin = mix(lin, grout * np.clip(0.4 + 0.5 * T.smooth_noise(10, W, rw), 0, 1) * 0.30, (110, 104, 78))
+    blobs = [(rw.uniform(0, W), rw.uniform(0, H), rw.uniform(6.0, 14.0), rw.uniform(4.0, 10.0), rw.uniform(0, 3.14), rw.uniform(0.10, 0.25)) for _ in range(6)]
+    lin = mix(lin, blob_mask(H, W, blobs), (80, 80, 60))
+    lin = match_mean(lin, POOL_CURB_TARGET, sat=0.78, warm=0.9)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+def corrugated_kraft():
+    """The shared corrugated kraft board for the boxes: ambientCG
+    Cardboard004 (plain brown corrugated board: its fibres, dark specks and
+    faint flutes), its slow light divided out, under the flute's fine
+    vertical ribs, the ghost of torn tape's glue (a paler band and its dark
+    edge), scuffs where the board is crushed and the grime tide at the foot,
+    graded to the old canvas's mean colour (148.8, 115.6, 72.4); clamped (a
+    box's face maps it once)."""
+    W = H = SHARED
+    rng = np.random.default_rng(4601)
+    img = T.delight(T.load(ambientcg("Cardboard004", "Color")), 160.0, 1.0)
+    img = np.clip(T.resize(img, W, H), 0.0, 1.0)
+    lin = match_mean(T.to_lin(img), CORRUGATED_KRAFT_TARGET, sat=0.62, warm=0.85)
+    # the paper's tooth and its slow mottle
+    lin *= grain(rng, H, W, 0.8, 0.02)[..., None]
+    lin *= (1.0 + 0.03 * T.smooth_noise(18, W, rng))[..., None]
+    # the flute's ribs: a fine dark band every 12 px (42 to a face) with a
+    # paler crest beside it
+    xx = np.arange(W, dtype=np.float32)
+    phase = rng.uniform(0.0, 12.0)
+    rib = 0.5 + 0.5 * np.cos(2.0 * np.pi * (xx + phase) / 12.0)
+    lin *= (1.0 + 0.022 * (rib - 0.5))[None, :, None]
+
+    def rib_lines(d, ox, oy):
+        rr = np.random.default_rng(4602)
+        for x in range(0, W, 12):
+            d.line([(x + ox, oy), (x + ox, H + oy)], fill=int(255 * (0.10 + rr.uniform(0, 0.14))), width=2)
+    lin = mix(lin, _grey_mask(W, H, rib_lines, blur=1.2), (80, 54, 28))
+    # the ghost of torn tape's glue: a paler band and its dark edge
+    y0 = H * (0.2 + rng.uniform(0, 0.5))
+    band = np.zeros((H, W), np.float32)
+    band[int(round(y0)):int(round(y0 + H * 0.1))] = 1.0
+    lin = mix(lin, band * 0.065, (220, 196, 150))
+    wob = noise1d(24, W, rng)
+
+    def tape_edge(d, ox, oy):
+        pts = [(x + ox, y0 + oy + float(wob[x]) * 1.6) for x in range(0, W, 4)]
+        d.line(pts, fill=int(255 * 0.16), width=2)
+    lin = mix(lin, _grey_mask(W, H, tape_edge, blur=0.8), (70, 46, 24))
+    # scuffs and dents, paler where the board is crushed
+    scuffs = [(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(20.0, 64.0), rng.uniform(8.0, 26.0), rng.uniform(0, np.pi), rng.uniform(0.04, 0.09)) for _ in range(10)]
+    lin = mix(lin, _soft_ellipses(H, W, scuffs), (196, 164, 116))
+    # the grime tide at the foot
+    yy = np.arange(H, dtype=np.float32)[:, None]
+    g = np.clip((yy - H * 0.72) / (H * 0.28), 0.0, 1.0) * 0.34 * np.ones((1, W), np.float32)
+    lin = mix(lin, g, (40, 30, 16))
+    lin = match_mean(lin, CORRUGATED_KRAFT_TARGET, sat=1.0, warm=0.6)
+    return T.to_srgb(np.clip(lin, 0.0, 1.0))
+
+
+SHARED_TEXTURES = {
+    "painted_steel": painted_steel,
+    "work_wood": work_wood,
+    "murky_water": murky_water,
+    "pool_bottom": pool_bottom,
+    "pool_wall": pool_wall,
+    "pool_curb": pool_curb,
+    "corrugated_kraft": corrugated_kraft,
+}
 TEXTURES.update(SHARED_TEXTURES)
 
 

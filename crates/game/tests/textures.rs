@@ -203,6 +203,31 @@ fn textures_and_surfaces() {
         (Wrap::Repeat, Wrap::Repeat, ColorSpace::Srgb, 4)
     );
     assert_eq!(murky_water().0.borrow().map.as_ref().unwrap().id(), mw_map.id(), "murky water shared");
+    let kr_map = corrugated_kraft().0.borrow().map.clone().unwrap();
+    assert_size(&kr_map, 512, 512, "corrugated kraft");
+    assert_eq!(
+        (kr_map.r().wrap_s, kr_map.r().wrap_t, kr_map.r().color_space, kr_map.r().anisotropy),
+        (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4)
+    );
+    assert_eq!(corrugated_kraft().0.borrow().map.as_ref().unwrap().id(), kr_map.id(), "corrugated kraft shared");
+    let pb_map = game::visuals::photo::pool_bottom_tex();
+    assert_size(&pb_map, 512, 512, "pool bottom");
+    assert_eq!(
+        (pb_map.r().wrap_s, pb_map.r().wrap_t, pb_map.r().color_space, pb_map.r().anisotropy),
+        (Wrap::Repeat, Wrap::Repeat, ColorSpace::Srgb, 4)
+    );
+    let pw_map = game::visuals::photo::pool_wall_tex();
+    assert_size(&pw_map, 256, 256, "pool wall");
+    assert_eq!(
+        (pw_map.r().wrap_s, pw_map.r().wrap_t, pw_map.r().color_space, pw_map.r().anisotropy),
+        (Wrap::Repeat, Wrap::Repeat, ColorSpace::Srgb, 4)
+    );
+    let pc_map = game::visuals::photo::pool_curb_tex();
+    assert_size(&pc_map, 128, 128, "pool curb");
+    assert_eq!(
+        (pc_map.r().wrap_s, pc_map.r().wrap_t, pc_map.r().color_space, pc_map.r().anisotropy),
+        (Wrap::Repeat, Wrap::Repeat, ColorSpace::Srgb, 4)
+    );
 
     // ---- run-time factories
     assert_eq!(strokes('A').map(|g| g.len()), Some(2));
@@ -338,6 +363,9 @@ fn textures_and_surfaces() {
             item("murky_water", murky_water().0.borrow().map.clone().unwrap()),
             item("corrugated_kraft", corrugated_kraft().0.borrow().map.clone().unwrap()),
             item("caustics", caustics_tex()),
+            item("pool_bottom", game::visuals::photo::pool_bottom_tex()),
+            item("pool_wall", game::visuals::photo::pool_wall_tex()),
+            item("pool_curb", game::visuals::photo::pool_curb_tex()),
         ];
         secs.push(Section { name: "shared materials", cw: 256.0, ch: 256.0, cols: 5, items: shared_items });
         let hand_items = vec![

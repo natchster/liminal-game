@@ -2000,6 +2000,26 @@
         "test:game/textures": true,
         "test:backrooms/structure": true
       }
+    },
+    {
+      "checks": [
+        "shots:4242_L7_spawn",
+        "shots:4242_L13_living_quarters",
+        "test:game/textures",
+        "test:backrooms/structure"
+      ],
+      "id": "materials/pool-and-cardboard",
+      "kind": "system",
+      "last_checked": "2026-12-26",
+      "last_human_review": null,
+      "name": "the pool room's tiled bottom, walls and curb and the shared cardboard remade from photographs and procedural work (4 images: pool_bottom 512 px, pool_wall 256 px, pool_curb 128 px, corrugated_kraft 512 px)",
+      "notes": "CC0 references: ambientCG Tiles132B (the pool room's bottom and side walls pool_bottom and pool_wall: its 120 clean glazed aqua faces, 24 cracked or rusted ones dropped, laid 4 x 4 in a dark grout bed with glaze pits, grout dirt and algae, mould patches, limescale clouds on the walls and the \"3 FT\" stencil redrawn at the old canvas's place on the bottom), ambientCG Tiles141 (the perimeter curb pool_curb: its pale faces 4 x 4 in a warm grout bed with puddle-wet stains) and ambientCG Cardboard004 (the shared corrugated cardboard corrugated_kraft: under the flute's fine vertical ribs, the ghost of torn tape's glue, scuffs and the foot's grime); assets/src/textures/build.py pool_faces, _stencil_3ft, _pool_tiles, pool_bottom, pool_wall, pool_curb, corrugated_kraft; docs/research/room-material-remake.md; means matched to the old canvases (within 0.05 sRGB level), the pool tiles' grids, sizes (0.375 m bottom, 0.175 m walls, 0.05 x 0.075 m curb) and UV repeats unchanged. Decoded once lazily (photo::pool_bottom_tex, photo::pool_wall_tex, photo::pool_curb_tex, photo::corrugated_kraft_tex); the four canvas painters removed, no seeded or native draw shifted. Golden shots re-accepted with the reason in crates/backrooms/tests/golden/ACCEPTED.md (2 frames, the pool-side views only: 4242_L7_spawn mean 0.0007, 4242_L13_living_quarters mean 0.0003, along the pool's rim; 77 shots match, look anchors hold); test:game/textures (sizes, wrap, sRGB, anisotropy 4, shared kraft id, contact sheet); the core_props reference fixtures re-recorded (only the cardboard map width and height 128 -> 512: 30 builders, 121 head, 90 tail maps); the visual playtest of seed 4242 levels 1-3 and seed 7 level 5 recorded in docs/research/playtests/visual/2026-12-26-pool-and-cardboard.md (every detector count identical to stage 3's tour); cargo xtask bench all steps within budget and no slower than stage 3 (7 L5 first_frame 43.92 against 45.06), the history's step detector still flags the earlier 7 L5 first_frame step at 1313b729+ (pre-existing, from the renderer swap 2cf86d1d+ and that commit; not this change); cargo xtask range --look holds; no person has played it yet; blind A/B pairs pending.",
+      "passes": {
+        "shots:4242_L7_spawn": true,
+        "shots:4242_L13_living_quarters": true,
+        "test:game/textures": true,
+        "test:backrooms/structure": true
+      }
     }
   ]
 }

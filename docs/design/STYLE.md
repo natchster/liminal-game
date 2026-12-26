@@ -64,7 +64,16 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   water quilted into a seamless tile under ripple arcs and dust; the
   Building's steel surface is Metal016's photograph itself (1024 px,
   graded to the old canvas's mean, the Commons `painted_steel` high-pass
-  `steel_grain` still laid over it).
+  `steel_grain` still laid over it). The pool room's tiled bottom, side
+  walls and curb are prebuilt the same way (`photo::pool_bottom_tex`,
+  `pool_wall_tex`, `pool_curb_tex`): Tiles132B's glazed aqua faces laid
+  4 x 4 a repeat in a dark grout bed (glaze pits, grout dirt and algae,
+  mould at some crossings, limescale on the walls, the "3 FT" stencil on
+  the bottom), Tiles141's pale faces on the curb in a warm grout bed with
+  puddle-wet stains; the cardboard boxes' shared board
+  (`textures::corrugated_kraft`, `photo::corrugated_kraft_tex`) is
+  Cardboard004's kraft paper under the flute's fine ribs, the ghost of
+  torn tape's glue, scuffs and the foot's grime.
 - **Light** comes from places: panels, tubes, lamps. Never ambient tied to
   the camera, never a lamp cone that follows the player except the
   flashlight itself. It is held in a hand: 0.28 m right of and 0.22 m

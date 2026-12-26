@@ -54,7 +54,14 @@ above them (levels 1–3) went through the same for its surfaces in
   scratches and rust runs, Wood051's hardwood under its grain lines and
   hand grime, and the Commons Wasser1 water quilted into a seamless tile
   under ripple arcs and dust, each graded to the old canvas's mean colour;
-  the Building's steel surface is Metal016 itself at 1024 px.
+  the Building's steel surface is Metal016 itself at 1024 px. The pool
+  room follows the same way (`photo::pool_bottom_tex`, `pool_wall_tex`,
+  `pool_curb_tex`): Tiles132B's glazed aqua tiles and Tiles141's pale curb
+  tiles laid 4 x 4 a repeat on the old canvases' grids, photo faces in a
+  dark or warm grout bed with glaze pits, mould, algae, limescale, puddle
+  stains and the "3 FT" stencil; the cardboard boxes' board
+  (`textures::corrugated_kraft`, Cardboard004) carries its flute ribs,
+  tape ghost, scuffs and foot grime.
 - **Each change is kept only where a blind review prefers it** (both
   orders, a fresh reviewer), with light from the light map and no lamp
   cones, and no texture read in a global shader patch without its cost

@@ -561,6 +561,21 @@
         "assets/src/textures/sources.json"
       ]
     },
+    "textures/corrugated_kraft.jpg": {
+      "authors": "ambientCG (Lennart Demes) Cardboard004 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the shared corrugated kraft board for the boxes: a plain brown corrugated board photograph (Cardboard004), its slow light divided out, under the paper's mottling, the flute's fine vertical ribs, the ghost of torn tape's glue, scuffs where the board is crushed and the grime tide at the foot, graded to the old canvas's mean colour (512 px, clamped)",
+      "fingerprint": "481f2a3632305826",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
     "textures/deck.jpg": {
       "authors": "Kureca (PanelkaPack, CC0); processed by coding agents under the developer's direction",
       "built_with": "a cracked post-Soviet courtyard slab, its cloned band cut off and wrapped along least-error seams",
@@ -909,6 +924,51 @@
       "sources": [
         "assets/src/textures/build.py",
         "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/pool_bottom.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles132B (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the pool room's tiled bottom: 120 clean glazed aqua pool tile faces (the 24 cracked or rusted ones left out) cut from a photograph (Tiles132B) laid 4 x 4 a repeat in a dark grout bed with the glaze's pits, dirt and algae in some joints, mould at some crossings and the \"3 FT\" depth mark stencilled on the shallow-end tile, graded to the old canvas's mean colour (512 px, repeating)",
+      "fingerprint": "550941770bdb83f1",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/pool_curb.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the pool's perimeter curb: glazed pale ceramic tile faces cut from a photograph (Tiles141) laid 4 x 4 a repeat in a warm grey grout bed with puddle-wet stains on some tiles, graded to the old canvas's mean colour (128 px, repeating)",
+      "fingerprint": "a56c195f826bf4ae",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/pool_wall.jpg": {
+      "authors": "ambientCG (Lennart Demes) Tiles132B (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the pool room's side walls: 120 clean glazed aqua pool tile faces (the 24 cracked or rusted ones left out) cut from a photograph (Tiles132B) laid 4 x 4 a repeat in a dark grout bed with dirt and algae in the joints and limescale clouding a few faces, graded to the old canvas's mean colour (256 px, repeating)",
+      "fingerprint": "1382939ece5ef992",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
         "assets/src/textures/sources.json"
       ]
     },

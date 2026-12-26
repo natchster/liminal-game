@@ -163,7 +163,7 @@
     }
    },
    "Tiles141": {
-    "what": "glazed ceramic tiles, aged, dirty pale grout (photogrammetry), for the pool room's wall and floor tiles",
+    "what": "glazed ceramic tiles, aged, dirty pale grout (photogrammetry), for the rooms' wall and floor tile and the pool's curb",
     "zip_sha1": "9899437dbd19954d481320b9993e44416d9152d1",
     "files": {
      "Tiles141_2K-JPG_Color.jpg": "172e723d6034960104c84ce19645436aae66f083"
@@ -202,6 +202,20 @@
     "zip_sha1": "c3b6765af0d57fb866713f21218088b525d70230",
     "files": {
      "Wood051_2K-JPG_Color.jpg": "1163df448f20977c10c7e42e8b1b173239b9efa0"
+    }
+   },
+   "Tiles132B": {
+    "what": "glazed aqua pool tiles, aged and dirty, grey grout (photogrammetry), for the pool room's bottom and wall tiles",
+    "zip_sha1": "631bcefe2074a7610c2227a9e909063b882b0f54",
+    "files": {
+     "Tiles132B_2K-JPG_Color.jpg": "ca1c5f77a4540d6289e77eaf6103f2305dfd96be"
+    }
+   },
+   "Cardboard004": {
+    "what": "plain brown corrugated kraft board, its fibres and dark specks (photogrammetry), for the shared cardboard boxes",
+    "zip_sha1": "78b39b3ab677702197c8e442add09269dce2e631",
+    "files": {
+     "Cardboard004_2K-JPG_Color.jpg": "aeb6750d02e2189644a2910d4011d6351d0f6911"
     }
    }
   }

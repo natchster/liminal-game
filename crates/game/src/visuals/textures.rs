@@ -1925,51 +1925,19 @@ pub fn painted_steel_tint(hex: u32, _scratches: usize) -> Mat {
     painted_steel(hex)
 }
 
-/// Corrugated kraft board for the boxes (the tour's plain detector found
-/// the cardboard stacks one flat colour, and they stand in every room):
-/// the paper's mottle, the flute's fine ribs, a scuffed tide of grime at
-/// the foot and the ghost of a torn tape's glue
+// Corrugated kraft board for the boxes (the tour's plain detector found the
+// cardboard stacks one flat colour, and they stand in every room): a
+// photograph of plain brown corrugated board (ambientCG Cardboard004) under
+// the paper's mottling, the flute's fine vertical ribs, the ghost of torn
+// tape's glue, scuffs where the board is crushed and the grime tide at the
+// foot (`photo::corrugated_kraft_tex`, 512 px). Decoded once and shared by
+// every box
+thread_local! {
+    static KRAFT: std::cell::OnceCell<Tex> = const { std::cell::OnceCell::new() };
+}
+
 pub fn corrugated_kraft() -> Mat {
-    let tex = canvas_tex_opt(128, 128, false, |ctx, w, h| {
-        ctx.set_fill_style("#9a774a");
-        ctx.fill_rect(0, 0, w, h);
-        // the paper's mottle
-        for _ in 0..900 {
-            let (x, y) = (rnd() * w, rnd() * h);
-            ctx.set_fill_style(if rnd() < 0.5 { "rgba(210,180,130,0.05)" } else { "rgba(90,60,30,0.06)" });
-            ctx.fill_rect(x, y, 1.0 + rnd() * 2.0, 1.0 + rnd() * 2.0);
-        }
-        // the flute's ribs, faint vertical bands
-        for x in (0..w as usize).step_by(3) {
-            ctx.set_fill_style(format!("rgba(80,54,28,{:.2})", 0.03 + rnd() * 0.04).as_str());
-            ctx.fill_rect(x as f64, 0.0, 1.0, h);
-        }
-        // the ghost of tape's glue, a paler band and its edge
-        let y0 = h * (0.2 + rnd() * 0.5);
-        ctx.set_fill_style("rgba(220,196,150,0.16)");
-        ctx.fill_rect(0.0, y0, w, h * 0.1);
-        ctx.set_stroke_style("rgba(70,46,24,0.25)");
-        ctx.set_line_width(1.0);
-        ctx.begin_path();
-        ctx.move_to(0.0, y0);
-        ctx.line_to(w, y0 + rand2(-3.0, 3.0));
-        ctx.stroke();
-        // scuffs and dents, lighter where the board is crushed
-        for _ in 0..10 {
-            let (x, y) = (rnd() * w, rnd() * h);
-            let r = 6.0 + rnd() * 16.0;
-            ctx.set_fill_style("rgba(196,164,116,0.12)");
-            ctx.begin_path();
-            ctx.ellipse(x, y, r, r * 0.4, rnd() * PI, 0.0, PI * 2.0);
-            ctx.fill();
-        }
-        // the grime tide at the foot
-        let g = ctx.create_linear_gradient(0.0, h, 0.0, h * 0.72);
-        g.add_color_stop(0.0, "rgba(40,30,16,0.34)");
-        g.add_color_stop(1.0, "rgba(40,30,16,0.0)");
-        ctx.set_fill_style(&g);
-        ctx.fill_rect(0, h * 0.72, w, h * 0.28);
-    });
+    let tex = KRAFT.with(|c| c.get_or_init(crate::visuals::photo::corrugated_kraft_tex).clone());
     lambert!({ map: &tex })
 }
 

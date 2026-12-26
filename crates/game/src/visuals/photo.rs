@@ -19,9 +19,13 @@
 //! substrate (`WALLPAPER_PAPER`, `with_wallpaper_paper`).
 //!
 //! The props' and facilities' shared materials — painted steel, work wood,
-//! murky tank water — are prebuilt the same way (`PAINTED_STEEL`, `WORK_WOOD`,
-//! `MURKY_WATER`: 512 px, decoded once by `textures::painted_steel`,
-//! `textures::work_wood`, `textures::murky_water`).
+//! murky tank water, corrugated kraft board — are prebuilt the same way
+//! (`PAINTED_STEEL`, `WORK_WOOD`, `MURKY_WATER`, `CORRUGATED_KRAFT`: 512 px,
+//! decoded once by `textures::painted_steel`, `textures::work_wood`,
+//! `textures::murky_water`, `textures::corrugated_kraft`); the pool room's
+//! tiled bottom, walls and curb are photographs laid on the old canvases'
+//! grids (`POOL_BOTTOM`, `POOL_WALL`, `POOL_CURB`, decoded per pool room by
+//! `pool_bottom_tex`, `pool_wall_tex`, `pool_curb_tex`).
 //!
 //! The JPEGs in `crates/game/assets/textures/` are built by
 //! `assets/src/textures/build.py` from the CC0 photographs it lists (their
@@ -186,6 +190,23 @@ static WORK_WOOD: &[u8] = texture!("work_wood.jpg");
 /// The shared murky tank water (`textures::murky_water`), 512 px, repeating:
 /// a CC0 photograph (Commons Wasser1) quilted and graded with its ripples
 static MURKY_WATER: &[u8] = texture!("murky_water.jpg");
+/// The pool room's tiled bottom (`core_props::tail::tail_pool_room`), 512 px,
+/// repeating: a CC0 photograph of glazed aqua pool tiles (ambientCG
+/// Tiles132B) laid 4 x 4 a repeat in a dark grout bed, the "3 FT" depth mark
+/// stencilled on the shallow-end tile
+static POOL_BOTTOM: &[u8] = texture!("pool_bottom.jpg");
+/// The pool room's side walls, 256 px, repeating: the same photograph's
+/// faces in a dark grout bed, limescale clouding some
+static POOL_WALL: &[u8] = texture!("pool_wall.jpg");
+/// The pool's perimeter curb, 128 px, repeating: the rooms' glazed tile
+/// photograph (ambientCG Tiles141) in a warm grout bed, puddle-wet stains on
+/// some tiles
+static POOL_CURB: &[u8] = texture!("pool_curb.jpg");
+/// The shared corrugated kraft board of the cardboard boxes
+/// (`textures::corrugated_kraft`), 512 px, clamped: a CC0 photograph
+/// (ambientCG Cardboard004) under the flute's ribs, the ghost of torn tape's
+/// glue, scuffs and the foot's grime
+static CORRUGATED_KRAFT: &[u8] = texture!("corrugated_kraft.jpg");
 
 /// A shared material's image: sRGB, anisotropy 4, repeating or clamped
 /// to match the canvas it replaced
@@ -218,6 +239,26 @@ pub fn work_wood_tex() -> Tex {
 /// The shared murky tank water (`textures::murky_water`), repeating
 pub fn murky_water_tex() -> Tex {
     shared_tex(MURKY_WATER, "murky_water.jpg", true)
+}
+
+/// The shared corrugated kraft board (`textures::corrugated_kraft`), clamped
+pub fn corrugated_kraft_tex() -> Tex {
+    shared_tex(CORRUGATED_KRAFT, "corrugated_kraft.jpg", false)
+}
+
+/// The pool room's tiled bottom (`core_props::tail::tail_pool_room`), repeating
+pub fn pool_bottom_tex() -> Tex {
+    shared_tex(POOL_BOTTOM, "pool_bottom.jpg", true)
+}
+
+/// The pool room's side walls, repeating
+pub fn pool_wall_tex() -> Tex {
+    shared_tex(POOL_WALL, "pool_wall.jpg", true)
+}
+
+/// The pool's perimeter curb, repeating
+pub fn pool_curb_tex() -> Tex {
+    shared_tex(POOL_CURB, "pool_curb.jpg", true)
 }
 
 /// How much of the photograph's light each grime level keeps (as a print:

@@ -29,6 +29,15 @@ the references and what they were used for; the work itself is planned in
   Rippled Water Lake, Water-pattern-2; `Pd pattern water.jpg` is Public
   Domain, not CC0) were looked at and not taken; Poly Haven has no
   still-water texture.
+- Stage 4's search (the pool room's tiles and the shared cardboard):
+  ambientCG Tiles132B, Tiles132C (the same sheet broken and derelict),
+  Tiles135B (dark blue dirty tiles) and Tiles020 (pale blue pool tiles) for
+  the pool; Tiles132B's clean aqua glazing taken, its cracked and rusted
+  tiles left out (24 of 144 faces dropped), and Tiles141 (already in
+  `sources.json`) taken for the pale curb; Cardboard001/003 (broken, torn
+  edges), Cardboard002 (clean but flatter) and Paper005 (brown packaging
+  paper) for the boxes; Cardboard004 taken for its fibres and dark
+  recycled specks.
 
 ## References chosen (stage 1: the rooms' surfaces)
 
@@ -57,6 +66,14 @@ the references and what they were used for; the work itself is planned in
 | [Metal016](https://ambientcg.com/view?id=Metal016) | light painted rough scratched steel (photogrammetry) | the shared painted-steel enamel (`painted_steel`) and the Building's steel surface (`steel`) refreshed to the same photograph |
 | [Wood051](https://ambientcg.com/view?id=Wood051) | dark brown smooth hardwood (photogrammetry) | the shared work wood (`work_wood`) |
 | Commons [`wasser`](https://commons.wikimedia.org/wiki/File:Wasser1.JPG) (`File:Wasser1.JPG`, Pogobuschel, CC0, 2014-04-19) | dark rippling water photographed from above | the shared murky tank water (`murky_water`): the glint-free top-left 1200 px crop quilted into a seamless tile |
+
+## References chosen (stage 4: the pool room's tiles and the shared cardboard)
+
+| reference | What it is | Used for |
+|---|---|---|
+| [Tiles132B](https://ambientcg.com/view?id=Tiles132B) | glazed aqua pool tiles, aged and dirty, grey grout (photogrammetry; 12 x 12 tiles a repeat) | the pool room's tiled bottom and side walls (`pool_bottom`, `pool_wall`): its 120 clean tile faces laid 4 x 4 a repeat in a dark grout bed (glaze pits, grout dirt and algae, mould at some crossings, limescale clouds on the walls, the "3 FT" stencil on the bottom) |
+| [Tiles141](https://ambientcg.com/view?id=Tiles141) | the rooms' 6 x 6 sheet of stained glazed tiles (already in `sources.json`) | the pool's perimeter curb (`pool_curb`): its pale glazed faces 4 x 4 a repeat in a warm grey grout bed, puddle-wet stains on some tiles |
+| [Cardboard004](https://ambientcg.com/view?id=Cardboard004) | plain brown corrugated kraft board, its fibres and dark specks (photogrammetry) | the shared corrugated cardboard of the boxes (`corrugated_kraft`): under the flute's fine vertical ribs, the ghost of torn tape's glue, scuffs and the foot's grime |
 
 ## How a surface is made (`assets/src/textures/build.py`, `room_*`)
 
@@ -155,6 +172,54 @@ the references and what they were used for; the work itself is planned in
   three canvas painters (`steel_canvas_paint` and the two closures) are
   gone; fingerprinted in `MANIFEST.json`.
 
+## How the pool room's tiles and the cardboard are made (stage 4)
+
+- **The pool tile faces** (`pool_faces`): Tiles132B's colour map, its
+  12 x 12 grid found by phase-folding the luminance (pitch 170.67 px); each
+  face cut inside its grout (0.12..0.88 of the pitch), slow light divided
+  out (`T.delight`, 40 px, 0.5), resized to 128 px and evened (0.82 of its
+  variation about its mean); the 24 faces with rusty or warm-stained pixels
+  (red over blue) are dropped so a distinct crack or rust streak cannot
+  repeat with the tile bed; 120 faces remain.
+- **The pool bottom** (`pool_bottom`, 512 px, 1.5 m a repeat, 4 x 4 tiles):
+  the faces turned and toned (0.92..1.06, a +-0.035 cast) in a dark teal
+  grout bed (#1a3244, grain 0.10), laid on the old canvas's 128 px cell
+  with its 6 px grout lines; a 3.5 px glaze bevel darkens the tile edges; 6
+  pits a tile; dirt and algae in the grout (periodic noise mask, colour
+  (44, 72, 66)); 6 soft mould patches at grout crossings (colour
+  (50, 90, 30)); the "3 FT" depth mark redrawn as a 4x supersampled
+  stencil at the old canvas's exact place and size (x 40..87, y 51..67 of
+  512; bars and a stroked three, colour #0a1a24); final `match_mean` to the
+  old canvas's mean (`POOL_BOTTOM_TARGET`, (58.04, 115.55, 141.49)),
+  saturation 0.9, warm 0.85.
+- **The pool walls** (`pool_wall`, 256 px, 0.7 m a repeat, 4 x 4 tiles):
+  the same 120 faces in a 64 px cell with 4 px grout (#2a4658); a 2.4 px
+  bevel; grout dirt and algae in runs (0.40); two faces clouded with
+  limescale (0.055, soft noise inside the face); final `match_mean` to
+  `POOL_WALL_TARGET` (98.41, 146.63, 165.51), saturation 0.88, warm 0.85.
+- **The pool curb** (`pool_curb`, 128 px, 0.3 m a repeat, 4 x 4 tiles):
+  `wear.tile_faces()`'s 36 Tiles141 faces in a 32 px cell with 2 px grout
+  (#8a856a), tone 0.97..1.03, bevel 0.10; grout dirt (0.30); 6 soft
+  puddle-wet blobs (colour (80, 80, 60)); final `match_mean` to
+  `POOL_CURB_TARGET` (212.49, 206.70, 179.81), saturation 0.78, warm 0.9.
+- **The shared cardboard** (`corrugated_kraft`, 512 px, clamped):
+  Cardboard004's colour map, slow light divided out (160 px), 512 px,
+  graded toward the old canvas's mean (saturation 0.62, warm 0.85); paper
+  tooth (grain 0.02) and slow mottling (0.03); the flute's ribs (a 12 px
+  cosine band, +-0.0225 of light, under 42 soft dark lines, blur 1.2); the
+  ghost of torn tape's glue (a 10% band at 0.065 of a pale kraft and a
+  wandering dark edge at 0.16); 10 soft scuffs (0.04..0.09); the grime tide
+  at the foot (bottom 28%, 0.34); final `match_mean` to
+  `CORRUGATED_KRAFT_TARGET` (148.84, 115.56, 72.40), saturation 1.0, warm
+  0.6.
+- **The files and code**: decoded by `photo::pool_bottom_tex`,
+  `pool_wall_tex`, `pool_curb_tex` (sRGB, anisotropy 4, repeating) and
+  `photo::corrugated_kraft_tex` (clamped, once into `textures::KRAFT` by
+  `textures::corrugated_kraft`); `core_props::tail::tail_pool_room` uses
+  the pool decoders in place of its three canvas painters and
+  `textures::corrugated_kraft` in place of its fourth; fingerprinted in
+  `MANIFEST.json`.
+
 ## What was found
 
 - Grading to the old means held every stage-1 surface within 1.0 sRGB level
@@ -199,6 +264,26 @@ the references and what they were used for; the work itself is planned in
   floors are the stale wallpaper wear. The Poolrooms' golden views do not
   see the tank water: that image was checked in the texture contact sheet
   and a 3 x 3 tiling preview (seamless) and by `test:game/textures`.
+- Stage 4's four images match the old canvas means within 0.05 sRGB level
+  ((58.0, 115.6, 141.5) for the bottom, (98.4, 146.6, 165.5) for the
+  walls, (212.5, 206.7, 179.8) for the curb and (148.8, 115.6, 72.4) for
+  the cardboard); the tile grids and sizes are the old canvases' exactly
+  (4 x 4 on the bottom, walls and curb), so the tile sizes (0.375 m on the
+  bottom, 0.175 m on the walls, 0.05 x 0.075 m on the curb) and every UV
+  repeat did not change.
+- The four removed canvas painters ran on `canvas_tex`'s own
+  `painter_seed` stream, so no seeded or native draw was added or removed:
+  only 2 of 77 golden shots changed at all, the two pool-side views
+  (`4242_L7_spawn` mean 0.0007 and `4242_L13_living_quarters` mean 0.0003,
+  the change along the pool's rim, where the water hides the bottom and
+  walls); the cardboard boxes do not show in the goldens.
+- The murky water (opacity 0.62 over a 0.55 dark tint) leaves the pool
+  bottom and walls mostly hidden in play; they were checked by headless
+  cameras under the water line (`--shots-at` at pool level) and the curb
+  above it, and the cardboard by a storage-room camera and the texture
+  contact sheet. The 120 faces left after dropping the 24 warm-stained
+  ones keep the bed free of a distinct crack that would repeat every
+  1.5 m.
 
 ## What is open
 
@@ -206,6 +291,8 @@ the references and what they were used for; the work itself is planned in
   levels each stage touched are recorded in
   [`playtests/visual/README.md`](playtests/visual/README.md) and the blind
   A/B pairs remain the next evidence.
-- The props' remaining painted canvas materials (`corrugated_kraft`,
-  `caustics_tex`, `sodium_bloom`) and the facility surfaces still use
-  their procedural canvases; whether they follow the remake is open.
+- The props' remaining painted canvas materials (`caustics_tex`,
+  `sodium_bloom`, the light, dust and face sprites, the doors', blast
+  doors' and vending machines' painted skins) and the facility surfaces
+  still use their procedural canvases; whether they follow the remake is
+  open.

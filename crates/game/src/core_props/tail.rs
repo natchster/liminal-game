@@ -373,52 +373,8 @@ impl Game {
         let (pcx, pcz) = ((min_x + max_x) / 2.0, (min_z + max_z) / 2.0);
         let water_y = 0.08;
         let bottom_y = POOL_FLOOR;
-        // ---- tiled pool bottom (big 4x4 aqua tiles with grout + stains) ----
-        let pool_bottom_tex = canvas_tex(512, 512, |ctx, w, h| {
-            ctx.set_fill_style("#3d7a95");
-            ctx.fill_rect(0, 0, w, h);
-            let tile_size = 128.0;
-            let mut y = 0.0;
-            while y < h {
-                let mut x = 0.0;
-                while x < w {
-                    let shade = irand(-8, 8);
-                    ctx.set_fill_style(format!("rgb({},{},{})", 61 + shade, 122 + shade, 149 + shade));
-                    ctx.fill_rect(x + 3.0, y + 3.0, tile_size - 6.0, tile_size - 6.0);
-                    for _ in 0..6 {
-                        ctx.set_fill_style(format!("rgba(0,20,30,{})", rand2(0.15, 0.30)));
-                        ctx.fill_rect(x + rand2(4.0, tile_size - 4.0), y + rand2(4.0, tile_size - 4.0), rand2(2.0, 5.0), rand2(2.0, 5.0));
-                    }
-                    x += tile_size;
-                }
-                y += tile_size;
-            }
-            // grout lines
-            ctx.set_fill_style("#1a3244");
-            let mut y = 0.0;
-            while y <= h {
-                ctx.fill_rect(0, y - 3.0, w, 6);
-                y += tile_size;
-            }
-            let mut x = 0.0;
-            while x <= w {
-                ctx.fill_rect(x - 3.0, 0, 6, h);
-                x += tile_size;
-            }
-            // moldy patches at grout intersections
-            for _ in 0..6 {
-                let gx = rand2(0.0, w / tile_size).floor() * tile_size;
-                let gy = rand2(0.0, h / tile_size).floor() * tile_size;
-                ctx.set_fill_style(format!("rgba(50,90,30,{})", rand2(0.2, 0.4)));
-                ctx.begin_path();
-                ctx.arc(gx, gy, rand2(6.0, 18.0), 0, 7);
-                ctx.fill();
-            }
-            ctx.set_fill_style("#0a1a24");
-            ctx.set_font("bold 24px sans-serif");
-            ctx.set_text_align("center");
-            ctx.fill_text("3 FT", 64, 68);
-        });
+        // ---- tiled pool bottom (4 x 4 aqua tiles a repeat, 1.5 m: photo faces in a dark grout bed, "3 FT" stencilled) ----
+        let pool_bottom_tex = crate::visuals::photo::pool_bottom_tex();
         pool_bottom_tex.set_repeat_wrapping();
         pool_bottom_tex.t().repeat.set(pool_width / 1.5, pool_depth / 1.5);
         let pool_floor = mesh(plane_geo!(pool_width, pool_depth), lambert!({ map: pool_bottom_tex }));
@@ -426,33 +382,7 @@ impl Game {
         pool_floor.set_pos(pcx, bottom_y, pcz);
         self.world.add(&pool_floor);
         // ---- pool side walls (4 panels from y=0 down to `bottom_y`) ----
-        let wall_tile_tex = canvas_tex(256, 256, |ctx, w, h| {
-            ctx.set_fill_style("#6a9db0");
-            ctx.fill_rect(0, 0, w, h);
-            let t = 64.0; // tile size on walls
-            let mut y = 0.0;
-            while y < h {
-                let mut x = 0.0;
-                while x < w {
-                    let shade = irand(-6, 6);
-                    ctx.set_fill_style(format!("rgb({},{},{})", 106 + shade, 157 + shade, 176 + shade));
-                    ctx.fill_rect(x + 2.0, y + 2.0, t - 4.0, t - 4.0);
-                    x += t;
-                }
-                y += t;
-            }
-            ctx.set_fill_style("#2a4658");
-            let mut y = 0.0;
-            while y <= h {
-                ctx.fill_rect(0, y - 2.0, w, 4);
-                y += t;
-            }
-            let mut x = 0.0;
-            while x <= w {
-                ctx.fill_rect(x - 2.0, 0, 4, h);
-                x += t;
-            }
-        });
+        let wall_tile_tex = crate::visuals::photo::pool_wall_tex();
         wall_tile_tex.set_repeat_wrapping();
         let wall_depth = bottom_y.abs();
         let _pool_wall_mat = lambert!({ map: wall_tile_tex.clone() });
@@ -474,41 +404,8 @@ impl Game {
             wall.set_pos(px, py, pz);
             self.world.add(&wall);
         }
-        // ---- perimeter curb (thick ceramic tile trim around the pool) ----
-        let curb_tex = canvas_tex(128, 128, |ctx, w, h| {
-            ctx.set_fill_style("#e0dabf");
-            ctx.fill_rect(0, 0, w, h);
-            let t = 32.0;
-            let mut y = 0.0;
-            while y < h {
-                let mut x = 0.0;
-                while x < w {
-                    let shade = irand(-6, 6);
-                    ctx.set_fill_style(format!("rgb({},{},{})", 224 + shade, 218 + shade, 191 + shade));
-                    ctx.fill_rect(x + 2.0, y + 2.0, t - 4.0, t - 4.0);
-                    x += t;
-                }
-                y += t;
-            }
-            ctx.set_fill_style("#8a856a");
-            let mut y = 0.0;
-            while y <= h {
-                ctx.fill_rect(0, y - 1.0, w, 2);
-                y += t;
-            }
-            let mut x = 0.0;
-            while x <= w {
-                ctx.fill_rect(x - 1.0, 0, 2, h);
-                x += t;
-            }
-            // occasional puddle-wet stains
-            for _ in 0..6 {
-                ctx.set_fill_style(format!("rgba(80,80,60,{})", rand2(0.10, 0.25)));
-                ctx.begin_path();
-                ctx.arc(rand1(w), rand1(h), rand2(6.0, 14.0), 0, 7);
-                ctx.fill();
-            }
-        });
+        // ---- perimeter curb (thick ceramic tile trim around the pool: pale tiles in a warm grout bed) ----
+        let curb_tex = crate::visuals::photo::pool_curb_tex();
         curb_tex.set_repeat_wrapping();
         let _curb_mat = lambert!({ map: curb_tex.clone() });
         let world = self.world.clone();
