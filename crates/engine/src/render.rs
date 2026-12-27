@@ -987,6 +987,7 @@ impl Renderer {
             shadows: false,
             ssao: true,
             ssr: true,
+            planar: None,
             volumetric_fog: false,
             shadow_resolution: 256,
             shadow_softness: 1.5,

@@ -42,6 +42,7 @@ struct FrameU {
     float4 filter_n;
     float4 filter_m[12];
     float4 caustic_rep;
+    float4 planar;
 };
 
 struct ObjectU {

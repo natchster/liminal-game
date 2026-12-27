@@ -96,6 +96,21 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    thing in the frame and the foreground's shaded face lifted by the water's
    bounce. A prop that reads at a distance is a metre across or coloured
    against its ground; a coil of hose smaller than a fist is a squiggle.
+   **Calibrate against the best of the genre before tuning**: fetch the
+   screenshots of the game or renders the set is measured by (the Poolrooms'
+   canon, Level 37; *POOLS*, Jared Pike's Dream Pools), put them to the same
+   judge, and take their recipe as numbers and words — *POOLS*: warm cream
+   tile with a warm grout, dark teal water, the light blown to white through
+   the openings, the hall mirrored in the water and streaked by the ripples,
+   one loud accent a view (a teal door, a red ring). **A mirror on the
+   water**: `FrameSettings::planar = Some([a, b, c, d])` (the water's plane)
+   gives the water pass the scene mirrored about it (half resolution); judge
+   reflections on a crop of the water, not a whole frame — a judge shown a
+   wide frame calls the water "a tinted surface with streaks" while a crop
+   reads "the column inverted beneath itself". Materials repeat where a map
+   does: a 16-tile map over 2.4 m, a macro detail, an accent course and a
+   scattered accent tile by the tile's place in the grid; wear in zones
+   (where feet and water go), not sprinkled evenly.
 5. **Light from the place**: every light from a fixture a viewer could name
    (a skylight, a tube, a sign), never from nowhere; a key with shadows (at
    most four spots cast), a fill, a rim; fog the colour of the place's air

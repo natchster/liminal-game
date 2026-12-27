@@ -411,6 +411,12 @@ struct PassTextures {
     final_hdr: MTex,
     hdr_copy: MTex,
     depth_copy: MTex,
+    /// the planar reflection: the mirrored scene's G-buffer and its lit frame, at half resolution
+    r_albedo: MTex,
+    r_normal: MTex,
+    r_emissive: MTex,
+    r_depth: MTex,
+    planar: MTex,
     ao: MTex,
     ao_blur: MTex,
     fog: MTex,
@@ -443,6 +449,11 @@ impl PassTextures {
             final_hdr: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
             hdr_copy: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
             depth_copy: make_tex(device, width, height, MTLPixelFormat::Depth32Float, rt, MTLStorageMode::Private)?,
+            r_albedo: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
+            r_normal: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
+            r_emissive: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
+            r_depth: make_tex(device, half_w, half_h, MTLPixelFormat::Depth32Float, rt, MTLStorageMode::Private)?,
+            planar: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
             ao: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, ao_usage, MTLStorageMode::Private)?,
             ao_blur: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, ao_usage, MTLStorageMode::Private)?,
             fog: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
@@ -942,6 +953,109 @@ impl Backend for MetalBackend {
             }
         }
 
+        // 1b. The planar reflection: the scene mirrored in the water, the camera under
+        // its surface with the near plane laid on it (nothing below the surface
+        // drawn), its G-buffer at half resolution, lit into the planar texture.
+        if let Some(plane) = frame.settings.planar {
+            let plane = plane.map(f64::from);
+            let rcam = frame.camera.mirrored(plane);
+            let rframe_u = FrameU::for_camera(frame, shadow_res, &rcam, p.half_w, p.half_h);
+            {
+                let rp = MTLRenderPassDescriptor::new();
+                unsafe {
+                    let atts = rp.colorAttachments();
+                    for (i, tex) in [&p.r_albedo, &p.r_normal, &p.r_emissive].into_iter().enumerate() {
+                        let ca = atts.objectAtIndexedSubscript(i);
+                        ca.setTexture(Some(&**tex));
+                        ca.setLoadAction(MTLLoadAction::Clear);
+                        ca.setStoreAction(MTLStoreAction::Store);
+                        ca.setClearColor(MTLClearColor { red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0 });
+                    }
+                    let da = rp.depthAttachment();
+                    da.setTexture(Some(&*p.r_depth));
+                    da.setLoadAction(MTLLoadAction::Clear);
+                    da.setStoreAction(MTLStoreAction::Store);
+                    da.setClearDepth(1.0);
+                }
+                let enc = cb.renderCommandEncoderWithDescriptor(&rp).ok_or_else(|| GfxError::Backend("reflection encoder".into()))?;
+                enc.setRenderPipelineState(&self.pipes.gbuffer);
+                enc.setDepthStencilState(Some(&self.depth_rw));
+                enc.setFrontFacingWinding(MTLWinding::CounterClockwise);
+                // the mirror reverses the winding: nothing is culled
+                enc.setCullMode(MTLCullMode::None);
+                unsafe {
+                    enc.setVertexBytes_length_atIndex(bytes_ptr(&rframe_u), FRAME_U_SIZE, 2);
+                    enc.setFragmentBytes_length_atIndex(bytes_ptr(&rframe_u), FRAME_U_SIZE, 2);
+                }
+                for d in &draws {
+                    let m = &self.meshes[&d.mesh_id];
+                    unsafe {
+                        enc.setVertexBuffer_offset_atIndex(Some(&m.verts), 0, 0);
+                        enc.setVertexBytes_length_atIndex(bytes_ptr(&d.object), OBJECT_U_SIZE, 1);
+                        enc.setFragmentBytes_length_atIndex(bytes_ptr(&d.material), MATERIAL_U_SIZE, 0);
+                    }
+                    for i in 0..4 {
+                        unsafe {
+                            enc.setFragmentTexture_atIndex(Some(&*d.textures[i]), i);
+                            enc.setFragmentSamplerState_atIndex(Some(&*d.samplers[i]), i);
+                        }
+                    }
+                    match &d.detail {
+                        Some((t, s)) => unsafe {
+                            enc.setFragmentTexture_atIndex(Some(&**t), 4);
+                            enc.setFragmentSamplerState_atIndex(Some(&**s), 4);
+                        },
+                        None => unsafe {
+                            enc.setFragmentTexture_atIndex(Some(&*self.white), 4);
+                            enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 4);
+                        },
+                    }
+                    unsafe {
+                        enc.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset(
+                            MTLPrimitiveType::Triangle,
+                            m.index_count,
+                            MTLIndexType::UInt32,
+                            &m.indices,
+                            0,
+                        );
+                    }
+                }
+                enc.endEncoding();
+            }
+            let rtiles = (p.half_w.div_ceil(16).max(1), p.half_h.div_ceil(16).max(1));
+            compute_dispatch(&cb, &self.pipes.tile_cull, rtiles, (8, 8), |enc| unsafe {
+                enc.setBytes_length_atIndex(bytes_ptr(&rframe_u), FRAME_U_SIZE, 0);
+                enc.setBuffer_offset_atIndex(Some(&self.lights_buf), 0, 1);
+                enc.setBuffer_offset_atIndex(Some(&self.grid_buf), 0, 2);
+                enc.setTexture_atIndex(Some(&*p.r_depth), 0);
+            })?;
+            fs_pass(&cb, &self.pipes.lighting, &p.planar, MTLLoadAction::DontCare, |enc| unsafe {
+                enc.setFragmentBytes_length_atIndex(bytes_ptr(&rframe_u), FRAME_U_SIZE, 2);
+                enc.setFragmentBuffer_offset_atIndex(Some(&self.lights_buf), 0, 0);
+                enc.setFragmentBuffer_offset_atIndex(Some(&self.grid_buf), 0, 1);
+                enc.setFragmentBuffer_offset_atIndex(Some(&self.suns_buf), 0, 3);
+                enc.setFragmentTexture_atIndex(Some(&*p.r_albedo), 0);
+                enc.setFragmentTexture_atIndex(Some(&*p.r_normal), 1);
+                enc.setFragmentTexture_atIndex(Some(&*p.r_emissive), 2);
+                enc.setFragmentTexture_atIndex(Some(&*p.r_depth), 3);
+                enc.setFragmentTexture_atIndex(Some(&*p.ao_blur), 4);
+                for i in 0..4 {
+                    enc.setFragmentTexture_atIndex(Some(&*self.shadow_maps[i]), 5 + i);
+                    if let Some((t, s)) = caustic_tex.get(i) {
+                        enc.setFragmentTexture_atIndex(Some(&**t), 9 + i);
+                        enc.setFragmentSamplerState_atIndex(Some(&**s), 1 + i);
+                    } else {
+                        enc.setFragmentTexture_atIndex(Some(&*self.white), 9 + i);
+                        enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 1 + i);
+                    }
+                }
+                enc.setFragmentSamplerState_atIndex(Some(&*self.shadow_cmp), 0);
+                enc.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
+                Ok(())
+            })?;
+            passes += 3;
+        }
+
         // 2. G-buffer pass (MRT + depth).
         {
             let rp = MTLRenderPassDescriptor::new();
@@ -1140,6 +1254,7 @@ impl Backend for MetalBackend {
                 enc.setFragmentBuffer_offset_atIndex(Some(&self.suns_buf), 0, 4);
                 enc.setFragmentTexture_atIndex(Some(&*p.hdr_copy), 2);
                 enc.setFragmentTexture_atIndex(Some(&*p.depth_copy), 3);
+                enc.setFragmentTexture_atIndex(Some(&*p.planar), 8);
                 for i in 0..4 {
                     enc.setFragmentTexture_atIndex(Some(&*self.shadow_maps[i]), 4 + i);
                 }

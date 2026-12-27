@@ -303,10 +303,40 @@ pub struct FrameU {
     pub filter_m: [[f32; 4]; 12],
     /// The caustic webs' world repeats, a slot a component.
     pub caustic_rep: [f32; 4],
+    /// A planar reflection of the frame: x on (1) or off, y how far a ripple
+    /// bends its sample on the screen.
+    pub planar: [f32; 4],
 }
 
 impl FrameU {
     pub fn new(frame: &RenderFrame<'_>, shadow_res: u32) -> FrameU {
+        Self::new_full(frame, shadow_res)
+    }
+
+    /// The frame's uniforms under another camera at another size: the mirrored
+    /// camera of a planar reflection, at half resolution.
+    pub fn for_camera(frame: &RenderFrame<'_>, shadow_res: u32, cam: &super::super::frame::CameraFrame, width: u32, height: u32) -> FrameU {
+        let mut u = FrameU::new_full(frame, shadow_res);
+        u.view = cols(&cam.view);
+        u.inv_view = cols(&cam.inv_view);
+        u.proj = cols(&cam.proj);
+        u.inv_view_proj = cols(&cam.inv_view_proj);
+        u.eye_time = [cam.eye[0], cam.eye[1], cam.eye[2], frame.settings.time];
+        u.cam_right = [cam.right[0], cam.right[1], cam.right[2], cam.tan_half_fov];
+        u.cam_up = [cam.up[0], cam.up[1], cam.up[2], cam.aspect];
+        let (inv_w, inv_h) = (1.0 / width.max(1) as f32, 1.0 / height.max(1) as f32);
+        u.viewport = [width as f32, height as f32, inv_w, inv_h];
+        let tiles_x = width.div_ceil(super::super::frame::TILE_SIZE).max(1);
+        let tiles_y = height.div_ceil(super::super::frame::TILE_SIZE).max(1);
+        u.counts[0] = tiles_x;
+        u.counts[1] = tiles_y;
+        u.counts2[1] = width;
+        u.counts2[2] = height;
+        u.counts2[3] &= !FLAG_SSAO;
+        u
+    }
+
+    fn new_full(frame: &RenderFrame<'_>, shadow_res: u32) -> FrameU {
         let cam = &frame.camera;
         let settings: &FrameSettings = frame.settings;
         let env = &settings.environment;
@@ -401,6 +431,7 @@ impl FrameU {
             filter_n: [nf as f32, 0.0, 0.0, 0.0],
             filter_m,
             caustic_rep,
+            planar: [if settings.planar.is_some() { 1.0 } else { 0.0 }, 0.022, 0.0, 0.0],
         }
     }
 }
@@ -417,8 +448,8 @@ mod tests {
     fn uniform_layouts_match_the_shader_field_widths() {
         // 4 col-major matrices (256) + 12 float4s (192) + 2 uint4s (32) + 4 shadow
         // matrices (256) + 12 shadow float4s (192) + 11 float4s and 12 filter rows
-        // (176 + 192 = 368) + the caustic repeats (16) = 1312.
-        assert_eq!(std::mem::size_of::<FrameU>(), 1312);
+        // (176 + 192 = 368) + the caustic repeats and the planar flag (32) = 1328.
+        assert_eq!(std::mem::size_of::<FrameU>(), 1328);
         assert_eq!(std::mem::size_of::<ObjectU>(), 144);
         assert_eq!(std::mem::size_of::<MaterialU>(), 352);
         assert_eq!(std::mem::size_of::<BlurU>(), 16);

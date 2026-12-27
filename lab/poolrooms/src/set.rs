@@ -72,8 +72,8 @@ const ROUND_COLUMNS: [(f64, f64); 2] = [(-3.6, 4.5), (2.6, 4.5)];
 /// near-white with a spread of three per cent; a deck mopped dry and dirtier
 /// in its grout; the basin's aqua; a coping of pale blue.
 pub const WALL_SPEC: TileSpec = TileSpec {
-    face: [236, 233, 228],
-    grout: [180, 184, 180],
+    face: [238, 231, 214],
+    grout: [198, 190, 172],
     variation: 0.03,
     stains: 0.2,
     blotches: 0.07,
@@ -85,13 +85,13 @@ pub const WALL_SPEC: TileSpec = TileSpec {
     roughness: 0.5,
     mopped: false,
     grout_dirt: 0.3,
-    tiles: 8,
+    tiles: 16,
     grout_px: 5.0,
-    accent: Some((7, [36, 64, 120])),
+    accent: Some((7, [176, 206, 208])),
 };
 pub const DECK_SPEC: TileSpec = TileSpec {
-    face: [216, 215, 212],
-    grout: [190, 192, 188],
+    face: [228, 221, 204],
+    grout: [204, 196, 178],
     variation: 0.05,
     stains: 0.0,
     blotches: 0.1,
@@ -310,7 +310,7 @@ fn surface_mat(name: &'static str, surf: &Surface, repeat: f64, tint: [f32; 3], 
             .base_color(tint)
             .roughness(roughness)
             .uv([1.0 / repeat as f32, 1.0 / repeat as f32], [0.0, 0.0])
-            .detail_map(mottle.clone(), (repeat / 6.0) as f32, 0.22),
+            .detail_map(mottle.clone(), (repeat / 9.0) as f32, 0.4),
     )
 }
 
@@ -828,7 +828,7 @@ fn rust_patch(c: &mut Ctx, base: &Surface, name: &'static str, o: [f64; 3], u: [
     let d = &base.base.data;
     for y in 0..128usize {
         for x in 0..128usize {
-            let i = (y * 1024 + x) * 4;
+            let i = (y * base.base.width as usize + x) * 4;
             cv.set_fill_style(format!("rgba({},{},{},{})", d[i], d[i + 1], d[i + 2], d[i + 3] as f64 / 255.0));
             cv.fill_rect(x as f64, y as f64, 1.0, 1.0);
         }
@@ -1000,7 +1000,7 @@ pub fn build(seed: u64) -> Set {
     let column_tile = waterline(basin_spec, seed ^ 0xba51, WATER_Y, BASIN + 0.15);
     let water_surf = water_body(seed);
     let webs: Vec<Arc<Texture>> = (0..CAUSTIC_PHASE).map(|k| caustics(k, seed)).collect();
-    let wall = surface_mat("wall_tile", &wall_tile, 1.2, [1.0, 1.0, 1.0], wall_tile.roughness, &mottle);
+    let wall = surface_mat("wall_tile", &wall_tile, 2.4, [1.0, 1.0, 1.0], wall_tile.roughness, &mottle);
     // the columns' shafts take the wall's tile from three other places of the
     // map, so no two columns wear the same stains
     let wall_alt = [0.37, 0.61, 0.19].map(|o| Arc::new(Material::clone(&wall).uv([1.0 / 1.2, 1.0 / 1.2], [o, 1.0 - o])));
@@ -1025,8 +1025,8 @@ pub fn build(seed: u64) -> Set {
             Material::new(name)
                 .water(WaterSettings {
                     caustic: Some(webs[p * CAUSTIC_PHASE / WATER_PHASES].clone()),
-                    scatter: [0.05, 0.4, 0.42],
-                    scatter_amount: 0.5,
+                    scatter: [0.03, 0.33, 0.36],
+                    scatter_amount: 0.6,
                     ..WaterSettings::pool()
                 })
                 .normal_map(water_surf.normal.clone(), 0.35)
@@ -1149,7 +1149,7 @@ pub fn build(seed: u64) -> Set {
     c.quad(&wall, [hx1, 0.0, hz0], [0.0, 0.0, hz1 - hz0], [0.0, H, 0.0]);
     // a cobalt course a tile tall at the hand's height, a centimetre proud, as a
     // bath's walls carry their colour: round the four walls, broken at the openings
-    let band = paint("band_cobalt", [36, 64, 120], 0.3, 0.0);
+    let band = paint("band_aqua", [176, 206, 208], 0.3, 0.0);
     let (by0, by1) = (2.1, 2.25);
     let (bh, ax0, ax1) = (by1 - by0, ARCH.0, ARCH.1);
     for (x0, x1) in [(hx0, cx0), (cx1, ax0), (ax1, hx1)] {
@@ -1229,12 +1229,25 @@ pub fn build(seed: u64) -> Set {
     c.bx([0.42, 0.08, 0.3], &paint("towel_coral", [232, 120, 96], 0.9, 0.0), translate(0.0, 0.51, 5.4));
     c.bx([0.4, 0.07, 0.28], &paint("towel_mustard", [236, 196, 80], 0.9, 0.0), translate(0.85, 0.505, 5.42));
     // kickboards stacked against the wall by the bench, three colours
-    for (k, col) in [[232, 96, 72], [48, 150, 140], [236, 196, 60]].iter().enumerate() {
+    for k in 0..3 {
         let m = Mat4::mul(&translate(HALL.0 + 0.34 + 0.04 * k as f64, 0.24, 3.6), &rot_z(-12.0 - 2.0 * k as f64));
-        c.bx([0.45, 0.028, 0.32], &paint("kickboard", *col, 0.5, 0.0), m);
+        c.bx([0.45, 0.028, 0.32], &paint("kickboard", [214, 44, 38], 0.5, 0.0), m);
+    }
+    // a red life ring on the near deck column, facing the water: the one loud
+    // accent in a cream and aqua room, as the Poolrooms photographs have a slide
+    let ring_m = Mat4::mul(&translate(4.6, 1.45, 3.6 - 0.3 - 0.035), &rot_x(90.0));
+    c.add(torus_mesh(0.3, 0.07, 12, 40), &paint("life_ring_red", [214, 44, 38], 0.45, 0.0), ring_m);
+    for a in [45.0, 135.0, 225.0, 315.0] {
+        let mut w = rot_x(90.0);
+        w.multiply(&rot_z(a));
+        c.add(
+            torus_mesh(0.3, 0.072, 4, 6),
+            &paint("life_ring_white", [240, 240, 236], 0.45, 0.0),
+            child(&translate(4.6, 1.45, 3.6 - 0.3 - 0.035), w),
+        );
     } // the corridor: three metres of the same tile going dark (a dead end takes
     // less of the hall's bounce: its tile a shade darker), a light far in
-    let wall_dark = surface_mat("wall_corridor", &wall_tile, 1.2, [0.55, 0.57, 0.58], wall_tile.roughness, &mottle);
+    let wall_dark = surface_mat("wall_corridor", &wall_tile, 2.4, [0.55, 0.57, 0.58], wall_tile.roughness, &mottle);
     c.flat(&deck, cx0, cx1, hz0 - cd, hz0, 0.0);
     c.ceil(&plaster, cx0, cx1, hz0 - cd, hz0, ch);
     c.quad(&wall_dark, [cx0, 0.0, hz0], [0.0, 0.0, -cd], [0.0, ch, 0.0]);
@@ -1335,14 +1348,14 @@ pub fn build(seed: u64) -> Set {
         use engine::gfx::scene::Texture;
         let mut cv = Canvas::new(256, 256);
         let g = cv.create_linear_gradient(0.0, 0.0, 0.0, 256.0);
-        g.add_color_stop(0.0, "#5e93c4");
-        g.add_color_stop(0.55, "#d6e6f2");
-        g.add_color_stop(1.0, "#fff8ec");
+        g.add_color_stop(0.0, "#7fb2dc");
+        g.add_color_stop(0.55, "#e2eff8");
+        g.add_color_stop(1.0, "#ffffff");
         cv.set_fill_style(g);
         cv.fill_rect(0, 0, 256, 256);
         let tex = Arc::new(Texture::rgba8(256, 256, cv.pixels(), true).with_mipmaps());
         // bright as a sky is against a room's exposure: it clips, as a photograph's would
-        Arc::new(Material::new("sky_panel").emissive_map(tex).emissive_srgb(255, 255, 255, 3.5).roughness(0.9))
+        Arc::new(Material::new("sky_panel").emissive_map(tex).emissive_srgb(255, 255, 255, 6.0).roughness(0.9))
     };
     let mullion = paint("mullion", [70, 74, 76], 0.5, 0.6);
     let well = paint("well", [240, 244, 246], 0.8, 0.0);
@@ -1379,7 +1392,7 @@ pub fn build(seed: u64) -> Set {
         );
         // the sky's own light through the opening: wide and soft, shadowless, so the
         // basin under the water is lit as a skylight lights a bath
-        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.78, 0.87, 1.0], 5.0, 18.0, 50.0, 80.0));
+        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.98, 0.97, 0.94], 8.0, 18.0, 50.0, 80.0));
         // the sun over the water throws its light's web on the deck beside it, as
         // light focused by the ripples lands on a pool's rim
         if sz < 2.0 {
@@ -1437,7 +1450,7 @@ pub fn build(seed: u64) -> Set {
             );
             c.bx([0.05, 0.02, 0.05], &paint("tube_hanger", [150, 152, 150], 0.45, 0.7), child(&fb, translate(hx, 0.045, 0.0)));
         }
-        c.light(Light::point(v3(fx, H - 0.45, fz), [0.85, 0.95, 0.92], 9.0, 11.0));
+        c.light(Light::point(v3(fx, H - 0.45, fz), [1.0, 0.96, 0.86], 9.0, 11.0));
     }
     trash_can(&mut c, 7.3, hz0 + 0.55, 20.0);
     mop_bucket(&mut c, -4.5, 5.95, -30.0);
@@ -1476,11 +1489,11 @@ pub fn build(seed: u64) -> Set {
     );
 
     let environment = Environment {
-        ambient_sky: [0.4, 0.52, 0.72],
-        ambient_ground: [0.7, 0.72, 0.72],
-        ambient_intensity: 0.16,
+        ambient_sky: [0.72, 0.76, 0.8],
+        ambient_ground: [0.76, 0.72, 0.62],
+        ambient_intensity: 0.22,
         background: [0.80, 0.85, 0.90],
-        fog_color: [0.2, 0.23, 0.25],
+        fog_color: [0.26, 0.27, 0.27],
         fog_density: 0.006,
         fog_anisotropy: 0.7,
         fog_max_distance: 22.0,
@@ -1489,13 +1502,13 @@ pub fn build(seed: u64) -> Set {
         light_map: None,
     };
     let post = PostSettings {
-        exposure: 0.84,
-        bloom_intensity: 0.42,
+        exposure: 0.98,
+        bloom_intensity: 0.55,
         bloom_threshold: 1.0,
         vignette: 0.28,
-        contrast: 1.18,
-        saturation: 1.02,
-        temperature: -0.03,
+        contrast: 1.12,
+        saturation: 1.34,
+        temperature: 0.24,
         ssr_intensity: 8.0,
         ssao_radius: 0.6,
         ssao_intensity: 1.3,
@@ -1503,6 +1516,8 @@ pub fn build(seed: u64) -> Set {
     let mut settings = frame_settings(environment, post, 2.0);
     // a sun through a skylight has an edge
     settings.shadow_softness = 0.35;
+    // the water mirrors the hall: a planar reflection on its surface
+    settings.planar = Some([0.0, 1.0, 0.0, -(WATER_Y as f32)]);
     Set {
         scene: c.scene,
         settings,
