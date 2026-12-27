@@ -700,7 +700,19 @@ pub struct Light {
 
 impl Light {
     pub fn point(position: Vec3, color: [f32; 3], intensity: f32, range: f32) -> Light {
-        Light { kind: LightKind::Point, position, color, intensity, range, casts_shadow: false, decay: 2.0, cutoff: 0.0, caustics: None, caustic_repeat: 1.0, caustic_strength: 1.0 }
+        Light {
+            kind: LightKind::Point,
+            position,
+            color,
+            intensity,
+            range,
+            casts_shadow: false,
+            decay: 2.0,
+            cutoff: 0.0,
+            caustics: None,
+            caustic_repeat: 1.0,
+            caustic_strength: 1.0,
+        }
     }
 
     /// Light thrown through water, shimmering on what it reaches.
