@@ -459,7 +459,7 @@ it; there is no second renderer path.
 - `crates/engine/src/gfx/metal/` — the macOS backend: one MSL source
   concatenated from `crates/engine/src/gfx/metal/shaders/common.metal`,
   `gbuffer.metal`, `tile.metal`, `ssao.metal`, `lighting.metal`, `ssr.metal`,
-  `particles.metal`, `fog.metal`, `post.metal`, `legacy_common.metal`,
+  `water.metal`, `particles.metal`, `fog.metal`, `post.metal`, `legacy_common.metal`,
   `legacy.metal` and `overlay.metal` (compiled with fast math off), with two
   frame styles sharing caches for meshes, textures, samplers, targets, passes,
   materials and instance buffers (newly uploaded mipmaps are generated together
@@ -467,7 +467,16 @@ it; there is no second renderer path.
   - **PBR** (`FrameStyle::Pbr`, the demo and `gfx` tests): shadow maps, a
     G-buffer with three RGBA16Float targets + Depth32Float, tile light
     culling compute, SSAO and bilateral blur compute, deferred lighting, SSR,
-    stateless compute particles drawn as additive billboards with soft depth
+    a water pass (`water.metal`: the lit frame and the opaque depth are
+    copied, and every `Material` with `WaterSettings` — a forward-list
+    surface — is drawn over the frame from the copies: the scene behind it is
+    read where a ray bent by its ripples' normal meets the bottom's plane and
+    absorbed along that path per channel, the caustic web thrown on the
+    bottom, a Fresnel sheen from a mirror ray walked through the opaque depth
+    and the hemisphere where it leaves the screen, the tile grid's lights
+    glinting on the ripples; it writes the surface's depth and clears the
+    pixel's SSR so the combine adds none of the bottom's), stateless compute
+    particles drawn as additive billboards with soft depth
     fade, half-resolution volumetric fog raymarch with shadow shafts,
     combine, bloom extract/blur, composite with ACES tonemap and
     contrast/saturation/temperature/vignette.

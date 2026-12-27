@@ -74,6 +74,14 @@ impl MaterialU {
             [m.emissive[0] * m.emissive_strength, m.emissive[1] * m.emissive_strength, m.emissive[2] * m.emissive_strength, m.normal_scale];
         u.params = [m.roughness, m.metallic, m.occlusion, 0.0];
         u.uv = [m.uv_scale[0], m.uv_scale[1], m.uv_offset[0], m.uv_offset[1]];
+        if let Some(w) = &m.water {
+            // the water pass reads them: misc (ior, the caustic's repeat and
+            // strength, the scatter's share), surf (absorption, a caustic map),
+            // specular (the scattered colour)
+            u.misc = [w.ior, w.caustic_repeat, w.caustic_strength, w.scatter_amount];
+            u.surf = [w.absorption[0], w.absorption[1], w.absorption[2], if w.caustic.is_some() { 1.0 } else { 0.0 }];
+            u.specular = [w.scatter[0], w.scatter[1], w.scatter[2], 1.0];
+        }
         u
     }
 
