@@ -27,9 +27,9 @@ use engine::gfx::scene::{Light, Material, Mesh, MeshVertex, ParticleSystem, Wate
 use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
 use engine::math::Mat4;
 use engine_demo::kit::{
-    cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_y, rot_z, translate, v3,
+    Kind, cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_y, rot_z, translate, v3,
 };
-use engine_demo::meshes::{Props, chamfer_box, cylinder_mesh, face, face_at, sphere_mesh, torus_mesh};
+use engine_demo::meshes::{Props, box_mesh, chamfer_box, cylinder_mesh, face, face_at, sphere_mesh, torus_mesh};
 use engine_demo::rng::Rng;
 use engine_demo::textures::{Surface, Surfaces, tex_mat};
 use std::f64::consts::TAU;
@@ -415,18 +415,18 @@ fn column(
 /// its green sign above it, and a fluorescent tube in a housing over that.
 fn exit(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64, tube_m: &Arc<Material>) -> (usize, usize) {
     let base = pose(x, 0.0, z, yaw_deg);
-    let frame_m = paint("exit_frame", [46, 58, 48], 0.42, 0.65);
-    let leaf_m = paint("exit_leaf", [116, 130, 108], 0.5, 0.25);
-    let kick_m = paint("exit_kick", [168, 166, 158], 0.28, 1.0);
-    let lever_m = paint("exit_lever", [198, 198, 192], 0.2, 1.0);
-    let closer_m = paint("exit_closer", [72, 72, 68], 0.5, 0.55);
+    let frame_m = kind_mat("exit_frame", [46, 58, 48], Kind::Enamel);
+    let leaf_m = kind_mat("exit_leaf", [116, 130, 108], Kind::Enamel);
+    let kick_m = kind_mat("exit_kick", [168, 166, 158], Kind::Brushed);
+    let lever_m = kind_mat("exit_lever", [198, 198, 192], Kind::Chrome);
+    let closer_m = kind_mat("exit_closer", [72, 72, 68], Kind::Enamel);
     c.part("ExitDoor__frame", &frame_m, base);
     c.part("ExitDoor__leaf", &leaf_m, base);
     c.part("ExitDoor__kickPlate", &kick_m, base);
     c.part("ExitDoor__lever", &lever_m, base);
     c.part("ExitDoor__closer", &closer_m, base);
     let sign = glow("exit_sign", [76, 240, 132], 3.6);
-    let housing = paint("exit_sign_housing", [32, 36, 34], 0.5, 0.5);
+    let housing = kind_mat("exit_sign_housing", [32, 36, 34], Kind::Enamel);
     let sb = pose(x, 2.44, z, yaw_deg);
     c.bx([0.46, 0.19, 0.05], &housing, sb);
     c.bx([0.40, 0.14, 0.016], &sign, child(&sb, translate(0.0, 0.0, 0.032)));
@@ -434,7 +434,7 @@ fn exit(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64, tube_m: &Arc<Material>) -> (u
     c.light(Light::point(v3(lx, 2.44, lz), [0.28, 1.0, 0.48], 1.5, 4.0));
     // the tube: a housing on the wall over the sign, the tube under it
     let tb = pose(x, 3.0, z, yaw_deg);
-    c.bx([1.3, 0.08, 0.16], &paint("tube_housing", [214, 214, 208], 0.5, 0.1), tb);
+    c.bx([1.3, 0.08, 0.16], &kind_mat("tube_housing", [214, 214, 208], Kind::Enamel), tb);
     let tube = c.bx([1.2, 0.04, 0.06], tube_m, child(&tb, translate(0.0, -0.05, 0.06)));
     let (tx, tz) = local_point(x, z, yaw_deg, 0.0, 0.6);
     let light = c.light(Light::point(v3(tx, 2.9, tz), [0.80, 0.95, 0.88], 3.6, 7.0));
@@ -443,8 +443,8 @@ fn exit(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64, tube_m: &Arc<Material>) -> (u
 
 /// The game's trash can: body, rim, bag and knot, front toward local +Z.
 fn trash_can(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
-    let steel = paint("trash_steel", [118, 120, 122], 0.36, 0.9);
-    let bag = paint("trash_bag", [24, 24, 24], 0.55, 0.0);
+    let steel = kind_mat("trash_steel", [118, 120, 122], Kind::Galvanized);
+    let bag = kind_mat("trash_bag", [24, 24, 24], Kind::Rubber);
     let base = pose(x, 0.0, z, yaw_deg);
     c.part("TrashCans__body", &steel, child(&base, translate(0.0, 0.25, 0.0)));
     c.part("TrashCans__rim", &steel, child(&base, translate(0.0, 0.505, 0.0)));
@@ -454,9 +454,9 @@ fn trash_can(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
 
 /// A mop standing in its bucket: the bucket, its handle, the stick leaning in it.
 fn mop_bucket(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
-    let bucket = paint("bucket_yellow", [214, 176, 40], 0.5, 0.0);
-    let grey = paint("bucket_grey", [96, 98, 96], 0.6, 0.2);
-    let mop = paint("mop", [200, 196, 180], 0.9, 0.0);
+    let bucket = kind_mat("bucket_yellow", [214, 176, 40], Kind::Plastic);
+    let grey = kind_mat("bucket_grey", [96, 98, 96], Kind::Plastic);
+    let mop = kind_mat("mop", [200, 196, 180], Kind::Plastic);
     c.part("MopBuckets__body", &bucket, pose(x, 0.075, z, yaw_deg));
     c.part("MopBuckets__handle", &grey, pose(x, 0.075, z, yaw_deg));
     c.part("MopBuckets__stick", &mop, pose_tilt(x, 0.34, z, yaw_deg, 14.0, 0.0));
@@ -499,26 +499,38 @@ fn wet_floor_sign(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
     // the panel toward +Z leans back 15 degrees; the one toward -Z leans the other way
     let front = child(&base, Mat4::mul(&translate(0.0, 0.21, 0.062), &rot_x(-15.0)));
     let back = child(&base, Mat4::mul(&translate(0.0, 0.21, -0.062), &rot_x(15.0)));
-    c.add(face([-0.14, -0.21, 0.0], [0.28, 0.0, 0.0], [0.0, 0.42, 0.0], 1.0), &yellow, front);
-    // seen from -Z, +X is on the viewer's left: the back quad's u runs the other way
-    c.add(face([0.14, -0.21, 0.0], [-0.28, 0.0, 0.0], [0.0, 0.42, 0.0], 1.0), &yellow, back);
+    // a sheet 8 mm thick, not a face: its edge shows, and it takes the light as a thing does
+    let panel = box_mesh(0.28, 0.42, 0.008, 1.0);
+    c.add(panel.clone(), &yellow, child(&front, translate(0.0, 0.0, -0.004)));
+    c.add(panel, &yellow, child(&back, translate(0.0, 0.0, 0.004)));
 }
 
 /// What a public bath's ceiling carries besides its light: round vents, the
 /// sprinkler heads, a conduit run with its junction boxes, a horn speaker.
 fn ceiling_fixtures(c: &mut Ctx) {
-    let dark = paint("vent_dark", [58, 60, 58], 0.7, 0.1);
-    let rim = paint("vent_rim", [206, 208, 204], 0.5, 0.1);
+    let dark = kind_mat("vent_dark", [58, 60, 58], Kind::Enamel);
+    let rim = kind_mat("vent_rim", [206, 208, 204], Kind::Enamel);
     for (x, z) in [(-7.6, -3.0), (-7.6, 3.0), (1.4, -5.6), (7.6, 2.4), (-1.0, 5.9)] {
         c.add(cylinder_mesh(0.3, 0.03, 24, 1.0), &dark, translate(x, H - 0.015, z));
         c.add(cylinder_mesh(0.34, 0.012, 24, 1.0), &rim, translate(x, H - 0.006, z));
+        // the grille's louvres: slats across the throat, each a little turned
+        for k in -3..=3 {
+            let l = 2.0 * (0.29f64 * 0.29 - (k as f64 * 0.08).powi(2)).sqrt();
+            let base = Mat4::mul(&translate(x, H - 0.012, z + k as f64 * 0.08), &rot_x(28.0));
+            c.bx([l as f32, 0.004, 0.03], &rim, base);
+        }
     }
-    let chrome = paint("sprinkler", [190, 192, 196], 0.22, 1.0);
+    let chrome = kind_mat("sprinkler", [190, 192, 196], Kind::Chrome);
     for (x, z) in [(-7.9, -5.8), (-4.2, -5.8), (-0.6, -5.8), (3.2, -5.8), (7.0, -5.8), (-7.9, 5.9), (6.2, 5.9), (2.0, 1.8)] {
-        c.add(cylinder_mesh(0.015, 0.1, 8, 1.0), &chrome, translate(x, H - 0.05, z));
-        c.add(cylinder_mesh(0.035, 0.01, 8, 1.0), &chrome, translate(x, H - 0.1, z));
+        // a pendant head: its stem, the body, the deflector held on two arms
+        c.add(cylinder_mesh(0.012, 0.1, 8, 1.0), &chrome, translate(x, H - 0.05, z));
+        c.add(cylinder_mesh(0.028, 0.03, 10, 1.0), &chrome, translate(x, H - 0.11, z));
+        for dx in [-0.02, 0.02] {
+            c.bx([0.006, 0.045, 0.006], &chrome, translate(x + dx, H - 0.14, z));
+        }
+        c.add(cylinder_mesh(0.035, 0.004, 12, 1.0), &chrome, translate(x, H - 0.165, z));
     }
-    let steel = paint("conduit", [150, 152, 150], 0.45, 0.7);
+    let steel = kind_mat("conduit", [150, 152, 150], Kind::Galvanized);
     c.add(cylinder_mesh(0.02, 17.6, 10, 1.0), &steel, child(&translate(0.0, H - 0.1, -6.6), rot_z(90.0)));
     for x in [-3.0, 5.0] {
         c.bx([0.18, 0.12, 0.12], &steel, translate(x, H - 0.11, -6.6));
@@ -531,7 +543,7 @@ fn ceiling_fixtures(c: &mut Ctx) {
     for x in [-6.0, -1.0, 2.5, 7.0] {
         c.add(cylinder_mesh(0.03, 0.03, 10, 1.0), &steel, child(&translate(x, H - 0.1, -6.6), rot_z(90.0)));
     }
-    c.bx([0.22, 0.18, 0.28], &paint("speaker", [176, 178, 172], 0.6, 0.1), translate(HALL.1 - 0.5, H - 0.3, HALL.2 + 0.5));
+    c.bx([0.22, 0.18, 0.28], &kind_mat("speaker", [176, 178, 172], Kind::Enamel), translate(HALL.1 - 0.5, H - 0.3, HALL.2 + 0.5));
     c.add(cylinder_mesh(0.012, 0.22, 8, 1.0), &steel, translate(HALL.1 - 0.5, H - 0.1, HALL.2 + 0.5));
 }
 
@@ -540,7 +552,7 @@ fn ceiling_fixtures(c: &mut Ctx) {
 fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: &Arc<Texture>, seed: u64) {
     let (hx0, hx1, _, hz1) = HALL;
     let dark = paint("channel_dark", [40, 44, 42], 0.8, 0.0);
-    let steel = paint("channel_steel", [170, 172, 168], 0.35, 0.8);
+    let steel = kind_mat("channel_steel", [170, 172, 168], Kind::Galvanized);
     let (cz, x0, x1) = (hz1 - 4.0, -7.0, 4.0);
     // the slot itself four centimetres down and dark, a steel frame flush with the
     // deck, the grating's bars over it every three centimetres
@@ -566,7 +578,7 @@ fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: 
         let lx = lr.range(x0 + 0.2, x1 - 0.2);
         let lz = cz + lr.range(-0.08, 0.08);
         let ls = lr.range(0.02, 0.05);
-        c.flat(&litter[lr.pick(3)], lx, lx + ls, lz, lz + ls * 0.6, -0.004);
+        c.bx([ls as f32, 0.003, (ls * 0.6) as f32], &litter[lr.pick(3)], translate(lx + ls * 0.5, -0.0035, lz + ls * 0.3));
     }
     // wet tiles where feet come out of the water and the mop has been: whole tiles
     // darker and glossy, a few together, from the seed, near the ladder, the stair's
@@ -592,11 +604,11 @@ fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: 
 
     // the hose bib at the left wall, and the hose coiled on a bracket beside it:
     // three loops of tube, a short run from the bib, the hose's brass end on the floor
-    let chrome = paint("hose_bib", [188, 190, 194], 0.25, 0.9);
+    let chrome = kind_mat("hose_bib", [188, 190, 194], Kind::Chrome);
     c.add(cylinder_mesh(0.02, 0.16, 10, 1.0), &chrome, child(&translate(hx0 + 0.08, 0.65, 2.0), rot_z(90.0)));
     c.add(cylinder_mesh(0.045, 0.012, 12, 1.0), &chrome, child(&translate(hx0 + 0.13, 0.65, 2.0), rot_z(90.0)));
-    let rubber = paint("hose_rubber", [78, 102, 70], 0.6, 0.0);
-    let bracket = paint("hose_bracket", [120, 124, 122], 0.5, 0.6);
+    let rubber = kind_mat("hose_rubber", [78, 102, 70], Kind::Rubber);
+    let bracket = kind_mat("hose_bracket", [120, 124, 122], Kind::Brushed);
     c.bx([0.06, 0.04, 0.04], &bracket, translate(hx0 + 0.03, 1.02, 2.5));
     c.add(cylinder_mesh(0.012, 0.14, 8, 1.0), &bracket, child(&translate(hx0 + 0.1, 1.02, 2.5), rot_z(90.0)));
     for (k, (r, dz, dy)) in [(0.24f64, 0.0f64, 0.0f64), (0.205, 0.045, -0.02), (0.17, -0.045, 0.015)].iter().enumerate() {
@@ -651,8 +663,10 @@ fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: 
         cv.fill();
         Arc::new(Texture::rgba8(256, 256, cv.pixels(), true).with_mipmaps())
     };
-    let clock_m = Arc::new(Material::new("clock").base_color_map(clock).roughness(0.4).double_sided(true));
-    c.add(face([-1.17, 2.43, HALL.2 as f32 + 0.012], [0.34, 0.0, 0.0], [0.0, 0.34, 0.0], 1.0 / 0.34), &clock_m, Mat4::new());
+    let clock_m = Arc::new(Material::new("clock").base_color_map(clock).roughness(0.4));
+    // a case 3 cm deep in dark plastic, the dial a millimetre proud of it
+    c.bx([0.36, 0.36, 0.03], &kind_mat("clock_case", [34, 36, 38], Kind::Plastic), translate(-1.0, 2.6, HALL.2 + 0.015));
+    c.add(face([-1.17, 2.43, HALL.2 as f32 + 0.031], [0.34, 0.0, 0.0], [0.0, 0.34, 0.0], 1.0 / 0.34), &clock_m, Mat4::new());
     // the rules board by the door, on the right wall
     let rules = {
         use engine::canvas::Canvas;
@@ -685,8 +699,10 @@ fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: 
         }
         Arc::new(Texture::rgba8(512, 640, cv.pixels(), true).with_mipmaps())
     };
-    let rules_m = Arc::new(Material::new("rules_board").base_color_map(rules).roughness(0.5).double_sided(true));
-    c.add(face([hx1 as f32 - 0.012, 1.25, 2.3], [0.0, 0.0, -0.6], [0.0, 0.75, 0.0], 1.0), &rules_m, Mat4::new());
+    let rules_m = Arc::new(Material::new("rules_board").base_color_map(rules).roughness(0.5));
+    // an enamel plate a centimetre and a half thick on the wall, its face a millimetre proud
+    c.bx([0.015, 0.75, 0.6], &kind_mat("rules_plate", [244, 242, 236], Kind::Enamel), translate(hx1 - 0.0075, 1.625, 2.0));
+    c.add(face([hx1 as f32 - 0.016, 1.25, 2.3], [0.0, 0.0, -0.6], [0.0, 0.75, 0.0], 1.0), &rules_m, Mat4::new());
 }
 
 /// The second hall beyond the arch (`HALL2`): the same tile, taller, its own
@@ -741,6 +757,19 @@ fn second_hall(
             Mat4::new(),
         );
     }
+    // the reveal of that arch, 25 cm of the far wall's thickness, dark
+    for i in 0..16 {
+        let (sx0, sx1) = (bx0 + (bx1 - bx0) * i as f64 / 16.0, bx0 + (bx1 - bx0) * (i + 1) as f64 / 16.0);
+        let y0 = bs + (br * br - (sx0 + 0.002 - bcx).dpowi(2)).sqrt();
+        let y1 = bs + (br * br - (sx1 - 0.002 - bcx).dpowi(2)).sqrt();
+        c.add(
+            face_at([sx0 as f32, y0 as f32, z0 as f32], [(sx1 - sx0) as f32, (y1 - y0) as f32, 0.0], [0.0, 0.0, -0.25], 1.0),
+            &dark,
+            Mat4::new(),
+        );
+    }
+    c.add(face_at([bx0 as f32, 0.0, z0 as f32], [0.0, bs as f32, 0.0], [0.0, 0.0, -0.25], 1.0), &dark, Mat4::new());
+    c.add(face_at([bx1 as f32, 0.0, z0 as f32], [0.0, 0.0, -0.25], [0.0, bs as f32, 0.0], 1.0), &dark, Mat4::new());
     c.flat(&dark, bx0, bx1, z0 - 2.5, z0, 0.0);
     c.ceil(&dark, bx0, bx1, z0 - 2.5, z0, bs + br);
     c.quad(&dark, [bx0, 0.0, z0], [0.0, 0.0, -2.5], [0.0, bs + br, 0.0]);
@@ -775,7 +804,7 @@ fn second_hall(
 
 /// A floor drain in the deck: its rim, plate and bars, flush with the tile.
 fn drain(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
-    let steel = paint("drain_steel", [124, 128, 126], 0.45, 0.8);
+    let steel = kind_mat("drain_steel", [124, 128, 126], Kind::Galvanized);
     let dark = paint("drain_dark", [72, 76, 74], 0.8, 0.0);
     // the parts are modelled in a wall's plane (facing +Z): laid flat, they face up
     let base = pose_tilt(x, 0.004, z, yaw_deg, -90.0, 0.0);
@@ -789,14 +818,15 @@ fn drain(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
 /// The ladder at the deep end: two rails from below the water to above the deck,
 /// four rungs between them, chrome.
 fn ladder(c: &mut Ctx, x: f64, z: f64) {
-    let chrome = paint("ladder_steel", [190, 192, 196], 0.3, 0.85);
+    let chrome = kind_mat("ladder_steel", [190, 192, 196], Kind::Brushed);
     for dz in [-0.22, 0.22] {
-        c.part("Handrails__rail", &chrome, pose_scaled(x, -0.325, z + dz, 0.0, 1.0, 0.5, 1.0));
+        // a rail 4 cm through, a hand's grip: the part is modelled thin and scaled round
+        c.part("Handrails__rail", &chrome, pose_scaled(x, -0.325, z + dz, 0.0, 2.0, 0.5, 2.0));
     }
     for ry in [-0.9, -0.5, -0.1, 0.3] {
         let mut r = rot_x(90.0);
         let mut s = Mat4::new();
-        s.make_scale(1.0, 0.15, 1.0);
+        s.make_scale(2.0, 0.15, 2.0);
         r.multiply(&s);
         c.part("Handrails__rail", &chrome, child(&translate(x, ry, z), r));
     }
@@ -805,16 +835,23 @@ fn ladder(c: &mut Ctx, x: f64, z: f64) {
 /// The stair's rails: two of the game's handrails sloping from the deck down
 /// into the water, each on a post at its high end.
 fn stair_rails(c: &mut Ctx) {
-    let chrome = paint("rail_steel", [190, 192, 196], 0.3, 0.85);
+    let chrome = kind_mat("rail_steel", [190, 192, 196], Kind::Brushed);
     for rz in [-2.9, 1.9] {
         // the rail from (-5.9, 0.95) down to (-4.0, -0.35): 2.3 m long, 124 degrees from upright
         let mut r = rot_z(-124.0);
         let mut s = Mat4::new();
-        s.make_scale(1.0, 0.74, 1.0);
+        s.make_scale(2.0, 0.74, 2.0);
         r.multiply(&s);
         c.part("Handrails__rail", &chrome, child(&translate(-4.95, 0.3, rz), r));
-        c.part("Handrails__rail", &chrome, pose_scaled(-5.9, 0.475, rz, 0.0, 1.0, 0.306, 1.0));
+        c.part("Handrails__rail", &chrome, pose_scaled(-5.9, 0.475, rz, 0.0, 2.0, 0.306, 2.0));
     }
+}
+
+/// A prop's material by its kind (`engine_demo::kit::paint_kind`): the colour
+/// as the base, the kind's roughness and relief over it; the seed from the
+/// name, so a name is the same material wherever it is made.
+fn kind_mat(name: &'static str, srgb: [u8; 3], kind: Kind) -> Arc<Material> {
+    engine_demo::kit::paint_kind(name, srgb, kind, name.bytes().map(|b| b as u64).fold(0x5eed, |a, b| a * 131 + b))
 }
 
 /// A tile of a surface with rust run over it: the surface's own first tile
@@ -878,7 +915,8 @@ fn depth_marker(c: &mut Ctx, text: &'static str, x: f64, z: f64) {
     cv.fill_text(text, 128, 136);
     let tex = Arc::new(engine::gfx::scene::Texture::rgba8(256, 256, cv.pixels(), true).with_mipmaps());
     let mat = Arc::new(Material::new("depth_marker").base_color_map(tex).roughness(0.45));
-    c.flat(&mat, x - 0.15, x + 0.15, z - 0.15, z + 0.15, 0.002);
+    // a tile set 4 mm proud of the coping, its edge a line of shadow
+    c.bx([0.3, 0.004, 0.3], &mat, translate(x, 0.002, z));
 }
 
 /// A rubber duck on the water, facing local +Z: body, head and bill (each
@@ -889,8 +927,8 @@ fn duck(c: &mut Ctx, x: f64, y: f64, z: f64) -> usize {
 
 /// The duck at a scale (the ducklings at 0.9), with the rings it leaves.
 fn duck_at(c: &mut Ctx, x: f64, y: f64, z: f64, scale: f64) -> usize {
-    let yellow = paint("duck_yellow", [244, 196, 40], 0.35, 0.0);
-    let orange = paint("duck_bill", [236, 120, 40], 0.4, 0.0);
+    let yellow = kind_mat("duck_yellow", [244, 196, 40], Kind::Rubber);
+    let orange = kind_mat("duck_bill", [236, 120, 40], Kind::Plastic);
     let mut s = Mat4::new();
     s.make_scale(scale, scale, scale);
     let root = Mat4::mul(&translate(x, y, z), &s);
@@ -1087,7 +1125,7 @@ pub fn build(seed: u64) -> Set {
         let (fx, fz) = (fr.range(px0 + 0.4, px1 - 0.4), fr.range(pz0 + 0.4, pz1 - 0.4));
         let s = fr.range(0.02, 0.055);
         let col = [[96, 84, 60], [120, 110, 92], [72, 66, 52], [140, 120, 70]][i % 4];
-        c.flat(&paint("flotsam", col, 0.9, 0.0), fx - s, fx + s, fz - s * 0.7, fz + s * 0.7, WATER_Y + 0.045);
+        c.bx([(2.0 * s) as f32, 0.004, (1.4 * s) as f32], &paint("flotsam", col, 0.9, 0.0), translate(fx, WATER_Y + 0.045, fz));
     }
 
     // the second hall's floor lies under three centimetres of water, as the
@@ -1130,9 +1168,21 @@ pub fn build(seed: u64) -> Set {
         let (t0, t1) = (TAU * i as f64 / 48.0, TAU * (i + 1) as f64 / 48.0);
         let (x0, y0) = (acx + ar * t0.dcos(), spring + ar * t0.dsin());
         let (x1, y1) = (acx + ar * t1.dcos(), spring + ar * t1.dsin());
+        // the trim's return: its outer edge turns back to the wall, so it is a course, not a line
+        let (ox, oy) = (-0.16 * ((t0 + t1) * 0.5).dsin(), 0.16 * ((t0 + t1) * 0.5).dcos());
         c.add(
             face_at(
-                [x0 as f32, y0 as f32, (hz0 + 0.006) as f32],
+                [x0 as f32 + ox as f32, y0 as f32 + oy as f32, (hz0 + 0.016) as f32],
+                [(x1 - x0) as f32, (y1 - y0) as f32, 0.0],
+                [0.0, 0.0, -0.016],
+                1.0,
+            ),
+            &border,
+            Mat4::new(),
+        );
+        c.add(
+            face_at(
+                [x0 as f32, y0 as f32, (hz0 + 0.016) as f32],
                 [(x1 - x0) as f32, (y1 - y0) as f32, 0.0],
                 [-0.16 * t0.dsin() as f32, 0.16 * t0.dcos() as f32, 0.0],
                 1.0,
@@ -1141,9 +1191,25 @@ pub fn build(seed: u64) -> Set {
             Mat4::new(),
         );
     }
-    for (x, d) in [(ax0 - 0.16, 1.0), (ax1, -1.0)] {
-        c.quad(&border, [x, 0.0, hz0 + 0.006], [0.16 * d, 0.0, 0.0], [0.0, spring, 0.0]);
+    for x in [ax0 - 0.08, ax1 + 0.08] {
+        c.bx([0.16, spring as f32, 0.024], &border, translate(x, spring * 0.5, hz0 + 0.012));
     }
+    // the reveal: the wall is 25 cm thick, and the arch's soffit shows it
+    const DEPTH: f64 = 0.25;
+    // the reveal in the wall's own tile, so the opening reads as the wall's thickness
+    let wall_ds = Arc::new(Material::clone(&wall).double_sided(true));
+    for i in 0..STRIPS {
+        let (x0, x1) = (ax0 + (ax1 - ax0) * i as f64 / STRIPS as f64, ax0 + (ax1 - ax0) * (i + 1) as f64 / STRIPS as f64);
+        let y0 = spring + (ar * ar - (x0 + 0.002 - acx).dpowi(2)).sqrt();
+        let y1 = spring + (ar * ar - (x1 - 0.002 - acx).dpowi(2)).sqrt();
+        c.add(
+            face_at([x0 as f32, y0 as f32, hz0 as f32], [(x1 - x0) as f32, (y1 - y0) as f32, 0.0], [0.0, 0.0, DEPTH as f32], 1.0),
+            &wall_ds,
+            Mat4::new(),
+        );
+    }
+    c.add(face_at([ax0 as f32, 0.0, hz0 as f32], [0.0, spring as f32, 0.0], [0.0, 0.0, DEPTH as f32], 1.0), &wall_ds, Mat4::new());
+    c.add(face_at([ax1 as f32, 0.0, hz0 as f32], [0.0, 0.0, DEPTH as f32], [0.0, spring as f32, 0.0], 1.0), &wall_ds, Mat4::new());
     c.quad(&wall, [hx1, 0.0, hz1], [hx0 - hx1, 0.0, 0.0], [0.0, H, 0.0]);
     c.quad(&wall, [hx0, 0.0, hz1], [0.0, 0.0, hz0 - hz1], [0.0, H, 0.0]);
     c.quad(&wall, [hx1, 0.0, hz0], [0.0, 0.0, hz1 - hz0], [0.0, H, 0.0]);
@@ -1152,12 +1218,13 @@ pub fn build(seed: u64) -> Set {
     let band = paint("band_aqua", [176, 206, 208], 0.3, 0.0);
     let (by0, by1) = (2.1, 2.25);
     let (bh, ax0, ax1) = (by1 - by0, ARCH.0, ARCH.1);
+    let (bym, bt) = ((by0 + by1) * 0.5, 0.01);
     for (x0, x1) in [(hx0, cx0), (cx1, ax0), (ax1, hx1)] {
-        c.quad(&band, [x0, by0, hz0 + 0.01], [x1 - x0, 0.0, 0.0], [0.0, bh, 0.0]);
+        c.bx([(x1 - x0) as f32, bh as f32, bt as f32 * 2.0], &band, translate((x0 + x1) * 0.5, bym, hz0 + bt));
     }
-    c.quad(&band, [hx1, by0, hz1 - 0.01], [hx0 - hx1, 0.0, 0.0], [0.0, bh, 0.0]);
-    c.quad(&band, [hx0 + 0.01, by0, hz1], [0.0, 0.0, hz0 - hz1], [0.0, bh, 0.0]);
-    c.quad(&band, [hx1 - 0.01, by0, hz0], [0.0, 0.0, hz1 - hz0], [0.0, bh, 0.0]);
+    c.bx([(hx1 - hx0) as f32, bh as f32, bt as f32 * 2.0], &band, translate((hx0 + hx1) * 0.5, bym, hz1 - bt));
+    c.bx([bt as f32 * 2.0, bh as f32, (hz1 - hz0) as f32], &band, translate(hx0 + bt, bym, (hz0 + hz1) * 0.5));
+    c.bx([bt as f32 * 2.0, bh as f32, (hz1 - hz0) as f32], &band, translate(hx1 - bt, bym, (hz0 + hz1) * 0.5));
     // two shelf niches on the front wall, a ball left in each, as a bath's
     // shelves hold what the swimmers forgot
     for nx in [-2.2, 1.6] {
@@ -1169,14 +1236,18 @@ pub fn build(seed: u64) -> Set {
         for dy in [-0.28, 0.28] {
             c.bx([1.0, 0.04, 0.28], &coping, translate(nx, ny + dy, nz - 0.14));
         }
-        c.add(sphere_mesh(0.11, 20, 12), &paint("niche_ball", [196, 60, 48], 0.35, 0.0), translate(nx + 0.2, ny - 0.28 + 0.11, nz - 0.15));
+        c.add(
+            sphere_mesh(0.11, 20, 12),
+            &kind_mat("niche_ball", [196, 60, 48], Kind::Plastic),
+            translate(nx + 0.2, ny - 0.28 + 0.11, nz - 0.15),
+        );
     }
     // a lane rope across the water, cobalt and white floats on a cord, as a
     // pool keeps its lanes
     let (float_a, float_b, cord) = (
-        paint("float_cobalt", [36, 64, 120], 0.4, 0.0),
-        paint("float_white", [236, 238, 236], 0.4, 0.0),
-        paint("lane_cord", [90, 96, 100], 0.6, 0.0),
+        kind_mat("float_cobalt", [36, 64, 120], Kind::Plastic),
+        kind_mat("float_white", [236, 238, 236], Kind::Plastic),
+        kind_mat("lane_cord", [90, 96, 100], Kind::Rubber),
     );
     let (rz, rx0, rx1) = (0.6, px0 + 0.3, px1 - 0.3);
     c.add(cylinder_mesh(0.006, (rx1 - rx0) as f32, 6, 1.0), &cord, child(&translate((rx0 + rx1) * 0.5, WATER_Y + 0.02, rz), rot_z(90.0)));
@@ -1222,27 +1293,27 @@ pub fn build(seed: u64) -> Set {
     };
     for dx in [-0.7, 0.7] {
         for dz in [-0.15, 0.15] {
-            c.bx([0.05, 0.42, 0.05], &paint("bench_legs", [150, 154, 156], 0.4, 0.7), translate(0.4 + dx, 0.21, 5.4 + dz));
+            c.bx([0.05, 0.42, 0.05], &kind_mat("bench_legs", [150, 154, 156], Kind::Brushed), translate(0.4 + dx, 0.21, 5.4 + dz));
         }
     }
     c.bx([1.7, 0.05, 0.42], &wood, translate(0.4, 0.445, 5.4));
-    c.bx([0.42, 0.08, 0.3], &paint("towel_coral", [232, 120, 96], 0.9, 0.0), translate(0.0, 0.51, 5.4));
-    c.bx([0.4, 0.07, 0.28], &paint("towel_mustard", [236, 196, 80], 0.9, 0.0), translate(0.85, 0.505, 5.42));
+    c.bx([0.42, 0.08, 0.3], &kind_mat("towel_coral", [232, 120, 96], Kind::Foam), translate(0.0, 0.51, 5.4));
+    c.bx([0.4, 0.07, 0.28], &kind_mat("towel_mustard", [236, 196, 80], Kind::Foam), translate(0.85, 0.505, 5.42));
     // kickboards stacked against the wall by the bench, three colours
     for k in 0..3 {
         let m = Mat4::mul(&translate(HALL.0 + 0.34 + 0.04 * k as f64, 0.24, 3.6), &rot_z(-12.0 - 2.0 * k as f64));
-        c.bx([0.45, 0.028, 0.32], &paint("kickboard", [214, 44, 38], 0.5, 0.0), m);
+        c.bx([0.45, 0.028, 0.32], &kind_mat("kickboard", [214, 44, 38], Kind::Foam), m);
     }
     // a red life ring on the near deck column, facing the water: the one loud
     // accent in a cream and aqua room, as the Poolrooms photographs have a slide
     let ring_m = Mat4::mul(&translate(4.6, 1.45, 3.6 - 0.3 - 0.035), &rot_x(90.0));
-    c.add(torus_mesh(0.3, 0.07, 12, 40), &paint("life_ring_red", [214, 44, 38], 0.45, 0.0), ring_m);
+    c.add(torus_mesh(0.3, 0.07, 12, 40), &kind_mat("life_ring_red", [214, 44, 38], Kind::Plastic), ring_m);
     for a in [45.0, 135.0, 225.0, 315.0] {
         let mut w = rot_x(90.0);
         w.multiply(&rot_z(a));
         c.add(
             torus_mesh(0.3, 0.072, 4, 6),
-            &paint("life_ring_white", [240, 240, 236], 0.45, 0.0),
+            &kind_mat("life_ring_white", [240, 240, 236], Kind::Plastic),
             child(&translate(4.6, 1.45, 3.6 - 0.3 - 0.035), w),
         );
     } // the corridor: three metres of the same tile going dark (a dead end takes
@@ -1334,7 +1405,7 @@ pub fn build(seed: u64) -> Set {
             c.ceil(&plaster, wx[0], wx[1], wz[0], wz[1], H);
         }
     }
-    let beam = paint("beam", [222, 226, 224], 0.7, 0.0);
+    let beam = kind_mat("beam_paint", [226, 228, 224], Kind::Enamel);
     for bx_ in [-6.6, -1.5, 4.6] {
         c.bx([0.24, 0.3, (hz1 - hz0) as f32], &beam, translate(bx_, H - 0.15, (hz0 + hz1) * 0.5));
     }
@@ -1357,8 +1428,8 @@ pub fn build(seed: u64) -> Set {
         // bright as a sky is against a room's exposure: it clips, as a photograph's would
         Arc::new(Material::new("sky_panel").emissive_map(tex).emissive_srgb(255, 255, 255, 6.0).roughness(0.9))
     };
-    let mullion = paint("mullion", [70, 74, 76], 0.5, 0.6);
-    let well = paint("well", [240, 244, 246], 0.8, 0.0);
+    let mullion = kind_mat("mullion", [70, 74, 76], Kind::Enamel);
+    let well = kind_mat("well", [240, 244, 246], Kind::Enamel);
     let mut caustic_lights = Vec::new();
     for (sx, sz, hw, hl) in SKYLIGHTS {
         let top = H + 0.6;
@@ -1423,7 +1494,7 @@ pub fn build(seed: u64) -> Set {
 
     // a tiled bench along the left wall, where a bather would sit
     c.bx([0.46, 0.38, 5.0], &trim, translate(HALL.0 + 0.23, 0.25, -1.0));
-    c.bx([0.52, 0.04, 5.04], &paint("bench_seat", [92, 100, 98], 0.5, 0.0), translate(HALL.0 + 0.26, 0.46, -1.0));
+    c.bx([0.52, 0.04, 5.04], &kind_mat("bench_seat", [92, 100, 98], Kind::Enamel), translate(HALL.0 + 0.26, 0.46, -1.0));
     c.bx([0.44, 0.06, 4.96], &paint("bench_shadow", [60, 62, 60], 0.9, 0.0), translate(HALL.0 + 0.22, 0.03, -1.0));
 
     ceiling_fixtures(&mut c);
@@ -1436,19 +1507,19 @@ pub fn build(seed: u64) -> Set {
     let steady = glow("tube_steady", [226, 240, 250], 3.5);
     for (fx, fz, fyaw) in [(-7.4, 1.0, 90.0), (-0.6, 5.6, 0.0), (-2.0, -5.6, 0.0), (4.0, -5.6, 0.0)] {
         let fb = pose(fx, H - 0.14, fz, fyaw);
-        c.bx([1.3, 0.08, 0.16], &paint("tube_housing", [214, 214, 208], 0.5, 0.1), fb);
+        c.bx([1.3, 0.08, 0.16], &kind_mat("tube_housing", [214, 214, 208], Kind::Enamel), fb);
         c.bx([1.2, 0.04, 0.06], &steady, child(&fb, translate(0.0, -0.05, 0.0)));
         // endcaps, and two hangers to the ceiling
         for ex in [-0.62, 0.62] {
-            c.bx([0.05, 0.09, 0.17], &paint("tube_cap", [200, 202, 198], 0.5, 0.1), child(&fb, translate(ex, -0.04, 0.0)));
+            c.bx([0.05, 0.09, 0.17], &kind_mat("tube_cap", [200, 202, 198], Kind::Plastic), child(&fb, translate(ex, -0.04, 0.0)));
         }
         for hx in [-0.45, 0.45] {
             c.add(
                 cylinder_mesh(0.012, 0.12, 6, 1.0),
-                &paint("tube_hanger", [150, 152, 150], 0.45, 0.7),
+                &kind_mat("tube_hanger", [150, 152, 150], Kind::Brushed),
                 child(&fb, translate(hx, 0.1, 0.0)),
             );
-            c.bx([0.05, 0.02, 0.05], &paint("tube_hanger", [150, 152, 150], 0.45, 0.7), child(&fb, translate(hx, 0.045, 0.0)));
+            c.bx([0.05, 0.02, 0.05], &kind_mat("tube_hanger", [150, 152, 150], Kind::Brushed), child(&fb, translate(hx, 0.045, 0.0)));
         }
         c.light(Light::point(v3(fx, H - 0.45, fz), [1.0, 0.96, 0.86], 9.0, 11.0));
     }
@@ -1511,7 +1582,7 @@ pub fn build(seed: u64) -> Set {
         temperature: 0.24,
         ssr_intensity: 8.0,
         ssao_radius: 0.6,
-        ssao_intensity: 1.3,
+        ssao_intensity: 1.6,
     };
     let mut settings = frame_settings(environment, post, 2.0);
     // a sun through a skylight has an edge
@@ -1539,6 +1610,14 @@ impl Set {
     /// Move what moves to `time`: the water's drift (a phase a quarter of a
     /// second), the duck's bob, the tube's flicker. The same time gives the
     /// same frame.
+    /// The room probe, baked once from the hall's heart over the water: every
+    /// glossy surface then mirrors the place as lit (`FrameSettings::probe`).
+    pub fn bake_probe(&mut self, renderer: &mut engine::gfx::Renderer) -> Result<(), String> {
+        let probe = engine_demo::kit::bake_probe(renderer, &self.scene, &self.settings, [-0.5, 1.6, -0.5], 192, 4.0)?;
+        self.settings.probe = Some((probe, 4.0));
+        Ok(())
+    }
+
     pub fn animate(&mut self, time: f32) {
         self.settings.time = time;
         let p = ((time * WATER_PHASES as f32 / WATER_PERIOD).max(0.0) as usize) % WATER_PHASES;

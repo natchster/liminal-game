@@ -38,6 +38,9 @@ struct Options {
     /// render the stills through the legacy pipeline (the game's) instead of
     /// the deferred PBR one: the water pass of each, side by side
     legacy: bool,
+    /// write the room probe (the place as lit from the hall's heart, as a
+    /// lat-long map) to this PNG, to look at what the glossy surfaces mirror
+    probe_out: Option<PathBuf>,
 }
 
 #[derive(PartialEq)]
@@ -59,6 +62,7 @@ fn parse() -> Result<Options, String> {
         every: 0.5,
         mode: Mode::Window,
         legacy: false,
+        probe_out: None,
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -80,6 +84,7 @@ fn parse() -> Result<Options, String> {
             "--list" => o.mode = Mode::List,
             "--tiles" => o.mode = Mode::Tiles,
             "--legacy" => o.legacy = true,
+            "--probe-out" => o.probe_out = Some(PathBuf::from(value()?)),
             "--help" | "-h" => {
                 println!(
                     "{}",
@@ -137,6 +142,21 @@ fn shots(opts: &Options) -> Result<(), String> {
         set.settings.style = FrameStyle::Legacy;
     }
     let mut renderer = renderer()?;
+    if !opts.legacy {
+        let t = Instant::now();
+        set.bake_probe(&mut renderer)?;
+        println!("probe: baked in {:.2} s", t.elapsed().as_secs_f64());
+        if let Some(path) = &opts.probe_out {
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir).map_err(|e| format!("probe: {e}"))?;
+            }
+            let (t, scale) = set.settings.probe.as_ref().ok_or("no probe")?;
+            let img = ImageRgba { width: t.width, height: t.height, data: t.data.clone() };
+            let _ = scale;
+            write_rgba(&path.to_string_lossy(), t.width, t.height, &img.data).map_err(|e| format!("probe: {e}"))?;
+            println!("probe: written to {}", path.display());
+        }
+    }
     let target = renderer.create_target(opts.width, opts.height).map_err(|e| format!("{e:?}"))?;
     println!(
         "poolrooms: backend={} size={}x{} seed={} time={} built in {:.1}s",
@@ -192,6 +212,7 @@ fn walk(opts: &Options) -> Result<(), String> {
     let t0 = Instant::now();
     let mut set = set::build(opts.seed);
     let mut renderer = renderer()?;
+    set.bake_probe(&mut renderer)?;
     fs::create_dir_all(&opts.out).map_err(|e| format!("cannot create {}: {e}", opts.out.display()))?;
     println!("poolrooms: the walk, a frame every {} s at {}x{}", opts.every, opts.width, opts.height);
     let (names, frames) = window::walk_path(&mut set, &mut renderer, opts.width, opts.height, opts.every, &opts.out)?;

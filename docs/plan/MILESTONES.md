@@ -54,4 +54,5 @@ gate is the same judge at eight of ten.
 | R20 | The pool's basin cut for it, then its water seen through; the blind review and the goldens (`STYLE.md`) |
 | R22 | The close floor: grime in the grout at a metre, bevels in a raking key, dust on the upward faces (`STYLE.md`) |
 | R24 | Built, not low-poly; vibrant as contrast: chamfers, beads, a cobalt course, niches, a lane rope, the one warm thing (`STYLE.md`) |
+| R26 | The props to the walls' standard (paint_kind everywhere, dirt in the recesses, gloss that answers the room); nothing zero-thickness: boxes, cases, courses, reveals (`STYLE.md`) |
 
