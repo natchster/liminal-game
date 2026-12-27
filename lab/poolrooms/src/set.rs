@@ -28,6 +28,7 @@ use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
 use engine::math::Mat4;
 use engine_demo::kit::{cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_z, translate, v3};
 use engine_demo::meshes::{Props, box_mesh, face, face_at};
+use engine_demo::rng::Rng;
 use engine_demo::textures::{Surface, Surfaces, tex_mat};
 use std::f64::consts::TAU;
 use std::sync::Arc;
@@ -585,9 +586,7 @@ pub fn build(seed: u64) -> Set {
     let wall = surface_mat("wall_tile", &wall_tile, 1.2, [1.0, 1.0, 1.0], wall_tile.roughness, &mottle);
     // the columns' shafts take the wall's tile from three other places of the
     // map, so no two columns wear the same stains
-    let wall_alt = [0.37, 0.61, 0.19].map(|o| {
-        Arc::new(Material::clone(&wall).uv([1.0 / 1.2, 1.0 / 1.2], [o, 1.0 - o]))
-    });
+    let wall_alt = [0.37, 0.61, 0.19].map(|o| Arc::new(Material::clone(&wall).uv([1.0 / 1.2, 1.0 / 1.2], [o, 1.0 - o])));
     let deck = surface_mat("deck_tile", &deck_tile, 1.2, [1.0, 1.0, 1.0], deck_tile.roughness, &mottle);
     let wet = surface_mat("wet_tile", &deck_tile, 1.2, [0.78, 0.82, 0.84], 0.1, &mottle);
     let basin = surface_mat("basin_tile", &basin_tile, 1.2, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle);
@@ -609,7 +608,7 @@ pub fn build(seed: u64) -> Set {
             Material::new(name)
                 .water(WaterSettings { caustic: Some(webs[p * CAUSTIC_PHASE / WATER_PHASES].clone()), ..WaterSettings::pool() })
                 .normal_map(water_surf.normal.clone(), 0.35)
-                .roughness(0.2)
+                .roughness(0.28)
                 .uv(
                     [1.0 / WATER_REPEAT as f32, 1.0 / WATER_REPEAT as f32],
                     [p as f32 / WATER_PHASES as f32, 2.0 * p as f32 / WATER_PHASES as f32],
@@ -643,6 +642,24 @@ pub fn build(seed: u64) -> Set {
     }
     // the riser from the deck down to the first tread, in the wall's tile with its waterline
     c.quad(&riser, [px0, TREADS[0].1, pz1], [0.0, 0.0, pz0 - pz1], [0.0, -TREADS[0].1, 0.0]);
+    // the meniscus: a pale line a finger's width high where the water climbs the walls
+    let meniscus = paint("meniscus", [214, 234, 230], 0.3, 0.0);
+    for (o, u) in [
+        ([px1 - 0.004, WATER_Y, pz0], [0.0, 0.0, pz1 - pz0]),
+        ([px0 + 0.004, WATER_Y, pz1], [0.0, 0.0, pz0 - pz1]),
+        ([px1, WATER_Y, pz0 + 0.004], [px0 - px1, 0.0, 0.0]),
+        ([px0, WATER_Y, pz1 - 0.004], [px1 - px0, 0.0, 0.0]),
+    ] {
+        c.quad(&meniscus, o, u, [0.0, 0.018, 0.0]);
+    }
+    // what floats: specks of dust and a leaf or two, on the surface, from the seed
+    let mut fr = Rng::new(seed ^ 0xf10a);
+    for i in 0..16 {
+        let (fx, fz) = (fr.range(px0 + 0.4, px1 - 0.4), fr.range(pz0 + 0.4, pz1 - 0.4));
+        let s = fr.range(0.02, 0.055);
+        let col = [[96, 84, 60], [120, 110, 92], [72, 66, 52], [140, 120, 70]][i % 4];
+        c.flat(&paint("flotsam", col, 0.9, 0.0), fx - s, fx + s, fz - s * 0.7, fz + s * 0.7, WATER_Y + 0.045);
+    }
 
     // the water in three depths: the shallow sheet over the stair, the mid
     // water, the deep end; each a mesh a phase of the waves
@@ -677,6 +694,39 @@ pub fn build(seed: u64) -> Set {
         80.0,
     ));
     c.bx([0.9, 0.05, 0.12], &glow("corridor_tube", [214, 236, 228], 3.0), translate((cx0 + cx1) * 0.5, ch - 0.03, hz0 - 1.6));
+
+    // leak stains round the skylights: a ring the water left as it dried, brown,
+    // two to an opening, at a corner (from the seed), on the ceiling's plaster
+    let stain_tex = {
+        use engine::canvas::Canvas;
+        use engine::gfx::scene::Texture;
+        let mut cv = Canvas::new(256, 256);
+        cv.clear_rect(0, 0, 256, 256);
+        for (cx, cy, r, a) in [(128.0, 128.0, 120.0, 0.55), (136.0, 122.0, 92.0, 0.3), (124.0, 134.0, 60.0, 0.18)] {
+            let g = cv.create_radial_gradient(cx, cy, r * 0.72, cx, cy, r);
+            g.add_color_stop(0.0, "rgba(120,84,48,0)");
+            g.add_color_stop(0.55, &format!("rgba(120,84,48,{a:.2})"));
+            g.add_color_stop(0.85, &format!("rgba(96,64,36,{:.2})", a * 0.8));
+            g.add_color_stop(1.0, "rgba(96,64,36,0)");
+            cv.set_fill_style(g);
+            cv.fill_rect(0, 0, 256, 256);
+        }
+        Arc::new(Texture::rgba8(256, 256, cv.pixels(), true).with_mipmaps())
+    };
+    let leak = Arc::new(Material::new("leak_stain").base_color_map(stain_tex).roughness(0.95).double_sided(true));
+    let mut lr = Rng::new(seed ^ 0x1ea4);
+    for (sx, sz, hw, hl) in SKYLIGHTS {
+        for _ in 0..2 {
+            let (cx, cz) = if lr.f() < 0.5 { (sx - hw, sz - hl) } else { (sx + hw, sz + hl) };
+            let (w, d) = (lr.range(0.7, 1.5), lr.range(0.7, 1.5));
+            let (x0, z0) = (cx - w * 0.5, cz - d * 0.5);
+            c.add(
+                face([x0 as f32, (H - 0.002) as f32, (z0 + d) as f32], [w as f32, 0.0, 0.0], [0.0, 0.0, -(d as f32)], 1.0 / w as f32),
+                &leak,
+                Mat4::new(),
+            );
+        }
+    }
 
     // grime where the walls meet the floor, as a mop leaves it
     let grime = paint("grime", [150, 152, 144], 0.9, 0.0);
