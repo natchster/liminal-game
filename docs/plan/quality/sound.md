@@ -1,0 +1,15 @@
+# Sound
+
+Grade: **B** (held by gates, not yet confirmed by people). The grades' meanings and the history of
+their moves are in [`../QUALITY.md`](../QUALITY.md); a grade moves only with an
+entry there saying why. The drift sweep writes nothing here: the evidence and
+what is open are the session's and people's, this file the subsystem's own
+(`docs/plan/CONCURRENCY.md`, C2).
+
+## Evidence
+
+`listen.rs` (opening, signatures, the notice, the hush, the breath: tired or afraid, held, let out in the relief — 8 dB over the calm room at full fear and under the drone the tension raises, the exhale 5 dB over; `pacing.rs` logs it through four floors; the body's own answers where a word would have been said, I4: a catch of breath 16 dB over the calm room in 500–3000 Hz, the swallow after it (click 21–24 dB, gulp 8.5–10 dB, the throat's knock 4–5 dB) and the long exhale 4.8 dB, each measured alone (the room's bed in the same 20 ms windows as the sound, since I5) and over the sound that startled it on six floors (22 cases, the least +3.5 dB), the catch heard 0.18 s after the sound begins; the audio reviews' findings fixed (five in I4; nine in I5: the margins, the knock between the lamps' hum lines, the gap a breath keeps)); `loudness.rs` (integrated ±1 LU, range ±3 LU, true peak ≤ −1 dBTP, repetition); ambient place tests; `audio_smoke.rs` and `ambient.rs` render the game's whole graph offline as they go, and fail on a panic in the render (since code review 3: on the silent clock they had rendered nothing since `2b6e022`)
+
+## Open
+
+Nobody has listened since the place-based sound pass; the agent cannot hear. The breath's new level and the body's own answers are measured, not heard: whether ten times the tired breath is right (I3), and whether a catch of breath and a swallow read as your own body rather than as an effect (I4), are for a person's ears; the long exhale stands only 4.8 dB over the room in its band and the knock 4–5 dB (I5's corrected measure: the least of the body's parts, in the bands where the room's own hum is strongest). The Building's floors take the place's own signature pool since the fourth pass (X1: `BUILDING_EVENTS` — thud, clank, doorSlam, a groan of the structure, air over the void, a cooling panel; never the rooms' steps, laughter, screams, radios, pianos or dial tones; `tests/ambient.rs` the_buildings_floors_take_the_places_own_signatures, `tests/listen/` the_buildings_signatures_are_the_places_own; the sounds synthesized, no person has listened to them). A broken lift's cable scrape (`update_broken_elevator`) is not played from a place (`sfx_scrape` direct, gated on 22 m), against "sound belongs to places" (found by `lore-keeper` on the cutscenes, C6). A signature's headroom is thin: walking seed 4242's level 5 the dial tone (`sig-dialTone`) peaks at −1.4 dBFS on the streams that fire it, and a run heard from the clock once reached 0.0 dBFS (found by the aside's listen test, Tests 2; the loudness gate holds −1 dBTP on its three scenarios only)

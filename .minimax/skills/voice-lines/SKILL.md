@@ -101,4 +101,4 @@ hear: the evaluation screens every take, a person makes the last call.
    reject goes back to step 3 and, if it is a pattern, into `voice selftest`
    as a known answer.
 7. **Ledger.** The `sound/voice` entry in `docs/plan/content/`, open issues
-   in `docs/plan/QUALITY.md`, the persona's *Lines* row in `docs/design/VOICES.md`.
+   in `docs/plan/quality/voices.md`, the persona's *Lines* row in `docs/design/VOICES.md`.

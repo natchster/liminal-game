@@ -229,4 +229,4 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
       creatures.
     - The tour again (step 10).
     - The ledger (`docs/plan/content/`, the touched family's entry), and
-      `docs/plan/QUALITY.md` when a fix closes an open issue.
+      `docs/plan/quality/<subsystem>.md` when a fix closes an open issue.

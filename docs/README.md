@@ -56,10 +56,10 @@ a study's, never a design's (`tests/structure.rs` fails on one).
 
 | Read | For |
 |---|---|
-| [`plan/MILESTONES.md`](plan/MILESTONES.md) | every milestone still open across the docs, in one queue, done one by one |
+| [`plan/MILESTONES.md`](plan/MILESTONES.md) | the queues, one file a stream under `plan/queue/`, done one by one; the index says which stream is where |
 | `plan/<TOPIC>.md` | each design topic's work: its brief and analysis, milestones and progress, what it left open (`ENTITIES.md`, `MEGASTRUCTURE.md`, `PROPS.md`, `VOICES.md`, …, `VISUAL_PLAYTEST.md`) |
 | [`plan/CONCURRENCY.md`](plan/CONCURRENCY.md) | several sessions at once: where the streams met, and the structure that keeps them apart (merge mechanics, registries one file an item, a worktree a session) |
-| [`plan/QUALITY.md`](plan/QUALITY.md) | grades, evidence and open issues per subsystem |
+| [`plan/QUALITY.md`](plan/QUALITY.md) | the grades per subsystem; the evidence and open issues each in `plan/quality/<subsystem>.md` |
 | [`plan/content/`](plan/content/) | the content ledger: one file an entry (`creature/hound`, `props/domestic`, …), each with the checks it must pass |
 | [`plan/TOOLING_ROADMAP.md`](plan/TOOLING_ROADMAP.md) | the quality tooling being built, and why |
 

@@ -58,4 +58,4 @@ description: Add or change a prop placer in The Backrooms. Covers theme and purp
    lift's shaft): `add-cutscene`, its anchor read from the prop after
    settling.
 8. **Ledger.** The theme's `props/<theme>` entry in `docs/plan/content/`
-   (its placer count in the name); open issues in `docs/plan/QUALITY.md`.
+   (its placer count in the name); open issues in `docs/plan/quality/assets.md`.

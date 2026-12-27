@@ -44,4 +44,4 @@ description: Add or change an anomaly level in The Backrooms (the Stairwell, Sho
    only).
 8. **Ledger.** An `anomaly/<key>` entry in `docs/plan/content/` (the
    structure test requires one per `SCP_KEYS` entry); open issues in
-   `docs/plan/QUALITY.md`.
+   its ledger entry's notes (`docs/plan/content/anomaly/<key>.json`).

@@ -60,10 +60,10 @@ folders, and every `docs/…` path the repository names exists.
 
 | Read | For |
 |---|---|
-| [`docs/plan/MILESTONES.md`](docs/plan/MILESTONES.md) | every milestone still open across the docs, in one queue, done one by one |
+| [`docs/plan/MILESTONES.md`](docs/plan/MILESTONES.md) | the queues, one file a stream under `plan/queue/`, done one by one; the index says which stream is where |
 | `docs/plan/<TOPIC>.md` | each design topic's work: its brief and analysis, milestones and progress, what it left open (`ENTITIES.md`, `MEGASTRUCTURE.md`, `PROPS.md`, `VOICES.md`, …, `VISUAL_PLAYTEST.md`) |
 | [`docs/plan/CONCURRENCY.md`](docs/plan/CONCURRENCY.md) | several sessions at once: where the streams met, and the structure that keeps them apart |
-| [`docs/plan/QUALITY.md`](docs/plan/QUALITY.md) | grades, evidence and open issues per subsystem |
+| [`docs/plan/QUALITY.md`](docs/plan/QUALITY.md) | the grades per subsystem; the evidence and open issues each in `plan/quality/<subsystem>.md` |
 | [`docs/plan/content/`](docs/plan/content/) | the content ledger: each family and the checks it must pass |
 | [`docs/plan/TOOLING_ROADMAP.md`](docs/plan/TOOLING_ROADMAP.md) | the quality tooling being built, and why |
 
@@ -186,7 +186,7 @@ cargo test --release -p backrooms --test loudness -- --ignored rerecord   # afte
 
 ## Hooks
 
-`.claude/settings.json` runs `cargo xtask hook …`: edits outside this
+.claude/settings.json` runs `cargo xtask hook …`: edits outside this
 repository and to recorded fixtures are refused, edited `.rs` files are formatted, and a
 stop runs `cargo xtask check --fast` when code *you* edited is uncommitted, in
 whichever worktree you edited it (a failure sends you back with its `ERROR`

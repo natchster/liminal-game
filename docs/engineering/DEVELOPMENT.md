@@ -392,7 +392,9 @@ Levels must be a pure function of `(run_seed, level)`:
   (creatures, anomalies, zone purposes, prop themes, sound) with the checks
   it must pass; `tests/structure.rs` fails when the code has content the
   ledger lacks, or the ledger names a check that does not exist. Grades and
-  open issues per subsystem live in `docs/plan/QUALITY.md`.
+  the grade of each subsystem is in `docs/plan/QUALITY.md`, and its evidence and
+  open issues in `docs/plan/quality/<subsystem>.md` (one file a subsystem: a
+  session edits its own).
 * **Material lint.** `crates/backrooms/tests/materials.rs` builds six levels
   and checks every lit, opaque, non-glowing material's effective albedo
   (colour × mean of its map, linear): brightest channel 0.008–0.87,

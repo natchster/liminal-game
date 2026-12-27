@@ -71,4 +71,4 @@ tell whether it sounds right. Plan for that from the start.
    `target/listen/` to listen to; then ask the developer to listen, and
    record what they said in the commit.
 6. **Ledger.** The `sound/ambient` or `sound/mix` entry in
-   `docs/plan/content/`; open issues in `docs/plan/QUALITY.md`.
+   `docs/plan/content/`; open issues in `docs/plan/quality/sound.md`.

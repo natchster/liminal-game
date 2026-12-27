@@ -45,6 +45,6 @@ layout passes.
 7. **Ledger.** Add or update the entry in `docs/plan/content/` (for a purpose:
    `purpose/<label>` with its shots, style, sweep and lint checks);
    `cargo test --release -p backrooms --test structure` keeps it honest.
-   Note open issues in `docs/plan/QUALITY.md`.
+   Note open issues in `docs/plan/quality/level-generation.md`.
 8. **Review.** Ask `level-analyst` to explain the range report, and run the
    `visual-review` skill on before/after zone views.
