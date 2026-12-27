@@ -58,7 +58,7 @@ fn parse() -> Result<Options, String> {
         time: 2.0,
         every: 0.5,
         mode: Mode::Window,
-            legacy: false,
+        legacy: false,
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
