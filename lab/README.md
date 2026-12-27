@@ -260,6 +260,17 @@ the map's density (128 px a tile is two and a half millimetres a texel: soft
 at half a metre) and a mirror on the water; the first is queued
 (`docs/plan/STYLE.md` R22), the second is the engine's to gain.
 
+**Built, not low-poly** (2026-12-27, the judge's word). Every box is
+chamfered a tile's thickness (`Ctx::bx`), the columns carry a tile bead at
+each corner, the walls a cobalt course at the hand's height and a scattered
+accent tile, two shelf niches hold a ball each, a lane rope of floats
+crosses the water, the duck has three ducklings, a wooden bench with two
+folded towels stands on the near deck (the one warm thing in a cool room),
+kickboards lean by the wall. The judge: the wide 5 ("built: round columns,
+plinths, coping, courses; the turquoise pops"), the deck 5 ("mostly built;
+the cobalt band and the accent tiles carry the scheme; the yellow kickboards
+pop"). The rules are the skill's (`make-set`, step 4).
+
 **What the engine gives, and what it does not** (learned over eight rounds of
 reading the contact sheet, 2026-12-26): a place with white tile and a bright
 haze has no contrast unless the sun is angled and the ambient is held low —

@@ -122,6 +122,9 @@ pub struct TileSpec {
     /// the joint's width in pixels over the tile's 128 (5 is 6 mm; a floor's
     /// grout is wider than a wall's: 7)
     pub grout_px: f32,
+    /// an accent course: one tile in so many (by its place in the grid, so
+    /// the repeat holds them scattered) in this colour
+    pub accent: Option<(usize, [u8; 3])>,
     /// mop strokes dried into the roughness of the glaze (a deck, not a wall)
     pub mopped: bool,
     /// the grout darkened by dirt (0 clean .. 1 black)
@@ -204,11 +207,11 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     // a damp patch that spans tiles, drying out toward its edge
                     let damp = (((vnoise(px as f64, py as f64, 300.0, seed ^ 29) - 0.35) * 2.2).clamp(0.0, 1.0)
                         * (0.6 + 0.4 * vnoise(px as f64, py as f64, 50.0, seed ^ 31))) as f32;
-                    let mut col = [
-                        spec.face[0] as f32 * bright * (1.0 + hue),
-                        spec.face[1] as f32 * bright,
-                        spec.face[2] as f32 * bright * (1.0 - hue),
-                    ];
+                    let face = match spec.accent {
+                        Some((every, col)) if (tx + ty * 3) % every == every - 1 => col,
+                        _ => spec.face,
+                    };
+                    let mut col = [face[0] as f32 * bright * (1.0 + hue), face[1] as f32 * bright, face[2] as f32 * bright * (1.0 - hue)];
                     for c in &mut col {
                         *c *= (1.0 + peel) as f32 * (1.0 - 0.1 * damp);
                         *c += fine as f32 * 2.5;
