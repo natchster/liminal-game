@@ -839,6 +839,29 @@ fn acceptances_are_a_file_each() {
     }
 }
 
+/// `Game` stops growing (`docs/plan/CONCURRENCY.md`, C5). A field on it is a
+/// field every stream adds in the same places (the struct, `new_bare`'s
+/// literal, `build_world`'s resets, `session::anchor`, the replay's state
+/// hash), so two sessions meet there each time. State lives in its module's
+/// own struct, and `Game` holds that: `audio::ambient::Timers` holds the
+/// cadences' 116 timers, which were 116 fields here. What truly belongs on
+/// `Game` is added by raising `GAME_FIELDS` in the same commit, saying why
+/// it can live nowhere else; a field that moves home lowers it.
+#[test]
+fn game_stops_growing() {
+    /// The fields `Game` may have: 512 before the timers moved home (C5).
+    const GAME_FIELDS: usize = 395;
+    let src = read("crates/game/src/base/game.rs");
+    let body = &src[src.find("pub struct Game {").expect("base/game.rs has Game's struct")..];
+    let body = &body[..body.find("\n}\n").expect("the struct's end")];
+    let n = body.lines().filter(|l| l.starts_with("    pub ")).count();
+    assert!(
+        n <= GAME_FIELDS,
+        "`Game` has {n} fields, more than the {GAME_FIELDS} it may have: a new field goes in its module's own state struct (as \
+         `audio::ambient::Timers` holds the cadences' timers); if it truly belongs on `Game`, raise GAME_FIELDS here and say why"
+    );
+}
+
 #[test]
 fn the_content_ledger_covers_the_content() {
     // the ledger, one file an entry, named by its id

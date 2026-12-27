@@ -1084,20 +1084,20 @@ impl Game {
         {
             let f = |name: &str, t: f64| format!("{}={}{}", name, fx(t, 1), if t < 5.0 { "<" } else { "" });
             let parts = [
-                f("thunder", self.wet_thunder_timer),
-                f("echo", self.still_echo_timer),
-                f("grinder", self.derelict_grinder_timer),
-                f("surge", self.electric_surge_timer),
-                f("step", self.haunted_step_timer),
-                f("chime", self.normal_notice_timer),
-                f("knock", self.distant_knock_timer),
-                f("door", self.door_opened_timer),
-                f("ding", self.elevator_ding_timer),
-                f("voice", self.voice_sample_timer),
-                f("static", self.static_burst_timer),
-                f("shift", self.reality_shift_timer),
-                f("patt", self.pattern_break_timer),
-                f("skip", self.clock_skip_timer),
+                f("thunder", self.amb_timers.wet_thunder_timer),
+                f("echo", self.amb_timers.still_echo_timer),
+                f("grinder", self.amb_timers.derelict_grinder_timer),
+                f("surge", self.amb_timers.electric_surge_timer),
+                f("step", self.amb_timers.haunted_step_timer),
+                f("chime", self.amb_timers.normal_notice_timer),
+                f("knock", self.amb_timers.distant_knock_timer),
+                f("door", self.amb_timers.door_opened_timer),
+                f("ding", self.amb_timers.elevator_ding_timer),
+                f("voice", self.amb_timers.voice_sample_timer),
+                f("static", self.amb_timers.static_burst_timer),
+                f("shift", self.amb_timers.reality_shift_timer),
+                f("patt", self.amb_timers.pattern_break_timer),
+                f("skip", self.amb_timers.clock_skip_timer),
             ];
             let _ = write!(s, "─ rare-tier timers (seconds until fire, < = imminent) ─\n  {}\n", parts.join("  "));
         }
@@ -1253,36 +1253,37 @@ impl Game {
             let age =
                 if self.ac.is_some() && self.last_rare_fire_t > 0.0 { fx(self.ac_time() - self.last_rare_fire_t, 1) } else { "-".into() };
             let ta = |k: &str| ns(sum_vals(self.rare_event_tally.get(k)));
-            let settle_cd = if self.settle_timer > 0.0 { format!("{}s", fx(self.settle_timer, 1)) } else { "-".into() };
+            let settle_cd =
+                if self.amb_timers.settle_timer > 0.0 { format!("{}s", fx(self.amb_timers.settle_timer, 1)) } else { "-".into() };
             let door_dim = tables::door_dim_by_weather(wk).or(tables::door_dim_by_weather("normal")).unwrap();
             let ding_br = tables::ding_bright_by_weather(wk).or(tables::ding_bright_by_weather("normal")).unwrap();
             let voice_hue_r = tables::voice_hue_by_weather(wk).or(tables::voice_hue_by_weather("normal")).unwrap().r;
             let _ = write!(
                 s,
                 "─ rare events ─\n  knock  cd={}s  flashT={}  tintT={}  lastPan={}\n  timbre  freq={}Hz  noise={}Hz  gainMul={}\n  door   cd={}s  flashT={}  dimT={}\n  ding   cd={}s  flashT={}  brightT={}\n  voice  cd={}s  flashT={}\n  static cd={}s  flashT={}\n  shift  cd={}s  envT={}  settleCd={}\n  patt   cd={}s  envT={}\n  skip   cd={}s  envT={}\n  peaks  doorDim={}  dingBr={}  voiceHueR={}\n  meta   stagger={}  lastFireT={}s  age={}s\n  tally  k={}  d={}  b={}  v={}  s={}  sh={}  pt={}  sk={}\n",
-                fx(self.distant_knock_timer, 0),
+                fx(self.amb_timers.distant_knock_timer, 0),
                 fx(self.knock_flash_t, 2),
                 fx(self.knock_tint_t, 2),
                 fx(self.last_knock_pan, 2),
                 ns(kt.freq),
                 ns(kt.noise),
                 ns(kt.gain_mul),
-                fx(self.door_opened_timer, 0),
+                fx(self.amb_timers.door_opened_timer, 0),
                 fx(self.door_opened_flash_t, 2),
                 fx(self.door_dim_pulse_t, 2),
-                fx(self.elevator_ding_timer, 0),
+                fx(self.amb_timers.elevator_ding_timer, 0),
                 fx(self.elevator_ding_flash_t, 2),
                 fx(self.ding_bright_pulse_t, 2),
-                fx(self.voice_sample_timer, 0),
+                fx(self.amb_timers.voice_sample_timer, 0),
                 fx(self.voice_sample_flash_t, 2),
-                fx(self.static_burst_timer, 0),
+                fx(self.amb_timers.static_burst_timer, 0),
                 fx(self.static_burst_flash_t, 2),
-                fx(self.reality_shift_timer, 0),
+                fx(self.amb_timers.reality_shift_timer, 0),
                 fx(self.reality_shift_t, 2),
                 settle_cd,
-                fx(self.pattern_break_timer, 0),
+                fx(self.amb_timers.pattern_break_timer, 0),
                 fx(self.pattern_break_t, 2),
-                fx(self.clock_skip_timer, 0),
+                fx(self.amb_timers.clock_skip_timer, 0),
                 fx(self.clock_skip_t, 2),
                 fx(door_dim, 2),
                 fx(ding_br, 2),

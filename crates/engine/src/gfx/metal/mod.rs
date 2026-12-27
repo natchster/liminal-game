@@ -677,7 +677,7 @@ impl MetalBackend {
         cast_shadow: bool,
     ) -> Result<(PreparedDraw, u64), GfxError> {
         self.sync_mesh(mesh)?;
-        let triangles = mesh.triangle_count() as u64;
+        let triangles = mesh.triangle_count();
         let maps: Vec<(MTex, Sampler)> = if material.water.is_some() {
             let nrm = match &material.normal_map {
                 Some(t) => self.gpu_texture(t)?,

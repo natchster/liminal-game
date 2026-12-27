@@ -274,14 +274,14 @@ fn run(g: &mut Game, minutes: f64, seen: &mut Seen) {
         // the rare events only come back after 4 min … 3 h: re-arm them, a few times
         if forced < 12 && k % 100 == 99 {
             forced += 1;
-            g.reality_shift_timer = 0.0;
-            g.pattern_break_timer = 0.0;
-            g.clock_skip_timer = 0.0;
-            g.distant_knock_timer = 0.0;
-            g.door_opened_timer = 0.0;
-            g.elevator_ding_timer = 0.0;
-            g.voice_sample_timer = 0.0;
-            g.static_burst_timer = 0.0;
+            g.amb_timers.reality_shift_timer = 0.0;
+            g.amb_timers.pattern_break_timer = 0.0;
+            g.amb_timers.clock_skip_timer = 0.0;
+            g.amb_timers.distant_knock_timer = 0.0;
+            g.amb_timers.door_opened_timer = 0.0;
+            g.amb_timers.elevator_ding_timer = 0.0;
+            g.amb_timers.voice_sample_timer = 0.0;
+            g.amb_timers.static_burst_timer = 0.0;
         }
         seen.ripple |= g.ripples.iter().any(|r| r.t > 0.0);
         seen.scuff |= g.scuffs.iter().any(|s| s.t > 0.0);
@@ -480,7 +480,7 @@ fn same_seed_same_draws() {
     // the per-frame draws are a pure function of the seed and the inputs
     let snap = |g: &mut Game| -> Vec<u64> {
         let mut v: Vec<u64> = CADENCES.iter().map(|c| (c.timer)(g).to_bits()).collect();
-        v.extend([g.settle_timer, g.glitch_next_t, g.flicker_wave_next_t, g.ghost_step_t, g.sanity_whisper_t].map(f64::to_bits));
+        v.extend([g.amb_timers.settle_timer, g.glitch_next_t, g.flicker_wave_next_t, g.ghost_step_t, g.sanity_whisper_t].map(f64::to_bits));
         v.extend(g.amb_signatures.iter().map(|s| s.t.to_bits()));
         v.extend(g.panels.iter().map(|p| p.lfo_phase_offset.to_bits()));
         v
@@ -523,8 +523,8 @@ fn bare_game_without_audio_or_render_pools() {
         g.update_soundscape(dt);
     }
     // no audio context: `update_ambient` never ran, so its timers are untouched
-    assert_eq!(g.fountain_drip_timer, 0.0);
-    assert_eq!(g.distant_knock_timer, 0.0);
+    assert_eq!(g.amb_timers.fountain_drip_timer, 0.0);
+    assert_eq!(g.amb_timers.distant_knock_timer, 0.0);
     assert!(g.rare_event_tally["knock"].is_empty());
     // the sanity crossings stay silent without an audio context (no tallies), the glitch still runs
     assert_eq!(g.sanity_impaired_tally, 0.0);
@@ -532,9 +532,9 @@ fn bare_game_without_audio_or_render_pools() {
     // the menu: nothing ambient happens outside `playing`
     let mut g2 = live_level(9, 5);
     g2.state = "menu".into();
-    let before = g2.normal_notice_timer;
+    let before = g2.amb_timers.normal_notice_timer;
     g2.update_ambient(0.5);
-    assert_eq!(g2.normal_notice_timer, before);
+    assert_eq!(g2.amb_timers.normal_notice_timer, before);
     assert!(g2.ambient_tally.is_empty());
 }
 
@@ -548,33 +548,33 @@ fn period_lists_and_fallbacks() {
     g.pp.chair_periods = vec![7.5];
     g.player.sanity = 100.0;
     g.player.stamina = 100.0;
-    g.metronome_tick_timer = 0.0;
-    g.chair_creak_timer = 0.0;
+    g.amb_timers.metronome_tick_timer = 0.0;
+    g.amb_timers.chair_creak_timer = 0.0;
     g.update_ambient(1.0 / 60.0);
     let mul = 1.0 / g.descent_boost_mul(0.15);
-    assert!((g.metronome_tick_timer - 1.7 * 0.5 * mul).abs() < 1e-12, "metronome {}", g.metronome_tick_timer);
-    assert!((g.chair_creak_timer - 7.5 * mul).abs() < 1e-12, "chair {}", g.chair_creak_timer);
+    assert!((g.amb_timers.metronome_tick_timer - 1.7 * 0.5 * mul).abs() < 1e-12, "metronome {}", g.amb_timers.metronome_tick_timer);
+    assert!((g.amb_timers.chair_creak_timer - 7.5 * mul).abs() < 1e-12, "chair {}", g.amb_timers.chair_creak_timer);
     // the placers have not pushed periods: the defaults (middle of the placer ranges)
     g.pp.metronome_periods.clear();
     g.pp.chair_periods.clear();
-    g.metronome_tick_timer = 0.0;
-    g.chair_creak_timer = 0.0;
+    g.amb_timers.metronome_tick_timer = 0.0;
+    g.amb_timers.chair_creak_timer = 0.0;
     g.update_ambient(1.0 / 60.0);
-    assert!((g.metronome_tick_timer - game::audio::ambient::METRONOME_PERIOD_DEFAULT * 0.5 * mul).abs() < 1e-12);
-    assert!((g.chair_creak_timer - game::audio::ambient::CHAIR_PERIOD_DEFAULT * mul).abs() < 1e-12);
+    assert!((g.amb_timers.metronome_tick_timer - game::audio::ambient::METRONOME_PERIOD_DEFAULT * 0.5 * mul).abs() < 1e-12);
+    assert!((g.amb_timers.chair_creak_timer - game::audio::ambient::CHAIR_PERIOD_DEFAULT * mul).abs() < 1e-12);
     // low sanity shrinks every cadence: 2/3 at zero sanity
     g.player.sanity = 0.0;
-    g.metronome_tick_timer = 0.0;
+    g.amb_timers.metronome_tick_timer = 0.0;
     g.update_ambient(1.0 / 60.0);
-    assert!((g.metronome_tick_timer - game::audio::ambient::METRONOME_PERIOD_DEFAULT * 0.5 * mul / 1.5).abs() < 1e-12);
+    assert!((g.amb_timers.metronome_tick_timer - game::audio::ambient::METRONOME_PERIOD_DEFAULT * 0.5 * mul / 1.5).abs() < 1e-12);
     // a metronome across the level is not heard: no tick, and it looks again in 1–3 s
     g.player.sanity = 100.0;
     g.pp.metronome_positions = vec![v3(g.player.pos.x + 30.0, 0.06, g.player.pos.z)];
-    g.metronome_tick_timer = 0.0;
+    g.amb_timers.metronome_tick_timer = 0.0;
     g.ambient_tally.clear();
     g.update_ambient(1.0 / 60.0);
     assert!(!fired(&g, "metronome-tick"));
-    assert!((1.0..=3.0).contains(&g.metronome_tick_timer), "retry {}", g.metronome_tick_timer);
+    assert!((1.0..=3.0).contains(&g.amb_timers.metronome_tick_timer), "retry {}", g.amb_timers.metronome_tick_timer);
 }
 
 #[test]
@@ -765,7 +765,7 @@ fn nearest_prop_level_and_pan() {
     assert!((h.pan - want).abs() < 1e-9, "pan {} vs {want}", h.pan);
     // played through `update_ambient`: from the nearest fountain, logged with its distance and side
     g.pp.fountain_positions = list;
-    g.fountain_drip_timer = 0.0;
+    g.amb_timers.fountain_drip_timer = 0.0;
     g.update_ambient(1.0 / 60.0);
     let e = g.ambient_log.iter().rev().find(|e| e.tag == "fountain-drip").unwrap();
     assert!((e.dist.unwrap() - 2.0).abs() < 1e-9 && e.pan.unwrap() < 0.0, "{e:?}");

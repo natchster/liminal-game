@@ -1022,7 +1022,7 @@ pub fn reset_level_timers(g: &mut crate::base::game::Game) {
     g.static_burst_flash_t = 0.0;
     g.voice_hue_shift_t = 0.0;
     g.reality_shift_t = 0.0;
-    g.settle_timer = 0.0;
+    g.amb_timers.settle_timer = 0.0;
     g.settle_visual_t = 0.0;
     g.pattern_break_t = 0.0;
     g.clock_skip_t = 0.0;

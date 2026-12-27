@@ -156,6 +156,15 @@
   a kind is its data and its own rules, not more methods on `Game`. Its
   `pose` takes no `Game` at all (its motion, what drives it, its mind:
   `entities::motion`), so the lab (`lab/viewer`) can call the same function.
+* **State lives in its module.** A new field goes in its module's own state
+  struct, and `Game` holds that one (`audio::ambient::Timers` holds the
+  cadences' timers, `Vending` the machine's, `Assembly` the fog's): a field on
+  `Game` itself is added in four places by every stream that adds one (the
+  struct, `new_bare`'s literal, `build_world`'s resets, `session::anchor`,
+  the replay's state hash), and two sessions meet there each time.
+  `tests/structure.rs` (`game_stops_growing`) holds `Game` to the fields it
+  has: a field that truly belongs on it raises the cap there, in the same
+  commit, saying why; one that moves home lowers it.
 * **Formatting and lints.** `cargo fmt` (settings in `rustfmt.toml`) and
   `cargo clippy --workspace --all-targets`; both should be clean before a
   change goes in.
