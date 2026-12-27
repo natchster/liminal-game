@@ -975,6 +975,7 @@ impl Renderer {
             ssr: true,
             volumetric_fog: false,
             shadow_resolution: 256,
+            shadow_softness: 1.5,
             style: gfx::FrameStyle::Legacy,
             scene_filter: globals.scene_filter.clone(),
         };

@@ -475,7 +475,10 @@ it; there is no second renderer path.
     bottom, a Fresnel sheen from a mirror ray walked through the opaque depth
     and the hemisphere where it leaves the screen, the tile grid's lights
     glinting on the ripples; it writes the surface's depth and clears the
-    pixel's SSR so the combine adds none of the bottom's), stateless compute
+    pixel's SSR so the combine adds none of the bottom's; a material's detail
+    map, if it has one, is a fifth G-buffer map multiplying the albedo at
+    another scale; `FrameSettings::shadow_softness` is the shadow filter's
+    spread), stateless compute
     particles drawn as additive billboards with soft depth
     fade, half-resolution volumetric fog raymarch with shadow shafts,
     combine, bloom extract/blur, composite with ACES tonemap and

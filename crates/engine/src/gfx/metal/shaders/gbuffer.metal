@@ -31,12 +31,19 @@ fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffe
     texture2d<float> nrm_tex [[texture(1)]],
     texture2d<float> orm_tex [[texture(2)]],
     texture2d<float> emis_tex [[texture(3)]],
+    texture2d<float> detail_tex [[texture(4)]],
     sampler samp0 [[sampler(0)]],
     sampler samp1 [[sampler(1)]],
     sampler samp2 [[sampler(2)]],
-    sampler samp3 [[sampler(3)]]) {
+    sampler samp3 [[sampler(3)]],
+    sampler samp4 [[sampler(4)]]) {
     float2 uv = in.uv * m.uv.xy + m.uv.zw;
     float3 albedo = base_tex.sample(samp0, uv).rgb * m.base_color.rgb;
+    // a slow mottling at another scale over the map, so a tiled wall does not repeat
+    if (m.map_t1.y > 0.0) {
+        float d = dot(detail_tex.sample(samp4, uv * m.map_t1.x).rgb, float3(1.0 / 3.0));
+        albedo *= 1.0 + (d - 0.5) * 2.0 * m.map_t1.y;
+    }
     float3 orm = orm_tex.sample(samp2, uv).rgb;
     float roughness = clamp(orm.g * m.params.x, 0.04, 1.0);
     float metallic = clamp(orm.b * m.params.y, 0.0, 1.0);

@@ -159,7 +159,7 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
             att *= cone;
             int slot = int(l.spot_shadow.z + 0.5);
             if (shadows_on && slot >= 0 && slot < 4) {
-                att *= sample_shadow_map(slot, S, f.shadow_vp[slot], f.shadow_info.x, shadow0, shadow1, shadow2, shadow3, shadow_cmp, 0.001);
+                att *= sample_shadow_map(slot, S, f.shadow_vp[slot], f.shadow_info.x, f.shadow_info.y, shadow0, shadow1, shadow2, shadow3, shadow_cmp, 0.001);
             }
         }
         color += shade_direct(N, V, L, l.color_intensity.rgb * att, float3(0.0), roughness, 0.0, float3(0.02));

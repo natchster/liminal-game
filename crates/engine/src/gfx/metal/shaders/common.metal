@@ -161,7 +161,8 @@ static inline float3 env_color(float3 d, float3 sky, float3 ground, float3 fogc)
     return c;
 }
 
-static inline float sample_shadow_map(int slot, float3 P, float4x4 vp, float texel, depth2d<float> s0, depth2d<float> s1, depth2d<float> s2, depth2d<float> s3, sampler cmp, float bias) {
+// `softness` is how far the taps spread in texels (FrameSettings::shadow_softness).
+static inline float sample_shadow_map(int slot, float3 P, float4x4 vp, float texel, float softness, depth2d<float> s0, depth2d<float> s1, depth2d<float> s2, depth2d<float> s3, sampler cmp, float bias) {
     float4 sc = vp * float4(P, 1.0);
     if (sc.w <= 0.0) return 1.0;
     float3 ndc = sc.xyz / sc.w;
@@ -171,7 +172,7 @@ static inline float sample_shadow_map(int slot, float3 P, float4x4 vp, float tex
     float sum = 0.0;
     for (int y = -1; y <= 1; y++) {
         for (int x = -1; x <= 1; x++) {
-            float2 u = uv + float2(float(x), float(y)) * texel * 1.5;
+            float2 u = uv + float2(float(x), float(y)) * texel * softness;
             float ref = z - bias;
             float d;
             if (slot == 0) d = s0.sample_compare(cmp, u, ref);
