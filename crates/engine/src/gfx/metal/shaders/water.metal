@@ -1,0 +1,174 @@
+// Water: a surface seen through, drawn after the lighting and the reflections
+// into the lit frame, over a copy of it and a copy of the opaque depth. The
+// scene behind the surface is read where a ray bent by the surface (its
+// ripples' normal) meets the bottom's plane, taken from the depth behind; it
+// is absorbed along that path per channel and filled with the water's own
+// scattered colour; the caustic web is thrown on the bottom there. In front,
+// the surface keeps a Fresnel sheen of what the screen holds (a mirror ray
+// walked through the opaque depth, the hemisphere's colour where it leaves
+// the screen) and the lamps' glints on its ripples. The pixel's reflection is
+// cleared in the second target so the combine adds none of the bottom's.
+
+constant int WATER_STEPS = 20;
+
+// The depth at a screen uv, read at the pixel (a depth texture is not
+// filtered: a linear sample of it is not what a device promises).
+static inline float water_depth_at(depth2d<float> depth_tex, float2 uv) {
+    uint2 size = uint2(depth_tex.get_width(), depth_tex.get_height());
+    uint2 p = min(uint2(uv * float2(size)), size - 1u);
+    return depth_tex.read(p);
+}
+
+static inline float4 water_trace(float3 P, float3 R, float2 uv, float depth0, constant FrameU& f,
+    depth2d<float> depth_tex, texture2d<float> scene_tex, sampler lin_samp) {
+    float3 origin = P + R * 0.05;
+    float t = 0.1;
+    float step_len = 0.12;
+    for (int i = 0; i < WATER_STEPS; i++) {
+        float3 S = origin + R * t;
+        float4 clip = f.proj * (f.view * float4(S, 1.0));
+        if (clip.w <= 0.0) break;
+        float3 ndc = clip.xyz / clip.w;
+        float2 suv = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+        if (suv.x < 0.01 || suv.x > 0.99 || suv.y < 0.01 || suv.y > 0.99) break;
+        float sd = water_depth_at(depth_tex, suv);
+        if (sd < 0.999999) {
+            float3 SP = world_from_uv_depth(f.inv_view_proj, suv, sd);
+            float3 Sv = (f.view * float4(S, 1.0)).xyz;
+            float3 SPv = (f.view * float4(SP, 1.0)).xyz;
+            float diff_z = SPv.z - Sv.z;
+            if (diff_z > 0.02 && diff_z < 0.3 + t * 0.12) {
+                float edge = smoothstep(0.0, 0.08, suv.x) * (1.0 - smoothstep(0.92, 1.0, suv.x)) * smoothstep(0.0, 0.08, suv.y)
+                    * (1.0 - smoothstep(0.92, 1.0, suv.y));
+                return float4(scene_tex.sample(lin_samp, suv).rgb, edge * (1.0 - saturate(t / 8.0)));
+            }
+        }
+        t += step_len;
+        step_len *= 1.12;
+        if (t > 8.0) break;
+    }
+    return float4(0.0);
+}
+
+struct WaterOut {
+    float4 color [[color(0)]];
+    float4 ssr [[color(1)]];
+};
+
+fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(0)]], constant MaterialU& m [[buffer(1)]],
+    device const GpuLight* lights [[buffer(2)]],
+    device const uint* grid [[buffer(3)]],
+    device const GpuSun* suns [[buffer(4)]],
+    texture2d<float> nrm_tex [[texture(0)]],
+    texture2d<float> caustic_tex [[texture(1)]],
+    texture2d<float> scene_tex [[texture(2)]],
+    depth2d<float> depth_tex [[texture(3)]],
+    sampler scene_samp [[sampler(3)]],
+    depth2d<float> shadow0 [[texture(4)]],
+    depth2d<float> shadow1 [[texture(5)]],
+    depth2d<float> shadow2 [[texture(6)]],
+    depth2d<float> shadow3 [[texture(7)]],
+    sampler samp0 [[sampler(0)]],
+    sampler samp1 [[sampler(1)]],
+    sampler shadow_cmp [[sampler(2)]])
+{
+    uint2 px = min(uint2(in.pos.xy), uint2(f.counts2.y - 1u, f.counts2.z - 1u));
+    float2 suv = (float2(px) + 0.5) * f.viewport.zw;
+    float3 S = in.world_pos;
+    float3 V = normalize(f.eye_time.xyz - S);
+    // the ripples in world space, laid as the G-buffer lays a normal map
+    float2 uv = in.uv * m.uv.xy + m.uv.zw;
+    float3 N = normalize(in.world_normal);
+    if (dot(N, V) < 0.0) N = -N;
+    float3 nm = nrm_tex.sample(samp0, uv).xyz * 2.0 - 1.0;
+    nm.xy *= m.emissive.a;
+    float3 dp1 = dfdx(S);
+    float3 dp2 = dfdy(S);
+    float2 du1 = dfdx(uv);
+    float2 du2 = dfdy(uv);
+    float3 dp2perp = cross(dp2, N);
+    float3 dp1perp = cross(N, dp1);
+    float3 T = dp2perp * du1.x + dp1perp * du2.x;
+    float3 B = dp2perp * du1.y + dp1perp * du2.y;
+    float invmax = rsqrt(max(dot(T, T), dot(B, B)) + 1e-12);
+    N = normalize(float3x3(T * invmax, B * invmax, N) * nm);
+    float NdotV = max(dot(N, V), 1e-4);
+
+    // the bottom behind the surface, and where the bent ray meets its plane
+    float db = depth_tex.read(px);
+    float3 bottom = world_from_uv_depth(f.inv_view_proj, suv, db);
+    float4 sc = f.proj * (f.view * float4(S, 1.0));
+    float ds = sc.z / sc.w;
+    float3 refr = refract(-V, N, 1.0 / max(m.misc.x, 1.01));
+    if (dot(refr, refr) < 1e-6) refr = -V;
+    float t = refr.y < -1e-4 ? (bottom.y - S.y) / refr.y : length(bottom - S);
+    t = clamp(t, 0.0, 40.0);
+    float3 Q = S + refr * t;
+    float4 qc = f.proj * (f.view * float4(Q, 1.0));
+    float2 quv = qc.w > 0.0 ? float2(qc.x / qc.w * 0.5 + 0.5, 0.5 - qc.y / qc.w * 0.5) : suv;
+    bool bent = quv.x > 0.0 && quv.x < 1.0 && quv.y > 0.0 && quv.y < 1.0 && water_depth_at(depth_tex, quv) > ds;
+    if (!bent) {
+        quv = suv;
+        t = length(bottom - S);
+        Q = bottom;
+    }
+    float3 behind = scene_tex.sample(scene_samp, quv).rgb;
+    float3 caustic_light = float3(0.0);
+    if (m.surf.w > 0.5) {
+        // the web's lines brighten the bottom where they fall and add the sun's
+        // own light to it, white; the grey between them leaves it as it is. It is
+        // read at the bottom under the surface, not at the bent place: a web read
+        // through the ripples jitters pixel to pixel and thins to a glow.
+        // read a mip sharper than the footprint asks for: the lines are the light,
+        // and a blurred web is a glow
+        float c = max((dot(caustic_tex.sample(samp1, bottom.xz / max(m.misc.y, 1e-3), bias(-1.5)).rgb, float3(1.0 / 3.0)) - 0.5) * 2.0, 0.0);
+        behind = behind * (1.0 + c * m.misc.z * 0.5);
+        caustic_light = float3(1.0, 0.97, 0.9) * (c * m.misc.z * 0.45);
+    }
+    float3 trans = exp(-max(m.surf.rgb, 0.0) * t);
+    // the focused light reaches the eye through the water as the bottom's does,
+    // but half as far: a web read evenly over a floor of changing depth
+    float3 body = behind * trans + m.specular.rgb * m.misc.w * (1.0 - trans) + caustic_light * sqrt(trans);
+
+    // the sheen in front: what the screen holds along the mirror ray, the sky where it leaves it
+    float3 R = reflect(-V, N);
+    float4 hit = water_trace(S, R, suv, ds, f, depth_tex, scene_tex, scene_samp);
+    float3 env = env_color(R, f.ambient_sky.rgb, f.ambient_ground.rgb, f.fog.rgb) * f.ambient_sky.w;
+    float3 sheen = mix(env, hit.rgb, hit.a);
+    float F = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+    float3 color = mix(body, sheen, F);
+
+    // the lamps' glints on the ripples (specular only: the body has no diffuse)
+    float roughness = clamp(m.params.x, 0.04, 1.0);
+    bool shadows_on = (f.counts2.w & 1u) != 0u;
+    uint2 tile = px / 16u;
+    uint off = (tile.y * f.counts.x + tile.x) * TILE_STRIDE;
+    uint count = grid[off];
+    for (uint i = 0u; i < count; i++) {
+        GpuLight l = lights[grid[off + 1u + i]];
+        float3 lv = l.pos_radius.xyz - S;
+        float dist = length(lv);
+        if (dist >= l.pos_radius.w) continue;
+        float3 L = lv / max(dist, 1e-4);
+        float tt = dist / l.pos_radius.w;
+        float window = saturate(1.0 - tt * tt * tt * tt);
+        float att = (window * window) / (dist * dist + 1.0);
+        if (l.spot_shadow.y > 0.5) {
+            float cone = smoothstep(l.dir_outer.w, l.spot_shadow.x, dot(-L, normalize(l.dir_outer.xyz)));
+            if (cone <= 0.001) continue;
+            att *= cone;
+            int slot = int(l.spot_shadow.z + 0.5);
+            if (shadows_on && slot >= 0 && slot < 4) {
+                att *= sample_shadow_map(slot, S, f.shadow_vp[slot], f.shadow_info.x, shadow0, shadow1, shadow2, shadow3, shadow_cmp, 0.001);
+            }
+        }
+        color += shade_direct(N, V, L, l.color_intensity.rgb * att, float3(0.0), roughness, 0.0, float3(0.02));
+    }
+    for (uint i = 0u; i < f.counts.w; i++) {
+        color += shade_direct(N, V, normalize(suns[i].dir.xyz), suns[i].color_intensity.rgb, float3(0.0), roughness, 0.0, float3(0.02));
+    }
+    WaterOut o;
+    o.color = float4(max(color, float3(0.0)), 1.0);
+    o.ssr = float4(0.0);
+    return o;
+}

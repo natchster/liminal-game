@@ -15,7 +15,7 @@
 //! What moves: dust in the shafts, haze over the water, the water's ripples,
 //! the tube's flicker, the duck's bob; nothing in step.
 //!
-//! Built by the `make-set` skill on nanolize's method (`.claude/skills/make-set/SKILL.md`):
+//! Built by the `make-set` skill on nanolize's method (`.agents/skills/make-set/SKILL.md`):
 //! one table of shots, one factory a family of things, every moving thing a
 //! function of `time` and the seed. The fault to avoid is the toy-like one:
 //! everything too tidy, too clean, too evenly lit, nothing moving.
@@ -23,7 +23,7 @@
 use crate::tile::{CAUSTIC_PHASE, TileSpec, WATER_REPEAT, caustics, tile, water_body, waterline};
 use engine::dmath::DMath;
 use engine::gfx::scene::Texture;
-use engine::gfx::scene::{Light, Material, Mesh, MeshVertex, ParticleSystem};
+use engine::gfx::scene::{Light, Material, Mesh, MeshVertex, ParticleSystem, WaterSettings};
 use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
 use engine::math::Mat4;
 use engine_demo::kit::{cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_z, translate, v3};
@@ -567,7 +567,7 @@ pub fn build(seed: u64) -> Set {
     // a column's shaft is a box whose UVs start at its own foot
     let column_tile = waterline(basin_spec, seed ^ 0xba51, WATER_Y, BASIN + 0.15);
     let water_surf = water_body(seed);
-    let webs: Vec<Arc<Texture>> = (0..CAUSTIC_PHASE).map(|k| caustics(&water_surf, k, seed)).collect();
+    let webs: Vec<Arc<Texture>> = (0..CAUSTIC_PHASE).map(|k| caustics(k, seed)).collect();
     let wall = surface_mat("wall_tile", &wall_tile, 1.2, [1.0, 1.0, 1.0], wall_tile.roughness);
     let deck = surface_mat("deck_tile", &deck_tile, 1.2, [1.0, 1.0, 1.0], deck_tile.roughness);
     let wet = surface_mat("wet_tile", &deck_tile, 1.2, [0.78, 0.82, 0.84], 0.1);
@@ -581,14 +581,16 @@ pub fn build(seed: u64) -> Set {
     // the water: a material a phase of its ripples' drift (a full repeat over
     // the period, so the loop closes) under a web of light that moves (eight
     // webs over the period); the sheet over the stair is lighter, the deep end darker
-    let water_mat = |name: &'static str, tint: [f32; 3], p: usize| {
+    // the water is seen through now: the engine's water pass takes the basin
+    // behind the surface, bent, absorbed by its depth (the deep end darker
+    // because the ray is longer), with the web thrown on the bottom at the
+    // bent place; the three sheets share one water
+    let water_mat = |name: &'static str, _tint: [f32; 3], p: usize| {
         Arc::new(
             Material::new(name)
-                .base_color_map(webs[p * CAUSTIC_PHASE / WATER_PHASES].clone())
-                .normal_map(water_surf.normal.clone(), 0.5)
-                .orm_map(water_surf.orm.clone())
-                .base_color(tint)
-                .roughness(water_surf.roughness)
+                .water(WaterSettings { caustic: Some(webs[p * CAUSTIC_PHASE / WATER_PHASES].clone()), ..WaterSettings::pool() })
+                .normal_map(water_surf.normal.clone(), 0.35)
+                .roughness(0.2)
                 .uv(
                     [1.0 / WATER_REPEAT as f32, 1.0 / WATER_REPEAT as f32],
                     [p as f32 / WATER_PHASES as f32, 2.0 * p as f32 / WATER_PHASES as f32],
@@ -597,7 +599,7 @@ pub fn build(seed: u64) -> Set {
         )
     };
     let mid: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water", [1.0, 1.0, 1.0], p)).collect();
-    let deep: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water_deep", [0.74, 0.84, 0.86], p)).collect();
+    let deep: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water_deep", [1.0, 1.0, 1.0], p)).collect();
     let shallow: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water_shallow", [1.12, 1.16, 1.14], p)).collect();
 
     let (hx0, hx1, hz0, hz1) = HALL;
@@ -730,6 +732,9 @@ pub fn build(seed: u64) -> Set {
             Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 55.0, 16.0, 13.0, 24.0)
                 .with_shadow(true),
         );
+        // the sky's own light through the opening: wide and soft, shadowless, so the
+        // basin under the water is lit as a skylight lights a bath
+        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.96, 1.0], 11.0, 18.0, 50.0, 80.0));
     }
 
     // the way out with its tube; the trash can; the mop bucket; the sign; the drains; the ladder; the duck
@@ -772,7 +777,7 @@ pub fn build(seed: u64) -> Set {
     let environment = Environment {
         ambient_sky: [0.40, 0.46, 0.52],
         ambient_ground: [0.56, 0.58, 0.58],
-        ambient_intensity: 0.15,
+        ambient_intensity: 0.26,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.26, 0.30, 0.32],
         fog_density: 0.01,

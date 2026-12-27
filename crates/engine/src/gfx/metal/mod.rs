@@ -47,6 +47,7 @@ const SHADERS: &str = concat!(
     include_str!("shaders/ssao.metal"),
     include_str!("shaders/lighting.metal"),
     include_str!("shaders/ssr.metal"),
+    include_str!("shaders/water.metal"),
     include_str!("shaders/particles.metal"),
     include_str!("shaders/fog.metal"),
     include_str!("shaders/post.metal"),
@@ -316,6 +317,7 @@ struct Pipelines {
     gbuffer: Pipe,
     lighting: Pipe,
     ssr: Pipe,
+    water: Pipe,
     particle: Pipe,
     fog: Pipe,
     combine: Pipe,
@@ -340,6 +342,7 @@ impl Pipelines {
             gbuffer: render_pipe(device, lib, "gbuf_vs", "gbuf_fs", &[rt, rt, rt], Some(MTLPixelFormat::Depth32Float), false)?,
             lighting: render_pipe(device, lib, "fullscreen_vs", "lighting_fs", &[rt], None, false)?,
             ssr: render_pipe(device, lib, "fullscreen_vs", "ssr_fs", &[rt], None, false)?,
+            water: render_pipe(device, lib, "gbuf_vs", "water_fs", &[rt, rt], Some(MTLPixelFormat::Depth32Float), false)?,
             particle: render_pipe(device, lib, "particle_vs", "particle_fs", &[rt], None, true)?,
             fog: render_pipe(device, lib, "fullscreen_vs", "fog_fs", &[rt], None, false)?,
             combine: render_pipe(device, lib, "fullscreen_vs", "combine_fs", &[rt], None, false)?,
@@ -406,6 +409,8 @@ struct PassTextures {
     hdr: MTex,
     ssr: MTex,
     final_hdr: MTex,
+    hdr_copy: MTex,
+    depth_copy: MTex,
     ao: MTex,
     ao_blur: MTex,
     fog: MTex,
@@ -436,6 +441,8 @@ impl PassTextures {
             hdr: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
             ssr: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
             final_hdr: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
+            hdr_copy: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
+            depth_copy: make_tex(device, width, height, MTLPixelFormat::Depth32Float, rt, MTLStorageMode::Private)?,
             ao: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, ao_usage, MTLStorageMode::Private)?,
             ao_blur: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, ao_usage, MTLStorageMode::Private)?,
             fog: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
@@ -657,40 +664,90 @@ impl MetalBackend {
         Ok(())
     }
 
+    /// One draw's GPU state: its mesh uploaded, its four maps (the PBR maps,
+    /// or for water the ripples and the caustic web), its uniforms.
+    fn prepare_one(
+        &mut self,
+        mesh: &Mesh,
+        material: &super::scene::Material,
+        model: &super::frame::Mat4f,
+        normal: &[f32; 9],
+        cast_shadow: bool,
+    ) -> Result<(PreparedDraw, u64), GfxError> {
+        self.sync_mesh(mesh)?;
+        let triangles = mesh.triangle_count() as u64;
+        let maps: Vec<(MTex, Sampler)> = if material.water.is_some() {
+            let nrm = match &material.normal_map {
+                Some(t) => self.gpu_texture(t)?,
+                None => (self.flat_normal.clone(), self.lin_clamp.clone()),
+            };
+            let caus = match &material.water.as_ref().and_then(|w| w.caustic.clone()) {
+                Some(t) => self.gpu_texture(t)?,
+                None => (self.white.clone(), self.lin_clamp.clone()),
+            };
+            vec![nrm, caus, (self.white.clone(), self.lin_clamp.clone()), (self.white.clone(), self.lin_clamp.clone())]
+        } else {
+            let base = match &material.base_color_map {
+                Some(t) => self.gpu_texture(t)?,
+                None => (self.white.clone(), self.lin_clamp.clone()),
+            };
+            let nrm = match &material.normal_map {
+                Some(t) => self.gpu_texture(t)?,
+                None => (self.flat_normal.clone(), self.lin_clamp.clone()),
+            };
+            let orm = match &material.orm_map {
+                Some(t) => self.gpu_texture(t)?,
+                None => (self.white.clone(), self.lin_clamp.clone()),
+            };
+            let emis = match &material.emissive_map {
+                Some(t) => self.gpu_texture(t)?,
+                None => (self.white.clone(), self.lin_clamp.clone()),
+            };
+            vec![base, nrm, orm, emis]
+        };
+        let mut textures = [self.white.clone(), self.white.clone(), self.white.clone(), self.white.clone()];
+        let mut samplers = [self.lin_clamp.clone(), self.lin_clamp.clone(), self.lin_clamp.clone(), self.lin_clamp.clone()];
+        for (i, (t, s)) in maps.into_iter().enumerate() {
+            textures[i] = t;
+            samplers[i] = s;
+        }
+        Ok((
+            PreparedDraw {
+                object: ObjectU::new(model, normal, [1.0, 1.0, 0.0, 0.0], [0.5, 0.5, 0.0, 0.0]),
+                material: MaterialU::new(material),
+                mesh_id: mesh.id,
+                cast_shadow,
+                double_sided: material.double_sided,
+                textures,
+                samplers,
+            },
+            triangles,
+        ))
+    }
+
     fn prepare_draws(&mut self, frame: &RenderFrame<'_>) -> Result<(Vec<PreparedDraw>, u64), GfxError> {
         let mut draws = Vec::with_capacity(frame.items.len());
         let mut triangles = 0u64;
         for it in &frame.items {
-            self.sync_mesh(it.mesh)?;
-            triangles += it.mesh.triangle_count();
-            let m = it.material;
-            let (t0, s0) = match &m.base_color_map {
-                Some(t) => self.gpu_texture(t)?,
-                None => (self.white.clone(), self.lin_clamp.clone()),
-            };
-            let (t1, s1) = match &m.normal_map {
-                Some(t) => self.gpu_texture(t)?,
-                None => (self.flat_normal.clone(), self.lin_clamp.clone()),
-            };
-            let (t2, s2) = match &m.orm_map {
-                Some(t) => self.gpu_texture(t)?,
-                None => (self.white.clone(), self.lin_clamp.clone()),
-            };
-            let (t3, s3) = match &m.emissive_map {
-                Some(t) => self.gpu_texture(t)?,
-                None => (self.white.clone(), self.lin_clamp.clone()),
-            };
-            draws.push(PreparedDraw {
-                object: ObjectU::new(&it.model, &it.normal, [1.0, 1.0, 0.0, 0.0], [0.5, 0.5, 0.0, 0.0]),
-                material: MaterialU::new(m),
-                mesh_id: it.mesh.id,
-                cast_shadow: it.cast_shadow,
-                double_sided: m.double_sided,
-                textures: [t0, t1, t2, t3],
-                samplers: [s0, s1, s2, s3],
-            });
+            let (d, t) = self.prepare_one(it.mesh, it.material, &it.model, &it.normal, it.cast_shadow)?;
+            draws.push(d);
+            triangles += t;
         }
         Ok((draws, triangles))
+    }
+
+    /// The water surfaces of the frame (the forward list's materials with
+    /// `WaterSettings`), front to back.
+    fn prepare_water(&mut self, frame: &RenderFrame<'_>) -> Result<Vec<PreparedDraw>, GfxError> {
+        let mut draws = Vec::new();
+        for it in &frame.forward {
+            if it.material.water.is_none() {
+                continue;
+            }
+            let (d, _) = self.prepare_one(it.mesh, it.material, &it.model, &it.normal, false)?;
+            draws.push(d);
+        }
+        Ok(draws)
     }
 }
 
@@ -795,6 +852,7 @@ impl Backend for MetalBackend {
         self.ensure_shadow_maps(shadow_res)?;
         let frame_u = FrameU::new(frame, shadow_res);
         let (draws, triangles) = self.prepare_draws(frame)?;
+        let water = self.prepare_water(frame)?;
         self.flush_mips()?;
 
         // Upload the light lists, the tile grid capacity and the particle buffer.
@@ -1000,6 +1058,97 @@ impl Backend for MetalBackend {
         })?;
         passes += 1;
 
+        // 6b. Water: the lit frame and the opaque depth are copied, and each water
+        // surface is drawn over the frame from them (seen through, with its sheen
+        // and glints), writing the surface's depth and clearing the pixel's reflection.
+        if !water.is_empty() {
+            if let Some(bl) = cb.blitCommandEncoder() {
+                unsafe {
+                    bl.copyFromTexture_sourceSlice_sourceLevel_sourceOrigin_sourceSize_toTexture_destinationSlice_destinationLevel_destinationOrigin(
+                        &p.hdr,
+                        0,
+                        0,
+                        MTLOrigin { x: 0, y: 0, z: 0 },
+                        MTLSize { width: frame.width as usize, height: frame.height as usize, depth: 1 },
+                        &p.hdr_copy,
+                        0,
+                        0,
+                        MTLOrigin { x: 0, y: 0, z: 0 },
+                    );
+                    bl.copyFromTexture_sourceSlice_sourceLevel_sourceOrigin_sourceSize_toTexture_destinationSlice_destinationLevel_destinationOrigin(
+                        &p.depth,
+                        0,
+                        0,
+                        MTLOrigin { x: 0, y: 0, z: 0 },
+                        MTLSize { width: frame.width as usize, height: frame.height as usize, depth: 1 },
+                        &p.depth_copy,
+                        0,
+                        0,
+                        MTLOrigin { x: 0, y: 0, z: 0 },
+                    );
+                }
+                bl.endEncoding();
+            }
+            let rp = MTLRenderPassDescriptor::new();
+            unsafe {
+                let ca0 = rp.colorAttachments().objectAtIndexedSubscript(0);
+                ca0.setTexture(Some(&*p.hdr));
+                ca0.setLoadAction(MTLLoadAction::Load);
+                ca0.setStoreAction(MTLStoreAction::Store);
+                let ca1 = rp.colorAttachments().objectAtIndexedSubscript(1);
+                ca1.setTexture(Some(&*p.ssr));
+                ca1.setLoadAction(MTLLoadAction::Load);
+                ca1.setStoreAction(MTLStoreAction::Store);
+                let da = rp.depthAttachment();
+                da.setTexture(Some(&*p.depth));
+                da.setLoadAction(MTLLoadAction::Load);
+                da.setStoreAction(MTLStoreAction::Store);
+            }
+            let enc = cb.renderCommandEncoderWithDescriptor(&rp).ok_or_else(|| GfxError::Backend("water encoder".into()))?;
+            enc.setRenderPipelineState(&self.pipes.water);
+            enc.setDepthStencilState(Some(&self.depth_rw));
+            enc.setFrontFacingWinding(MTLWinding::CounterClockwise);
+            unsafe {
+                enc.setVertexBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 2);
+                enc.setFragmentBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 0);
+                enc.setFragmentBuffer_offset_atIndex(Some(&self.lights_buf), 0, 2);
+                enc.setFragmentBuffer_offset_atIndex(Some(&self.grid_buf), 0, 3);
+                enc.setFragmentBuffer_offset_atIndex(Some(&self.suns_buf), 0, 4);
+                enc.setFragmentTexture_atIndex(Some(&*p.hdr_copy), 2);
+                enc.setFragmentTexture_atIndex(Some(&*p.depth_copy), 3);
+                for i in 0..4 {
+                    enc.setFragmentTexture_atIndex(Some(&*self.shadow_maps[i]), 4 + i);
+                }
+                enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 3);
+                enc.setFragmentSamplerState_atIndex(Some(&*self.shadow_cmp), 2);
+            }
+            for d in &water {
+                let m = &self.meshes[&d.mesh_id];
+                enc.setCullMode(if d.double_sided { MTLCullMode::None } else { MTLCullMode::Back });
+                unsafe {
+                    enc.setVertexBuffer_offset_atIndex(Some(&m.verts), 0, 0);
+                    enc.setVertexBytes_length_atIndex(bytes_ptr(&d.object), OBJECT_U_SIZE, 1);
+                    enc.setFragmentBytes_length_atIndex(bytes_ptr(&d.material), MATERIAL_U_SIZE, 1);
+                    enc.setFragmentTexture_atIndex(Some(&*d.textures[0]), 0);
+                    enc.setFragmentTexture_atIndex(Some(&*d.textures[1]), 1);
+                    // each map with its own sampler: the web repeats, the scene copy clamps
+                    enc.setFragmentSamplerState_atIndex(Some(&*d.samplers[0]), 0);
+                    enc.setFragmentSamplerState_atIndex(Some(&*d.samplers[1]), 1);
+                }
+                unsafe {
+                    enc.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset(
+                        MTLPrimitiveType::Triangle,
+                        m.index_count,
+                        MTLIndexType::UInt32,
+                        &m.indices,
+                        0,
+                    );
+                }
+            }
+            enc.endEncoding();
+            passes += 2;
+        }
+
         // 7. Particles: stateless compute, then additive billboards into the HDR buffer.
         if total_particles > 0 {
             let mut base = 0u32;
@@ -1095,7 +1244,7 @@ impl Backend for MetalBackend {
         Ok(FrameStats {
             frame_ms: started.elapsed().as_secs_f64() * 1000.0,
             gpu_ms,
-            draw_calls: draws.len() as u32,
+            draw_calls: (draws.len() + water.len()) as u32,
             triangles,
             points: 0,
             lines: 0,

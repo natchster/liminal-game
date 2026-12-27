@@ -36,3 +36,18 @@ after the first*), not yet a milestone.
 | [`queue/cutscenes.md`](queue/cutscenes.md) | C0–C8, the cutscenes (`CUTSCENES.md`) |
 | [`queue/asides.md`](queue/asides.md) | A1–A10, your asides (`VOICES.md`) |
 | [`queue/concurrency.md`](queue/concurrency.md) | C1–C7, several sessions at once (`CONCURRENCY.md`) |
+
+The engine's water and light (`STYLE.md`, *The photograph test at eight*),
+gathered on 2026-12-27: what the vision pass still asks of the Poolrooms is
+the engine's — water seen through, caustics on the bottom, a shadow's edge,
+a broken repeat, bounced colour — built into both pipelines on the set as
+the test bed, then the game's water on them. Each step is its own commit; the
+gate is the same judge at eight of ten.
+
+| # | Milestone |
+|---|---|
+| R15 | Water seen through: screen-space refraction, absorption by thickness, caustics on the bottom, in both pipelines (`STYLE.md`) |
+| R16 | Hard light: a shadow's softness per frame; bounced colour as placed lights (`STYLE.md`) |
+| R17 | The detail map: a second base-colour map at another scale, breaking a repeat (`STYLE.md`) |
+| R18 | The photograph test at eight: the Poolrooms judged, what it still names recorded (`STYLE.md`) |
+| R19 | Into the game: the pool's water and the tanks' on the new water; the goldens re-accepted (`STYLE.md`) |

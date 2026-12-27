@@ -108,7 +108,7 @@ Poolrooms below is the first set built on it.
 ## The Poolrooms
 
 `poolrooms` is a set made by the `make-set` skill
-(`.claude/skills/make-set/SKILL.md`): a public bath's main hall, left to
+(`.agents/skills/make-set/SKILL.md`): a public bath's main hall, left to
 itself — white glazed tile to the ceiling in a grid of fifteen centimetres,
 a basin of turquoise water sunk into the deck with a wide stair of three
 treads into it at one end and a steel ladder at the other, square columns in
@@ -197,6 +197,18 @@ water, a pale chalky band just above it, matte, desaturated: a tide mark").
 What is still open: the basin walls stand in shade, so their waterline shows
 only where the sun reaches; the chalky band's contrast against aqua tile is
 mild under ambient light; the caustic web repeats over 4.8 m.
+
+**The water seen through** (2026-12-27, `plan/STYLE.md` R15): the engine grew
+a water pass (`Material::water`, `WaterSettings`: index of refraction,
+absorption per metre, the scattered colour, a caustic map) and the set's
+water is on it — its painted bottom and webs are gone; the basin behind the
+surface is taken from a copy of the lit frame where the bent ray meets the
+bottom's plane, absorbed along the path (the deep end darker because the ray
+is longer), with the web thrown on the bottom and the columns mirrored in the
+surface. The look asked for two changes in the set's light: a wide,
+shadowless sky light through each skylight (the basin was dark under the
+narrow suns, and the water showed only its own colour) and the hemisphere
+ambient at 0.26. The vision pass on the water alone: 3 before, 6 after.
 
 **The photograph test.** The vision pass, asked to judge the stills as a
 photograph of a real abandoned bath on a scale of ten, gives the wide shot a

@@ -402,6 +402,49 @@ pub struct Material {
     pub polygon_offset: Option<[f32; 2]>,
     /// The window portal this material is seen through (16 floats, see legacy PortalU).
     pub portal: Option<[f32; 16]>,
+    /// Water: a surface seen through, drawn in the water pass (`WaterSettings`).
+    pub water: Option<WaterSettings>,
+}
+
+/// A body of water as the water pass draws it: the scene behind the surface
+/// is taken from a copy of the lit frame at the place a ray bent by the
+/// surface reaches (screen-space refraction, the bottom's plane taken from
+/// the depth behind), absorbed along the way by its thickness, with the
+/// caustic web thrown on the bottom there; the surface keeps a Fresnel sheen
+/// of what is in front of it and the lamps' glints on its ripples.
+#[derive(Clone, Debug)]
+pub struct WaterSettings {
+    /// Index of refraction (water 1.33): how far the ray bends into it.
+    pub ior: f32,
+    /// Absorption per metre along the ray, linear RGB: red dies first
+    /// (a clear pool: about [0.55, 0.08, 0.12]; a murky one [1.6, 0.35, 0.5]).
+    pub absorption: [f32; 3],
+    /// The water's own colour as light scatters in it, linear RGB, and how
+    /// much of it fills what the path absorbed (0 .. 1).
+    pub scatter: [f32; 3],
+    pub scatter_amount: f32,
+    /// The web of focused light thrown on the bottom (a greyscale map whose
+    /// mid grey leaves the bottom as it is), its world repeat in metres and
+    /// its strength.
+    pub caustic: Option<Arc<Texture>>,
+    pub caustic_repeat: f32,
+    pub caustic_strength: f32,
+}
+
+impl WaterSettings {
+    /// A clear pool: water's bend, red gone in two thirds of a metre, a
+    /// turquoise body, no caustics.
+    pub fn pool() -> WaterSettings {
+        WaterSettings {
+            ior: 1.33,
+            absorption: [0.55, 0.08, 0.12],
+            scatter: [0.06, 0.40, 0.40],
+            scatter_amount: 0.35,
+            caustic: None,
+            caustic_repeat: 4.8,
+            caustic_strength: 2.2,
+        }
+    }
 }
 
 impl Material {
@@ -457,7 +500,16 @@ impl Material {
             primitive: Primitive::Triangles,
             polygon_offset: None,
             portal: None,
+            water: None,
         }
+    }
+
+    /// Water: drawn in the water pass, seen through. The normal map is its
+    /// ripples (the base colour map is not read).
+    pub fn water(mut self, settings: WaterSettings) -> Self {
+        self.transparent = true;
+        self.water = Some(settings);
+        self
     }
 
     pub fn base_color(mut self, linear: [f32; 3]) -> Self {

@@ -220,7 +220,7 @@ fn tiles(opts: &Options) -> Result<(), String> {
         }
         bases.push(ImageRgba { width: surf.base.width, height: surf.base.height, data: surf.base.data.clone() });
     }
-    let web = caustics(&maps[6].1, 0, seed);
+    let web = caustics(0, seed);
     let path = dir.join("water_web_0.png");
     write_rgba(&path.to_string_lossy(), web.width, web.height, &web.data).map_err(|e| format!("write {}: {e}", path.display()))?;
     bases.push(ImageRgba { width: web.width, height: web.height, data: web.data.clone() });

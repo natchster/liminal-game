@@ -52,7 +52,11 @@ fn vnoise(x: f64, y: f64, cell: f64, seed: u64) -> f64 {
 }
 
 fn texture(data: Vec<u8>, srgb: bool, w: usize, h: usize) -> Arc<Texture> {
-    Arc::new(Texture::rgba8(w as u32, h as u32, data, srgb).repeat().with_mipmaps())
+    let mut t = Texture::rgba8(w as u32, h as u32, data, srgb);
+    t.address = engine::gfx::scene::TextureAddress::Repeat;
+    t.mipmaps = true;
+    t.anisotropy = 8;
+    Arc::new(t)
 }
 
 #[derive(Clone, Copy)]
@@ -320,13 +324,14 @@ pub fn water_body(seed: u64) -> Surface {
             }
             base[i + 3] = 255;
             let (u, v) = (x as f64 / WN as f64, y as f64 / WN as f64);
-            let ripple = (TAU * (6.0 * u + 2.0 * v) + 0.3).dsin()
-                + 0.6 * (TAU * (u - 7.0 * v) + 1.1).dsin()
-                + 0.35 * (TAU * (9.0 * u + 4.0 * v) + 2.0).dsin();
+            // ripples a third of a metre across: what a bath's still water carries
+            let ripple = (TAU * (13.0 * u + 4.0 * v) + 0.3).dsin()
+                + 0.6 * (TAU * (3.0 * u - 15.0 * v) + 1.1).dsin()
+                + 0.35 * (TAU * (17.0 * u + 7.0 * v) + 2.0).dsin();
             height[y * WN + x] = ((ripple * 0.5 + 0.5) * 255.0) as f32;
         }
     }
-    let normal = normal_from_height(&height, WN, WN, 8.0);
+    let normal = normal_from_height(&height, WN, WN, 5.0);
     let orm: Vec<u8> = (0..WN * WN).flat_map(|_| [255u8, 41, 0, 255]).collect();
     Surface {
         base: texture(base, true, WN, WN),
@@ -338,18 +343,22 @@ pub fn water_body(seed: u64) -> Surface {
     }
 }
 
-/// A web of focused light on the bottom, one of `CAUSTIC_PHASE` moments of
-/// its slow motion: the edges of a jittered lattice of cells (where two
+/// A web of focused light, one of `CAUSTIC_PHASE` moments of its slow
+/// motion, on mid grey: the edges of a jittered lattice of cells (where two
 /// wavefronts cross, the light gathers), three scales of it with lines of
-/// varying width, the lattice warped by a slow swell, drifting.
-pub fn caustics(body: &Surface, phase: usize, seed: u64) -> Arc<Texture> {
-    let mut out = body.base.data.clone();
+/// varying width, the lattice warped by a slow swell, drifting. The water pass
+/// throws it on the bottom at the place the bent ray reaches.
+pub fn caustics(phase: usize, seed: u64) -> Arc<Texture> {
+    let mut out = vec![128u8; WN * WN * 4];
+    for i in (3..out.len()).step_by(4) {
+        out[i] = 255;
+    }
     let t = phase as f64 / CAUSTIC_PHASE as f64;
     let drift = (t * TAU).dsin() * 9.0;
     for y in 0..WN {
         for x in 0..WN {
             let mut web = 0.0f64;
-            for (cell, weight, speed) in [(96.0, 1.0, 1.0), (52.0, 0.6, 1.5), (29.0, 0.3, 2.2)] {
+            for (cell, weight, speed) in [(60.0, 1.0, 1.0), (34.0, 0.6, 1.5), (20.0, 0.3, 2.2)] {
                 let (gx, gy) = ((x as f64 + drift * speed) / cell, (y as f64 - drift * 0.6 * speed) / cell);
                 // the lattice warped by a slow swell, so the cells are not one size everywhere
                 let (gx, gy) = (
@@ -373,14 +382,15 @@ pub fn caustics(body: &Surface, phase: usize, seed: u64) -> Arc<Texture> {
                         }
                     }
                 }
-                let width = 0.22 + 0.3 * hash((x0 / 3.0) as u64, (y0 / 3.0) as u64, seed ^ 0x77);
-                web += (1.0 - ((f2 - f1) / width).clamp(0.0, 1.0)).dpowi(4) * weight;
+                let width = 0.3 + 0.15 * hash((x0 / 3.0) as u64, (y0 / 3.0) as u64, seed ^ 0x77);
+                web += (1.0 - ((f2 - f1) / width).clamp(0.0, 1.0)).dpowi(6) * weight;
             }
             let i = (y * WN + x) * 4;
-            let w = (web * 0.7).clamp(0.0, 1.0);
-            for c in 0..3 {
-                out[i + c] = (out[i + c] as f64 + (236.0 - out[i + c] as f64) * w) as u8;
-            }
+            // a neutral web: mid grey leaves the bottom as it is, the lines brighten it
+            let v = (128.0 + 127.0 * (web * 0.7).clamp(0.0, 1.0)) as u8;
+            out[i] = v;
+            out[i + 1] = v;
+            out[i + 2] = v;
         }
     }
     texture(out, true, WN, WN)
