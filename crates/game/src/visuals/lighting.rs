@@ -10,6 +10,11 @@ use crate::base::tables::*;
 use crate::prelude::*;
 use engine::math::srgb_to_linear;
 
+/// The salts of the two cosmetic per-frame streams (`rng::frame_stream`):
+/// the lamps' flicker and the dust.
+const FLICKER_SALT: u64 = 0x464C_4B52;
+const DUST_SALT: u64 = 0x4455_5354;
+
 pub const AMB_DARK: f64 = 0.11;
 pub const AMB_LIT: f64 = 0.62;
 pub const HEMI_DARK: f64 = 0.17;
@@ -716,6 +721,9 @@ impl Game {
     }
 
     pub fn update_lights(&mut self, dt: f64, _t: f64) {
+        // the lamps' flicker draws from a stream of the frame's own: a draw
+        // another subsystem adds or drops moves no lamp (`rng::frame_stream`)
+        let _flicker = crate::base::rng::frame_stream(self.frame_key(), self.clock_ticks, FLICKER_SALT);
         self.update_ambience();
         if self.panels_off_sig() != self.light_map_off {
             self.build_light_map();
@@ -1019,6 +1027,8 @@ impl Game {
 
     /// Motes, the player's glow tint and reach, sparkles
     pub fn update_dust(&mut self, dt: f64) {
+        // the dust's draws from a stream of the frame's own (`rng::frame_stream`)
+        let _dust = crate::base::rng::frame_stream(self.frame_key(), self.clock_ticks, DUST_SALT);
         let fl = self.player.flashlight_on;
         let b_scale = self.beam_battery_scale(0.4);
         // a mote is a glint of dust a few millimetres across at most, seen

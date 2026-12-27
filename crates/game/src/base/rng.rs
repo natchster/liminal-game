@@ -53,6 +53,8 @@ impl Xorshift {
 enum Stream {
     Level(Mulberry32),
     Own(Mulberry32),
+    /// a cosmetic per-frame stream (`frame_stream`): its value from the frame, the native generator moved once a draw
+    Frame(Mulberry32),
     Native,
 }
 
@@ -89,6 +91,15 @@ pub fn rnd() -> f64 {
                 m.next()
             }
             Some(Stream::Own(m)) => m.next(),
+            // a frame stream's draw takes its value from the frame and moves
+            // the native generator once, as the draw it replaced did: everything
+            // after it (a sound's noise, a creature's choice, a replay from an
+            // anchor recorded before) finds the native stream where it stood
+            Some(Stream::Frame(m)) => {
+                r.native_count += 1;
+                r.native.next();
+                m.next()
+            }
             _ => {
                 r.native_count += 1;
                 r.native.next()
@@ -121,7 +132,27 @@ pub fn native_rnd() -> f64 {
     })
 }
 
-struct Pop;
+/// A stream of the frame's own, on the stack until dropped: the cosmetic
+/// per-frame draws (the dust, the lamps' flicker) run inside one, keyed by the
+/// floor (`key`: the run's seed and the level), the game's clock (`ticks`) and
+/// a `salt` of their own, so a draw another subsystem adds or drops moves none
+/// of their frames, and a replay finds the same stream at the same frame (both
+/// are what an anchor keeps: `docs/plan/CONCURRENCY.md`, C4). Each of its
+/// draws moves the native generator once, as the draw it replaced did, so no
+/// sound's noise, creature's choice or recorded measurement shifts for it: the
+/// frame's streams change what they draw, not where the others stand. A
+/// painter that must not shift others' draws and is not of a frame keeps to
+/// `with_own_stream`.
+pub fn frame_stream(key: u64, ticks: u64, salt: u64) -> Pop {
+    let mut h = key ^ ticks.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ salt.wrapping_mul(0xD1B5_4A32_D192_ED03);
+    h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h = (h ^ (h >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    h ^= h >> 31;
+    RNG.with(|r| r.borrow_mut().stack.push(Stream::Frame(Mulberry32::new(h as u32))));
+    Pop
+}
+
+pub struct Pop;
 impl Drop for Pop {
     fn drop(&mut self) {
         RNG.with(|r| {

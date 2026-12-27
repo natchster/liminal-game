@@ -18,6 +18,7 @@ use game::world::assembly::Stage;
 use std::collections::BTreeSet;
 
 mod building;
+mod steps_and_glass;
 mod way_in;
 
 const SR: f64 = 48000.0;
@@ -79,6 +80,29 @@ fn play(r: &mut Run, secs: f64, mut each: impl FnMut(&mut Game)) {
 fn hold_creatures(g: &mut Game) {
     for e in g.entities.iter_mut() {
         e.freeze = 1e9;
+    }
+}
+/// The director's drone and the breath held out while a sound is measured
+/// against its room's bed: the bed is the room's own, not the tension's (the
+/// director draws per frame, so its drone moved the bed from stream to stream).
+fn hold_director(g: &mut Game) {
+    g.director.tension = 0.0;
+}
+/// The ambience's one-shots held off while a sound is measured against a bed
+/// (the lamps' hum, the room tone): every cadence's timer set far ahead, each
+/// frame, so no event of the ambience lands in the window; the beds stay.
+fn quiet_ambience(g: &mut Game) {
+    for c in game::audio::ambient::CADENCES {
+        *(c.timer)(g) = 1e9;
+    }
+}
+/// The lamps steady while a sound is measured against its room's bed: a
+/// sputtering tube is an event of the bed's own, not the bed, and its dip
+/// flatters whatever is measured over it (the steps once passed over a
+/// dipped hum).
+fn steady_lamps(g: &mut Game) {
+    for p in g.panels.iter_mut() {
+        p.flicker = 0.0;
     }
 }
 /// Loudness of each 50 ms window (RMS of the mono mix)
@@ -1925,47 +1949,6 @@ fn the_hound_is_heard() {
 /// under its weight, wet skin squeaking on the pane, the long groan of the
 /// glass bowing in; and its wet raincoat rustling. Each stands over the
 /// room's bed where it falls.
-#[test]
-fn the_one_behind_the_glass_is_heard_as_glass() {
-    let mut r = start(4242, 7);
-    hold_creatures(&mut r.g);
-    // behind a window of this floor (forced where the floor's coin said no),
-    // you before it
-    let ei = game::entities::glass::showcase(&mut r.g, 3.0).expect("no window on 4242's level 7");
-    play(&mut r, 3.0, |_| {});
-    let mut marks = vec![];
-    let mut heard = vec![];
-    for (what, secs) in [("tick", 1.0), ("creak", 2.0), ("squeak", 2.0), ("groan", 3.5), ("rustle", 2.0)] {
-        let from = r.pcm.len() / 2;
-        marks.push(from as f64 / SR);
-        game::entities::glass::call(&mut r.g, ei, what);
-        play(&mut r, secs, |_| {});
-        heard.push((what, from, r.pcm.len() / 2));
-    }
-    save("glass_4242_L7", &r.pcm, &marks);
-    // each in its own band, its loudest 50 ms against the room's median there
-    let quiet = (marks[0] / 0.05) as usize;
-    let mut ups = vec![];
-    for (what, from, to) in heard {
-        let (lo, hi) = match what {
-            "tick" => (900.0, 3200.0),
-            "creak" => (150.0, 600.0),
-            "squeak" => (3000.0, 4400.0),
-            "rustle" => (600.0, 2000.0),
-            _ => (60.0, 8000.0),
-        };
-        let w = windows_band(&r.pcm, lo, hi);
-        let bed = median(&w[20..quiet]);
-        let peak = w[from / WIN..(to / WIN).min(w.len())].iter().copied().fold(0.0, f64::max);
-        let up = db(peak / bed);
-        println!("glass: {what} {up:+.1} dB over the room at {lo:.0}-{hi:.0} Hz");
-        ups.push((what, up));
-    }
-    for (what, up) in ups {
-        assert!(up > 6.0, "its {what} is not heard over the room (6 dB)");
-    }
-}
-
 /// The one in the corner hums, low, its back to you 7 m ahead: in its band
 /// the hum stands 3 dB over the room, against the same room once it has
 /// stopped, so its stopping is heard. (That it stops when it is about to
@@ -2167,54 +2150,6 @@ fn the_way_in_is_your_voice_over_the_hum_and_the_cars() {
 /// at a walk, each to its own WAV for a person to hear: a step stands out of
 /// its floor's bed, and the grating's is brighter than concrete's (its ring,
 /// 1-3 kHz, over the bed's) and no louder than 4 dB over it
-#[test]
-fn steps_sound_their_floor() {
-    let mut peaks = vec![];
-    let mut rings = vec![];
-    for surf in ["concrete", "grating", "carpet", "tile"] {
-        seed_native(0x57E9);
-        let mut r = start(4242, 7);
-        // (quiet first, the bed alone)
-        play(&mut r, 1.0, hold_creatures);
-        let from = r.pcm.len() / 2;
-        let mut k = 0;
-        play(&mut r, 4.0, |g| {
-            hold_creatures(g);
-            k += 1;
-            if k % 30 == 0
-                && let Some(s) = g.soundscape()
-            {
-                s.footstep(surf, 0.62, None);
-            }
-        });
-        // (at each step: the windows it falls in, the median over the steps,
-        // so an event of the bed's own is not taken for one)
-        let at_steps = |w: &[f64]| -> f64 {
-            let mut v: Vec<f64> = (1..=7)
-                .map(|i| {
-                    let k = (i as f64 * 0.5 / 0.05).round() as usize;
-                    w[k.saturating_sub(1)..(k + 2).min(w.len())].iter().copied().fold(0.0, f64::max)
-                })
-                .collect();
-            v.sort_by(|a, b| a.total_cmp(b));
-            v[v.len() / 2]
-        };
-        let bed = median(&windows(&r.pcm[..from * 2]));
-        let peak = at_steps(&windows(&r.pcm[from * 2..]));
-        let ring = at_steps(&windows_band(&r.pcm[from * 2..], 1000.0, 3000.0)) / median(&windows_band(&r.pcm[..from * 2], 1000.0, 3000.0));
-        println!("{surf}: bed {:.1} dB, a step {:.1} dB, its 1-3 kHz over the bed's {:.1} dB", db(bed), db(peak), db(ring));
-        save(&format!("steps_{surf}"), &r.pcm, &[1.0]);
-        // (a carpet's step is soft: 3.5 dB over the bed and more)
-        assert!(peak > bed * 1.5, "{surf}: a step is not heard over its floor's bed");
-        peaks.push((surf, peak));
-        rings.push((surf, ring));
-    }
-    let of = |v: &[(&str, f64)], k: &str| v.iter().find(|(s, _)| *s == k).map_or(0.0, |x| x.1);
-    assert!(of(&rings, "grating") > of(&rings, "concrete"), "the grating rings no brighter than concrete");
-    // (4 dB: 1.585 times)
-    assert!(of(&peaks, "grating") < of(&peaks, "concrete") * 1.585, "the grating's step is too loud");
-}
-
 /// Under a lamp of each kind its own hum (FACILITY F13), to a WAV each for a
 /// person to hear: a tube's ballast with its buzz; a mercury high-bay's
 /// heavier and lower (more of its weight under 300 Hz against its buzz,

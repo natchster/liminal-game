@@ -1493,6 +1493,12 @@ impl Game {
 
     // ------------------------------------------------------------ platform services
     /// Real-time clock (ms)
+    /// What the cosmetic per-frame streams are keyed by (`rng::frame_stream`):
+    /// the run's seed and the level, both what an anchor keeps.
+    pub fn frame_key(&self) -> u64 {
+        self.run_seed as u64 | ((self.level_num as u64) << 32)
+    }
+
     pub fn clock_ms(&self) -> f64 {
         self.now_ms
     }

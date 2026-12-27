@@ -169,7 +169,13 @@ cargo test --release -p backrooms --test loudness -- --ignored rerecord   # afte
    the same on every Mac); clippy refuses std's `sin` and kin, which differ. A new
    random draw in a placer shifts every later placer: re-record and say so.
    Likewise a native draw added or removed at a level's start shifts every
-   frame after it (flicker, dust, animation, every golden): reuse an existing draw.
+   frame after it (animation, the creatures' choices, every golden that
+   plays): reuse an existing draw. The two cosmetic streams that moved every
+   frame, the dust and the lamps' flicker, draw from streams keyed by the
+   frame instead (`rng::frame_stream`: the run's seed, the level, the clock,
+   a salt), so no other subsystem's draw moves them, and each of their draws
+   moves the native generator once as before, so nothing else shifts for
+   them; a new cosmetic stream of that kind does the same.
 2. **Light and sound belong to places.** Never tie ambient light, fog or
    ambience to the player's position, and no lamp cones; light comes from the
    light map, and sounds come from props or fixed anchors (`play_from`).

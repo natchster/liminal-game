@@ -174,6 +174,14 @@ Levels must be a pure function of `(run_seed, level)`:
   much a prop is worn by use is its meshes' own (`Node::use_wear`), and a
   material settled once (`look_settled`) is settled from itself alone;
   `tests/prop_wear.rs` builds levels fresh and after the level before.
+* A cosmetic per-frame stream that must not move for another subsystem's
+  draw draws from a stream keyed by the frame: `rng::frame_stream(key, ticks,
+  salt)` (`key` = `Game::frame_key()`, the run's seed and the level; `ticks`
+  = the game's clock; both what an anchor keeps, so a replay finds the same
+  stream at the same frame). The dust and the lamps' flicker do (a probe draw
+  added in the lights moved 58 goldens before, 3 after: the creatures' and
+  the Loop's own draws, which an entities change should move). A stream that
+  decides anything a creature or the director does stays on the native one.
 * Code that runs per frame must draw from the native stream:
   `with_native(|| …)` or `native_rnd()`. What is made once and cached,
   whenever it is first needed, draws from a stream of its own
