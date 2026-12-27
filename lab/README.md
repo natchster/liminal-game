@@ -275,6 +275,27 @@ on top") — R28. The skill carries the rules: fluids always moving and
 interactive, nothing drawn on them, a wave material only on a wave mesh,
 wanderers in clear water, the rectangles' triage.
 
+**Metals, debris, and the waterline that repeated** (2026-12-27, last). The
+metals were flat colour with per-pixel roughness noise — "speckled plastic",
+and a moiré on the door leaf from an orange peel of two sinusoids. Now:
+brushed with correlated streaks, chrome smudged broadly and 0.05 rough,
+galvanized in 6 cm cells, enamel on steel glossed; the rails 4 cm through;
+the rust a growth from the seed with drips and a damp halo, different one
+from another; the drain brushed with grit in its slots; the probe read back
+at 7 so a chrome tube mirrors the room. Judged on four crops: the sockets
+and rails 8 ("the best metal read of the four: the rails mirror the room;
+the rust has direction and history"), the ladder and the door 7 ("the leaf
+clean enamel, no moiré"), the drain 6 — from 5, 5, 4, 3. The waterline
+repeated because a 1.2 m map covered a 5.8 m shaft (the line stacked above
+the water), its origin was wrong on the stairs (under the water), and the
+basin floor's map carried a line (a stripe across the floor): a map as tall
+as its surface, the origin where its v is zero, a taller shaft clamping the
+map upward, the floor plain — verified by a vertical profile of the shaft
+(one dark band at the water, none a map's height above). The floor behind
+the arch still glitched: the still sheet took the planar mirror of the plane
+25 cm below it; the mirror is gated by the surface's height and judged
+clean. The rules are the skill's.
+
 **The photograph test.** The vision pass, asked to judge the stills as a
 photograph of a real abandoned bath on a scale of ten, gives the wide shot a
 5 after this sitting (a 4 before the camera was lowered to 1.15 m so the

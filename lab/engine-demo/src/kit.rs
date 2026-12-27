@@ -96,7 +96,12 @@ pub enum Kind {
     Chrome,
     Brushed,
     Enamel,
+    /// enamel on steel, glossed: a door leaf that returns the room at grazing angles
+    EnamelGloss,
     Galvanized,
+    /// Steel gone to rust: matte, pitted, its colour the base under a mottling
+    /// toward orange and brown, a third of it still metal
+    RustedSteel,
     Rubber,
     Foam,
     Plastic,
@@ -133,10 +138,12 @@ pub fn paint_kind(name: &'static str, srgb: [u8; 3], kind: Kind, seed: u64) -> A
     const N: usize = 256;
     let mut r = Rng::new(seed ^ 0x9a17);
     let (rough0, metallic, bump) = match kind {
-        Kind::Chrome => (0.07, 1.0, 0.25),
-        Kind::Brushed => (0.18, 1.0, 0.8),
+        Kind::Chrome => (0.05, 1.0, 0.25),
+        Kind::Brushed => (0.14, 1.0, 0.8),
         Kind::Enamel => (0.2, 0.0, 0.5),
+        Kind::EnamelGloss => (0.1, 0.0, 0.3),
         Kind::Galvanized => (0.45, 1.0, 0.4),
+        Kind::RustedSteel => (0.82, 0.35, 1.3),
         Kind::Rubber => (0.86, 0.0, 0.8),
         Kind::Foam => (0.92, 0.0, 1.4),
         Kind::Plastic => (0.18, 0.0, 0.25),
@@ -144,24 +151,30 @@ pub fn paint_kind(name: &'static str, srgb: [u8; 3], kind: Kind, seed: u64) -> A
     };
     let (mut h, mut rough, mut base) = (vec![0f64; N * N], vec![rough0 as f64; N * N], vec![0u8; N * N * 4]);
     // spangle cells for galvanized steel: a feature point a cell, each cell its own sheen
-    let cells: Vec<(f64, f64, f64)> = (0..64).map(|_| (r.f() * 8.0, r.f() * 8.0, (r.f() - 0.5) * 0.3)).collect();
+    // (cells of 8 px: a 3 cm spangle, a few hundred a square metre)
+    let cells: Vec<(f64, f64, f64)> = (0..256).map(|_| (r.f() * 16.0, r.f() * 16.0, (r.f() - 0.5) * 0.12)).collect();
     for y in 0..N {
-        let streak = (r.f() - 0.5) * 0.6;
         for x in 0..N {
             let i = y * N + x;
             let (fx, fy) = (x as f64, y as f64);
+            // the relief is correlated, never white noise per pixel: a per-pixel
+            // jitter scatters a reflection into glitter. Brushed: streaks along x,
+            // a few pixels wide and long; chrome: broad smudges
+            let streak = value_noise(0.0, fy, 1.5, seed ^ 0x61) - 0.5;
+            let smudge = value_noise(fx, fy, 40.0, seed ^ 0x62) - 0.5;
             let (dh, dr) = match kind {
-                Kind::Chrome => (streak * 0.3 + (r.f() - 0.5) * 0.08, (r.f() - 0.5) * 0.04),
-                Kind::Brushed => (streak + (r.f() - 0.5) * 0.15, (r.f() - 0.5) * 0.16),
-                Kind::Enamel | Kind::Plastic => {
-                    // orange peel: a low mound a few millimetres across
-                    ((fx * 0.21 + fy * 0.17).dsin() * 0.5 + (fx * 0.07 - fy * 0.11).dsin() * 0.5, (r.f() - 0.5) * 0.06)
+                Kind::Chrome => (smudge * 0.12 + (value_noise(fx * 3.0, fy * 3.0, 9.0, seed ^ 0x63) - 0.5) * 0.04, smudge * 0.03),
+                Kind::Brushed => (streak * 0.5 + (value_noise(fx * 0.5, fy * 6.0, 2.0, seed ^ 0x64) - 0.5) * 0.1, streak * 0.12),
+                Kind::Enamel | Kind::EnamelGloss | Kind::Plastic => {
+                    // orange peel: low mounds a centimetre across, placed by noise (two
+                    // sinusoids across a leaf made a moiré no photograph holds)
+                    ((value_noise(fx, fy, 2.2, seed ^ 0x65) - 0.5) * 0.35 + (r.f() - 0.5) * 0.02, (r.f() - 0.5) * 0.03)
                 }
                 Kind::Galvanized => {
                     let (mut best, mut d1, mut d2) = (0usize, 1e9f64, 1e9f64);
                     for (k, c) in cells.iter().enumerate() {
-                        let dx = (fx / 32.0 - c.0).abs().min(8.0 - (fx / 32.0 - c.0).abs());
-                        let dy = (fy / 32.0 - c.1).abs().min(8.0 - (fy / 32.0 - c.1).abs());
+                        let dx = (fx / 16.0 - c.0).abs().min(16.0 - (fx / 16.0 - c.0).abs());
+                        let dy = (fy / 16.0 - c.1).abs().min(16.0 - (fy / 16.0 - c.1).abs());
                         let d = (dx * dx + dy * dy).sqrt();
                         if d < d1 {
                             d2 = d1;
@@ -171,7 +184,12 @@ pub fn paint_kind(name: &'static str, srgb: [u8; 3], kind: Kind, seed: u64) -> A
                             d2 = d;
                         }
                     }
-                    (-d2 + d1 + cells[best].2 * 0.2, cells[best].2 + if d2 - d1 < 0.08 { 0.2 } else { 0.0 })
+                    ((-d2 + d1) * 0.5 + cells[best].2 * 0.1, cells[best].2 * 0.3 + if d2 - d1 < 0.08 { 0.06 } else { 0.0 })
+                }
+                // rust's pitting: shallow pits a few millimetres across, more where the mottling is orange
+                Kind::RustedSteel => {
+                    let pit = if r.f() < 0.06 { -(0.6 + r.f()) } else { (r.f() - 0.5) * 0.3 };
+                    (pit, (r.f() - 0.5) * 0.1)
                 }
                 Kind::Rubber => ((r.f() - 0.5) * 0.5, (r.f() - 0.5) * 0.06),
                 Kind::Foam => {
@@ -189,7 +207,17 @@ pub fn paint_kind(name: &'static str, srgb: [u8; 3], kind: Kind, seed: u64) -> A
                 + 0.07 * (value_noise(fx, fy, 90.0, seed ^ 0x77) - 0.5)
                 + 0.04 * (value_noise(fx, fy, 23.0, seed ^ 0x78) - 0.5)) as f32;
             let mut col = [srgb[0] as f32 * mottle, srgb[1] as f32 * mottle, srgb[2] as f32 * mottle];
-            if kind == Kind::Enamel && r.f() < 0.004 {
+            if kind == Kind::RustedSteel {
+                // the rust's bloom: patches of orange and brown over the dark steel
+                let bloom = ((value_noise(fx, fy, 38.0, seed ^ 0x51) * 1.3 - 0.35).clamp(0.0, 1.0)) as f32;
+                let rust = [168.0f32, 84.0, 34.0];
+                let dark = [96.0f32, 60.0, 40.0];
+                let tone = value_noise(fx, fy, 11.0, seed ^ 0x52) as f32;
+                for k in 0..3 {
+                    col[k] = col[k] * (1.0 - bloom) + (rust[k] * tone + dark[k] * (1.0 - tone)) * bloom;
+                }
+            }
+            if (kind == Kind::Enamel || kind == Kind::EnamelGloss) && r.f() < 0.004 {
                 col = [70.0, 68.0, 66.0];
             }
             if kind == Kind::Foam && r.f() < 0.02 {
