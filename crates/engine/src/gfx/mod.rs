@@ -33,7 +33,8 @@ pub use frame::{
 pub use overlay::{OBlend, OverlayImage, OverlayOp};
 pub use scene::{
     ArchDetail, BlendMode, CullMode, Instance, InstanceBatch, InstanceBatchData, Light, LightKind, Material, MaterialPatch, Mesh,
-    MeshVertex, ParticleEffect, ParticleSystem, Primitive, Scene, ShadingModel, Texture, TextureAddress, TextureFormat, srgb8,
+    MeshVertex, ParticleEffect, ParticleSystem, Primitive, Scene, ShadingModel, Texture, TextureAddress, TextureFormat, WaterSettings,
+    srgb8,
 };
 
 use std::collections::HashMap;

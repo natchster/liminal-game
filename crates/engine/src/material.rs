@@ -89,6 +89,12 @@ pub enum Patch {
     /// radius and amount; [8] how much of the map's grey is dirt, [9..11]
     /// the dirt's colour; [12] milk, [13] its reflectance square on
     Glass,
+    /// Water seen through (`gfx::WaterSettings`): a translucent Phong surface
+    /// whose scene behind is read where a ray bent by its normal meets the
+    /// bottom's plane and absorbed along the way. `patch_uniforms`:
+    /// [0] the index of refraction, [1..4] absorption per metre (linear RGB),
+    /// [4..7] the scattered colour (linear RGB), [7] its share
+    Water,
     /// a generic hook: renderer looks it up by name
     Named(String),
 }

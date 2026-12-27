@@ -493,7 +493,11 @@ impl Game {
         // water surface: still, chlorinated, greyed by the room's light, a faint
         // glow so it reads in the dark; the Phong kind gives it the screen-space
         // reflection of the room and the lamps' glints (the legacy pass reflects
-        // translucent Phong surfaces too)
+        // translucent Phong surfaces too). Not `Patch::Water` (the legacy pass's
+        // water seen through): the basin under this plane lies below the room's
+        // floor, which is not cut for it, so what a bent ray would reach is the
+        // floor's dark patch, not the tiles; the tint plane stands for the depth
+        // until the floor is cut (`docs/plan/STYLE.md` R20)
         let water_mat = phong!({
             color: 0x527f88,
             emissive: 0x0b181c,

@@ -203,6 +203,14 @@ impl MaterialU {
                 9.0
             }
         };
+        // water seen through, in the legacy forward pass: patch[0].x flags it,
+        // patch[0].y the index of refraction, patch[1] the absorption and patch[2]
+        // the scattered colour and its share
+        if let Some(w) = &m.water {
+            u.patch[0] = [1.0, w.ior, 0.0, 0.0];
+            u.patch[1] = [w.absorption[0], w.absorption[1], w.absorption[2], w.scatter_amount];
+            u.patch[2] = [w.scatter[0], w.scatter[1], w.scatter[2], 0.0];
+        }
         u.surf = [m.wear, if m.tone_mapped { 1.0 } else { 0.0 }, m.wear_use, 0.0];
         u.flags0 = [shading, patch_id, 0.0, 0.0];
         if let Some(p) = &m.portal {

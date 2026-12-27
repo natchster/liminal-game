@@ -101,12 +101,14 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     float ds = sc.z / sc.w;
     float3 refr = refract(-V, N, 1.0 / max(m.misc.x, 1.01));
     if (dot(refr, refr) < 1e-6) refr = -V;
-    float t = refr.y < -1e-4 ? (bottom.y - S.y) / refr.y : length(bottom - S);
-    t = clamp(t, 0.0, 40.0);
-    float3 Q = S + refr * t;
+    // the bottom's plane taken for the basin's; a ray that would run far
+    // through it (a grazing view) meets a wall first, and is not bent: the
+    // scene straight behind is taken, absorbed along the straight path
+    float t = refr.y < -1e-4 ? (bottom.y - S.y) / refr.y : 1.0e4;
+    float3 Q = S + refr * min(t, 4.0);
     float4 qc = f.proj * (f.view * float4(Q, 1.0));
     float2 quv = qc.w > 0.0 ? float2(qc.x / qc.w * 0.5 + 0.5, 0.5 - qc.y / qc.w * 0.5) : suv;
-    bool bent = quv.x > 0.0 && quv.x < 1.0 && quv.y > 0.0 && quv.y < 1.0 && water_depth_at(depth_tex, quv) > ds;
+    bool bent = t <= 4.0 && quv.x > 0.0 && quv.x < 1.0 && quv.y > 0.0 && quv.y < 1.0 && water_depth_at(depth_tex, quv) > ds;
     if (!bent) {
         quv = suv;
         t = length(bottom - S);

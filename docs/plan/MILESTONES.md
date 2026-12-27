@@ -388,4 +388,4 @@ gate is the same judge at eight of ten.
 | R16 | Hard light: a shadow's softness per frame; bounced colour as placed lights (`STYLE.md`) |
 | R17 | The detail map: a second base-colour map at another scale, breaking a repeat (`STYLE.md`) |
 | R18 | The photograph test at eight: the Poolrooms judged, what it still names recorded (`STYLE.md`) |
-| R19 | Into the game: the pool's water and the tanks' on the new water; the goldens re-accepted (`STYLE.md`) |
+| R20 | The pool's basin cut for it, then its water seen through; the blind review and the goldens (`STYLE.md`) |

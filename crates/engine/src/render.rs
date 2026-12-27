@@ -403,6 +403,7 @@ impl Renderer {
         };
 
         let mut patch = gfx::MaterialPatch::None;
+        let mut gm_water: Option<gfx::WaterSettings> = None;
         let mut arch = [0.0f32; 4];
         let mut patch_params = [0.0f32; 16];
         let mut bump_gtex: Option<Arc<gfx::Texture>> = None;
@@ -450,6 +451,18 @@ impl Renderer {
                 patch_params = m.patch_uniforms.borrow().f;
                 patch = gfx::MaterialPatch::Glass;
             }
+            Patch::Water => {
+                let f = m.patch_uniforms.borrow().f;
+                gm_water = Some(gfx::WaterSettings {
+                    ior: if f[0] > 1.0 { f[0] } else { 1.33 },
+                    absorption: [f[1], f[2], f[3]],
+                    scatter: [f[4], f[5], f[6]],
+                    scatter_amount: f[7],
+                    caustic: None,
+                    caustic_repeat: 4.8,
+                    caustic_strength: 1.0,
+                });
+            }
             Patch::None | Patch::Named(_) => {}
         }
 
@@ -485,6 +498,7 @@ impl Renderer {
         gm.bump_map = bump_gtex;
         gm.patch = patch;
         gm.patch_params = patch_params;
+        gm.water = gm_water;
         gm.arch = arch;
         gm.shading = shading;
         gm.size = m.size as f32;
