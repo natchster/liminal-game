@@ -58,6 +58,7 @@ a study's, never a design's (`tests/structure.rs` fails on one).
 |---|---|
 | [`plan/MILESTONES.md`](plan/MILESTONES.md) | every milestone still open across the docs, in one queue, done one by one |
 | `plan/<TOPIC>.md` | each design topic's work: its brief and analysis, milestones and progress, what it left open (`ENTITIES.md`, `MEGASTRUCTURE.md`, `PROPS.md`, `VOICES.md`, …, `VISUAL_PLAYTEST.md`) |
+| [`plan/CONCURRENCY.md`](plan/CONCURRENCY.md) | several sessions at once: where the streams met, and the structure that keeps them apart (merge mechanics, registries one file an item, a worktree a session) |
 | [`plan/QUALITY.md`](plan/QUALITY.md) | grades, evidence and open issues per subsystem |
 | [`plan/content.json`](plan/content.json) | the content ledger: each family and the checks it must pass |
 | [`plan/TOOLING_ROADMAP.md`](plan/TOOLING_ROADMAP.md) | the quality tooling being built, and why |

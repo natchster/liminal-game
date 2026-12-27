@@ -297,6 +297,22 @@ and its evidence; after the last, a code and design review.
 | W16 | The cars modelled in the local Blender: the wells, the spoked rims, the kit's colormap, the lamp-wash - done |
 | review W | Code and design review of W8–W14 |
 
+Several sessions at once (`CONCURRENCY.md`), gathered on 2026-12-27:
+the streams (materials, the way in, the Building, the lab) met in one
+queue, one ledger, one manifest and one log, in a `Game` every stream
+extends and in one checkout's index. Each step is its own commit with the
+check green and pushed; nothing a player sees changes.
+
+| # | Milestone |
+|---|---|
+| C1 | Merge mechanics: `merge=union` for the append-only logs, an acceptance a file |
+| C2 | The registries, one file an item: the ledger, the manifest, this queue, the sweep |
+| C3 | A worktree a session with a cloned `target/`, and a commit of its own |
+| C4 | Golden sets, and the frames that play keyed by the frame |
+| C5 | `Game` stops growing |
+| C6 | Content registers where it is made |
+| C7 | The binaries rebuild on a merge |
+
 ## Done
 
 | # | Commit | Notes |

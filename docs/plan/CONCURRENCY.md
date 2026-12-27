@@ -1,0 +1,129 @@
+# Several sessions at once
+
+The plan behind the way the repository is worked on when more than one
+session builds the game at a time: `CLAUDE.md`'s *Commits*, *Hooks* and *The
+target folder*, `docs/engineering/DEVELOPMENT.md` (the conventions) and
+`docs/engineering/AGENTS.md` (the hooks). It is about the shape of the code
+and the repository, not the game's: nothing a player sees or hears changes,
+and every step is held to the same output (the placers' fingerprints, the
+reference levels, the goldens).
+
+## The brief (2026-12-27)
+
+"The game is evolving in multiple directions: new sets and assets, better
+materials, better level generation, going on with plot progression, better
+entities. Now, sessions on it often overlap. Look into most current updates
+and running sessions and propose architecture updates to make this less
+often." Then: "Plan all of them, and implement one by one, committing and
+pushing each."
+
+## The analysis (2026-12-27)
+
+Read from git and from the checkouts that morning.
+
+**The sessions.** Three worktrees beside the main checkout: `cars-w25` (the
+way in's cars, W25: `crates/jahamun/src/cars.rs` and two `car_*.bin`),
+`materials-s2` (the materials remake, its stages 1–8 landed that morning;
+idle and clean) and a stale one of the creatures session at `8846a4b1` (the
+Hound remade), clean. The main checkout held 65 uncommitted files of another
+stream (skills, xtask, world), so a session committing there plainly would
+have carried them.
+
+**The streams.** 96 commits from the 10th: the materials remake (eight
+stages), the way in (W8–W24), the Building's fourth pass (X1–X25), the gfx
+engine upgrade, the lab and `make-set`, the rooms' wear.
+
+**Where they met.** The files several streams changed in those 17 days (a
+stream is the word before the colon of its commit's subject):
+
+| File | Streams | Why they meet |
+|---|---|---|
+| `docs/plan/MILESTONES.md` | 30 | one queue for every stream; a milestone done edits it |
+| `golden/ACCEPTED.md` | 19 | one append-only log |
+| `docs/plan/WAY_IN.md`, `QUALITY.md` | 17, 16 | one scorecard every stream edits a row of |
+| `docs/plan/content.json` | 14 | one ledger: its row, and the drift's `passes` |
+| `perf/*.csv` (four) | 9–11 | append-only, a row a bench run |
+| `crates/game/assets/MANIFEST.json` | 9 | every asset pipeline writes into the one file |
+| `review/verdicts.jsonl` | 9 | append-only |
+| `base/game.rs` | 8 | `Game`: one struct of 512 fields, one literal, one reset list in `build_world`, one list in `session::anchor`, one state hash |
+| `audio/ambient/mod.rs`, `modes/tunnel.rs`, `tests/listen/main.rs`, `look.json` | 6–8 | a hub per kind of content |
+| `docs/engineering/ARCHITECTURE.md` | 5 | prose that enumerates content (its `visuals` row names every `photo::*_tex`) |
+| `golden/*.png` | — | 77 frames; the engine commits re-recorded all 77, the materials stages 1–3 re-recorded 32–65 each |
+
+And the index: a plain `git commit` in the shared checkout once carried sixty
+files of the materials remake under the Poolrooms' message (`3e30fef1`),
+undone and made again with pathspecs. The rule is a skill's note, not a
+mechanism.
+
+**The causes.**
+
+1. One file per registry or log, where every stream appends or edits a row.
+   A conflict is the common case, and nothing in git knows the files are
+   append-only (no `.gitattributes`).
+2. `Game` as the one place for state: every stream adds its fields in the
+   same four places.
+3. One hub per kind of content: `visuals/photo.rs` (a static and a function
+   per surface), `world/tables.rs` (`THEMED_ORDER`, `PLACER_THEME`),
+   `audio/ambient/mod.rs`, `backrooms/src/main.rs` (60 flags in one
+   `Options`), `assets/src/textures/build.py` and `sources.json`.
+4. Binaries regenerated whole (`prop_meshes.bin`, `bodies.bin`,
+   `car_*.bin`, the goldens): two streams that rebuild one cannot merge it.
+5. One checkout and one index, because a worktree's own `target/` is 39 GB
+   (77,000 files); and every test that walks the tree must learn to skip the
+   worktrees inside it.
+6. The per-frame stream: a draw added anywhere moves the frames after it.
+   The grain left it in issue #14; the dust, the flicker and the creatures'
+   animation phases remain, so every visual change re-records the frames
+   that play.
+
+## The plan
+
+Six principles, each held by a check once it stands:
+
+- **A file one stream writes is a file no other stream edits.** A registry
+  becomes a directory, one file an item; a log appends in files of its own;
+  the queue is one file a stream.
+- **An append-only file merges as an append** (`merge=union`), and a test
+  keeps the list of them equal to what the tools write.
+- **State lives in its module.** `Game` stops growing (a ratchet), and what
+  crosses a floor is asked of each module's state.
+- **Content registers where it is made**: a family a module, a theme its
+  placers, a tool its flags; and the docs name modules, not items.
+- **A session works in a worktree of its own**, its `target/` a clone
+  (APFS `clonefile`: 24 s for 42 GB, no space; cargo reuses it across the
+  move, its path packages hashed relative to the workspace), and a commit
+  that takes another session's files is refused.
+- **A generated file is rebuilt, never merged**: a `merge=regen` driver
+  runs the deterministic build on a conflict.
+
+Each step is its own commit with the check green, pushed, this plan's
+progress row in the same commit. Fixtures and goldens change only where a
+step means them to, re-recorded with the reason.
+
+## Milestones
+
+| # | Milestone | Gate |
+|---|---|---|
+| C1 | **Merge mechanics.** `.gitattributes` (`merge=union` for the logs the tools append to: `perf/*.csv`, `review/*.jsonl`); `golden/ACCEPTED.md` and `recorded/ACCEPTED.md` become folders, one file an acceptance, written by `--accept` and the range, the old entries split | `tests/structure.rs` asks git for each append-only file's driver; the fast check |
+| C2 | **The registries, one file an item.** `content.json` → `docs/plan/content/<kind>/<name>.json`, read as a folder by the ledger test and `drift`; `MANIFEST.json` → `crates/game/assets/manifest/`, an entry a file mirroring the asset's path, its allowlists beside; `MILESTONES.md` → `docs/plan/queue/<stream>.md`, `MILESTONES.md` their index; `QUALITY.md`'s sweep a file of its own; `ARCHITECTURE.md`'s `visuals` row names modules | the fast check (the ledger and manifest tests, `drift`, every named path) |
+| C3 | **A worktree a session, and a commit of its own.** `cargo xtask session start NAME` (the worktree under `.claude/worktrees/`, its `target/` cloned from the main checkout's, mtimes kept, without the hook's state and the scratch), `session list` (each one's state), `session end` (rebased onto `origin/main` when clean, the fast check, removed once its commits are on `origin/main`); the hook refuses a `git commit` that takes a file in another session's ledger | a worktree made by `session start` builds xtask in under a minute; the refusal, tested on ledgers of its own |
+| C4 | **Golden sets, and the frames that play.** `golden/<set>/` (building, rooms, creatures, way in, cutscenes, ui, anomalies), each with its `shots.json`, `look.json` and accept folder, `shots` running every set and `--accept` writing to its own; the cosmetic per-frame draws (dust, flicker) keyed by the floor's anchor and the frame's number | every set as it was; a probe draw added in one subsystem moves no golden of another (counted before and after); the anchors and replay tests |
+| C5 | **`Game` stops growing.** A ratchet in `tests/structure.rs` (no field added to `Game` without a reason there); the ambient timers (about a hundred) into `ambient::Timers`, reset by its `level_begins`; the rule in `DEVELOPMENT.md` | the fast check; `tests/anchors.rs`, `replay`, `loudness` unchanged |
+| C6 | **Content registers where it is made.** `visuals/photo/<family>.rs` with a `surface!` macro; `assets/src/textures/recipes/<family>.py` each with its own sources, `build.py` walking them; the placers' run order declared in their theme crates; `backrooms/src/args/<tool>.rs` | the texture build byte-identical; every fingerprint unchanged; `--help` the same options; the fast check |
+| C7 | **The binaries rebuild on a merge.** `merge=regen` for `prop_meshes.bin`, `bodies.bin`, `car_*.bin` and the compiled files (`cutscenes.json`, `lines.tsv`), the driver running the build that writes each; `session start` sets the driver in its clone | a merge of two branches that each rebuilt a bin ends in the rebuilt bytes |
+
+## Progress
+
+| # | Commit | Notes |
+|---|---|---|
+
+## Left open
+
+- `docs/design/LORE.md` (nine streams): the canon is prose two sessions may
+  both change. The `lore-keeper` reads it, and a conflict there is a
+  question to answer, not a merge to mechanise.
+- `docs/plan/<TOPIC>.md` (17 streams on `WAY_IN.md`): a topic's plan is its
+  stream's own, so two sessions on one topic still meet there. One topic a
+  session at a time is the rule; the queue files (C2) make it visible.
+- A topic's progress row names its commit as `(this commit)`; a queue per
+  stream does not change that.

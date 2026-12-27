@@ -62,6 +62,7 @@ folders, and every `docs/…` path the repository names exists.
 |---|---|
 | [`docs/plan/MILESTONES.md`](docs/plan/MILESTONES.md) | every milestone still open across the docs, in one queue, done one by one |
 | `docs/plan/<TOPIC>.md` | each design topic's work: its brief and analysis, milestones and progress, what it left open (`ENTITIES.md`, `MEGASTRUCTURE.md`, `PROPS.md`, `VOICES.md`, …, `VISUAL_PLAYTEST.md`) |
+| [`docs/plan/CONCURRENCY.md`](docs/plan/CONCURRENCY.md) | several sessions at once: where the streams met, and the structure that keeps them apart |
 | [`docs/plan/QUALITY.md`](docs/plan/QUALITY.md) | grades, evidence and open issues per subsystem |
 | [`docs/plan/content.json`](docs/plan/content.json) | the content ledger: each family and the checks it must pass |
 | [`docs/plan/TOOLING_ROADMAP.md`](docs/plan/TOOLING_ROADMAP.md) | the quality tooling being built, and why |
