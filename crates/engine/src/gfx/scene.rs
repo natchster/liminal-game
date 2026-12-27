@@ -404,6 +404,12 @@ pub struct Material {
     pub portal: Option<[f32; 16]>,
     /// Water: a surface seen through, drawn in the water pass (`WaterSettings`).
     pub water: Option<WaterSettings>,
+    /// A second base-colour map at another scale (a slow mottling of the
+    /// surface), multiplied over the albedo at `detail_strength`: it breaks a
+    /// tiled map's repeat at the metre. Drawn in the PBR G-buffer.
+    pub detail_map: Option<Arc<Texture>>,
+    pub detail_scale: f32,
+    pub detail_strength: f32,
 }
 
 /// A body of water as the water pass draws it: the scene behind the surface
@@ -501,7 +507,19 @@ impl Material {
             polygon_offset: None,
             portal: None,
             water: None,
+            detail_map: None,
+            detail_scale: 1.0,
+            detail_strength: 0.0,
         }
+    }
+
+    /// A slow mottling over the base map (a greyscale map whose mid grey
+    /// changes nothing), at `scale` times the base map's uv, by `strength`.
+    pub fn detail_map(mut self, tex: Arc<Texture>, scale: f32, strength: f32) -> Self {
+        self.detail_map = Some(tex);
+        self.detail_scale = scale;
+        self.detail_strength = strength;
+        self
     }
 
     /// Water: drawn in the water pass, seen through. The normal map is its

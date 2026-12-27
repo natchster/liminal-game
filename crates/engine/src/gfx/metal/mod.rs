@@ -464,6 +464,8 @@ struct PreparedDraw {
     double_sided: bool,
     textures: [MTex; 4],
     samplers: [Sampler; 4],
+    /// The detail map and its sampler, when the material has one (G-buffer slot 4).
+    detail: Option<(MTex, Sampler)>,
 }
 
 /// The macOS graphics backend (direct Metal).
@@ -720,6 +722,7 @@ impl MetalBackend {
                 double_sided: material.double_sided,
                 textures,
                 samplers,
+                detail: material.detail_map.as_ref().map(|t| self.gpu_texture(t)).transpose()?,
             },
             triangles,
         ))
@@ -979,6 +982,16 @@ impl Backend for MetalBackend {
                         enc.setFragmentTexture_atIndex(Some(&*d.textures[i]), i);
                         enc.setFragmentSamplerState_atIndex(Some(&d.samplers[i]), i);
                     }
+                }
+                match &d.detail {
+                    Some((t, s)) => unsafe {
+                        enc.setFragmentTexture_atIndex(Some(&**t), 4);
+                        enc.setFragmentSamplerState_atIndex(Some(&**s), 4);
+                    },
+                    None => unsafe {
+                        enc.setFragmentTexture_atIndex(Some(&*self.white), 4);
+                        enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 4);
+                    },
                 }
                 unsafe {
                     enc.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset(

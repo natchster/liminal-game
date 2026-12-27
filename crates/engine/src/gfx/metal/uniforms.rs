@@ -74,6 +74,9 @@ impl MaterialU {
             [m.emissive[0] * m.emissive_strength, m.emissive[1] * m.emissive_strength, m.emissive[2] * m.emissive_strength, m.normal_scale];
         u.params = [m.roughness, m.metallic, m.occlusion, 0.0];
         u.uv = [m.uv_scale[0], m.uv_scale[1], m.uv_offset[0], m.uv_offset[1]];
+        if m.detail_map.is_some() {
+            u.map_t1 = [m.detail_scale, m.detail_strength, 0.0, 0.0];
+        }
         if let Some(w) = &m.water {
             // the water pass reads them: misc (ior, the caustic's repeat and
             // strength, the scatter's share), surf (absorption, a caustic map),
@@ -364,7 +367,7 @@ impl FrameU {
             post: [post.exposure, post.bloom_intensity, post.bloom_threshold, post.vignette],
             grade: [post.contrast, post.saturation, post.temperature, env.fog_max_distance],
             ssr_ssao: [post.ssr_intensity, post.ssao_radius, post.ssao_intensity, 0.0],
-            shadow_info: [1.0 / shadow_res_f, shadow_res_f, cam.near, cam.far],
+            shadow_info: [1.0 / shadow_res_f, frame.settings.shadow_softness, cam.near, cam.far],
             counts: [frame.tiles_x, frame.tiles_y, lights.local.len() as u32, lights.suns.len() as u32],
             counts2: [shadow_count as u32, frame.width, frame.height, flags],
             shadow_vp,

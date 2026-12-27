@@ -59,6 +59,36 @@ fn texture(data: Vec<u8>, srgb: bool, w: usize, h: usize) -> Arc<Texture> {
     Arc::new(t)
 }
 
+/// Value noise over a lattice that wraps every `period` cells, so the map
+/// tiles.
+fn vnoise_tile(x: f64, y: f64, cell: f64, period: u64, seed: u64) -> f64 {
+    let (gx, gy) = (x / cell, y / cell);
+    let (x0, y0) = (gx.floor(), gy.floor());
+    let (fx, fy) = (gx - x0, gy - y0);
+    let (fx, fy) = (fx * fx * (3.0 - 2.0 * fx), fy * fy * (3.0 - 2.0 * fy));
+    let at = |ix: i64, iy: i64| {
+        let (cx, cy) = ((x0 as i64 + ix).rem_euclid(period as i64) as u64, (y0 as i64 + iy).rem_euclid(period as i64) as u64);
+        hash(cx, cy, seed) * 2.0 - 1.0
+    };
+    (at(0, 0) * (1.0 - fx) + at(1, 0) * fx) * (1.0 - fy) + (at(0, 1) * (1.0 - fx) + at(1, 1) * fx) * fy
+}
+
+/// A slow mottling of a surface, mid grey, tileable: the detail map the
+/// engine lays over a tiled map at another scale, so the wall's repeat of
+/// 1.2 m is broken at the metre. Two octaves over a wrapped lattice.
+pub fn macro_variation(seed: u64) -> Arc<Texture> {
+    const N: usize = 512;
+    let mut data = Vec::with_capacity(N * N * 4);
+    for y in 0..N {
+        for x in 0..N {
+            let v = 0.5 + 0.16 * vnoise_tile(x as f64, y as f64, 128.0, 4, seed ^ 0xda1) + 0.09 * vnoise_tile(x as f64, y as f64, 32.0, 16, seed ^ 0xda2);
+            let g = (v.clamp(0.0, 1.0) * 255.0) as u8;
+            data.extend_from_slice(&[g, g, g, 255]);
+        }
+    }
+    texture(data, true, N, N)
+}
+
 #[derive(Clone, Copy)]
 pub struct TileSpec {
     /// the glaze, sRGB

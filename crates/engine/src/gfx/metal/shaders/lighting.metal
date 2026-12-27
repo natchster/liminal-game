@@ -77,7 +77,7 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
             att *= cone;
             int slot = int(l.spot_shadow.z + 0.5);
             if (shadows_on && slot >= 0 && slot < 4) {
-                float sh = sample_shadow_map(slot, P, f.shadow_vp[slot], f.shadow_info.x, shadow0, shadow1, shadow2, shadow3, shadow_cmp, bias);
+                float sh = sample_shadow_map(slot, P, f.shadow_vp[slot], f.shadow_info.x, f.shadow_info.y, shadow0, shadow1, shadow2, shadow3, shadow_cmp, bias);
                 att *= sh;
             }
         }

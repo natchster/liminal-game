@@ -189,6 +189,9 @@ pub struct FrameSettings {
     pub volumetric_fog: bool,
     /// Shadow map edge in pixels; clamped to 256..=4096 by the backend.
     pub shadow_resolution: u32,
+    /// How far the shadow filter's 3 x 3 taps spread, in texels of the map
+    /// (1.5: soft; 0.35: a sun's edge). The game's frames are made at 1.5.
+    pub shadow_softness: f32,
     pub style: FrameStyle,
     /// CSS colour-filter matrices applied to the displayed 3D colour (up to four
     /// 3x4 row-major affine matrices, each result clamped to 0..1).
@@ -206,6 +209,7 @@ impl Default for FrameSettings {
             ssr: true,
             volumetric_fog: true,
             shadow_resolution: 1024,
+            shadow_softness: 1.5,
             style: FrameStyle::Pbr,
             scene_filter: Vec::new(),
         }

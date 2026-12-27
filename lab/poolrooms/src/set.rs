@@ -20,7 +20,7 @@
 //! function of `time` and the seed. The fault to avoid is the toy-like one:
 //! everything too tidy, too clean, too evenly lit, nothing moving.
 
-use crate::tile::{CAUSTIC_PHASE, TileSpec, WATER_REPEAT, caustics, tile, water_body, waterline};
+use crate::tile::{CAUSTIC_PHASE, TileSpec, WATER_REPEAT, caustics, macro_variation, tile, water_body, waterline};
 use engine::dmath::DMath;
 use engine::gfx::scene::Texture;
 use engine::gfx::scene::{Light, Material, Mesh, MeshVertex, ParticleSystem, WaterSettings};
@@ -205,7 +205,10 @@ pub fn solids() -> Vec<[f64; 4]> {
 }
 
 /// A material from a painted surface; one repeat every `repeat` metres.
-fn surface_mat(name: &'static str, surf: &Surface, repeat: f64, tint: [f32; 3], roughness: f32) -> Arc<Material> {
+/// A tile surface, with the detail map over it: at `repeat / 6` times the
+/// base uv (the base repeats every `repeat` metres, the mottling every 6 m),
+/// by 0.22, so two stains a repeat apart are no longer one.
+fn surface_mat(name: &'static str, surf: &Surface, repeat: f64, tint: [f32; 3], roughness: f32, mottle: &Arc<Texture>) -> Arc<Material> {
     Arc::new(
         Material::new(name)
             .base_color_map(surf.base.clone())
@@ -213,7 +216,8 @@ fn surface_mat(name: &'static str, surf: &Surface, repeat: f64, tint: [f32; 3], 
             .orm_map(surf.orm.clone())
             .base_color(tint)
             .roughness(roughness)
-            .uv([1.0 / repeat as f32, 1.0 / repeat as f32], [0.0, 0.0]),
+            .uv([1.0 / repeat as f32, 1.0 / repeat as f32], [0.0, 0.0])
+            .detail_map(mottle.clone(), (repeat / 6.0) as f32, 0.22),
     )
 }
 
@@ -559,6 +563,8 @@ pub fn build(seed: u64) -> Set {
     // basin's and the riser's tile with the waterline painted in, the water's
     // body under eight webs of light, the ceiling's plaster
     let (wall_spec, deck_spec, basin_spec, coping_spec) = (WALL_SPEC, DECK_SPEC, BASIN_SPEC, COPING_SPEC);
+    // the detail map over every tile surface: a slow mottling, 6 m a repeat
+    let mottle = macro_variation(seed ^ 0x9a07);
     let wall_tile = tile(wall_spec, seed);
     let deck_tile = tile(deck_spec, seed ^ 0xdec0);
     let coping_tile = tile(coping_spec, seed ^ 0xc0de);
@@ -568,15 +574,15 @@ pub fn build(seed: u64) -> Set {
     let column_tile = waterline(basin_spec, seed ^ 0xba51, WATER_Y, BASIN + 0.15);
     let water_surf = water_body(seed);
     let webs: Vec<Arc<Texture>> = (0..CAUSTIC_PHASE).map(|k| caustics(k, seed)).collect();
-    let wall = surface_mat("wall_tile", &wall_tile, 1.2, [1.0, 1.0, 1.0], wall_tile.roughness);
-    let deck = surface_mat("deck_tile", &deck_tile, 1.2, [1.0, 1.0, 1.0], deck_tile.roughness);
-    let wet = surface_mat("wet_tile", &deck_tile, 1.2, [0.78, 0.82, 0.84], 0.1);
-    let basin = surface_mat("basin_tile", &basin_tile, 1.2, [1.0, 1.0, 1.0], basin_tile.roughness);
-    let riser = surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness);
-    let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], coping_tile.roughness);
-    let trim = surface_mat("trim_tile", &coping_tile, 1.2, [0.9, 0.92, 0.94], 0.45);
+    let wall = surface_mat("wall_tile", &wall_tile, 1.2, [1.0, 1.0, 1.0], wall_tile.roughness, &mottle);
+    let deck = surface_mat("deck_tile", &deck_tile, 1.2, [1.0, 1.0, 1.0], deck_tile.roughness, &mottle);
+    let wet = surface_mat("wet_tile", &deck_tile, 1.2, [0.78, 0.82, 0.84], 0.1, &mottle);
+    let basin = surface_mat("basin_tile", &basin_tile, 1.2, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle);
+    let riser = surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness, &mottle);
+    let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], coping_tile.roughness, &mottle);
+    let trim = surface_mat("trim_tile", &coping_tile, 1.2, [0.9, 0.92, 0.94], 0.45, &mottle);
     let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [1.9, 2.0, 2.0]);
-    let column_lined = surface_mat("column_lined", &column_tile, 1.2, [1.0, 1.0, 1.0], column_tile.roughness);
+    let column_lined = surface_mat("column_lined", &column_tile, 1.2, [1.0, 1.0, 1.0], column_tile.roughness, &mottle);
 
     // the water: a material a phase of its ripples' drift (a full repeat over
     // the period, so the loop closes) under a web of light that moves (eight
@@ -799,9 +805,12 @@ pub fn build(seed: u64) -> Set {
         ssao_radius: 0.6,
         ssao_intensity: 1.3,
     };
+    let mut settings = frame_settings(environment, post, 2.0);
+    // a sun through a skylight has an edge
+    settings.shadow_softness = 0.35;
     Set {
         scene: c.scene,
-        settings: frame_settings(environment, post, 2.0),
+        settings,
         water: [water_deep, water_mid, water_shallow],
         phases: [deep, mid, shallow],
         waves,
