@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "test:backrooms/loudness",
+    "test:backrooms/listen"
+  ],
+  "id": "sound/mix",
+  "kind": "sound",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the whole mix",
+  "notes": "",
+  "passes": {
+    "test:backrooms/listen": true,
+    "test:backrooms/loudness": true
+  }
+}

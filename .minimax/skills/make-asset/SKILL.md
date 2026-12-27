@@ -46,6 +46,17 @@ commands and gates. One asset at a time: its dossier is
    `game/` for the game's own), the real thing at its real size
    (`docs/design/PROPS.md`, *How a prop is remodelled*); `cargo xtask
    assets props --write`; `REGEN=1 cargo test --release -p game --test asset_lint`.
+   A model of more than one part carries its own two traps, and both are
+   caught before anything else runs: **bake the transforms** — an object
+   placed at its corner and exported in its local vertices lands all
+   its copies at the origin (the cars' wheels sat inside the body this
+   way while their scenes looked right; `bake` must apply
+   `matrix_world`), and **audit the shipped file's part bounds** —
+   every part where it belongs, nothing below the ground, the drawn
+   width and length the real thing's (a subsurf can shrink or bloat the
+   cage by a sixth). Then the nine-view sheet of the shipped file
+   (`assess-asset`) reads as the thing itself from every side before
+   any scene sees it.
 6. **Surfaces**: painted in the canvas from its palette and its
    references' patterns (`canvas_tex`, its own stream), or built from a
    `free` photograph (`assets/src/textures/`); never from a `limited` one.
@@ -85,7 +96,7 @@ commands and gates. One asset at a time: its dossier is
    what it replaced, from the
    census's cameras (`visual-review`, both orders, a fresh reviewer); the
    visual playtest where it lies (`visual-playtest --area`).
-10. **Ledger.** `docs/plan/content.json` (`props/assets`: the asset in its
+10. **Ledger.** `docs/plan/content/` (`props/assets`: the asset in its
     notes), the plan's progress, `LORE.md` where the canon names it.
 
 What an agent making a place uses: `cargo xtask asset rules` prints every

@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:backrooms/story",
+    "test:backrooms/level_sweep",
+    "test:backrooms/reference_levels"
+  ],
+  "id": "story/trail",
+  "kind": "story",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "M.'s trail (her marks)",
+  "notes": "Her walk arrival -> camp -> door; her marks in sight of each other, each at its kind's distance: sheets, stacks, pencil arrows, turns, torn corners, chalk, tape in the dark, in one hand (the left barb longer), fewer sheets deeper down (SECRETS.md 1); with lost stretches deeper down. Whether people read the small marks as hers, and find them in the dark, is untested with people.",
+  "passes": {
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/reference_levels": true,
+    "test:backrooms/story": true
+  }
+}

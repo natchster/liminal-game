@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Tiles132B (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the pool room's side walls: 120 clean glazed aqua pool tile faces (the 24 cracked or rusted ones left out) cut from a photograph (Tiles132B) laid 4 x 4 a repeat in a dark grout bed with dirt and algae in the joints and limescale clouding a few faces, graded to the old canvas's mean colour (256 px, repeating)",
+  "fingerprint": "1382939ece5ef992",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

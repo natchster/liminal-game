@@ -77,6 +77,6 @@ it is verified and its frames have been looked at.
    its frames looked at and found to be the play asked for. A plain
    recording needs no ledger entry; a change to recording or replaying
    itself does: the replay system's entry (`replays/engine` in
-   `docs/plan/content.json`) and its checks (`tests/replay.rs`,
+   `docs/plan/content/`) and its checks (`tests/replay.rs`,
    `tests/anchors.rs`, `tests/menus.rs`), and the bench's `replays`
    series (`cargo xtask bench`, `docs/engineering/PERF.md`).

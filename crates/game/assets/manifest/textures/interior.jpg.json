@@ -1,0 +1,14 @@
+{
+  "authors": "Kureca (PanelkaPack, CC0); processed by coding agents under the developer's direction",
+  "built_with": "the photographed windows' panes, stretched onto the panes of the frame the game stands in front of them, dark and lit from inside (the Well's windows' rooms)",
+  "fingerprint": "c5142efd681d6cfb",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "checks": [
+    "test:backrooms/cutscenes",
+    "test:game/player",
+    "test:game/core_props_tail",
+    "shots:shaft_eyes"
+  ],
+  "id": "cutscene/shaft",
+  "kind": "cutscene",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "a broken lift's shaft: the black, a breath, what looks back",
+  "notes": "Three lifts (three facings). The lift itself stands on the Lobby with blood and remains (QUALITY.md, Canon).",
+  "passes": {
+    "shots:shaft_eyes": true,
+    "test:backrooms/cutscenes": true,
+    "test:game/core_props_tail": true,
+    "test:game/player": true
+  }
+}

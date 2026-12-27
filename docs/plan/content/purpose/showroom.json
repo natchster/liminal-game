@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L10_showroom",
+    "style:showroom",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/showroom",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "showroom",
+  "notes": "",
+  "passes": {
+    "shots:4242_L10_showroom": true,
+    "style:showroom": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

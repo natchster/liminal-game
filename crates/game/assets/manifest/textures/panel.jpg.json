@@ -1,0 +1,14 @@
+{
+  "authors": "Kureca (PanelkaPack, CC0); processed by coding agents under the developer's direction",
+  "built_with": "five photographed post-Soviet facade panels, each resampled so its window frame and joints land on the same grid, its window taken out (filled with the panel's own concrete), laid out as twelve panels",
+  "fingerprint": "9ec62f5f54fc3d46",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

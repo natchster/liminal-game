@@ -1,0 +1,14 @@
+{
+  "authors": "Lennart Demes (ambientCG, Concrete037, CC0); processed by coding agents under the developer's direction",
+  "built_with": "rough concrete's colour (photogrammetry) taken off its slow light, quilted (Efros-Freeman) into a 2 m sheet with the slow swell of a sprayed coat, graded to the rooms' concrete: the Utility Halls' sprayed lining",
+  "fingerprint": "606874f96629d072",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

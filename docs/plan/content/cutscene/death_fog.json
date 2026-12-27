@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "test:backrooms/cutscenes"
+  ],
+  "id": "cutscene/death_fog",
+  "kind": "cutscene",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the fog takes you: sinking into the violet, black",
+  "notes": "No golden yet.",
+  "passes": {
+    "test:backrooms/cutscenes": true
+  }
+}

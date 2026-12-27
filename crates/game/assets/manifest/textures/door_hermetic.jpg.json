@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Metal033 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the shelter door's grey-green enamel: smooth slate-blue steel (Metal033) graded to the old canvas, under the coats' mottling, worn edges chipped to the primer and the steel, the hub's wear where hands turned the wheel, rust runs down from the hinges and rust come up at its foot (512 x 1024, clamped)",
+  "fingerprint": "6257ef8829bfa40c",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "authors": "ambientCG (Lennart Demes) Wood051 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the shared work wood: a dark brown hardwood photograph (its slow light divided out) under tight wandering grain streaks, figure bands, the saw's faint cross arcs and the grime of hands, graded to the old canvas's mean colour (512 px, clamped)",
+  "fingerprint": "b899c7eefd2299df",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

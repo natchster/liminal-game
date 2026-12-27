@@ -12,7 +12,7 @@
 //! PNG beside it). They are packed the way the game reads them (see
 //! `crates/game/src/assets/bodies.rs` for the format) and compared, body by
 //! body, with the committed file. With `--write` (a full build) the file is
-//! replaced and its fingerprint recorded in `MANIFEST.json`.
+//! replaced and its fingerprint recorded in its manifest entry.
 use crate::shots::read_json;
 use crate::{flag, opt, root};
 use serde_json::{Value, json};
@@ -259,7 +259,7 @@ pub fn creatures(args: &[String], blender: &str, asset_dir: &Path) -> Result<(),
     println!("{} bytes ({} committed); previews in {}", file.len(), std::fs::metadata(&path).map_or(0, |m| m.len()), out.display());
     if write {
         std::fs::write(&path, &file).map_err(|e| e.to_string())?;
-        crate::assets::update_manifest(
+        crate::manifest::update(
             FILE,
             &file,
             json!({

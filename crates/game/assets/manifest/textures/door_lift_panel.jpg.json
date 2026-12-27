@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Metal010 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the lift panel's stainless: brushed streaked steel (Metal010) turned so its grain runs down, graded to the old canvas, under fine broken grain runs, the light down it, dulled clouds, a wipe's dried runs, grey bands and prints at both edges, the key's thin bright scratches and the foot grimed and kicked (512 x 1024, clamped)",
+  "fingerprint": "24146875eefc02c5",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

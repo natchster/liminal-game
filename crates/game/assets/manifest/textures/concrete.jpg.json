@@ -1,0 +1,14 @@
+{
+  "authors": "Dimitrios Savva (Poly Haven, rough_concrete, CC0); processed by coding agents under the developer's direction",
+  "built_with": "rough concrete's height and shading (photogrammetry), its contrast made even and quilted from its own patches, a grey detail over the rooms' painted concrete walls and slab ceilings every 1.23 m",
+  "fingerprint": "9a20ba984bd49a4f",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

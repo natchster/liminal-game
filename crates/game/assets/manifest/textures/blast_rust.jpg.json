@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Rust010 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the blast doors' rusted block: orange-brown flaking rust (Rust010) laid as its flaking patches over the old near-white map, under dark pits and pale orange blooms (256 x 256, clamped)",
+  "fingerprint": "e41311b82e66bc85",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

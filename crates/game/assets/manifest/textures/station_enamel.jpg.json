@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Metal031 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the Electrical Station's grey enamel: smooth grey steel with faint scratches (Metal031) under the old painter's mottling, dust toward the top and darker edges (256 x 256, clamped)",
+  "fingerprint": "562cc1c33e47f80c",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

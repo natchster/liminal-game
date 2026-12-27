@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Rubber004 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the blast doors' seal rubber: fine-grained dark rubber (Rubber004) laid as its grain over the old near-white map, under dashes and soft dark blotches (256 x 256, clamped)",
+  "fingerprint": "16a34d9e7d3ae1a8",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

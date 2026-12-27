@@ -4,7 +4,7 @@
 //! cargo xtask cutscene check     the sources against the format, the bundle against the sources,
 //!                                and the game's own rules (`backrooms --cutscene-check`)
 //! cargo xtask cutscene write     compile assets/src/cutscenes/*.toml into crates/game/assets/cutscenes.json
-//!                                (every field written out) and its MANIFEST.json entry
+//!                                (every field written out) and its manifest entry
 //! cargo xtask cutscene list      what there is: id, length, world, stages, about
 //! cargo xtask cutscene preview ID [--stage S] [--every SECONDS]
 //!                                the sources compiled (not written) and ID played on its stage
@@ -315,7 +315,7 @@ fn write() -> Result<(), String> {
     std::fs::write(bundle_path(), &text).map_err(|e| e.to_string())?;
     let sources: Vec<String> =
         sources(&src_dir()).iter().map(|p| p.strip_prefix(root()).unwrap_or(p).to_string_lossy().to_string()).collect();
-    crate::assets::update_manifest(
+    crate::manifest::update(
         "cutscenes.json",
         text.as_bytes(),
         json!({

@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Metal032 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the steel door's grey enamel, pull side: the push side's recipe mirrored so the lock's side is on the left (512 x 1024, clamped)",
+  "fingerprint": "a24cfe111cbf1cd3",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

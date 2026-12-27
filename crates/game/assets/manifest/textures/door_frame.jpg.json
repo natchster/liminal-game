@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Metal032 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the pressed-steel door frame's enamel: smooth blue-grey steel (Metal032) graded to the old canvas's warm grey, under soft blotches, the chips at the strike down to the primer and the steel, and the rust where the mop's water stood at the jambs' feet (512 x 1024, clamped)",
+  "fingerprint": "5e24e52f66d68c91",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

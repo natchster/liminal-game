@@ -1,0 +1,14 @@
+{
+  "authors": "ambientCG (Lennart Demes), Carpet016 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "a beige carpet's loops and pile (photogrammetry), without what changes over more than 5 cm, a grey detail laid over the rooms' painted carpet every 1.7 m",
+  "fingerprint": "4917b2b9d30cd970",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

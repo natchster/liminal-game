@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:backrooms/cutscenes",
+    "test:backrooms/menus",
+    "shots:way_in_mid"
+  ],
+  "id": "cutscene/way_in",
+  "kind": "cutscene",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "New descent: from the title's view into your eyes",
+  "notes": "Three Wells (4242, 7, 9001). Seamless when the title shows a run nobody has played; through black over another run's floor.",
+  "passes": {
+    "shots:way_in_mid": true,
+    "test:backrooms/cutscenes": true,
+    "test:backrooms/menus": true
+  }
+}

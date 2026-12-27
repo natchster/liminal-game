@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Metal020 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the blast doors' bare steel: mottled light steel with rust freckles (Metal020) graded to the old near-white map, under soft dark and light blotches, bright scratches and rust freckles (512 x 512, clamped)",
+  "fingerprint": "238f2511f57ca1f8",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

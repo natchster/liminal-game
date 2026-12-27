@@ -39,7 +39,7 @@ emotion before a person listens.
    a take is made again the same), cleaned (trimmed, its loudness set to the
    persona's level, its peak under −1 dBTP), and the chosen take a line
    written as WAV into `crates/game/assets/voice/` and listed in
-   `MANIFEST.json` (the model and its licence, the persona, the text, the
+   `crates/game/assets/manifest/` (the model and its licence, the persona, the text, the
    seed, the fingerprint). The models run in pinned Python environments
    (`tools/voice/`, `uv`, MLX on the GPU), their weights in the user's cache,
    never in the repository; each model's licence and card are kept at the

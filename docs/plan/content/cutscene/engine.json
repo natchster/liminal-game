@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "test:backrooms/cutscenes",
+    "test:game/player"
+  ],
+  "id": "cutscene/engine",
+  "kind": "cutscene",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the cutscene engine: storage, the player, the bars, the test engine",
+  "notes": "docs/design/CUTSCENES.md. The contract (debug/cutscene.rs) holds every cutscene on each of its stages. Nobody has watched one yet: whether the bars read as hands taken is a playtest question.",
+  "passes": {
+    "test:backrooms/cutscenes": true,
+    "test:game/player": true
+  }
+}

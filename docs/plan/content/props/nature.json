@@ -1,0 +1,26 @@
+{
+  "checks": [
+    "test:backrooms/materials",
+    "test:backrooms/world_levels",
+    "test:backrooms/level_sweep",
+    "lint:placer-smoke",
+    "test:backrooms/reference_levels",
+    "test:backrooms/prop_wear",
+    "test:game/asset_lint"
+  ],
+  "id": "props/nature",
+  "kind": "prop family",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "nature props (16 placers)",
+  "notes": "P2-P3: the overgrown atrium's things remade as real ones (the dead geraniums and the rest), their draws kept; P4 wear; M8 (the conker husks, a tie: whether they read as petals is for people).",
+  "passes": {
+    "lint:placer-smoke": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:backrooms/prop_wear": true,
+    "test:backrooms/reference_levels": true,
+    "test:backrooms/world_levels": true,
+    "test:game/asset_lint": true
+  }
+}

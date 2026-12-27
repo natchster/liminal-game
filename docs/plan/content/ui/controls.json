@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:game/controls",
+    "test:game/settings",
+    "test:game/modes_glue"
+  ],
+  "id": "ui/controls",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the controls: one binding table, what a run needs in reach, rebinding",
+  "notes": "Mouse and keyboard only; a key captured for rebinding can be any key or the left button (not the right or the wheel); no gamepad. Whether running and using things together feels easy is a playtest question.",
+  "passes": {
+    "test:game/controls": true,
+    "test:game/modes_glue": true,
+    "test:game/settings": true
+  }
+}

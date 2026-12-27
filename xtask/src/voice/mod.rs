@@ -18,7 +18,7 @@ use std::process::Command;
 const USAGE: &str = "usage: cargo xtask voice <doctor|fetch|reference|build|eval|bakeoff|selftest|write> …
   doctor [--smoke]          uv, the two environments, every model in the cache at its
                             pinned revision, each synthesis model's licence kept and
-                            allowed in MANIFEST.json; --smoke also says a sentence and
+                            allowed in the manifest's policy; --smoke also says a sentence and
                             hears it back
   fetch [--only ID,…]       download the models of tools/voice/models.toml
   reference --persona P [--emotion E] [--candidates N] [--write]
@@ -41,7 +41,7 @@ const USAGE: &str = "usage: cargo xtask voice <doctor|fetch|reference|build|eval
   bakeoff --persona P       the reports of every model side by side (a table)
   write --persona P [--model M] [--take K | --take LINE=K,…]
                             each line's chosen take (the evaluation's, or take K)
-                            into crates/game/assets/voice/P/ and MANIFEST.json";
+                            into crates/game/assets/voice/P/ and the manifest";
 
 pub fn voice(args: &[String]) -> Result<(), String> {
     let rest = args.get(1..).unwrap_or(&[]);
@@ -210,10 +210,8 @@ fn doctor(args: &[String]) -> Result<(), String> {
     }
     // the models, at their revisions, with every file they need
     let models = models()?;
-    let manifest: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(root().join("crates/game/assets/MANIFEST.json")).map_err(|e| e.to_string())?)
-            .map_err(|e| e.to_string())?;
-    let allowed: Vec<&str> = manifest["allowed_models"].as_array().into_iter().flatten().filter_map(|v| v.as_str()).collect();
+    let policy = crate::manifest::policy();
+    let allowed: Vec<&str> = policy["allowed_models"].as_array().into_iter().flatten().filter_map(|v| v.as_str()).collect();
     for m in &models {
         let Some(dir) = snapshot(m) else {
             r.fail(&format!("{}: not in the cache at {} (`cargo xtask voice fetch --only {}`)", m.id, &m.revision[..12], m.id));
@@ -244,7 +242,7 @@ fn doctor(args: &[String]) -> Result<(), String> {
             let has_licence = ["LICENSE", "LICENSE.txt", "LICENSE.md", "README.md"].iter().any(|f| kept.join(f).is_file())
                 && kept.join("SOURCE.toml").is_file();
             r.check(has_licence, &format!("{}: its licence ({}) and card kept in assets/src/voice/models/{}/", m.id, m.licence, m.id));
-            r.check(allowed.contains(&up.as_str()), &format!("{}: {up} in MANIFEST.json's allowed_models", m.id));
+            r.check(allowed.contains(&up.as_str()), &format!("{}: {up} in the manifest policy's allowed_models", m.id));
             r.check(
                 ["Apache-2.0", "MIT"].contains(&m.licence.as_str()),
                 &format!("{}: licence {} allows selling what it makes", m.id, m.licence),

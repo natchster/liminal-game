@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "test:backrooms/story"
+  ],
+  "id": "story/false_trails",
+  "kind": "story",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "trails that are not hers",
+  "notes": "From the floor of her page f6; flat pages, one stamp, every two tiles mid-floor; the tell (folded twice, a hand) is only hinted. Whether players notice it is a playtest question.",
+  "passes": {
+    "test:backrooms/story": true
+  }
+}

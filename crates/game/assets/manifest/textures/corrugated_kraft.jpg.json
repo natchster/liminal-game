@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Cardboard004 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the shared corrugated kraft board for the boxes: a plain brown corrugated board photograph (Cardboard004), its slow light divided out, under the paper's mottling, the flute's fine vertical ribs, the ghost of torn tape's glue, scuffs where the board is crushed and the grime tide at the foot, graded to the old canvas's mean colour (512 px, clamped)",
+  "fingerprint": "481f2a3632305826",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

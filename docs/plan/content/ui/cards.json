@@ -1,0 +1,20 @@
+{
+  "checks": [
+    "test:backrooms/menus",
+    "test:backrooms/story",
+    "test:backrooms/playthrough",
+    "test:game/hud"
+  ],
+  "id": "ui/cards",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the death card, the level card and her last card",
+  "notes": "The death card's lines come from the older deathBodyBits pool.",
+  "passes": {
+    "test:backrooms/menus": true,
+    "test:backrooms/playthrough": true,
+    "test:backrooms/story": true,
+    "test:game/hud": true
+  }
+}

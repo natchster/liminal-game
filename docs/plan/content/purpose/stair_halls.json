@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L2_stair_halls",
+    "style:stair halls",
+    "test:game/building",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/stair_halls",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "stair halls",
+  "notes": "The Building's place of that floor (docs/design/MEGASTRUCTURE.md); its band measured when it came in (B3). No human verdict.",
+  "passes": {
+    "shots:4242_L2_stair_halls": true,
+    "style:stair halls": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/building": true
+  }
+}

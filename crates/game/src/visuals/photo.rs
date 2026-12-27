@@ -47,7 +47,7 @@
 //!
 //! The JPEGs in `crates/game/assets/textures/` are built by
 //! `assets/src/textures/build.py` from the CC0 photographs it lists (their
-//! sources and licence are in `crates/game/assets/MANIFEST.json`). Each is
+//! sources and licence are in `crates/game/assets/manifest/`). Each is
 //! seamless both ways and graded to the canvas surface it replaced. A
 //! surface is decoded once, when a floor first asks for it, and takes no
 //! random draw (the native stream is left as it is).

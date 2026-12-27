@@ -1,0 +1,26 @@
+{
+  "checks": [
+    "test:backrooms/materials",
+    "test:backrooms/world_levels",
+    "test:backrooms/level_sweep",
+    "lint:placer-smoke",
+    "test:backrooms/reference_levels",
+    "test:backrooms/prop_wear",
+    "test:game/asset_lint"
+  ],
+  "id": "props/industrial",
+  "kind": "prop family",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "industrial props (32 placers)",
+  "notes": "P1-P3: the maintenance runs' things remade as real ones (the rusted pipes and their leak, the breaker panel, the firewood and the rest), their draws kept; P4 wear. The wall placers take a pool's curb for a wall (open).",
+  "passes": {
+    "lint:placer-smoke": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:backrooms/prop_wear": true,
+    "test:backrooms/reference_levels": true,
+    "test:backrooms/world_levels": true,
+    "test:game/asset_lint": true
+  }
+}

@@ -205,7 +205,7 @@ Each line has its source. A new interaction should pass every box.
 - [ ] **Gates and evidence** (`CLAUDE.md:105-112`): each rule held by a test that fails when broken (vending's
   and windows' pattern); `listen` / `loudness`; placer smoke tests exercise every interactable
   (`DEVELOPMENT.md:116-117`, `debug/testkit.rs:122-131`); goldens and reference levels re-recorded only for an
-  intended change; a `docs/plan/content.json` entry (kind "prop with rules", as `props/vending`, `props/windows`).
+  intended change; a `docs/plan/content/` entry (kind "prop with rules", as `props/vending`, `props/windows`).
 
 ---
 

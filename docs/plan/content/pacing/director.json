@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "test:game/entities",
+    "test:backrooms/pacing"
+  ],
+  "id": "pacing/director",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the pacing director",
+  "notes": "E16: a page- or false-trail-called build-up fits the way left to the door, with its last push within 20 s and out-of-sight staging 24-32 m away; distant signs alternate footsteps with the creature's own sound. Three pacing runs: 12 peaks, no deaths. Three whole runs live: peaks on 12 of 27 creature-active floors, no deaths. Whether it feels fair or scripted is for people.",
+  "passes": {
+    "test:backrooms/pacing": true,
+    "test:game/entities": true
+  }
+}

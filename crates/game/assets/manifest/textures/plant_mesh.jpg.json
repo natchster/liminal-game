@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Metal039 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the cable tray's expanded-metal strands: scratched zinc (Metal039) graded to the old strands' grey, its diamond lattice and dust marked in the engine (1024 x 256, clamped)",
+  "fingerprint": "bfad8c919ff9ab41",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

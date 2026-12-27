@@ -1,0 +1,14 @@
+{
+  "authors": "ambientCG (Lennart Demes) Metal016 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the shared painted-steel enamel: a light painted rough scratched steel photograph (its slow light divided out, a third of its colour kept) under the roller's laps, soft blotches, hairline scratches, the light at the top edge, floor grime, rust runs from the fastenings and peels of the coat at the low edges, graded to the old canvas's mean colour (512 px, clamped)",
+  "fingerprint": "36e6f7ea80d7c8c3",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

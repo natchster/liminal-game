@@ -1,0 +1,35 @@
+{
+  "checks": [
+    "shots:hound_2m",
+    "shots:hound_4m",
+    "shots:hound_8m",
+    "shots:hound_death",
+    "test:game/entities",
+    "test:backrooms/pacing",
+    "test:game/creatures_rules",
+    "test:game/creatures_arenas",
+    "test:backrooms/beatable",
+    "test:game/bodies",
+    "test:backrooms/listen",
+    "test:game/motion"
+  ],
+  "id": "creature/hound",
+  "kind": "creature",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "Hound",
+  "notes": "Rebuilt on the new brain and body (docs/design/ENTITIES.md, E2): blind, it hunts by sound along the way it would walk; its counter is held to its arena (tests/creatures_arenas.rs). Its body is MakeHuman's CC0 old man posed on all fours (assets/src/creatures/body_hound.py). Beatable with it about (E8): the rule-follower finishes every level of tests/beatable.rs, no death breaking a fairness rule, and the whole run is played live; what it learns is held to its arena too (tests/creatures_arenas.rs). Whether it frightens is for people (docs/research/PLAYTEST.md, The creatures). Judged blind against the old Hound (E10): preferred at 2 and 4 m and at its death, not at 8 m (pale against the wall). Its motion is Kimodo's clips (E11): a person crawling on hands and knees, the knees standing for its feet, hands and feet planted, quickened into its lope and its scrabbling charge, the left hind dragging; judged blind against its procedural animation, preferred on its lope and its charge, ties on its search and spring. Heavy and upright since E12 (standing part of the way out of its stoop, its weight sinking onto each footfall, uncanny and never a cartoon), judged blind against E11's motion. Remade in E13 from researched references within its canon (docs/research/hound-references.md): its body (bent knees, the hump, the hanging head, clawed hands, bone under the skin, worn and torn cloth, matted hair) and its motion (prowling, a dead stop at a sound, its head turned to it). Monsters, not dolls (E14, docs/research/creature-horror-references.md): it still read as a doll, smooth, pale and glossy, its face a bald egg; now dry, mottled, filthy skin (with_skin: no sheen, its creases dark), kneecaps, the shin's edge, elbows, tendons and knuckles, sores where it kneels, loose skin at its joints, long cracked nails, its face's lids grown shut and its mouth a slack gape, near-black hair plastered over the crown and combed forward to hang over the face; 101k triangles near, a far body of 22.7k from 6 m (tests/bodies.rs). Preferred blind to E13's by two fresh reviewers, 7 of 7 frames each (with the Smiler's), both orders. From one clip into the next it goes by MotionBricks' bridges since E15 (lab/motion/bricks.py), never a blend: its dead stop at a sound folds into a crouch, its charges start from a sniff or a listen, it pulls up out of them; judged blind against the blend, preferred on four of its changes, the blend on two (its tell's crouch, slowing from its stalk: one reviewer each), most of the rest ties.",
+  "passes": {
+    "shots:hound_2m": true,
+    "shots:hound_4m": true,
+    "shots:hound_8m": true,
+    "shots:hound_death": true,
+    "test:backrooms/beatable": true,
+    "test:backrooms/listen": true,
+    "test:backrooms/pacing": true,
+    "test:game/bodies": true,
+    "test:game/creatures_arenas": true,
+    "test:game/creatures_rules": true,
+    "test:game/entities": true
+  }
+}

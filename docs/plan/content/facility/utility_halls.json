@@ -1,0 +1,26 @@
+{
+  "checks": [
+    "shots:7_L6_service_tunnels",
+    "shots:4242_L13_service_tunnels",
+    "style:service tunnels",
+    "test:game/world_build",
+    "test:game/asset_lint",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "facility/utility_halls",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the Utility Halls as a plant's service tunnels (docs/plan/FACILITY.md F5): sprayed concrete walls and crown, haunches with a row of bolts, the runs on the straight corridors' crown",
+  "notes": "world::lining; the sprayed concrete a CC0 photograph (ambientCG Concrete037, assets/src/textures/build.py shotcrete and shotcrete_grain), the generator's table keeping the old game's concrete (world::lining::wall_mat_of); the runs a dossier (assets/src/props/service_run/). Judged blind twice against the formwork boxes they replaced (tests/review/verdicts.jsonl: 7 of 7 each time); the placement playtest 4 of 4 obvious; the visual playtest docs/research/playtests/visual/2026-11-17-utility-halls.md. No person has looked yet; the jar lamp's canopy left one paint among worn runs is a question for one.",
+  "passes": {
+    "shots:4242_L13_service_tunnels": true,
+    "shots:7_L6_service_tunnels": true,
+    "style:service tunnels": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/asset_lint": true,
+    "test:game/world_build": true
+  }
+}

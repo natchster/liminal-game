@@ -134,7 +134,7 @@ to `lab`); everything else from the repository's root.
     the new against the copy, both orders, two fresh `art-critic`s (two
     `task` calls); read
     each loss's evidence, fix its cause, and ask fresh reviewers again.
-12. **Ledger and docs**: the kind's entry in `docs/plan/content.json` (what
+12. **Ledger and docs**: the kind's entry in `docs/plan/content/` (what
     its motion is now, its review), a milestone and its progress in
     `docs/plan/ENTITIES.md`, anything learned about the models in
     `docs/research/character-motion.md`. Before a release: MotionBricks'

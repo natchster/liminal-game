@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L1_well",
+    "style:well",
+    "test:game/building",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/well",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "well",
+  "notes": "The Building's place of that floor (docs/design/MEGASTRUCTURE.md); its band measured when it came in (B3). No human verdict.",
+  "passes": {
+    "shots:4242_L1_well": true,
+    "style:well": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/building": true
+  }
+}

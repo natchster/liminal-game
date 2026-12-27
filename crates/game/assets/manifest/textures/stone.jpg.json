@@ -1,0 +1,14 @@
+{
+  "authors": "Antares 610 (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
+  "built_with": "the granite floor of Arsenalna station, Kyiv (1960): its grain unforeshortened and quilted, laid as 1 m x 0.5 m slabs",
+  "fingerprint": "bb0129060da83e34",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

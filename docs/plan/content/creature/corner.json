@@ -1,0 +1,35 @@
+{
+  "checks": [
+    "shots:corner_2m",
+    "shots:corner_4m",
+    "shots:corner_8m",
+    "shots:corner_death",
+    "test:game/creatures_rules",
+    "test:game/creatures_arenas",
+    "test:backrooms/beatable",
+    "test:game/bodies",
+    "test:backrooms/ecology",
+    "test:backrooms/listen",
+    "test:backrooms/pacing",
+    "test:game/motion"
+  ],
+  "id": "creature/corner",
+  "kind": "creature",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the one in the corner",
+  "notes": "New in the redesign (docs/design/ENTITIES.md, E5): placed in a quiet corner off the way, never sent; harmless while you see its back; its face seen (or come round into your eyes as it looks round, the hum stopped first) wakes it: it screams and comes. Its counter is held to its arena (tests/creatures_arenas.rs). Its body is MakeHuman's CC0 old thin tall man, its eyes and mouth flipped upside down, in a nightshirt draped by Blender's cloth (assets/src/creatures/body_corner.py). Beatable with it about (E8): the rule-follower finishes every level of tests/beatable.rs, no death breaking a fairness rule, and the whole run is played live; what it learns is held to its arena too (tests/creatures_arenas.rs). Whether it frightens is for people (docs/research/PLAYTEST.md, The creatures). Its motion is Kimodo's clips (E11): it holds with none of a person's sway, runs a sprinter's run with dead arms, walks back stiffly; judged blind, preferred on its run; the old animation preferred on the walk back to its corner (small stiff steps under the nightshirt read as standing still). Heavy and upright since E12 (standing part of the way out of its stoop, its weight sinking onto each footfall, uncanny and never a cartoon), judged blind against E11's motion. From one clip into the next it goes by MotionBricks' bridges since E15 (lab/motion/bricks.py): judged blind against the blend, preferred on its scream and charge and on leaving its corner; settling back into it the blend was preferred (its feet stood crossed until a settling step set them right; one reviewer after that).",
+  "passes": {
+    "shots:corner_2m": true,
+    "shots:corner_4m": true,
+    "shots:corner_8m": true,
+    "shots:corner_death": true,
+    "test:backrooms/beatable": true,
+    "test:backrooms/ecology": true,
+    "test:backrooms/listen": true,
+    "test:backrooms/pacing": true,
+    "test:game/bodies": true,
+    "test:game/creatures_arenas": true,
+    "test:game/creatures_rules": true
+  }
+}

@@ -8,8 +8,9 @@
 //! Runs the full `cargo xtask check` (or, with `--skip-check`, reads the logs
 //! of the last one in `target/xtask/check/`), then:
 //!
-//! - writes each content entry's pass state into `docs/plan/content.json`
-//!   (`passes`, `last_checked`) from the test, shot and range results;
+//! - writes each content entry's pass state into its file of the ledger
+//!   (`docs/plan/content/<kind>/<name>.json`: `passes`, `last_checked`) from
+//!   the test, shot and range results;
 //! - rewrites the *Latest sweep* section of `docs/plan/QUALITY.md` (between the
 //!   `drift:begin` / `drift:end` markers): every step, the shots, the range,
 //!   the performance, the files nearing the size cap, the content that is
@@ -23,7 +24,27 @@ use crate::shots::{read_json, write_json};
 use crate::{cargo, flag, root};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::process::Command;
+
+/// The content ledger, one file an entry (`docs/plan/content/<kind>/<name>.json`,
+/// its id its path), in order.
+pub fn ledger_files() -> Result<Vec<PathBuf>, String> {
+    let mut out = vec![];
+    let mut stack = vec![root().join("docs/plan/content")];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).map_err(|e| format!("{}: {e}", d.display()))?.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "json") {
+                out.push(p);
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
 
 /// The cap in `tests/structure.rs`.
 const MAX_LINES: usize = 2400;
@@ -84,37 +105,34 @@ pub fn drift(args: &[String]) -> Result<(), String> {
     let range_fails: Vec<&str> = range.lines().filter(|l| l.starts_with("FAIL")).collect();
     let bench_fails: Vec<&str> = bench.lines().filter(|l| l.starts_with("FAIL")).collect();
 
-    // ---- the ledger
+    // ---- the ledger, one file an entry (docs/plan/content/<kind>/<name>.json)
     let date = Command::new("date").arg("+%Y-%m-%d").output().map_or_default(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
-    let ledger_path = root().join("docs/plan/content.json");
-    let mut ledger = read_json(&ledger_path);
     let mut failing = vec![];
-    if let Some(entries) = ledger["entries"].as_array_mut() {
-        for e in entries {
-            let mut passes = serde_json::Map::new();
-            for c in e["checks"].as_array().cloned().unwrap_or_default().iter().filter_map(|c| c.as_str()) {
-                let ok = match c.split_once(':') {
-                    Some(("shots", n)) => shot_ok.get(n).copied(),
-                    Some(("style", p)) => Some(
-                        !range_fails.iter().any(|f| f.contains(&format!("\"{p}\"")))
-                            && !shots.lines().any(|l| l.contains("STYLE") && l.contains(&format!("({p})"))),
-                    ),
-                    Some(("test", t)) => t.split_once('/').and_then(|(_, f)| file_ok.get(f).copied()),
-                    Some(("lint", "placer-smoke")) => Some(placers_ok),
-                    _ => None,
-                };
-                if let Some(ok) = ok {
-                    passes.insert(c.to_string(), json!(ok));
-                    if !ok {
-                        failing.push(format!("{}: {c}", e["id"].as_str().unwrap_or("?")));
-                    }
+    for path in ledger_files()? {
+        let mut e = read_json(&path);
+        let mut passes = serde_json::Map::new();
+        for c in e["checks"].as_array().cloned().unwrap_or_default().iter().filter_map(|c| c.as_str()) {
+            let ok = match c.split_once(':') {
+                Some(("shots", n)) => shot_ok.get(n).copied(),
+                Some(("style", p)) => Some(
+                    !range_fails.iter().any(|f| f.contains(&format!("\"{p}\"")))
+                        && !shots.lines().any(|l| l.contains("STYLE") && l.contains(&format!("({p})"))),
+                ),
+                Some(("test", t)) => t.split_once('/').and_then(|(_, f)| file_ok.get(f).copied()),
+                Some(("lint", "placer-smoke")) => Some(placers_ok),
+                _ => None,
+            };
+            if let Some(ok) = ok {
+                passes.insert(c.to_string(), json!(ok));
+                if !ok {
+                    failing.push(format!("{}: {c}", e["id"].as_str().unwrap_or("?")));
                 }
             }
-            e["passes"] = Value::Object(passes);
-            e["last_checked"] = json!(date);
         }
+        e["passes"] = Value::Object(passes);
+        e["last_checked"] = json!(date);
+        write_json(&path, &e)?;
     }
-    write_json(&ledger_path, &ledger)?;
 
     // ---- files nearing the cap
     let mut sizes: Vec<(usize, String)> = vec![];
@@ -190,7 +208,7 @@ pub fn drift(args: &[String]) -> Result<(), String> {
     );
     std::fs::write(out.join("report.md"), &report).map_err(|e| e.to_string())?;
     print!("{sweep}");
-    println!("\nwrote docs/plan/content.json (passes), docs/plan/QUALITY.md (Latest sweep) and target/xtask/drift/report.md");
+    println!("\nwrote the ledger's passes (docs/plan/content/), docs/plan/QUALITY.md (Latest sweep) and target/xtask/drift/report.md");
     Ok(())
 }
 
@@ -215,7 +233,9 @@ pub fn nightly(_args: &[String]) -> Result<(), String> {
         failed.push("bench (recorded in perf/history.csv)".into());
     }
     if failed.is_empty() {
-        println!("nightly: all passed; commit docs/plan/content.json, docs/plan/QUALITY.md and perf/history.csv");
+        println!(
+            "nightly: all passed; commit the ledger's changed entries (docs/plan/content/), docs/plan/QUALITY.md and perf/history.csv"
+        );
         Ok(())
     } else {
         Err(failed.join("; "))

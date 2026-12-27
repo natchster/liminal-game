@@ -1,0 +1,23 @@
+{
+  "authors": "written by coding agents under the developer's direction",
+  "built_with": "cargo xtask asset write (TOML sources, every field written out)",
+  "fingerprint": "6edf043e29e57a16",
+  "generative_model": null,
+  "generator": "written by hand, compiled by scripts",
+  "licence": "MIT",
+  "rebuild": "cargo xtask asset write",
+  "sources": [
+    "assets/src/props/almond_water/placement.toml",
+    "assets/src/props/battery/placement.toml",
+    "assets/src/props/blast_door/placement.toml",
+    "assets/src/props/bulkhead/placement.toml",
+    "assets/src/props/exit_door/placement.toml",
+    "assets/src/props/hermetic_door/placement.toml",
+    "assets/src/props/high_bay/placement.toml",
+    "assets/src/props/interior_door/placement.toml",
+    "assets/src/props/lift_doors/placement.toml",
+    "assets/src/props/plant_run/placement.toml",
+    "assets/src/props/service_run/placement.toml",
+    "assets/src/props/steel_door/placement.toml"
+  ]
+}

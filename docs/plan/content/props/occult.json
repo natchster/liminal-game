@@ -1,0 +1,26 @@
+{
+  "checks": [
+    "test:backrooms/materials",
+    "test:backrooms/world_levels",
+    "test:backrooms/level_sweep",
+    "lint:placer-smoke",
+    "test:backrooms/reference_levels",
+    "test:backrooms/prop_wear",
+    "test:game/asset_lint"
+  ],
+  "id": "props/occult",
+  "kind": "prop family",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "occult props (15 placers)",
+  "notes": "P3: the shrine's things remade as real ones (t08, t09, t17, t18 and others: the candlestick, the memorial board, the pumpkins and cauldrons, the censer), their draws kept; P4 wear; M8's shape fixes (the mask's ribbons). What burns is canon (LORE.md What still burns, P7): the candles lit or cold as the code draws them, the censer cold, no coal and no smoke. Whether a lit candle in an empty shrine reads as wrong or as a game's light is for people.",
+  "passes": {
+    "lint:placer-smoke": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:backrooms/prop_wear": true,
+    "test:backrooms/reference_levels": true,
+    "test:backrooms/world_levels": true,
+    "test:game/asset_lint": true
+  }
+}

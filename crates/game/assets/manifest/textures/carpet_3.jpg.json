@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Fabric028 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the lobby carpet (4 m a repeat): an ambientCG woven carpet photograph (its slow light evened, its ribs softened) under the wear of a carpet in place (the pile laid by traffic, mats, the seams dark; ring stains where drops dried, a damp patch with its line; worn through to the backing, torn spots, a burn; the moss variant its own); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
+  "fingerprint": "e7f7af496b07a059",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json",
+    "assets/src/textures/wear.py"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:7_L5_overgrown_atrium",
+    "style:overgrown atrium",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/overgrown_atrium",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "overgrown atrium",
+  "notes": "",
+  "passes": {
+    "shots:7_L5_overgrown_atrium": true,
+    "style:overgrown atrium": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

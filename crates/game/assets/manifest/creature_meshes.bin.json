@@ -1,0 +1,20 @@
+{
+  "authors": "written by coding agents under the developer's direction",
+  "built_with": "Blender headless: rigid parts by creatures.py, skinned bodies by skinned.py and the skin_*.py scripts over rest-pose rig dumps, packed into this file (SKINNED.md); kept as stored",
+  "fingerprint": "d461a5e0559c1e6e",
+  "generative_model": null,
+  "generator": "procedural bpy scripts",
+  "licence": "MIT",
+  "parts": 44,
+  "rebuild": "none: its scripts need rest-pose rig dumps that nothing in this repository writes; kept as stored until its last parts in use (shBody, stairFace) move to new bodies; see assets/README.md",
+  "sources": [
+    "assets/src/blender/creatures.py",
+    "assets/src/blender/skinned.py",
+    "assets/src/blender/skin_hound.py",
+    "assets/src/blender/skin_smiler.py",
+    "assets/src/blender/skin_human.py",
+    "assets/src/blender/skin_shadow.py",
+    "assets/src/blender/skin_staff.py",
+    "assets/src/blender/SKINNED.md"
+  ]
+}

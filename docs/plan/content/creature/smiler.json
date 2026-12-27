@@ -1,0 +1,35 @@
+{
+  "checks": [
+    "shots:smiler_2m",
+    "shots:smiler_4m",
+    "shots:smiler_8m",
+    "shots:smiler_death",
+    "test:game/entities",
+    "test:backrooms/pacing",
+    "test:game/creatures_rules",
+    "test:game/creatures_arenas",
+    "test:backrooms/beatable",
+    "test:game/bodies",
+    "test:backrooms/listen",
+    "test:game/motion"
+  ],
+  "id": "creature/smiler",
+  "kind": "creature",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "Smiler",
+  "notes": "Rebuilt on the new brain and body (docs/design/ENTITIES.md, E3): it sees your lamp from far off and your lit body only near; lamp off and still, it loses you; running near it makes it lunge; slow in bright rooms. Its counter is held to its arena (tests/creatures_arenas.rs). Its body is MakeHuman's CC0 young thin man, stretched and wasted, its face sculpted to the skull and its teeth built one by one (assets/src/creatures/body_smiler.py). Beatable with it about (E8): the rule-follower finishes every level of tests/beatable.rs, no death breaking a fairness rule, and the whole run is played live; what it learns is held to its arena too (tests/creatures_arenas.rs). Whether it frightens is for people (docs/research/PLAYTEST.md, The creatures). Its body redone after a blind review read it as a black body suit (E10: deeper ribs, dust dried on the bones, a wider, paler grin; its skin left dull, since wet read as latex): preferred to its first body at 2 m by two reviewers, ties elsewhere, and to the old Smiler at 2, 4 and 8 m and at its death. Its motion is Kimodo's clips (E11): a person creeping, stalking, sprinting and lunging, laid on its stoop, with its wrongness on top (held frames and snaps searching, the head first, dead arms); judged blind against its procedural animation, preferred on its search, stalk, run, lunge and withdrawal. Heavy and upright since E12 (standing part of the way out of its stoop, its weight sinking onto each footfall, uncanny and never a cartoon), judged blind against E11's motion. Monsters, not dolls (E14, docs/research/creature-horror-references.md): its wet black read as latex, its teeth as a denture; now a dry near-black crust cracked into plates (pale dust in the cracks, red-brown under them), the neck's cords, collarbones, breastbone, hip bones, kneecaps and tendons standing out, long black nails, teeth stained ivory to brown, uneven, gapped and broken, one side of its lips higher, one shoulder lower; 61k triangles near, a far body of 19k from 6 m (tests/bodies.rs). Preferred blind to the old by two fresh reviewers, 7 of 7 frames each (with the Hound's), both orders. From one clip into the next it goes by MotionBricks' bridges since E15 (lab/motion/bricks.py), never a blend: its last steps into a stand, its push off, the run into its lunge; judged blind against the blend, preferred by both reviewers on its start, its run and lunge, standing over you and walking back (the blend's strides split flat to keep up), the blend once (a look into its listen, one reviewer).",
+  "passes": {
+    "shots:smiler_2m": true,
+    "shots:smiler_4m": true,
+    "shots:smiler_8m": true,
+    "shots:smiler_death": true,
+    "test:backrooms/beatable": true,
+    "test:backrooms/listen": true,
+    "test:backrooms/pacing": true,
+    "test:game/bodies": true,
+    "test:game/creatures_arenas": true,
+    "test:game/creatures_rules": true,
+    "test:game/entities": true
+  }
+}

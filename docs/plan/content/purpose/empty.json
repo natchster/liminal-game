@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L7_empty",
+    "style:empty",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/empty",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "empty",
+  "notes": "",
+  "passes": {
+    "shots:4242_L7_empty": true,
+    "style:empty": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

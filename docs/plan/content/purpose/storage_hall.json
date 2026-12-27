@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L7_storage_hall",
+    "style:storage hall",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/storage_hall",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "storage hall",
+  "notes": "",
+  "passes": {
+    "shots:4242_L7_storage_hall": true,
+    "style:storage hall": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

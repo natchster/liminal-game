@@ -1,0 +1,15 @@
+{
+  "authors": "Georg Pik (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
+  "built_with": "acoustic dropped ceiling (6 x 6 tiles on the T-bar grid, the same tiles at every level): three mineral-fibre faces of a Commons Soviet dropped ceiling (ussr_ceiling) turned and toned a tile at a time; its wear (dust in the grid, stains with their rims and drip points, some tiles yellowed; mould, cracks from a bar; a missing tile on a pipe and holes at the ruined level; the moss variant its own); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
+  "fingerprint": "c814318dac1b4da7",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json",
+    "assets/src/textures/wear.py"
+  ]
+}

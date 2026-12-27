@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "test:game/controls",
+    "test:game/hud"
+  ],
+  "id": "ui/notebook",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the notebook as paper in your hands",
+  "notes": "Real time: you walk and look while reading. Whether that is too dangerous or just right is a playtest question.",
+  "passes": {
+    "test:game/controls": true,
+    "test:game/hud": true
+  }
+}

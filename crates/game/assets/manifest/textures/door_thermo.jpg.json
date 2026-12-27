@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Plastic010 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "moulded thermoplastic, a little yellowed: smooth white plastic (Plastic010) graded to the old canvas, under a fine speckle and the years' yellowing at top and bottom (256 x 256, clamped)",
+  "fingerprint": "738ecee33e111d92",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

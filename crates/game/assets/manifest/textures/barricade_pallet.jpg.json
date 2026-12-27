@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Wood098 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the barricade pallet's pine: pine boards with their knots (Wood098) graded to the old canvas, under soft damp stains (256 x 256, clamped)",
+  "fingerprint": "0f14b0bc52ce483f",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

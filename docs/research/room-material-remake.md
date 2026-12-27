@@ -170,7 +170,7 @@ the references and what they were used for; the work itself is planned in
 4. **The file**: JPEG quality 90, 4:2:0 chroma (half the chroma blocks for
    the decoder at level load; checked indistinguishable at 1:1 against
    4:4:4 on tile, brick, carpet and drywall), one file per kind and grime
-   0..3, fingerprinted in `crates/game/assets/MANIFEST.json`.
+   0..3, fingerprinted in `crates/game/assets/manifest/`.
 
 ## How the lobby carpet, the ceiling tiles and the paper are made (stage 2)
 

@@ -1,0 +1,35 @@
+{
+  "checks": [
+    "shots:glass_32m",
+    "shots:glass_8m",
+    "shots:glass_0m",
+    "shots:glass_in",
+    "shots:glass_death",
+    "test:backrooms/glass",
+    "test:backrooms/beatable",
+    "test:game/bodies",
+    "test:backrooms/listen",
+    "test:backrooms/pacing",
+    "test:game/entities_smoke",
+    "test:game/motion"
+  ],
+  "id": "creature/glass",
+  "kind": "creature",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the one behind the glass",
+  "notes": "New with the windows (docs/design/WINDOWS.md 4): placed behind one window of about four in ten floors with windows, never sent; your eyes on its glass add up: it ticks, comes up the track only while you look, comes to the glass on its own in its lamp's light and through it, and inside is held to the lamp's light on the floor; a blind let down (or paper over the glass) keeps it out and puts its light out; got away from twice, its lamp hangs lower. Its rules one test a line on real floors (tests/glass.rs: no arena, a window needs a real wall). Its body is MakeHuman's CC0 young thin man and woman, half each, in a raincoat, its skirt draped by Blender's cloth and its hood a shell of its own (assets/src/creatures/body_glass.py). Whether it frightens is for people (docs/research/PLAYTEST.md, The creatures). Its motion is Kimodo's clips (E11): a walk too even (no rise and fall, arms still), a crouch through the window, a walk with its arms out inside, backing out facing you; judged blind, preferred on its walk, its reach and its backing out, a tie through the window. Heavy and upright since E12 (standing part of the way out of its stoop, its weight sinking onto each footfall, uncanny and never a cartoon), judged blind against E11's motion. From one clip into the next it goes by MotionBricks' bridges since E15 (lab/motion/bricks.py): judged blind against the blend, preferred on starting up the track and on stopping when you look away.",
+  "passes": {
+    "shots:glass_0m": true,
+    "shots:glass_32m": true,
+    "shots:glass_8m": true,
+    "shots:glass_death": true,
+    "shots:glass_in": true,
+    "test:backrooms/beatable": true,
+    "test:backrooms/glass": true,
+    "test:backrooms/listen": true,
+    "test:backrooms/pacing": true,
+    "test:game/bodies": true,
+    "test:game/entities_smoke": true
+  }
+}

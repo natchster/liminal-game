@@ -18,7 +18,7 @@ uv sync --project tools/voice/eval
   which files it needs. A synthesis model (`role = "synth"`) makes what the
   game ships: its code and weights must be Apache-2.0 or MIT, its upstream
   card and licence are kept at the revision used in
-  `assets/src/voice/models/<id>/`, and its upstream is in `MANIFEST.json`'s
+  `assets/src/voice/models/<id>/`, and its upstream is in `crates/game/assets/manifest/`'s
   `allowed_models` (the doctor checks all three). An evaluation model
   (`role = "eval"`) never ships; its licence is recorded, not gated
   (emotion2vec+'s says nothing of commercial use). The MLX conversions'
@@ -73,7 +73,7 @@ cargo xtask voice write --persona you [--model M] [--take K]        # the chosen
    nearly silent is never raised more than 24 dB and is marked silent (one
    of the first persona's forty).
 4. **Into the game** (`voice write`): each line's chosen take as
-   `crates/game/assets/voice/<persona>/<line>.wav`, its `MANIFEST.json`
+   `crates/game/assets/voice/<persona>/<line>.wav`, its `crates/game/assets/manifest/`
    entry written (the models that said it and designed its voice, both in
    `allowed_models`; its text, emotion and seed; its sources; the
    fingerprint). `tests/structure.rs` fails on a voice file whose

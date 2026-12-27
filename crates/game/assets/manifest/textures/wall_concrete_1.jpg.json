@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Concrete028 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "poured concrete: an ambientCG cast-concrete photograph under form-panel seams on the 1.6 m grid and snap-tie holes on the 0.8 m grid; its wear (aged: dirt in the seams and holes, a rust run from an open hole, a mineral stain; dirty: a damp foot with a tide line and a salt bloom in the pores, more rust runs, stains with rims, a crack from a hole, mould in the damp; ruined: a higher tide, the skin spalled in two places, long rust runs, a branched crack); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
+  "fingerprint": "c6475f1b231c582c",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json",
+    "assets/src/textures/wear.py"
+  ]
+}

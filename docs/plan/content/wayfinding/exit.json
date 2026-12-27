@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:backrooms/listen",
+    "test:game/hud",
+    "test:game/player"
+  ],
+  "id": "wayfinding/exit",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the exit's light and call, and the place's answer to a cry (no compass)",
+  "notes": "the_door_is_heard measures the door alone; a cry or the payphone is answered by the place (the lights along the way, or footprints; SECRETS.md 2), the_way_is_shown_along_the_way_to_the_door.",
+  "passes": {
+    "test:backrooms/listen": true,
+    "test:game/hud": true,
+    "test:game/player": true
+  }
+}

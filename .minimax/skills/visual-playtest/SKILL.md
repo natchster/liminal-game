@@ -228,5 +228,5 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
     - The full check when the fix touches level generation, rendering or
       creatures.
     - The tour again (step 10).
-    - The ledger (`docs/plan/content.json`, the touched family's entry), and
+    - The ledger (`docs/plan/content/`, the touched family's entry), and
       `docs/plan/QUALITY.md` when a fix closes an open issue.

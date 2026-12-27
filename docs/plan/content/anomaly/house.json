@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "test:game/anomalies",
+    "test:backrooms/level_sweep",
+    "shots:shadow_2m",
+    "shots:shadow_4m",
+    "shots:shadow_8m"
+  ],
+  "id": "anomaly/house",
+  "kind": "anomaly",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the Borrowed House",
+  "notes": "",
+  "passes": {
+    "shots:shadow_2m": true,
+    "shots:shadow_4m": true,
+    "shots:shadow_8m": true,
+    "test:backrooms/level_sweep": true,
+    "test:game/anomalies": true
+  }
+}

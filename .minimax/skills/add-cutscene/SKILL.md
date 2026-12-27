@@ -152,7 +152,7 @@ stages rebuild the game.
 11. **Canon**: what it shows written into `docs/design/LORE.md` from the code
     (where it happens, what you see and hear, what it costs, when it will
     not play), and the `lore-keeper` again on the source and that text.
-12. **Ledger and docs**: a `cutscene/ID` entry in `docs/plan/content.json` (copy
+12. **Ledger and docs**: a `cutscene/ID` entry in `docs/plan/content/` (copy
     one of the five: `kind` "cutscene", its checks; `passes` as they
     stand, the drift sweep keeps them); its row in the table of the
     cutscenes in `docs/design/CUTSCENES.md`; questions in `docs/research/PLAYTEST.md`'s

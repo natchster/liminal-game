@@ -64,7 +64,7 @@ folders, and every `docs/…` path the repository names exists.
 | `docs/plan/<TOPIC>.md` | each design topic's work: its brief and analysis, milestones and progress, what it left open (`ENTITIES.md`, `MEGASTRUCTURE.md`, `PROPS.md`, `VOICES.md`, …, `VISUAL_PLAYTEST.md`) |
 | [`docs/plan/CONCURRENCY.md`](docs/plan/CONCURRENCY.md) | several sessions at once: where the streams met, and the structure that keeps them apart |
 | [`docs/plan/QUALITY.md`](docs/plan/QUALITY.md) | grades, evidence and open issues per subsystem |
-| [`docs/plan/content.json`](docs/plan/content.json) | the content ledger: each family and the checks it must pass |
+| [`docs/plan/content/`](docs/plan/content/) | the content ledger: each family and the checks it must pass |
 | [`docs/plan/TOOLING_ROADMAP.md`](docs/plan/TOOLING_ROADMAP.md) | the quality tooling being built, and why |
 
 **Research**
@@ -90,12 +90,12 @@ cargo xtask assets props [--write] [--blend]     # rebuild the prop meshes in Bl
 cargo xtask assets textures [--write]            # rebuild the Building's photographed surfaces (CC0 photographs), compare
 cargo xtask assets creatures [--write]           # rebuild the creatures' bodies in Blender (MakeHuman CC0 bodies), compare
 cargo xtask bench                                # performance vs docs/engineering/PERF.md, perf/history.csv and perf/creatures.csv (records a run)
-cargo xtask drift                                # every gate → docs/plan/content.json passes, docs/plan/QUALITY.md Latest sweep
+cargo xtask drift                                # every gate → docs/plan/content/ passes, docs/plan/QUALITY.md Latest sweep
 cargo xtask voice doctor [--smoke]               # the voice toolchain: uv, tools/voice/{synth,eval}, 14 pinned models, licences
 cargo xtask voice reference --persona P [--emotion E] --candidates N [--write]   # a persona's voice (and an emotion's) from its description
 cargo xtask voice build --persona P [--model M]  # every take of P's lines (text-to-speech on MLX), cleaned
 cargo xtask voice eval --persona P [--model M]   # words, emotion, tone of voice, voice: report.md and the gate
-cargo xtask voice write --persona P              # the chosen takes into crates/game/assets/voice/ and MANIFEST.json
+cargo xtask voice write --persona P              # the chosen takes into crates/game/assets/voice/ and the manifest
 cargo xtask voice selftest                       # the evaluation against known answers
 cargo xtask asset new|check|refs|write|rules|sheet NAME   # an asset's dossier (docs/design/ASSETS.md): brief, references, placement rules, playtest frames
 (cd lab && cargo run --release [-- --scene DIR|--metrics|--clips DIR])   # the creature lab: every creature moving by the game's own code (1–6, Tab); lab/README.md
@@ -270,7 +270,7 @@ critics do not make, scored and calibrated like any reviewer; a fast
 pass stays in the session's own family, `glm-vision` for a GLM
 session). Below both, a frame that is merely broken while iterating is
 triage, not review (`triage-shot`: seconds, unblinded, one frame's
-picture) — this critic is never that. Each ends in its gates, evidence and a `docs/plan/content.json` entry
+picture) — this critic is never that. Each ends in its gates, evidence and a `docs/plan/content/` entry
 (the playtest in `docs/research/playtests/visual/`).
 
 GitHub issues go through `implement-issue`: read an issue only through its

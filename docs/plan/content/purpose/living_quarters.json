@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L7_living_quarters",
+    "style:living quarters",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/living_quarters",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "living quarters",
+  "notes": "",
+  "passes": {
+    "shots:4242_L7_living_quarters": true,
+    "style:living quarters": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

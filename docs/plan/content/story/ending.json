@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:backrooms/story",
+    "test:backrooms/playthrough",
+    "test:game/hud"
+  ],
+  "id": "story/ending",
+  "kind": "story",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the last camp and the end of her story",
+  "notes": "Level 13; the card over black; the descent goes on with her last sheets.",
+  "passes": {
+    "test:backrooms/playthrough": true,
+    "test:backrooms/story": true,
+    "test:game/hud": true
+  }
+}

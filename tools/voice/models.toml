@@ -5,7 +5,7 @@
 #                   selling what it makes (Apache-2.0 or MIT); its licence and
 #                   card are kept at the revision used under
 #                   assets/src/voice/models/<id>/ and it is listed in
-#                   crates/game/assets/MANIFEST.json's allowed_models
+#                   crates/game/assets/manifest/'s allowed_models
 #   role = "eval"   only checks takes; it never ships, so its licence is
 #                   recorded but not gated
 #

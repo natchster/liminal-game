@@ -98,6 +98,6 @@ The plan and the rules every creature keeps are in `docs/design/ENTITIES.md`
     Add `death:<kind>` to `assets/src/cutscenes/death_taken.toml`'s `stages`
     (`add-cutscene` step 7), `cargo xtask cutscene write`, and check its kill
     on it and its `<kind>_death` golden.
-12. **Ledger and review.** A `creature/<kind>` entry in `docs/plan/content.json`;
+12. **Ledger and review.** A `creature/<kind>` entry in `docs/plan/content/`;
     a blind review of its frames (`visual-review`); whether it frightens is
     for fresh players (`docs/plan/QUALITY.md`).

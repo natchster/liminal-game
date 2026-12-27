@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "test:game/stairwell",
+    "test:backrooms/level_sweep"
+  ],
+  "id": "anomaly/stairwell",
+  "kind": "anomaly",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the Stairwell",
+  "notes": "",
+  "passes": {
+    "test:backrooms/level_sweep": true,
+    "test:game/stairwell": true
+  }
+}

@@ -41,9 +41,9 @@ stream is the word before the colon of its commit's subject):
 | `docs/plan/MILESTONES.md` | 30 | one queue for every stream; a milestone done edits it |
 | `golden/ACCEPTED.md` | 19 | one append-only log |
 | `docs/plan/WAY_IN.md`, `QUALITY.md` | 17, 16 | one scorecard every stream edits a row of |
-| `docs/plan/content.json` | 14 | one ledger: its row, and the drift's `passes` |
+| `docs/plan/content/` | 14 | one ledger: its row, and the drift's `passes` |
 | `perf/*.csv` (four) | 9–11 | append-only, a row a bench run |
-| `crates/game/assets/MANIFEST.json` | 9 | every asset pipeline writes into the one file |
+| `crates/game/assets/manifest/` | 9 | every asset pipeline writes into the one file |
 | `review/verdicts.jsonl` | 9 | append-only |
 | `base/game.rs` | 8 | `Game`: one struct of 512 fields, one literal, one reset list in `build_world`, one list in `session::anchor`, one state hash |
 | `audio/ambient/mod.rs`, `modes/tunnel.rs`, `tests/listen/main.rs`, `look.json` | 6–8 | a hub per kind of content |
@@ -105,7 +105,7 @@ step means them to, re-recorded with the reason.
 | # | Milestone | Gate |
 |---|---|---|
 | C1 | **Merge mechanics.** `.gitattributes` (`merge=union` for the logs the tools append to: `perf/*.csv`, `review/*.jsonl`); `golden/ACCEPTED.md` and `recorded/ACCEPTED.md` become folders, one file an acceptance, written by `--accept` and the range, the old entries split | `tests/structure.rs` asks git for each append-only file's driver; the fast check |
-| C2 | **The registries, one file an item.** `content.json` → `docs/plan/content/<kind>/<name>.json`, read as a folder by the ledger test and `drift`; `MANIFEST.json` → `crates/game/assets/manifest/`, an entry a file mirroring the asset's path, its allowlists beside; `MILESTONES.md` → `docs/plan/queue/<stream>.md`, `MILESTONES.md` their index; `QUALITY.md`'s sweep a file of its own; `ARCHITECTURE.md`'s `visuals` row names modules | the fast check (the ledger and manifest tests, `drift`, every named path) |
+| C2 | **The registries, one file an item.** `docs/plan/content/` → `docs/plan/content/<kind>/<name>.json`, read as a folder by the ledger test and `drift`; `crates/game/assets/manifest/` → `crates/game/assets/manifest/`, an entry a file mirroring the asset's path, its allowlists beside; `MILESTONES.md` → `docs/plan/queue/<stream>.md`, `MILESTONES.md` their index; `QUALITY.md`'s sweep a file of its own; `ARCHITECTURE.md`'s `visuals` row names modules | the fast check (the ledger and manifest tests, `drift`, every named path) |
 | C3 | **A worktree a session, and a commit of its own.** `cargo xtask session start NAME` (the worktree under `.claude/worktrees/`, its `target/` cloned from the main checkout's, mtimes kept, without the hook's state and the scratch), `session list` (each one's state), `session end` (rebased onto `origin/main` when clean, the fast check, removed once its commits are on `origin/main`); the hook refuses a `git commit` that takes a file in another session's ledger | a worktree made by `session start` builds xtask in under a minute; the refusal, tested on ledgers of its own |
 | C4 | **Golden sets, and the frames that play.** `golden/<set>/` (building, rooms, creatures, way in, cutscenes, ui, anomalies), each with its `shots.json`, `look.json` and accept folder, `shots` running every set and `--accept` writing to its own; the cosmetic per-frame draws (dust, flicker) keyed by the floor's anchor and the frame's number | every set as it was; a probe draw added in one subsystem moves no golden of another (counted before and after); the anchors and replay tests |
 | C5 | **`Game` stops growing.** A ratchet in `tests/structure.rs` (no field added to `Game` without a reason there); the ambient timers (about a hundred) into `ambient::Timers`, reset by its `level_begins`; the rule in `DEVELOPMENT.md` | the fast check; `tests/anchors.rs`, `replay`, `loudness` unchanged |

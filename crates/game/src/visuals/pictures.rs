@@ -8,7 +8,7 @@
 //! its cell of one atlas (`crates/game/assets/textures/pictures.jpg`, built
 //! by `assets/src/textures/build.py` from the files `sources.json` lists
 //! under `pictures`, with their SHA-1s; the licence and makers in
-//! `MANIFEST.json`). The atlas is decoded once, when a floor first shows a
+//! `crates/game/assets/manifest/`). The atlas is decoded once, when a floor first shows a
 //! picture, and is never graded: each print is aged as it is painted
 //! ([`print_tex`]): a photograph's blacks lifted, its paper yellowed from
 //! the edges, its dark tones silvered, foxed, now and then creased; an oil

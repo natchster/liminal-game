@@ -1,0 +1,32 @@
+{
+  "checks": [
+    "shots:watcher_2m",
+    "shots:watcher_4m",
+    "shots:watcher_8m",
+    "shots:watcher_death",
+    "test:game/entities",
+    "test:backrooms/pacing",
+    "test:game/creatures_rules",
+    "test:game/creatures_arenas",
+    "test:backrooms/beatable",
+    "test:game/bodies"
+  ],
+  "id": "creature/watcher",
+  "kind": "creature",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the Watcher",
+  "notes": "Rebuilt on the new brain and body (docs/design/ENTITIES.md, E4): it moves only unseen and only when sent; its touch knocks you down and takes your nerve, killing only a spent mind; silent, your ears ring near it; looking at a sheet plays no first-sight sting, which waits until you see it has moved (E16). Its counter is held to its arena (tests/creatures_arenas.rs). Its body is one dust sheet draped by Blender's cloth over MakeHuman's CC0 old man, its six poses the same sheet draped again (assets/src/creatures/body_watcher.py); it stands among furniture under the same sheets (sheeted.py). Beatable with it about (E8): the rule-follower finishes every level of tests/beatable.rs, no death breaking a fairness rule, and the whole run is played live; what it learns is held to its arena too (tests/creatures_arenas.rs). Whether it frightens is for people (docs/research/PLAYTEST.md, The creatures). Its body redone after a blind review read it as a bedsheet ghost (E10: a narrow shroud over a 1.96 m man, where his eyes and open mouth are the cloth grimed dark, each pose's face on the same part of the sheet): preferred to its first body at every distance and its death by two reviewers; the old Watcher (a tall robe with a face showing through) is still preferred at 2 and 4 m and at its death.",
+  "passes": {
+    "shots:watcher_2m": true,
+    "shots:watcher_4m": true,
+    "shots:watcher_8m": true,
+    "shots:watcher_death": true,
+    "test:backrooms/beatable": true,
+    "test:backrooms/pacing": true,
+    "test:game/bodies": true,
+    "test:game/creatures_arenas": true,
+    "test:game/creatures_rules": true,
+    "test:game/entities": true
+  }
+}

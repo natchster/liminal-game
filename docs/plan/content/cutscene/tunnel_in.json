@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:backrooms/cutscenes",
+    "test:backrooms/tunnel",
+    "shots:tunnel_in_mid"
+  ],
+  "id": "cutscene/tunnel_in",
+  "kind": "cutscene",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the way in: the look into the tunnel",
+  "notes": "From the street above the stairs, down both flights, across the plaza, under the arch and into your eyes a few bays in the walkway. Begins 0.3 s after the place is up behind the black, from the camera as it is. Two stages (tunnel:4242, tunnel:7).",
+  "passes": {
+    "shots:tunnel_in_mid": true,
+    "test:backrooms/cutscenes": true,
+    "test:backrooms/tunnel": true
+  }
+}

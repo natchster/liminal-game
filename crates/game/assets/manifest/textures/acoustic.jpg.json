@@ -1,0 +1,14 @@
+{
+  "authors": "Georg Pik (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
+  "built_with": "the faces of three mineral-fibre tiles of a Soviet dropped ceiling of the 1980s, quilted (Efros-Freeman) seamless, a grey detail laid over each 0.67 m tile of the rooms' painted ceiling",
+  "fingerprint": "58aac246282744d5",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

@@ -82,7 +82,7 @@ commands and gates. One asset at a time: its dossier is
    the reason said); a blind review against what it replaced, from the
    census's cameras (`visual-review`, both orders, a fresh reviewer); the
    visual playtest where it lies (`visual-playtest --area`).
-10. **Ledger.** `docs/plan/content.json` (`props/assets`: the asset in its
+10. **Ledger.** `docs/plan/content/` (`props/assets`: the asset in its
     notes), the plan's progress, `LORE.md` where the canon names it.
 
 What an agent making a place uses: `cargo xtask asset rules` prints every

@@ -458,7 +458,7 @@ Built at real sizes, fitted to the measured opening. Each fills the opening to w
    - New materials must pass `tests/materials.rs` (albedo 0.008–0.87, saturation ≤ 0.985; `STYLE.md:17-26`).
 
 10. **Ledger, tools and docs.**
-    - Add a `docs/plan/content.json` entry `props/barricades` (kind "prop with rules", like `props/vending` and `props/windows`), with checks such as `test:backrooms/level_sweep`, `test:backrooms/materials` and a new `test:backrooms/barricades` (seals, fits, never over the ceiling, never on her walk).
+    - Add a `docs/plan/content/` entry `props/barricades` (kind "prop with rules", like `props/vending` and `props/windows`), with checks such as `test:backrooms/level_sweep`, `test:backrooms/materials` and a new `test:backrooms/barricades` (seals, fits, never over the ceiling, never on her walk).
     - For evidence, `--prop-census N` frames every kind, labelled `core_barricades` (`debug/hooks.rs:68-82`; the kind tag from `kind!`), along with `--views-at`.
 
 ### 5.4 The Blender parts needed

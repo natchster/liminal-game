@@ -1,0 +1,14 @@
+{
+  "authors": "ambientCG (Lennart Demes) Metal016 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "a light painted rough scratched steel photograph (ambientCG Metal016, refreshed in the materials remake stage 3): its light divided out, a third of its colour kept, the tone the place's grey-green (1024 px, 2 m a repeat)",
+  "fingerprint": "f8d2616851fc38e7",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

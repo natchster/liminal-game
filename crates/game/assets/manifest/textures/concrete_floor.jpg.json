@@ -1,0 +1,14 @@
+{
+  "authors": "Dimitrios Savva and Rico Cilliers (Poly Haven, concrete_floor_worn_001, CC0); processed by coding agents under the developer's direction",
+  "built_with": "a worn indoor concrete floor's height and shading (photogrammetry), its contrast made even and quilted from its own patches, a grey detail over the rooms' painted concrete floors every 3 m",
+  "fingerprint": "3ff37101724c2e9f",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

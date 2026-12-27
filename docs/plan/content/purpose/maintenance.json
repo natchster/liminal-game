@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L7_maintenance",
+    "style:maintenance",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/maintenance",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "maintenance",
+  "notes": "",
+  "passes": {
+    "shots:4242_L7_maintenance": true,
+    "style:maintenance": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

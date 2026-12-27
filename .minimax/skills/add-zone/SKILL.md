@@ -55,7 +55,7 @@ layout passes.
      any new goldens only after reading the report and looking at the frames.
    - Add the purpose's golden view if it has none (it gets one when it
      first appears in `LEVELS` of `xtask/src/shots.rs`).
-7. **Ledger.** Add or update the entry in `docs/plan/content.json` (for a purpose:
+7. **Ledger.** Add or update the entry in `docs/plan/content/` (for a purpose:
    `purpose/<label>` with its shots, style, sweep and lint checks);
    `cargo test --release -p backrooms --test structure` keeps it honest.
    Note open issues in `docs/plan/QUALITY.md`.

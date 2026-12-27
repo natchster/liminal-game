@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Planks021 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the barricade 1x6 board: pale pine planks (Planks021) cut to a board's strip, under weather stains along the grain and nail heads near each end (512 x 32, clamped)",
+  "fingerprint": "26bce08eea326c46",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

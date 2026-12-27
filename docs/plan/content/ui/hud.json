@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:game/rest",
+    "test:game/hud",
+    "shots:4242_L1_spawn"
+  ],
+  "id": "ui/hud",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the HUD at rest (meters, pockets, thread, the ring and verb, the glance key)",
+  "notes": "calm() sets the model's capitals in sentence case when painted; the model text stays, pinned by recorded fixtures.",
+  "passes": {
+    "shots:4242_L1_spawn": true,
+    "test:game/hud": true,
+    "test:game/rest": true
+  }
+}

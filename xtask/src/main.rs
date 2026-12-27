@@ -35,6 +35,7 @@ mod drift;
 mod heatmap;
 mod hook;
 mod look;
+mod manifest;
 mod playtest;
 mod range;
 mod shots;
@@ -70,7 +71,7 @@ const USAGE: &str = "usage: cargo xtask <task>
   bench [--no-record]        frame, build and first-frame times against docs/engineering/PERF.md
                              and perf/history.csv (change points)
   heatmap REC.ocreplay …     heatmaps of recorded sessions (F9, --record, --record-bot) into target/xtask/heatmap/
-  drift [--skip-check]       run the gates, write passes into docs/plan/content.json and
+  drift [--skip-check]       run the gates, write passes into docs/plan/content/ and
                              the Latest sweep into docs/plan/QUALITY.md
   nightly                    drift sweep, a 200-case level sweep, a recorded bench
   voice doctor [--smoke] | voice fetch [--only ID,…]

@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L3_works",
+    "style:works",
+    "test:game/building",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/works",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "works",
+  "notes": "The Building's place of that floor (docs/design/MEGASTRUCTURE.md); its band measured when it came in (B3). No human verdict.",
+  "passes": {
+    "shots:4242_L3_works": true,
+    "style:works": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/building": true
+  }
+}

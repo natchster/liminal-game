@@ -6,7 +6,7 @@ The game embeds three mesh files, `crates/game/assets/prop_meshes.bin`,
 `crates/game/assets/textures/*.jpg`. This folder holds what they are built
 from: Blender (bpy) scripts, no binary models; and the scripts that
 make textures of CC0 photographs, no images. No generative model is used (see
-`crates/game/assets/MANIFEST.json`).
+`crates/game/assets/manifest/`).
 
 | Path | What |
 |---|---|

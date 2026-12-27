@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Plastic013B (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the interior door's painted hardboard under its paint's colour: scratched white plastic (Plastic013B) with its scratches toned to a paint's level, graded to the old canvas, under the faint pressed grain, the yellowing toward the top, grime round the knob and up the latch edge, the latch edge chipped and the foot scuffed (512 x 1024, clamped)",
+  "fingerprint": "9c8dea55338ae89c",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

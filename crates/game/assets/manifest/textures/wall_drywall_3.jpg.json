@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "painted drywall with a vinyl cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth and board seams every 1.33 m, and the wear of a wall in bands (scuffs 0.7-1.15 m up; aged: a yellowing, dust along the skirting, the first stain with its rim; dirty: a damp foot with a ragged tide line, stains with rims, runs from the seams, mould; ruined: a higher tide with a salt bloom in the pores, the paint flaked off above it, long runs); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
+  "fingerprint": "1edcbb5760acaf65",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json",
+    "assets/src/textures/wear.py"
+  ]
+}

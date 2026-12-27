@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "test:game/loop_rooms",
+    "test:backrooms/level_sweep",
+    "shots:seated_2m",
+    "shots:seated_1m",
+    "test:game/anomaly_bodies"
+  ],
+  "id": "anomaly/loop",
+  "kind": "anomaly",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the Loop",
+  "notes": "",
+  "passes": {
+    "shots:seated_1m": true,
+    "shots:seated_2m": true,
+    "test:backrooms/level_sweep": true,
+    "test:game/anomaly_bodies": true,
+    "test:game/loop_rooms": true
+  }
+}

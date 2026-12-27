@@ -197,7 +197,7 @@ game's. What moving in takes:
 4. **Its meaning** (done, in part): not a borrowed place but the real one
    the run begins in (`docs/design/WAY_IN.md`, `LORE.md` *The way in*,
    checked by `lore-keeper`; its plan `docs/plan/WAY_IN.md`); a
-   `content.json` entry (`story/way_in`); its tests
+   `docs/plan/content/` entry (`story/way_in`); its tests
    (`crates/backrooms/tests/tunnel.rs`); the look into it (`tunnel_in`),
    your voice in it (`you_tunnel`, `modes::tunnel_voice`), its sound (the
    hum, the cars going quiet, the open door's air: `modes::tunnel_sound`).

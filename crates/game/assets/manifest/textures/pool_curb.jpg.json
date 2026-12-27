@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the pool's perimeter curb: glazed pale ceramic tile faces cut from a photograph (Tiles141) laid 4 x 4 a repeat in a warm grey grout bed with puddle-wet stains on some tiles, graded to the old canvas's mean colour (128 px, repeating)",
+  "fingerprint": "a56c195f826bf4ae",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

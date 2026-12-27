@@ -1,0 +1,21 @@
+{
+  "about": "Where every embedded asset file comes from and on what terms. One entry a file under this folder, named by the asset it describes (manifest/<path>.json); this file holds the allowlists. tests/structure.rs (backrooms) checks that each crates/game/assets/*.bin, textures/*.jpg, voice/<persona>/*.wav, cutscenes.json and placement.json has an entry, that its fingerprint (FNV-1a 64 of the file, written by cargo xtask assets) matches, that its licence and generator are allowed, and that its sources exist. A generative model (image-to-3D, AI audio) may be used only if it is in allowed_models, which records models whose licence allows commercial use everywhere the game ships; non-commercial weights (AudioGen, MMAudio) and territory-limited ones (Hunyuan3D 2.1) are not allowed.",
+  "allowed_generators": [
+    "procedural bpy scripts",
+    "photographs, processed by scripts",
+    "text-to-speech models, processed by scripts",
+    "written by hand, compiled by scripts"
+  ],
+  "allowed_licences": [
+    "MIT",
+    "CC0-1.0",
+    "CC-BY-4.0"
+  ],
+  "allowed_models": [
+    "openbmb/VoxCPM2",
+    "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+    "ResembleAI/chatterbox",
+    "FunAudioLLM/CosyVoice2-0.5B",
+    "inclusionAI/Ming-3.0-tts-0.5B"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "test:backrooms/presences",
+    "shots:4242_L3_spawn"
+  ],
+  "id": "building/presences",
+  "kind": "system",
+  "last_checked": "2026-12-13",
+  "last_human_review": null,
+  "name": "what is seen across the Building's void: a person in a long grey work coat who turns away, the Well's lift cage, the door's light from the arrival, the Works' last door",
+  "notes": "The figure is small on screen by design (22-60 m off); whether it is noticed at all, and whether noticing it is dread, are playtest questions. Its visibility is judged by rules (solids, the dressing over the walks, a backdrop), not by the renderer. Since G7 a person (MakeHuman, CC0; tests/presences.rs the_figure_is_a_person_standing_on_its_perch), preferred blind to the old figure on 15 of 15 images; it stands on a level landing on the Stair Halls' flights and is chosen in the Well only where its parapet hides no more than its legs (docs/plan/MILESTONES.md 2). The lift cage is heard since the fourth pass (X5, tests/listen/ the_lift_cage_is_heard_across_the_void: the cage 46 m from the arrival, +15.2 dB over the bed, silent while the fog stands over it, tests/assembly.rs the_lift_cage_is_silent_under_the_fog; the WAV target/listen/lift_cables_4242_L1, which fails with the sound at gain 0; no person has listened). The chains and the washing sway since the fourth pass (X19): a slow deterministic swing whose phase comes from the dressing's own stream, and a kick when the chain's or the line's sound comes (tests/building_conditions.rs the_swaying_things_are_deterministic, the_sway_answers_the_same_frames_and_the_same_air).",
+  "passes": {
+    "shots:4242_L3_spawn": true,
+    "test:backrooms/presences": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Wood098 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the 2x4 stud: pine boards (Wood098) cut to a band, under the mill stamp (SPF S-DRY STUD) and dirt toward its ends (512 x 64, clamped)",
+  "fingerprint": "1d80c5b72eba77cf",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

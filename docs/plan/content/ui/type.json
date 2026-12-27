@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "test:game/faces"
+  ],
+  "id": "ui/type",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the three voices in type (Helvetica Neue, her hand, Courier New)",
+  "notes": "macOS system faces; a missing face fails the test rather than substituting silently.",
+  "passes": {
+    "test:game/faces": true
+  }
+}

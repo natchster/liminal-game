@@ -16,7 +16,7 @@
 //! `crates/game/assets/prop_meshes.bin` by its decoded geometry. With
 //! `--write` (a full build only) it writes the file, keeping the stored bytes
 //! of every unchanged part so the diff is only what changed, and updates the
-//! file's fingerprint in `crates/game/assets/MANIFEST.json`.
+//! file's fingerprint in its manifest entry (`crates/game/assets/manifest/`).
 //!
 //! *Frozen* parts (`frozen_parts` in the manifest) were built before the
 //! build was repeatable (their noise came from `noise_vector`, which differs
@@ -37,7 +37,7 @@
 //! `assets textures` runs it (`$PYTHON`, else `python3`; it needs Pillow,
 //! NumPy and SciPy) and compares; with `--write` it replaces the files and
 //! records their fingerprints in the manifest.
-use crate::shots::{read_json, write_json};
+use crate::shots::read_json;
 use crate::{flag, opt, root};
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -291,8 +291,7 @@ fn props(args: &[String]) -> Result<(), String> {
     let path = asset_dir().join("prop_meshes.bin");
     let committed = read_props(&std::fs::read(&path).map_err(|e| e.to_string())?)?;
     let by_name: BTreeMap<&str, &PropPart> = committed.iter().map(|p| (p.name.as_str(), p)).collect();
-    let manifest = read_json(&asset_dir().join("MANIFEST.json"));
-    let frozen: std::collections::BTreeSet<String> = manifest["files"]["prop_meshes.bin"]["frozen_parts"]
+    let frozen: std::collections::BTreeSet<String> = crate::manifest::entry("prop_meshes.bin")["frozen_parts"]
         .as_array()
         .into_iter()
         .flatten()
@@ -353,7 +352,7 @@ fn props(args: &[String]) -> Result<(), String> {
             .collect();
         let bytes = write_props(&parts);
         std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
-        update_manifest("prop_meshes.bin", &bytes, json!({ "parts": parts.len(), "rebuilt_with": blender_version() }))?;
+        crate::manifest::update("prop_meshes.bin", &bytes, json!({ "parts": parts.len(), "rebuilt_with": blender_version() }))?;
         println!(
             "wrote {} ({} parts); review the parts table diff (REGEN=1 cargo test --release -p game --test asset_lint)",
             path.display(),
@@ -405,33 +404,11 @@ fn textures(args: &[String]) -> Result<(), String> {
     if write {
         for f in texture_files()? {
             let bytes = std::fs::read(asset_dir().join(&f)).map_err(|e| e.to_string())?;
-            update_manifest(&f, &bytes, json!({}))?;
+            crate::manifest::update(&f, &bytes, json!({}))?;
             println!("{f}: fingerprint {}", fingerprint(&bytes));
         }
     }
     Ok(())
-}
-
-/// Record a file's new fingerprint (and facts about it) in the manifest.
-pub(crate) fn update_manifest(file: &str, bytes: &[u8], extra: Value) -> Result<(), String> {
-    let p = asset_dir().join("MANIFEST.json");
-    let mut m = read_json(&p);
-    let e = &mut m["files"][file];
-    e["fingerprint"] = json!(fingerprint(bytes));
-    for (k, v) in extra.as_object().into_iter().flatten() {
-        e[k] = v.clone();
-    }
-    write_json(&p, &m)
-}
-
-/// Remove `file`'s entry from the manifest (its file is gone)
-pub(crate) fn remove_from_manifest(file: &str) -> Result<(), String> {
-    let p = asset_dir().join("MANIFEST.json");
-    let mut m = read_json(&p);
-    if let Some(files) = m["files"].as_object_mut() {
-        files.remove(file);
-    }
-    write_json(&p, &m)
 }
 
 #[cfg(test)]

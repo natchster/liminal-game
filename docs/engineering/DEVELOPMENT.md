@@ -388,7 +388,7 @@ Levels must be a pure function of `(run_seed, level)`:
   for level views, and a band per zone purpose. `cargo xtask shots` holds the
   goldens to it, so a purpose whose view drifts out of its band fails even
   when its frame and look anchor are re-accepted.
-* **The content ledger.** `docs/plan/content.json` lists every content family
+* **The content ledger.** `docs/plan/content/` lists every content family
   (creatures, anomalies, zone purposes, prop themes, sound) with the checks
   it must pass; `tests/structure.rs` fails when the code has content the
   ledger lacks, or the ledger names a check that does not exist. Grades and
@@ -551,7 +551,7 @@ the photographed textures from the scripts in `assets/src/textures/` (see
   `skin_*.py`) build over rest-pose rig dumps that nothing here writes, so
   no command rebuilds the file. It goes when the last part still used moves
   to a new body (`docs/design/ENTITIES.md`).
-* `crates/game/assets/MANIFEST.json` records each file's sources, generator,
+* `crates/game/assets/manifest/` records each file's sources, generator,
   licence and fingerprint; `tests/structure.rs` fails on a file whose
   fingerprint changed without its entry, a licence or generator not on the
   allowlist, or a generative model not allowed (non-commercial or
@@ -631,7 +631,7 @@ the photographed textures from the scripts in `assets/src/textures/` (see
   the Mac that recorded them). It runs once the repository has a GitHub
   remote.
 * **Drift sweep:** `cargo xtask drift [--skip-check]` runs the full check (or
-  reads its last logs), writes each `docs/plan/content.json` entry's `passes`
+  reads its last logs), writes each `docs/plan/content/` entry's `passes`
   and `last_checked`, and rewrites the *Latest sweep* section of
   `docs/plan/QUALITY.md` (steps, tests, frames, range, performance, the largest
   files, failing content, and the count of regressions people caught that

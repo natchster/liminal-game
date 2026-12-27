@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) PaintedMetal013 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the blast door leaf's painted field: pale green painted metal, chipped and rusted through (PaintedMetal013) graded to the old canvas, under the coats a shade apart, chips to the primer and the steel, hands' wear round the levers, grime toward the edges, scuffs low down and rust come up at the foot (512 x 1024, clamped)",
+  "fingerprint": "dc1a40720e71fd0d",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

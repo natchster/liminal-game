@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "test:backrooms/cutscenes",
+    "test:backrooms/menus",
+    "shots:death_fall",
+    "shots:hound_death",
+    "shots:smiler_death"
+  ],
+  "id": "cutscene/death_taken",
+  "kind": "cutscene",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "a creature's kill: its face, the fall, black",
+  "notes": "Every creature's kill; the card at 1.4 s; shorter on a repeat; the draws after it as before.",
+  "passes": {
+    "shots:death_fall": true,
+    "shots:hound_death": true,
+    "shots:smiler_death": true,
+    "test:backrooms/cutscenes": true,
+    "test:backrooms/menus": true
+  }
+}

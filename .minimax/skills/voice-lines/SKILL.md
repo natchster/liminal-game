@@ -47,7 +47,7 @@ hear: the evaluation screens every take, a person makes the last call.
    model through a bake-off. **Never loosen a threshold to pass a line**:
    thresholds change only through `voice selftest`'s known answers.
 4. **Into the game.** `cargo xtask voice write --persona <p>`: the chosen
-   takes into `crates/game/assets/voice/<p>/`, their `MANIFEST.json`
+   takes into `crates/game/assets/voice/<p>/`, their `crates/game/assets/manifest/`
    entries, the index `lines.tsv`. In `crates/game/src/audio/voice.rs`,
    one `wav!("<p>", "<id>")` line in `WAVS` per new line. A chosen take
    can be overruled: `--take id=K,…` (`--take K` sets every line). A new
@@ -100,5 +100,5 @@ hear: the evaluation screens every take, a person makes the last call.
    (`docs/research/PLAYTEST.md`); record what they said in the commit. What they
    reject goes back to step 3 and, if it is a pattern, into `voice selftest`
    as a known answer.
-7. **Ledger.** The `sound/voice` entry in `docs/plan/content.json`, open issues
+7. **Ledger.** The `sound/voice` entry in `docs/plan/content/`, open issues
    in `docs/plan/QUALITY.md`, the persona's *Lines* row in `docs/design/VOICES.md`.

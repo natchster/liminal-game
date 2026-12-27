@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L7_office_wing",
+    "style:office wing",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/office_wing",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "office wing",
+  "notes": "",
+  "passes": {
+    "shots:4242_L7_office_wing": true,
+    "style:office wing": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

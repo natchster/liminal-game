@@ -1,0 +1,20 @@
+{
+  "checks": [
+    "test:backrooms/flames",
+    "test:game/core_props_tail",
+    "test:game/player",
+    "test:backrooms/reference_levels"
+  ],
+  "id": "props/flames",
+  "kind": "prop with rules",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "what still burns (docs/design/LORE.md: the candles, lanterns and fires people left, the candles on the bench, a haunted floor's candles; the cold censer)",
+  "notes": "Canon from the code's gates and draws (P7): the themed ones only where their purpose welcomes them, lit or cold by their own draws, never burning down; the place's own (the bench, a haunted floor's candles) where the verbs are, below the Lobby and never on a floor with rules of its own (the_place_burns_nothing_on_the_lobby_or_a_floor_of_its_own); a candle blown out stays out (a_candle_blown_out_stays_out); the bench mends the nerve 3.2x, holds off the heartbeat and says nothing (dark_regions_drain_and_safe_rooms_mend). No person has stood at the bench or blown out a candle.",
+  "passes": {
+    "test:backrooms/flames": true,
+    "test:backrooms/reference_levels": true,
+    "test:game/core_props_tail": true,
+    "test:game/player": true
+  }
+}

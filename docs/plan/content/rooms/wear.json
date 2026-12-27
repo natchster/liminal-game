@@ -1,0 +1,24 @@
+{
+  "checks": [
+    "shots:4242_L4_spawn",
+    "shots:4242_L7_office_wing",
+    "shots:4242_L10_showroom",
+    "shots:4242_L13_spawn",
+    "test:game/textures",
+    "test:backrooms/structure"
+  ],
+  "id": "rooms/wear",
+  "kind": "system",
+  "last_checked": "2026-12-26",
+  "last_human_review": null,
+  "name": "the wear of the rooms' surfaces: each kind and the Lobby's paper, carpet and ceiling tiles age as one surface (grime g holds every mark of g-1 and adds a kind of dirt: the recesses first, a damp foot with a tide line and a salt bloom, runs from a cause, stains with rims, and at the ruined level flaked paint, a spall, a tear, the backing, a missing tile), the dirty and ruined albedos keeping three quarters and 65% of the old darkening under a film of years",
+  "notes": "assets/src/textures/wear.py and build.py carpet_tex/ceiling_tex, visuals/textures.rs paper_wear; docs/research/wear.md the research; the triage record docs/research/playtests/visual/2026-12-26-rooms-wear.md (MiniMax-M4, eight questions, eleven places at grime 0-3 with --flags grime=N): one surface near and in the textures, the zone views still reading as a darkening; 77 shots match (the Lobby frames differ by 1.7 levels mean, within tolerance); the bench within budget. No person has played it; blind A/B pairs pending.",
+  "passes": {
+    "shots:4242_L10_showroom": true,
+    "shots:4242_L13_spawn": true,
+    "shots:4242_L4_spawn": true,
+    "shots:4242_L7_office_wing": true,
+    "test:backrooms/structure": true,
+    "test:game/textures": true
+  }
+}

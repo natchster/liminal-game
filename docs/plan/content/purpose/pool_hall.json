@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:7_L5_pool_hall",
+    "style:pool hall",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/pool_hall",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "pool hall",
+  "notes": "",
+  "passes": {
+    "shots:7_L5_pool_hall": true,
+    "style:pool hall": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

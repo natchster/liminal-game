@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:7_L5_play_area",
+    "style:play area",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/play_area",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "play area",
+  "notes": "",
+  "passes": {
+    "shots:7_L5_play_area": true,
+    "style:play area": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

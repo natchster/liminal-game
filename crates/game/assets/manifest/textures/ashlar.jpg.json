@@ -1,0 +1,14 @@
+{
+  "authors": "Rakoon (Wikimedia Commons, CC0); processed by coding agents under the developer's direction",
+  "built_with": "the rock-faced granite of Tverskaya Street 11, Moscow (1949): rectified, cut into its blocks, laid again in running bond",
+  "fingerprint": "d336a3883cfee7a4",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

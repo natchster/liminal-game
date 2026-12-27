@@ -23,7 +23,7 @@ drift toward tunnel vision; start from the ledger and the scorecard, not from
 memory).
 
 1. **Run it.** `cargo xtask drift` runs the full check, writes each content
-   entry's `passes` into `docs/plan/content.json` and rewrites the *Latest sweep*
+   entry's `passes` into `docs/plan/content/` and rewrites the *Latest sweep*
    section of `docs/plan/QUALITY.md`; the full report is
    `target/xtask/drift/report.md`. On the reference Mac, `cargo xtask nightly`
    also runs a 200-case level sweep and records a bench run in

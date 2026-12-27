@@ -1,0 +1,20 @@
+{
+  "checks": [
+    "style:shrine",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/shrine",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "shrine",
+  "notes": "No golden view since the descent was renumbered (Megastructure B3): its band and the level tests hold it.",
+  "passes": {
+    "style:shrine": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "authors": "Greg Zaal (Poly Haven, misty_farm_road, CC0); processed by coding agents under the developer's direction",
+  "built_with": "a panorama of a farm track in fog, turned so the track runs away from the glass, half its turn round the way ahead from 80 deg below the horizon to 55 above, graded to the last of the light: what every window of the rooms looks out on",
+  "fingerprint": "570c29bd411db2df",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/sources.json"
+  ]
+}

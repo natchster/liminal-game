@@ -11,7 +11,7 @@
 //! the reference into `assets/src/voice/personas/<persona>.wav` (the voice
 //! every line is cloned from), the chosen takes into
 //! `crates/game/assets/voice/<persona>/<line>.wav` with their entries in
-//! `MANIFEST.json`. A take is made again the same: the model at its pinned
+//! its manifest entry (`crates/game/assets/manifest/`). A take is made again the same: the model at its pinned
 //! revision, the take's seed its number.
 use super::{models, read_toml, s, tools, uv_run, voice_src};
 use crate::{flag, opt, root};
@@ -422,7 +422,7 @@ pub fn write(args: &[String]) -> Result<(), String> {
         if from != p.reference() {
             sources.insert(2, from.strip_prefix(root()).unwrap_or(&from).to_string_lossy().into_owned());
         }
-        crate::assets::update_manifest(
+        crate::manifest::update(
             &name,
             &bytes,
             json!({
@@ -459,7 +459,7 @@ pub fn write(args: &[String]) -> Result<(), String> {
         let Some(id) = file.strip_suffix(".wav") else { continue };
         if !ids.iter().any(|i| i == id) {
             std::fs::remove_file(e.path()).map_err(|e| e.to_string())?;
-            crate::assets::remove_from_manifest(&asset_name(&p.id, id))?;
+            crate::manifest::remove(&asset_name(&p.id, id))?;
             println!("{}: no line of {} any more, removed", asset_name(&p.id, id), p.id);
         }
     }

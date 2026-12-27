@@ -8,7 +8,7 @@
 //! cargo xtask asset refs NAME     its references fetched into target/asset-refs/NAME/ to look
 //!                                 at (a free one checked by its SHA-1)
 //! cargo xtask asset write         every dossier's placement rules compiled into
-//!                                 crates/game/assets/placement.json and its MANIFEST.json entry
+//!                                 crates/game/assets/placement.json and its manifest entry
 //! cargo xtask asset rules         every asset's rules as one table (for an agent making a place)
 //! cargo xtask asset sheet NAME [--seeds 4242,77] [--levels 5,6,7,8,9] [--kinds core_a,place_b]
 //!                                 frames of it where the game put it (the census of its kinds:
@@ -323,7 +323,7 @@ fn write() -> Result<(), String> {
     let dest = root().join("crates/game/assets/placement.json");
     std::fs::write(&dest, &text).map_err(|e| e.to_string())?;
     let sources: Vec<String> = names().iter().map(|n| format!("assets/src/props/{n}/placement.toml")).collect();
-    crate::assets::update_manifest(
+    crate::manifest::update(
         "placement.json",
         text.as_bytes(),
         json!({

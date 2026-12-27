@@ -81,7 +81,7 @@ moved into a test or a lint as soon as one can check them.
 
 `.claude/skills/<name>/SKILL.md`: a playbook for each kind of content, from
 the brief against the canon to the gates, the evidence and the ledger entry
-(`docs/plan/content.json`).
+(`docs/plan/content/`).
 
 | Skill | For |
 |---|---|

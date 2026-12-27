@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "test:backrooms/story",
+    "test:game/hud"
+  ],
+  "id": "story/notebook",
+  "kind": "story",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "M.'s notebook (13 pages and their threads)",
+  "notes": "Reviewed once by a lore-keeper pass (2026-10-26); no human read.",
+  "passes": {
+    "test:backrooms/story": true,
+    "test:game/hud": true
+  }
+}

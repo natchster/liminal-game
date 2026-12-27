@@ -1,0 +1,22 @@
+{
+  "checks": [
+    "shots:4242_L7_service_tunnels",
+    "style:service tunnels",
+    "test:game/zone_purpose",
+    "test:backrooms/level_sweep",
+    "test:backrooms/materials"
+  ],
+  "id": "purpose/service_tunnels",
+  "kind": "zone purpose",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "service tunnels",
+  "notes": "",
+  "passes": {
+    "shots:4242_L7_service_tunnels": true,
+    "style:service tunnels": true,
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:game/zone_purpose": true
+  }
+}

@@ -828,8 +828,30 @@ fn acceptances_are_a_file_each() {
 
 #[test]
 fn the_content_ledger_covers_the_content() {
-    let ledger: serde_json::Value = serde_json::from_str(&read("docs/plan/content.json")).expect("docs/plan/content.json is JSON");
-    let entries = ledger["entries"].as_array().expect("docs/plan/content.json: entries");
+    // the ledger, one file an entry, named by its id
+    let mut entries: Vec<serde_json::Value> = vec![];
+    let mut stack = vec![root().join("docs/plan/content")];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "json") {
+                let v: serde_json::Value =
+                    serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", rel(&p)));
+                let id = v["id"].as_str().expect("a ledger entry has its id").to_string();
+                assert_eq!(
+                    p.strip_prefix(root().join("docs/plan/content")).unwrap().with_extension("").display().to_string(),
+                    id,
+                    "{}: a ledger entry's file is named by its id (docs/plan/content/<id>.json)",
+                    rel(&p)
+                );
+                entries.push(v);
+            }
+        }
+    }
+    assert!(entries.len() > 50, "the ledger holds {} entries under docs/plan/content/: has it moved?", entries.len());
+    let entries: Vec<&serde_json::Value> = entries.iter().collect();
     let ids: std::collections::BTreeSet<&str> = entries.iter().filter_map(|e| e["id"].as_str()).collect();
     let mut missing = vec![];
     // what the code has
@@ -857,7 +879,10 @@ fn the_content_ledger_covers_the_content() {
     }
     missing.retain(|id| !ids.contains(id.as_str()));
     missing.dedup();
-    assert!(missing.is_empty(), "docs/plan/content.json has no entry for {missing:?} — add one with the checks it must pass");
+    assert!(
+        missing.is_empty(),
+        "docs/plan/content/ has no entry for {missing:?} — add docs/plan/content/<id>.json with the checks it must pass"
+    );
     // what the ledger names exists
     let mut dangling = vec![];
     for e in entries {
@@ -879,7 +904,7 @@ fn the_content_ledger_covers_the_content() {
             }
         }
     }
-    assert!(dangling.is_empty(), "docs/plan/content.json names checks that do not exist: {dangling:?} — fix the name or add the check");
+    assert!(dangling.is_empty(), "docs/plan/content/ names checks that do not exist: {dangling:?} — fix the name or add the check");
 }
 
 /// FNV-1a 64, as `cargo xtask assets` writes it into the manifest.
@@ -894,10 +919,19 @@ fn fnv64(bytes: &[u8]) -> String {
 
 #[test]
 fn every_embedded_asset_has_a_current_licensed_manifest_entry() {
-    let m: serde_json::Value =
-        serde_json::from_str(&read("crates/game/assets/MANIFEST.json")).expect("crates/game/assets/MANIFEST.json is JSON");
-    let allowed = |k: &str| -> Vec<String> { m[k].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(String::from)).collect() };
+    // the manifest, an entry a file: `crates/game/assets/manifest/<asset path>.json`, the allowlists in its policy.json
+    const MANIFEST: &str = "crates/game/assets/manifest";
+    let policy: serde_json::Value =
+        serde_json::from_str(&read(&format!("{MANIFEST}/policy.json"))).expect("crates/game/assets/manifest/policy.json is JSON");
+    let allowed =
+        |k: &str| -> Vec<String> { policy[k].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(String::from)).collect() };
     let (licences, generators, models) = (allowed("allowed_licences"), allowed("allowed_generators"), allowed("allowed_models"));
+    let entry_of = |name: &str| -> serde_json::Value {
+        std::fs::read_to_string(root().join(format!("{MANIFEST}/{name}.json")))
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or(serde_json::Value::Null)
+    };
     let mut problems = vec![];
     // the meshes, the photographed textures (named `textures/<file>`) and
     // the voice lines (`voice/<persona>/<line>.wav`)
@@ -918,18 +952,32 @@ fn every_embedded_asset_has_a_current_licensed_manifest_entry() {
         .collect();
     // a voice line's entry with no file: a line renamed or dropped by hand
     // (`cargo xtask voice write` removes both)
-    for name in m["files"].as_object().into_iter().flatten().map(|(k, _)| k).filter(|k| k.starts_with("voice/")) {
-        if !voices.iter().any(|(n, _)| n == name) {
-            problems.push(format!(
-                "{name}: in MANIFEST.json but not in crates/game/assets (rewrite its persona with `cargo xtask voice write`)"
-            ));
+    let mut stack = vec![root().join(MANIFEST).join("voice")];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "json") {
+                let name = p.strip_prefix(root().join(MANIFEST)).unwrap().with_extension("").display().to_string();
+                if !voices.iter().any(|(n, _)| *n == name) {
+                    problems.push(format!(
+                        "{name}: in the manifest but not in crates/game/assets (rewrite its persona with `cargo xtask voice write`)"
+                    ));
+                }
+            }
         }
     }
-    let files = std::fs::read_dir(root().join("crates/game/assets"))
-        .unwrap()
-        .flatten()
-        .map(|e| (e.file_name().to_string_lossy().to_string(), e))
-        .filter(|(n, _)| n.ends_with(".bin"))
+    let top = |pred: fn(&str) -> bool| -> Vec<(String, std::fs::DirEntry)> {
+        std::fs::read_dir(root().join("crates/game/assets"))
+            .unwrap()
+            .flatten()
+            .map(|e| (e.file_name().to_string_lossy().to_string(), e))
+            .filter(|(n, _)| pred(n))
+            .collect()
+    };
+    let files = top(|n| n.ends_with(".bin") || n == "cutscenes.json" || n == "placement.json")
+        .into_iter()
         .chain(
             std::fs::read_dir(root().join("crates/game/assets/textures"))
                 .unwrap()
@@ -937,19 +985,11 @@ fn every_embedded_asset_has_a_current_licensed_manifest_entry() {
                 .map(|e| (format!("textures/{}", e.file_name().to_string_lossy()), e))
                 .filter(|(n, _)| n.ends_with(".jpg")),
         )
-        .chain(voices)
-        // every cutscene, compiled into one bundle (`cargo xtask cutscene write`)
-        .chain(
-            std::fs::read_dir(root().join("crates/game/assets"))
-                .unwrap()
-                .flatten()
-                .map(|e| (e.file_name().to_string_lossy().to_string(), e))
-                .filter(|(n, _)| n == "cutscenes.json"),
-        );
+        .chain(voices);
     for (name, e) in files {
-        let entry = &m["files"][&name];
+        let entry = entry_of(&name);
         if entry.is_null() {
-            problems.push(format!("{name}: no entry in MANIFEST.json (where it comes from, its licence, its generator)"));
+            problems.push(format!("{name}: no entry in the manifest (crates/game/assets/manifest/{name}.json: where it comes from, its licence, its generator)"));
             continue;
         }
         let fp = fnv64(&std::fs::read(e.path()).unwrap());
@@ -958,6 +998,8 @@ fn every_embedded_asset_has_a_current_licensed_manifest_entry() {
                 "cargo xtask voice write"
             } else if name == "cutscenes.json" {
                 "cargo xtask cutscene write"
+            } else if name == "placement.json" {
+                "cargo xtask asset write"
             } else {
                 "cargo xtask assets …"
             };

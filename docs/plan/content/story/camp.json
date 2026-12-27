@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:backrooms/story",
+    "test:backrooms/materials",
+    "test:backrooms/level_sweep"
+  ],
+  "id": "story/camp",
+  "kind": "story",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "M.'s camps",
+  "notes": "One a floor down to level 13, against a wall a body long, off the straight way; her lamp gutters out when her page is taken.",
+  "passes": {
+    "test:backrooms/level_sweep": true,
+    "test:backrooms/materials": true,
+    "test:backrooms/story": true
+  }
+}

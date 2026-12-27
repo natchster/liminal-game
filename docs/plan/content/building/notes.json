@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:backrooms/story",
+    "test:game/core_props_tail",
+    "test:backrooms/assembly"
+  ],
+  "id": "building/notes",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the Building's torn notes (the residents' notice, a cell plate, the cleaners' log, three surveys, a coupon) and her camp in a cell",
+  "notes": "They lie only on levels 1-3, two a floor, and no other notes lie there. The residents' notice also says to answer no knock until it is over, to hold the wheel if it turns, and not to knock where the cleaners have marked (G5, G6); the cleaners' log and the Well's survey tell of a knock answered (G5). Reviewed by the lore-keeper (B6, B8, G5, G8); whether the residents' voice reads as the Building's and not hers is a playtest question.",
+  "passes": {
+    "test:backrooms/assembly": true,
+    "test:backrooms/story": true,
+    "test:game/core_props_tail": true
+  }
+}

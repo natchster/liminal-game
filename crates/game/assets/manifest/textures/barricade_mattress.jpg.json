@@ -1,0 +1,15 @@
+{
+  "authors": "ambientCG (Lennart Demes) Fabric019 (CC0); processed by coding agents under the developer's direction",
+  "built_with": "the mattress ticking: pale woven cloth (Fabric019) graded to the old canvas, under damask arches, quilted stitch lines, old stains and the grime at its head and foot (256 x 512, clamped)",
+  "fingerprint": "b76dfa7bb4cd4c4b",
+  "generative_model": null,
+  "generator": "photographs, processed by scripts",
+  "licence": "CC0-1.0",
+  "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+  "sources": [
+    "assets/src/textures/build.py",
+    "assets/src/textures/texlib.py",
+    "assets/src/textures/wear.py",
+    "assets/src/textures/sources.json"
+  ]
+}

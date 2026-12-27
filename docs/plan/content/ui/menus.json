@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "test:backrooms/menus",
+    "test:game/settings",
+    "test:game/hud"
+  ],
+  "id": "ui/menus",
+  "kind": "system",
+  "last_checked": "2026-11-29",
+  "last_human_review": null,
+  "name": "the title, the pause list, Settings and Controls",
+  "notes": "The title is the live lobby; the pause list stands over the frozen frame. No human verdict.",
+  "passes": {
+    "test:backrooms/menus": true,
+    "test:game/hud": true,
+    "test:game/settings": true
+  }
+}
