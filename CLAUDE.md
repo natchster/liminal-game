@@ -187,11 +187,14 @@ cargo test --release -p backrooms --test loudness -- --ignored rerecord   # afte
 ## Hooks
 
 .claude/settings.json` runs `cargo xtask hook …`: edits outside this
-repository and to recorded fixtures are refused, edited `.rs` files are formatted, and a
-stop runs `cargo xtask check --fast` when code *you* edited is uncommitted, in
-whichever worktree you edited it (a failure sends you back with its `ERROR`
-lines, yours apart from other sessions'; with no edits of your own, their work
-never stops you; a change you made only through the shell is yours to check). See `docs/engineering/DEVELOPMENT.md`.
+repository and to recorded fixtures are refused, edited `.rs` files are formatted, a
+`git commit` that would take another session's uncommitted files (or, where
+another session has edits, a plain commit naming none of its own) is refused
+with the files and the way out, and a stop runs `cargo xtask check --fast`
+when code *you* edited is uncommitted, in whichever worktree you edited it (a
+failure sends you back with its `ERROR` lines, yours apart from other
+sessions'; with no edits of your own, their work never stops you; a change
+you made only through the shell is yours to check). See `docs/engineering/DEVELOPMENT.md`.
 
 ## The target folder
 
@@ -201,9 +204,13 @@ bare `cargo clean` would take the tools' folders with the build
 profile (`cargo clean --release`, `--profile dev`), never the whole.
 Whatever you make to look at — frames, logs, diffs, A/B pairs — goes under
 `target/scratch/<name>/` and is removed when done (a stop sweeps what is a
-week old). No worktree of your own under `target/`: it goes in
-`.claude/worktrees/`, with a `target/` of its own, and is removed
-(`git worktree remove`) once its branch is merged. Anything else there
+week old). No worktree of your own under `target/`: `cargo xtask session
+start NAME` makes one under `.claude/worktrees/NAME`, on a branch of its name,
+its `target/` a clone of the main checkout's (APFS clonefile: 24 s, no space
+until a file changes, and cargo finds it fresh); `session list` says what
+each holds, `session end` (run there) rebases onto `origin/main` and checks,
+and `end --write` removes it once its commits are on `origin/main`; `session
+prune` lists the merged and idle ones (`--write` removes them). Anything else there
 `cargo xtask clean` lists with its size, `--write` removes, and a stop that
 passes names.
 
@@ -233,6 +240,11 @@ git -c user.name="Pavel Krivoruchko" -c user.email="pavel@lilium.me" commit …
 
 A commit is the maintainer's alone: the message names no co-author and
 carries no `Co-Authored-By` trailer (the owner's instruction, 2026-12-05).
+
+Several sessions share a checkout and its index: commit with pathspecs
+(`git commit -m … -- <the files>`), and work in a worktree of your own
+(`cargo xtask session start NAME`) when another session has edits beside
+yours. The hook refuses the commit that would take another's files.
 
 ## Skills and reviewers
 

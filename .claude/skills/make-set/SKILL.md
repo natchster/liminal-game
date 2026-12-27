@@ -136,4 +136,6 @@ game generates (`add-zone`) and never a prop (`make-asset`).
     sessions share one checkout and one index, and a plain `git commit` takes
     whatever another session has staged (a commit of the Poolrooms' once
     carried sixty files of the materials remake under its message; it was
-    unpushed, undone with `reset --soft` and made again with its paths).
+    unpushed, undone with `reset --soft` and made again with its paths). The
+    `pre-bash` hook refuses such a commit now; a worktree of the set's own
+    (`cargo xtask session start <set>`) has an index of its own.

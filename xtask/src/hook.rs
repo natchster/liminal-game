@@ -7,6 +7,14 @@
 //!   change only through the REGEN / rerecord / accept commands — and, while
 //!   the session works from words that are not all maintainers' (the task
 //!   marker of `.github/trust/trust.py`), edits to the protected paths.
+//! - `pre-bash` (PreToolUse on shell commands): refuses a `git commit` in a
+//!   checkout where other sessions have uncommitted edits, when it would take
+//!   a file that is not the session's own: a plain `git commit` there (one
+//!   checkout, one index: `3e30fef1`, sixty files of the materials remake
+//!   under the Poolrooms' message), or one whose pathspecs name another
+//!   session's file. Names the files and the way out (pathspecs; a worktree of
+//!   its own, `cargo xtask session start`). A session with no `session_id`,
+//!   and a checkout where no other session has a ledger, commits as before.
 //! - `post-edit` (PostToolUse on file edits): notes an edited code file in
 //!   the session's ledger (below), and runs rustfmt on an edited `.rs` file;
 //!   a file rustfmt cannot parse is reported back (it does not block).
@@ -67,10 +75,11 @@ pub fn hook(args: &[String]) -> Result<(), String> {
     let input: Value = serde_json::from_str(&input).unwrap_or(Value::Null);
     match args.first().map(String::as_str) {
         Some("pre-edit") => pre_edit(&input),
+        Some("pre-bash") => pre_bash(&input),
         Some("post-edit") => post_edit(&input),
         Some("stop") => stop(&input),
         Some("session") => session(),
-        _ => Err("usage: cargo xtask hook pre-edit|post-edit|stop|session".into()),
+        _ => Err("usage: cargo xtask hook pre-edit|pre-bash|post-edit|stop|session".into()),
     }
 }
 
@@ -193,6 +202,135 @@ fn pre_edit(input: &Value) -> Result<(), String> {
         }});
         println!("{out}");
     }
+    Ok(())
+}
+
+/// Whether `command` runs `git commit`, and the pathspecs it names (none for
+/// a plain commit): read from its words, a segment at a time, as a shell
+/// would split them (no quoting: a path with a space in it is nobody's here).
+fn git_commit_of(command: &str) -> Option<Vec<String>> {
+    for segment in command.split([';', '&', '|', '\n']) {
+        let tokens: Vec<&str> = segment.split_whitespace().collect();
+        // `git` is the command (after `VAR=value` assignments), never a word of another's arguments
+        let g = tokens.iter().position(|t| !t.contains('=') || t.starts_with('-')).unwrap_or(tokens.len());
+        if tokens.get(g) != Some(&"git") {
+            continue;
+        }
+        let mut i = g + 1;
+        while i < tokens.len() {
+            // git's own options before the subcommand: `-c k=v`, `-C dir`, `--git-dir=…`
+            if tokens[i] == "-c" || tokens[i] == "-C" {
+                i += 2;
+            } else if tokens[i].starts_with('-') {
+                i += 1;
+            } else {
+                break;
+            }
+        }
+        if tokens.get(i) != Some(&"commit") {
+            continue;
+        }
+        let rest = &tokens[i + 1..];
+        let specs = rest.iter().position(|t| *t == "--").map_or(vec![], |d| rest[d + 1..].iter().map(|t| t.to_string()).collect());
+        return Some(specs);
+    }
+    None
+}
+
+/// The files a commit would take in `checkout`: the staged ones, or with
+/// pathspecs the changed ones among them (a commit with pathspecs takes the
+/// files as they stand).
+fn committed(checkout: &Path, specs: &[String]) -> Vec<String> {
+    let mut args = vec!["status", "--porcelain=v1", "-uall"];
+    if !specs.is_empty() {
+        args.push("--");
+        args.extend(specs.iter().map(String::as_str));
+    }
+    git_in(checkout, &args)
+        .lines()
+        .filter(|l| !specs.is_empty() || l.starts_with(['M', 'A', 'R', 'C', 'D']))
+        .filter_map(|l| l.get(3..))
+        .map(|p| p.rsplit(" -> ").next().unwrap_or(p).trim_matches('"').to_string())
+        .collect()
+}
+
+/// Every session's ledger in `checkout`: the session, and the files it edited.
+fn ledgers_of(checkout: &Path) -> Vec<(String, BTreeSet<String>)> {
+    let mut out = vec![];
+    if let Ok(rd) = std::fs::read_dir(hook_dir(checkout).join("sessions")) {
+        for e in rd.flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            let Some(session) = name.strip_suffix(".edited") else { continue };
+            let files: BTreeSet<String> =
+                std::fs::read_to_string(e.path()).unwrap_or_default().lines().filter(|l| !l.is_empty()).map(String::from).collect();
+            if !files.is_empty() {
+                out.push((session.to_string(), files));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// Of the files a commit would take, those that are another session's edit
+/// and not `mine`: by session, the files.
+fn others_files(files: &[String], ledgers: &[(String, BTreeSet<String>)], mine: &str) -> Vec<(String, Vec<String>)> {
+    let own = ledgers.iter().find(|(s, _)| *s == mine).map_or_else(BTreeSet::new, |(_, l)| l.clone());
+    ledgers
+        .iter()
+        .filter(|(s, _)| s != mine)
+        .map(|(s, l)| (s.clone(), files.iter().filter(|f| l.contains(*f) && !own.contains(*f)).cloned().collect()))
+        .filter(|(_, v): &(String, Vec<String>)| !v.is_empty())
+        .collect()
+}
+
+fn pre_bash(input: &Value) -> Result<(), String> {
+    let Some(command) = input["tool_input"]["command"].as_str() else { return Ok(()) };
+    let Some(specs) = git_commit_of(command) else { return Ok(()) };
+    let Some(me) = session_id(input) else { return Ok(()) };
+    let cwd = resolve(Path::new(input["cwd"].as_str().unwrap_or(".")));
+    let all = checkouts(&root());
+    let Some((checkout, _)) = checkout_of(&cwd, &all) else { return Ok(()) };
+    let ledgers = ledgers_of(&checkout);
+    if ledgers.iter().all(|(s, _)| *s == me) {
+        return Ok(());
+    }
+    let files = committed(&checkout, &specs);
+    let own = ledgers.iter().find(|(s, _)| *s == me).map_or_else(BTreeSet::new, |(_, l)| l.clone());
+    let others = others_files(&files, &ledgers, &me);
+    let others_now = ledgers.iter().filter(|(s, _)| *s != me).count();
+    let reason = if specs.is_empty() {
+        let not_mine: Vec<&String> = files.iter().filter(|f| !own.contains(*f)).collect();
+        if not_mine.is_empty() {
+            return Ok(());
+        }
+        let whose = |f: &String| others.iter().find(|(_, v)| v.contains(f)).map_or("no ledger", |(s, _)| s.as_str());
+        let listed: Vec<String> = not_mine.iter().take(8).map(|f| format!("{f} ({})", whose(f))).collect();
+        format!(
+            "git commit here would take {} file(s) this session did not edit with its tools: {}{}. Several sessions share this \
+             checkout and its index ({others_now} other session(s) with uncommitted edits): commit with pathspecs \
+             (`git commit -m … -- <your files>`), leave what is not yours unstaged (`git restore --staged <file>`), or work \
+             in a worktree of your own (`cargo xtask session start NAME`: an index of its own).",
+            not_mine.len(),
+            listed.join(", "),
+            if not_mine.len() > 8 { ", …" } else { "" }
+        )
+    } else if !others.is_empty() {
+        let listed: Vec<String> = others.iter().flat_map(|(s, v)| v.iter().map(move |f| format!("{f} ({s})"))).collect();
+        format!(
+            "git commit would take another session's edit, which its check has not seen pass: {}. Leave it to its session \
+             (narrow the pathspecs); a worktree of your own (`cargo xtask session start NAME`) never meets another's files.",
+            listed.join(", ")
+        )
+    } else {
+        return Ok(());
+    };
+    let out = json!({ "hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": reason,
+    }});
+    println!("{out}");
     Ok(())
 }
 
@@ -653,6 +791,41 @@ mod tests {
         std::fs::write(root.join(TRUST_TASK), "not json").unwrap();
         assert_eq!(edit_refusal(&root.join(".claude/settings.json"), &root), None);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_commit_is_found_with_its_pathspecs() {
+        let commit = |c: &str| git_commit_of(c);
+        assert_eq!(commit("git commit -m \"x\""), Some(vec![]));
+        assert_eq!(
+            commit("git -c user.name=t -c user.email=t@t commit -q -m x -- a.rs notes/b.md"),
+            Some(vec!["a.rs".to_string(), "notes/b.md".to_string()])
+        );
+        assert_eq!(commit("cd wt && git commit --amend --no-edit"), Some(vec![]));
+        assert_eq!(commit("git add -A && git commit -m x"), Some(vec![]));
+        assert_eq!(commit("git commit -a -m x"), Some(vec![]));
+        assert_eq!(commit("git push origin HEAD:main"), None);
+        assert_eq!(commit("git status && echo git commit"), None);
+        assert_eq!(commit("cargo xtask check --fast"), None);
+    }
+
+    #[test]
+    fn a_commit_takes_only_its_own_files() {
+        let ledgers = vec![
+            ("a".to_string(), BTreeSet::from(["x.rs".to_string(), "shared.rs".to_string()])),
+            ("b".to_string(), BTreeSet::from(["y.rs".to_string(), "shared.rs".to_string()])),
+        ];
+        // a's commit naming y.rs: b's edit, refused; shared.rs: both edited, taken
+        assert_eq!(
+            others_files(&["y.rs".to_string(), "shared.rs".to_string()], &ledgers, "a"),
+            vec![("b".to_string(), vec!["y.rs".to_string()])]
+        );
+        // b's own commit
+        assert!(others_files(&["y.rs".to_string()], &ledgers, "b").is_empty());
+        // a file in no ledger is nobody's here (the plain commit's rule names it)
+        assert!(others_files(&["z.rs".to_string()], &ledgers, "a").is_empty());
+        // a session with no ledger of its own takes nothing of b's
+        assert_eq!(others_files(&["y.rs".to_string()], &ledgers, "c"), vec![("b".to_string(), vec!["y.rs".to_string()])]);
     }
 
     #[test]

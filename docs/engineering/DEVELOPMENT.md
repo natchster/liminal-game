@@ -95,6 +95,14 @@
     only through REGEN / rerecord / accept — and so are the protected paths
     while the session works from others' words (`target/trust/task.json`,
     `docs/engineering/TRUST.md`);
+  * before a shell command: a `git commit` is refused when it would take a
+    file that is not this session's own edit, in a checkout where another
+    session has uncommitted edits: a plain commit (one checkout, one index:
+    `3e30fef1`) or one whose pathspecs name another's file. It names the
+    files and the way out: pathspecs, or a worktree of its own
+    (`cargo xtask session start`). A session with no ledger of its own is
+    held to nothing (its shell edits are its own to check), and a checkout
+    where no other session has a ledger commits as before;
   * after an edit: the file noted in the session's ledger (when it is code),
     and rustfmt on the edited `.rs` file;
   * on stop: `cargo xtask check --fast` in each checkout or worktree where
@@ -115,7 +123,17 @@
   Whatever a session makes to look at goes under `target/scratch/<name>/`
   and is removed when done (the stop hook sweeps what is a week old); a
   worktree goes in `.claude/worktrees/`, not under `target/`, and is removed
-  once its branch is merged. `cargo xtask clean` lists what else lies there
+  once its branch is merged. `cargo xtask session start NAME` makes one on a
+  branch of its name from `origin/main`, its `target/` a clone of the main
+  checkout's (APFS `clonefile` through `std::fs::copy`: 24 s for 42 GB, no
+  space until a file changes; the mtimes kept, so cargo finds its
+  fingerprints fresh, and a path package's hash is taken relative to the
+  workspace root, so nothing rebuilds for the move; the hook's ledgers,
+  locks and scratch are not cloned), `session list` says what each holds
+  (ahead, behind, dirty, idle, merged), `session end` (run there) rebases
+  onto `origin/main`, runs the fast check and, with `--write`, removes the
+  worktree once its commits are on `origin/main`, and `session prune` lists
+  the merged, clean and week-idle ones (`--write` removes them). `cargo xtask clean` lists what else lies there
   with its size, and `--write` removes it (a registered worktree with `git
   worktree remove`, which refuses one with uncommitted work; a repository of
   its own is left and named); `xtask/src/clean.rs` holds the folders the

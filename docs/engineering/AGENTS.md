@@ -28,12 +28,19 @@ when it is current, so an edit never waits on cargo's build lock).
 | Event | What it does |
 |---|---|
 | before an edit | refuses an edit outside this repository (`CLAUDE.md`, invariant 4) and a hand edit of recorded reference data (fixtures, reference levels, goldens; in a worktree inside the checkout, measured from that worktree): those change only through REGEN, rerecord or `--accept`; and, while the session works from GitHub words that are not all maintainers' (the trust tool's task marker), an edit of the protected paths ([`TRUST.md`](TRUST.md)) |
+| before a shell command | refuses a `git commit` that would take a file that is not the session's own edit, in a checkout where another session has uncommitted edits (a plain commit there, or pathspecs naming another's file): names the files and the way out (pathspecs; `cargo xtask session start NAME`) |
 | after an edit | notes an edited code file in the session's ledger, in the checkout holding it; rustfmt on the edited `.rs` file; a file it cannot parse is reported back |
 | on stop | `cargo xtask check --fast` in each checkout (the main one or a worktree) where this session's own edits are uncommitted and the code has not passed as it stands; a failure sends the agent back with its `ERROR` lines, its own files apart from others' (at most three times in a row). Sweeps `target/scratch/` of what is a week old, and a stop that passes names what else lies under `target/` that neither cargo nor the tools put there (`cargo xtask clean`, `CLAUDE.md`, *The target folder*) |
 | after compaction | recent commits, uncommitted files and the roadmap's progress re-injected |
 
 Several sessions work at once, in one checkout or in worktrees of their
-own, and each answers only for what it wrote. The ledger
+own, and each answers only for what it wrote. A session that will edit code
+beside another's starts a worktree of its own (`cargo xtask session start
+NAME`: its `target/` a clone of the main checkout's, 24 s and no space on
+APFS; `session end` rebases, checks and removes it once merged), so the
+one thing a shared checkout cannot give it, an index of its own, is never
+wanted; and in a shared checkout the `pre-bash` hook holds a commit to its
+session's files. Each answers only for what it wrote. The ledger
 (`target/xtask/hook/sessions/<session>.edited`) holds the code files a
 session edited with the edit tools and has not yet seen pass; a session
 whose ledger names no uncommitted code stops without a check, whatever

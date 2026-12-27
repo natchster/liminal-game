@@ -7,6 +7,7 @@
 //! cargo xtask check [--fast]    the quality gate: fmt, clippy, tests (terse report)
 //! cargo xtask clean [--write]   what neither cargo nor the tools left under target/ (listed; removed with --write)
 //! cargo xtask hook <event>      the Claude Code hooks (.claude/settings.json)
+//! cargo xtask session start NAME | list | end [--write] | prune [--write]   a worktree a session
 //! cargo xtask shots             golden frames and look statistics
 //! cargo xtask range [--look]    the generator's expressive range against its baseline
 //! cargo xtask ab prepare|score  blind A/B reviews of frames
@@ -38,6 +39,7 @@ mod look;
 mod manifest;
 mod playtest;
 mod range;
+mod session;
 mod shots;
 mod testpool;
 mod voice;
@@ -88,8 +90,11 @@ const USAGE: &str = "usage: cargo xtask <task>
                              the visual playtest (docs/engineering/VISUAL_PLAYTEST.md), by hand: the
                              tour's renders and detectors, a report and contact sheets
                              in target/xtask/playtest/visual/
-  hook pre-edit|post-edit|stop|session
-                             Claude Code hooks; read the hook JSON on stdin";
+  hook pre-edit|pre-bash|post-edit|stop|session
+                             Claude Code hooks; read the hook JSON on stdin
+  session start NAME [--from REF] | list | end [--write] [--no-check] | prune [--write]
+                             a worktree a session under .claude/worktrees/ (its target/ a clone);
+                             the fast check there; removed once merged";
 
 fn main() -> ExitCode {
     // nothing a task runs (a test, a shot, a bench, a build of the game)
@@ -106,6 +111,7 @@ fn main() -> ExitCode {
         Some("check") => check::check(rest),
         Some("clean") => clean::clean(rest),
         Some("hook") => hook::hook(rest),
+        Some("session") => session::session(rest),
         Some("shots") => shots::shots(rest),
         Some("range") => range::range(rest),
         Some("ab") => ab::ab(rest),

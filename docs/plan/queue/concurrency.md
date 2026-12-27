@@ -10,7 +10,7 @@ check green and pushed; nothing a player sees changes.
 |---|---|
 | C1 | done (`914ab7af`): merge mechanics: `merge=union` for the append-only logs, an acceptance a file |
 | C2 | done (`b18d7fa2` and the commit after it): the registries, one file an item: the ledger, the manifest, this queue, the sweep |
-| C3 | A worktree a session with a cloned `target/`, and a commit of its own |
+| C3 | done (the commit after C2's): a worktree a session with a cloned `target/`, and a commit of its own |
 | C4 | Golden sets, and the frames that play keyed by the frame |
 | C5 | `Game` stops growing |
 | C6 | Content registers where it is made |
