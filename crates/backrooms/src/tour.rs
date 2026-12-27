@@ -58,7 +58,7 @@ pub struct Seen {
 }
 
 pub fn tour(o: &Options, dir: &str) {
-    let (w, h) = ((o.width * o.scale) as usize, (o.height * o.scale) as usize);
+    let (w, h) = ((o.core.width * o.core.scale) as usize, (o.core.height * o.core.scale) as usize);
     let device = MTLCreateSystemDefaultDevice().expect("Metal device");
     let mut r = Renderer::new(device);
     // (a new run, or a save's floor built again with her progress read)
@@ -72,9 +72,10 @@ pub fn tour(o: &Options, dir: &str) {
         g.load_level(l);
         // the tour's views (every stand's with `--tour-all`, else the eyes'),
         // or the cameras given (each its own stand, its look "at")
-        let exact = !o.tour_at.is_empty();
+        let exact = !o.tour.tour_at.is_empty();
         let (views, eyes, all) = if exact {
             let given: Vec<View> = o
+                .tour
                 .tour_at
                 .iter()
                 .map(|(name, c)| View {
@@ -93,14 +94,14 @@ pub fn tour(o: &Options, dir: &str) {
             let n = given.len();
             (given, std::collections::BTreeSet::from([0]), n)
         } else {
-            let tour = g.tour(&TourOpts { budget: o.tour_budget, area: o.tour_area });
+            let tour = g.tour(&TourOpts { budget: o.tour.tour_budget, area: o.tour.tour_area });
             let all = tour.views.len();
             let views: Vec<View> =
-                if o.tour_all { tour.views } else { tour.views.into_iter().filter(|v| tour.eyes.contains(&v.stand)).collect() };
+                if o.tour.tour_all { tour.views } else { tour.views.into_iter().filter(|v| tour.eyes.contains(&v.stand)).collect() };
             (views, tour.eyes, all)
         };
         let (mut views, mut eyes) = (views, eyes);
-        if let (Some(p), Some(first)) = (&o.tour_plant, views.iter().find(|v| eyes.contains(&v.stand))) {
+        if let (Some(p), Some(first)) = (&o.tour.tour_plant, views.iter().find(|v| eyes.contains(&v.stand))) {
             plant(&mut g, p, first);
         }
         let ldir = format!("{dir}/L{l}");
@@ -151,7 +152,7 @@ pub fn tour(o: &Options, dir: &str) {
             let n_of = |k: &str| here.iter().filter(|f| f.kind == k).count();
             let (clip, body, plain) = (n_of("clip"), n_of("body"), here.len() - n_of("clip") - n_of("body"));
             let want = exact || is_eye(v) || clip + body > 0;
-            let (seen, look, a, gaps, flicker, turned) = render_view(&mut g, &mut r, &t, (w, h), v, want, o.lamp);
+            let (seen, look, a, gaps, flicker, turned) = render_view(&mut g, &mut r, &t, (w, h), v, want, o.shot.lamp);
             found.extend(here.into_iter().map(|f| (v.name.clone(), f)));
             if exact {
                 // to flip between by eye: the bare render and the two turns
@@ -230,10 +231,10 @@ pub fn tour(o: &Options, dir: &str) {
                 seed,
                 views.len(),
                 views.iter().filter(|v| is_eye(v)).count(),
-                o.tour_budget,
-                o.tour_area,
+                o.tour.tour_budget,
+                o.tour.tour_area,
                 sight::FLAG_PX,
-                o.lamp
+                o.shot.lamp
             ),
         )
         .expect("write meta.tsv");

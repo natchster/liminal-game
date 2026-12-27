@@ -98,10 +98,11 @@ engine  ←  jahamun  ←  game  ←  placers_kit  ←  placers_<theme> (10)  �
   binary walks it as it is, 485 m to the far gate, or renders its views
   headless (`cargo run --release -p jahamun`; its
   [`README.md`](../../crates/jahamun/README.md)).
-* **`backrooms`** is the executable: it registers the placers (`placers::register_all`), runs the
-  window loop, turns the game's state into render calls, and has the
-  headless modes (`--screenshot`, `--dump-level`; every option in
-  [`BUILD.md`](BUILD.md)) and the whole-game tests.
+* **`backrooms`** is the executable: it registers the placers (`placers::register_all`), reads
+  its command line (`args/`: a tool family a module, each holding the fields
+  its flags set and their parsing; every option in [`BUILD.md`](BUILD.md)),
+  runs the window loop, turns the game's state into render calls, and has
+  the headless modes (`--screenshot`, `--dump-level`) and the whole-game tests.
 * **`xtask`** is the project's automation (`cargo xtask …`: the checks,
   the goldens, the bench, the asset pipelines, the voices, the
   cutscenes, the visual playtest, the bundle, the agents' hook).

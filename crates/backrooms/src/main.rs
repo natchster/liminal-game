@@ -12,401 +12,12 @@ use objc2::runtime::ProtocolObject;
 use objc2_metal::{MTLCreateSystemDefaultDevice, MTLTexture};
 use std::time::Instant;
 
+mod args;
 mod replays;
 mod sheet;
 mod tour;
 
-struct Options {
-    scale: f64,
-    fullscreen: bool,
-    width: f64,
-    height: f64,
-    flags: String,
-    screenshot: Option<String>,
-    frames: u32,
-    level: Option<i32>,
-    seed: Option<u32>,
-    play: bool,
-    dump_level: Option<String>,
-    levels: Vec<i32>,
-    /// `--showcase smiler[:dist]`: pin a creature in front of the camera
-    showcase: Option<(String, f64)>,
-    /// `--showcase kind:dist:walk`: placed there once, then it goes about
-    showcase_walk: bool,
-    /// `--death`: with `--showcase`, it kills you 15 frames before the shot
-    death: bool,
-    /// `--lamp`: the flashlight is on at full beam: for the whole
-    /// `--screenshot` run, and at every camera of the tools (`--shots-at`,
-    /// `--prop-census`, `--far-figure`, `--tour`)
-    lamp: bool,
-    /// `--screen pause|leave|settings|brightness|controls|replay-settings|recording|recording-refused|recording-stopped|recording-paused|replays|replay|replay-bar|title|dead|ending|notebook|notebook-typed`:
-    /// with `--play`, that list or card goes up 45 frames before the shot (`Game::debug_screen`)
-    screen: Option<String>,
-    /// `--views`: with `--dump-level --screenshot`, one more PNG from inside each zone
-    views: bool,
-    /// `--views-at "x,z,yaw;…"`: with `--dump-level --screenshot`, a PNG from
-    /// each of these poses (world metres, radians), `_v00` on: the same poses
-    /// in two builds (`--views` prints the poses along the walls that lean)
-    views_at: Vec<(f64, f64, f64)>,
-    /// `--prop-census N`: with `--dump-level --screenshot`, a PNG of up to N
-    /// of each kind of placed prop, framed (`Game::census_shots`), and an
-    /// index of them (`census.tsv`)
-    prop_census: Option<usize>,
-    /// `--census-only a,b`: the census of these kinds only
-    census_only: Vec<String>,
-    /// `--census-use`: use every prop's verb (`core_props::usable`) first,
-    /// and let them settle, to shoot them used
-    census_use: bool,
-    /// `--shots-at "name:x,y,z,yaw,pitch;…"`: with `--dump-level
-    /// --screenshot`, a PNG from each camera exactly (`census.tsv` records
-    /// each census shot's camera: the same shot of a changed prop)
-    shots_at: Vec<(String, [f64; 5])>,
-    /// `--void-mask`: with `--shots-at`, beside each shot a `<name>.mask.png`
-    /// from the same camera with the clear colour magenta: what is left
-    /// magenta is what lies past the far plane (the void's mask; I8,
-    /// `tests/void.rs`)
-    void_mask: bool,
-    /// `--far-figure`: with `--dump-level --screenshot` on the Building's
-    /// floors, the figure across the void stood where `--screen figure`
-    /// shows it and shot from 12 and 25 m along that line (turned toward
-    /// the camera, and at 25 m its back turned too) and from that view's
-    /// own place, each frame also without it (`_none`: what it stands out
-    /// against), each camera printed for `--shots-at`; with `--shots-at`,
-    /// held toward each camera (its back turned for a name ending `_back`)
-    far_figure: bool,
-    /// `--knock-demo`: with `--dump-level --screenshot` on the Well (level
-    /// 1), the first door that answers with a bottle, with a battery and with
-    /// a note (`world::knock`), each shot from a camera stood back from it
-    /// looking down at its foot: first without the thing (`_none`), then
-    /// coming out (`_out`), then lying there; each camera printed
-    knock_demo: bool,
-    /// `--vending-demo hang|bin`: with `--views-at`, every lit vending
-    /// machine is first played to that state (`Game::vending_demo`)
-    vending_demo: Option<String>,
-    /// `--record FILE`: play normally and record the whole session
-    /// (`OCREPLAY`: its frames, kept states, telemetry, the director's
-    /// events) to FILE, as if F9 were pressed at once; local only
-    record: Option<String>,
-    /// `--replay FILE`: play a recording back; ArrowUp / ArrowDown mark
-    /// tension rising / falling (saved to FILE.trace.json), Escape stops
-    replay: Option<String>,
-    /// `--replay-verify FILE`: a recording played headless from its start and
-    /// from each floor's anchor in it, every kept state compared
-    replay_verify: Option<String>,
-    /// `--dump-replay FILE`: a recording as JSON, on stdout
-    dump_replay: Option<String>,
-    /// `--bench-replay FILE`: with `--seed` and `--bench-frames`, what
-    /// recording and replaying a session cost (`cargo xtask bench`)
-    bench_replay: Option<String>,
-    /// `--record-bot DIR`: with `--seed`, `--levels` and `--bot-seconds`, a
-    /// floor a file, each a session the wanderer played
-    record_bot: Option<String>,
-    bot_seconds: f64,
-    /// `--replay-frames FILE`: with `--sheet DIR` and `--every S`, a
-    /// recording's frames rendered headless, and their contact sheet
-    replay_frames: Option<String>,
-    /// `--save NAME`: the save play reads and writes, `saves/NAME.ocsave`
-    /// (`default`; `docs/engineering/SAVES.md`)
-    save: Option<String>,
-    /// `--from-save FILE`: play on from a save (a recording too: from its
-    /// in-point), in the window or in a headless mode
-    from_save: Option<String>,
-    /// `--save-from-replay FILE --at S --save-to OUT`: a recording as a save
-    /// that resumes S seconds after its in-point
-    save_from_replay: Option<String>,
-    at: f64,
-    save_to: Option<String>,
-    /// `--bench FILE`: with `--seed` and `--levels`, time each level's build,
-    /// its first frame and `bench_frames` frames along a fixed camera path
-    bench: Option<String>,
-    bench_frames: usize,
-    /// `--bench-creatures FILE`: with `--seed`, time the creature pack (every
-    /// kind that roams the rooms, two of each, all hunting you) on level 4
-    bench_creatures: Option<String>,
-    /// `--bench-tunnel FILE`: with `--seed`, time the way in (the Jahamun
-    /// Tunnel, `game::modes::tunnel`): entering it, its first frame, and
-    /// `bench_frames` frames over its views, outside and in
-    bench_tunnel: Option<String>,
-    /// `--metrics FILE`: with `--seed` and `--levels`, build the levels as a
-    /// run would and write their expressive-range measures (no rendering)
-    metrics: Option<String>,
-    /// `--fresh`: ignore the saved settings and progress, and seed the
-    /// per-frame randomness: the same shot every time
-    fresh: bool,
-    /// `--cutscene-check FILE`: a compiled cutscene bundle against the game's rules
-    cutscene_check: Option<String>,
-    /// `--cutscene ID`: play a cutscene on its stage (`--stage S`, else its
-    /// first) from the library or `--bundle FILE`; with `--sheet DIR` its
-    /// frames every `--every` seconds, a contact sheet, its timeline and its
-    /// contract; with `--screenshot` and `--cut-at T` the frame at T
-    cutscene: Option<String>,
-    stage: Option<String>,
-    /// `--tour DIR`: the visual playtest's renders (`tour.rs`,
-    /// `docs/engineering/VISUAL_PLAYTEST.md`) of `--levels`, `--tour-budget N` views a
-    /// level (180), inside `--tour-area x0,z0,x1,z1` (world metres) if given,
-    /// with `--tour-plant hole|fight` a known fault at its first stand
-    tour: Option<String>,
-    tour_budget: usize,
-    /// `--tour-all`: every stand's views rendered for the detectors (the
-    /// eyes still get the budget's sample: the looks and the sheets)
-    tour_all: bool,
-    tour_area: Option<[f64; 4]>,
-    tour_plant: Option<String>,
-    /// `--tour-at "NAME:x,y,z,yaw,pitch;…"`: with `--tour`, these cameras
-    /// instead of the tour's (a finding seen again exactly, every mask and
-    /// the bare and turned renders written)
-    tour_at: Vec<(String, [f64; 5])>,
-    sheet: Option<String>,
-    bundle: Option<String>,
-    every: f64,
-    cut_at: Option<f64>,
-}
-fn parse_args() -> Options {
-    let mut o = Options {
-        scale: 1.0,
-        fullscreen: false,
-        width: 1280.0,
-        height: 800.0,
-        flags: String::new(),
-        screenshot: None,
-        frames: 90,
-        level: None,
-        seed: None,
-        play: false,
-        dump_level: None,
-        levels: vec![],
-        showcase: None,
-        showcase_walk: false,
-        screen: None,
-        death: false,
-        lamp: false,
-        views: false,
-        views_at: vec![],
-        prop_census: None,
-        census_only: vec![],
-        census_use: false,
-        shots_at: vec![],
-        void_mask: false,
-        far_figure: false,
-        knock_demo: false,
-        vending_demo: None,
-        fresh: false,
-        cutscene_check: None,
-        cutscene: None,
-        tour: None,
-        tour_budget: 180,
-        tour_all: false,
-        tour_area: None,
-        tour_plant: None,
-        tour_at: vec![],
-        stage: None,
-        sheet: None,
-        bundle: None,
-        every: 0.25,
-        cut_at: None,
-        metrics: None,
-        bench: None,
-        bench_creatures: None,
-        bench_tunnel: None,
-        bench_frames: 240,
-        record: None,
-        replay: None,
-        replay_verify: None,
-        dump_replay: None,
-        bench_replay: None,
-        record_bot: None,
-        bot_seconds: 60.0,
-        replay_frames: None,
-        save: None,
-        from_save: None,
-        save_from_replay: None,
-        at: 0.0,
-        save_to: None,
-    };
-    let a: Vec<String> = std::env::args().collect();
-    let mut i = 1;
-    while i < a.len() {
-        let next = |i: &mut usize| {
-            *i += 1;
-            a.get(*i).cloned().unwrap_or_default()
-        };
-        match a[i].as_str() {
-            "--fullscreen" | "-f" => o.fullscreen = true,
-            "--windowed" => o.fullscreen = false,
-            "--width" => o.width = next(&mut i).parse().unwrap_or(1280.0),
-            "--height" => o.height = next(&mut i).parse().unwrap_or(800.0),
-            "--flags" => o.flags = next(&mut i),
-            "--views-at" => {
-                o.views_at = next(&mut i)
-                    .split(';')
-                    .filter_map(|p| match p.split(',').map(|v| v.trim().parse::<f64>()).collect::<Result<Vec<_>, _>>() {
-                        Ok(v) if v.len() == 3 => Some((v[0], v[1], v[2])),
-                        _ => None,
-                    })
-                    .collect()
-            }
-            "--vending-demo" => o.vending_demo = Some(next(&mut i)),
-            "--screenshot" => o.screenshot = Some(next(&mut i)),
-            "--frames" => o.frames = next(&mut i).parse().unwrap_or(90),
-            "--level" => o.level = next(&mut i).parse().ok(),
-            "--seed" => o.seed = next(&mut i).parse().ok(),
-            "--play" => o.play = true,
-            "--death" => o.death = true,
-            "--lamp" => o.lamp = true,
-            "--screen" => o.screen = Some(next(&mut i)),
-            "--showcase" => {
-                let v = next(&mut i);
-                let mut it = v.splitn(3, ':');
-                let kind = it.next().unwrap_or("smiler").to_string();
-                o.showcase = Some((kind, it.next().and_then(|d| d.parse().ok()).unwrap_or(3.5)));
-                // `kind:dist:walk`: placed once, then left to go about (its walk)
-                o.showcase_walk = it.next() == Some("walk");
-            }
-            "--scale" => o.scale = next(&mut i).parse().unwrap_or(1.0),
-            "--dump-level" => o.dump_level = Some(next(&mut i)),
-            "--prop-census" => o.prop_census = next(&mut i).parse().ok(),
-            "--census-only" => o.census_only = next(&mut i).split(',').map(|s| s.to_string()).collect(),
-            "--census-use" => o.census_use = true,
-            "--shots-at" => {
-                o.shots_at = next(&mut i)
-                    .split(';')
-                    .filter_map(|v| {
-                        let (name, rest) = v.split_once(':')?;
-                        let n: Vec<f64> = rest.split(',').filter_map(|x| x.trim().parse().ok()).collect();
-                        (n.len() == 5).then(|| (name.to_string(), [n[0], n[1], n[2], n[3], n[4]]))
-                    })
-                    .collect()
-            }
-            "--far-figure" => o.far_figure = true,
-            "--void-mask" => o.void_mask = true,
-            "--knock-demo" => o.knock_demo = true,
-            "--levels" => o.levels = next(&mut i).split(',').filter_map(|x| x.parse().ok()).collect(),
-            "--views" => o.views = true,
-            "--fresh" => o.fresh = true,
-            "--cutscene-check" => o.cutscene_check = Some(next(&mut i)),
-            // (a cutscene's frames are the same every time: as --fresh)
-            "--cutscene" => {
-                o.cutscene = Some(next(&mut i));
-                o.fresh = true;
-            }
-            "--stage" => o.stage = Some(next(&mut i)),
-            // (a tour's renders are the same every time: as --fresh)
-            "--tour" => {
-                o.tour = Some(next(&mut i));
-                o.fresh = true;
-            }
-            // (a value the tour cannot read stops it: a typo must not tour a whole level instead)
-            "--tour-budget" => o.tour_budget = next(&mut i).parse().unwrap_or_else(|_| bad("--tour-budget N")),
-            "--tour-area" => {
-                let n: Vec<f64> =
-                    next(&mut i).split(',').map(|x| x.trim().parse().unwrap_or_else(|_| bad("--tour-area x0,z0,x1,z1"))).collect();
-                o.tour_area = Some(if n.len() == 4 { [n[0], n[1], n[2], n[3]] } else { bad("--tour-area x0,z0,x1,z1") });
-            }
-            "--tour-plant" => o.tour_plant = Some(next(&mut i)),
-            "--tour-all" => o.tour_all = true,
-            "--tour-at" => {
-                const WANTS: &str = "--tour-at \"NAME:x,y,z,yaw,pitch;…\"";
-                o.tour_at = next(&mut i)
-                    .split(';')
-                    .filter(|v| !v.trim().is_empty())
-                    .map(|v| {
-                        let (name, rest) = v.split_once(':').unwrap_or_else(|| bad(WANTS));
-                        let n: Vec<f64> = rest.split(',').map(|x| x.trim().parse().unwrap_or_else(|_| bad(WANTS))).collect();
-                        if n.len() != 5 {
-                            bad::<()>(WANTS);
-                        }
-                        (name.trim().to_string(), [n[0], n[1], n[2], n[3], n[4]])
-                    })
-                    .collect()
-            }
-            "--sheet" => o.sheet = Some(next(&mut i)),
-            "--bundle" => o.bundle = Some(next(&mut i)),
-            "--every" => o.every = next(&mut i).parse().unwrap_or(0.25),
-            "--cut-at" => o.cut_at = next(&mut i).parse().ok(),
-            "--metrics" => o.metrics = Some(next(&mut i)),
-            "--bench" => o.bench = Some(next(&mut i)),
-            "--bench-creatures" => o.bench_creatures = Some(next(&mut i)),
-            "--bench-tunnel" => o.bench_tunnel = Some(next(&mut i)),
-            "--record" => o.record = Some(next(&mut i)),
-            "--replay" => o.replay = Some(next(&mut i)),
-            "--replay-verify" => o.replay_verify = Some(next(&mut i)),
-            "--dump-replay" => o.dump_replay = Some(next(&mut i)),
-            "--bench-replay" => o.bench_replay = Some(next(&mut i)),
-            "--record-bot" => o.record_bot = Some(next(&mut i)),
-            "--bot-seconds" => o.bot_seconds = next(&mut i).parse().unwrap_or(60.0),
-            "--replay-frames" => o.replay_frames = Some(next(&mut i)),
-            "--save" => o.save = Some(next(&mut i)),
-            "--from-save" => o.from_save = Some(next(&mut i)),
-            "--save-from-replay" => o.save_from_replay = Some(next(&mut i)),
-            "--at" => o.at = next(&mut i).parse().unwrap_or(0.0),
-            "--save-to" => o.save_to = Some(next(&mut i)),
-            "--bench-frames" => o.bench_frames = next(&mut i).parse().unwrap_or(240),
-            "--help" | "-h" => {
-                println!(
-                    "backrooms [--fullscreen] [--width W --height H] [--flags 'seed=4242&nosound&scp=loop@2'] [--screenshot out.png [--frames N] [--level L] [--seed S] [--play] [--showcase smiler[:dist[:walk]] [--death]]]"
-                );
-                println!(
-                    "          [--dump-level DIR --seed S --levels 1,2,3 [--screenshot x [--views]]]   writes a JSON description of each level (and a PNG with --screenshot, one per zone with --views)"
-                );
-                println!("          [--scale 2]   headless modes: render at this backing scale (2 = Retina)");
-                println!(
-                    "          [--record FILE]   play and record the whole session (inputs, telemetry, events) to FILE, on this machine only (F9 records any stretch into the replays folder)"
-                );
-                println!(
-                    "          [--replay FILE]   play a recorded session back; Up / Down arrows mark tension rising / falling (FILE.trace.json)"
-                );
-                println!(
-                    "          [--replay-verify FILE]   play a recording headless from its start and each floor's anchor, every kept state compared"
-                );
-                println!("          [--dump-replay FILE]   a recording as JSON on stdout");
-                println!("          [--bench-replay FILE --seed S --bench-frames N]   what recording and replaying a bot's session cost");
-                println!(
-                    "          [--record-bot DIR --seed S --levels 1,2 [--bot-seconds 60]]   a recording a floor, each a session the wanderer plays"
-                );
-                println!(
-                    "          [--replay-frames FILE --sheet DIR [--every 5]]   a recording's frames rendered headless every S seconds, and their sheet"
-                );
-                println!("          [--save NAME]   play reads and writes saves/NAME.ocsave (default: default)");
-                println!("          [--from-save FILE]   play on from a save (or a recording, from its in-point)");
-                println!("          [--save-from-replay FILE --at S --save-to OUT]   a recording as a save that resumes S seconds in");
-                println!(
-                    "          [--bench FILE --seed S --levels 1,2,3 [--bench-frames N]]   times build, first frame, CPU update and GPU per frame along a fixed path (JSON)"
-                );
-                println!(
-                    "          [--metrics FILE --seed S --levels 1,2,3]   writes each level's expressive-range measures as JSON (no rendering)"
-                );
-                println!(
-                    "          [--fresh]     headless modes: ignore the saved settings and progress, fixed per-frame randomness (reproducible shots)"
-                );
-                println!(
-                    "          [--lamp]      headless modes: the flashlight on at full beam (the whole --screenshot run; every camera of --shots-at, --prop-census, --far-figure, --tour)"
-                );
-                println!(
-                    "          [--tour DIR --seed S --levels 1,2 [--tour-budget N] [--tour-area x0,z0,x1,z1] [--tour-all] [--tour-plant hole|fight|darkfight|inside|flat|nearface|ring] [--tour-at \"NAME:x,y,z,yaw,pitch;…\"]]   the visual playtest's renders and detectors (DIR/L<n>/views.tsv, findings.tsv, sheets)"
-                );
-                println!(
-                    "          [--void-mask]   with --shots-at: beside each shot, the same camera with the clear colour magenta (NAME.mask.png): what is left magenta lies past the far plane"
-                );
-                std::process::exit(0);
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    // the census and its cameras are evidence for a blind review: a shot
-    // taken twice must be the same shot (the per-frame randomness drives a
-    // floor's tint, its flicker and its dust; the save fits her notes)
-    if o.prop_census.is_some() || !o.shots_at.is_empty() || o.far_figure || o.knock_demo {
-        o.fresh = true;
-    }
-    o
-}
-
-/// An option the game cannot read: say what it wants, and stop
-fn bad<T>(wants: &str) -> T {
-    eprintln!("backrooms: {wants}");
-    std::process::exit(2)
-}
+use args::{Options, bad};
 
 fn save_path() -> std::path::PathBuf {
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
@@ -415,24 +26,24 @@ fn save_path() -> std::path::PathBuf {
 
 fn make_game(o: &Options) -> Game {
     let mut g = Game::new_bare();
-    g.launch_flags = o.flags.clone();
-    let headless = o.screenshot.is_some()
-        || o.dump_level.is_some()
-        || o.metrics.is_some()
-        || o.bench.is_some()
-        || o.bench_creatures.is_some()
-        || o.bench_tunnel.is_some()
-        || o.cutscene.is_some()
-        || o.tour.is_some();
+    g.launch_flags = o.core.flags.clone();
+    let headless = o.shot.screenshot.is_some()
+        || o.shot.dump_level.is_some()
+        || o.bench.metrics.is_some()
+        || o.bench.bench.is_some()
+        || o.bench.bench_creatures.is_some()
+        || o.bench.bench_tunnel.is_some()
+        || o.cutscene.cutscene.is_some()
+        || o.tour.tour.is_some();
     // a `--record` session starts like a fresh install (a playtest's: no
     // save read or written, nobody's settings); its per-frame seed is set in
     // `main` (a replay makes its game from the recording)
-    let session = o.record.is_some();
-    if headless && o.fresh {
+    let session = o.replay.record.is_some();
+    if headless && o.shot.fresh {
         // per-frame randomness from a fixed seed: the same shot every time
         game::base::rng::seed_native(0x5EED_5EED);
     }
-    if !(session || (headless && o.fresh)) {
+    if !(session || (headless && o.shot.fresh)) {
         g.storage_load(save_path());
     }
     if headless || session {
@@ -455,7 +66,7 @@ fn make_game(o: &Options) -> Game {
 /// tour and the dumps build its floor again from it, as Continue builds it
 /// (her progress read: the notes she has, the page taken, what she took).
 fn game_from_save(o: &Options) -> Option<Game> {
-    let p = o.from_save.as_ref()?;
+    let p = o.save.from_save.as_ref()?;
     let f = replays::read(p).unwrap_or_else(|e| {
         eprintln!("{e}");
         std::process::exit(1);
@@ -468,7 +79,7 @@ fn game_from_save(o: &Options) -> Option<Game> {
     if let Some(d) = &v.player.diverged {
         eprintln!("{p}: the replay left its recording at frame {} in {:?}: this is not the save's place", d.frame, d.parts);
     }
-    g.set_view(o.width, o.height, o.scale);
+    g.set_view(o.core.width, o.core.height, o.core.scale);
     g.quality.pr = g.quality.max_pr;
     println!("from {p}: run {}, floor {}", g.run_seed, g.level_num);
     Some(g)
@@ -482,17 +93,17 @@ fn tool_game(o: &Options) -> (Game, u32, Vec<i32>) {
         let (seed, floor) = (g.run_seed, g.level_num);
         return (g, seed, vec![floor]);
     }
-    let seed = o.seed.unwrap_or(4242);
+    let seed = o.shot.seed.unwrap_or(4242);
     let mut g = make_game(o);
-    g.launch_flags = if o.flags.is_empty() { format!("seed={seed}") } else { format!("seed={seed}&{}", o.flags) };
-    g.view_width = o.width;
-    g.view_height = o.height;
-    g.scale_factor = o.scale;
-    g.quality.max_pr = o.scale.min(2.0);
+    g.launch_flags = if o.core.flags.is_empty() { format!("seed={seed}") } else { format!("seed={seed}&{}", o.core.flags) };
+    g.view_width = o.core.width;
+    g.view_height = o.core.height;
+    g.scale_factor = o.core.scale;
+    g.quality.max_pr = o.core.scale.min(2.0);
     g.quality.pr = g.quality.max_pr;
     g.boot();
     g.start_new_game(); // as New Game from the menu
-    let levels = if o.levels.is_empty() { vec![o.level.unwrap_or(1)] } else { o.levels.clone() };
+    let levels = if o.shot.levels.is_empty() { vec![o.shot.level.unwrap_or(1)] } else { o.shot.levels.clone() };
     (g, seed, levels)
 }
 
@@ -703,7 +314,7 @@ impl App {
     /// the game, so it reaches play as an input, through the log: the
     /// title's rows in a replay are play's.
     fn list_replays(&mut self) {
-        if self.replaying.is_some() || self.opts.record.is_some() {
+        if self.replaying.is_some() || self.opts.replay.record.is_some() {
             return;
         }
         let lines = replays::list(&replays::folder(&save_path()));
@@ -793,7 +404,7 @@ impl App {
         g.build_stamp = replays::build();
         let storage = g.storage.clone();
         g.boot_in_view(Some([ctx.width, ctx.height, ctx.scale_factor]));
-        self.log = Some(game::replay::Recorder::session(seed, &self.opts.flags, storage, &g));
+        self.log = Some(game::replay::Recorder::session(seed, &self.opts.core.flags, storage, &g));
         self.g = g;
         self.list_replays();
         ctx.set_pointer_lock(false);
@@ -1156,64 +767,68 @@ impl AppHandler for App {
 fn screenshot(o: &Options, path: &str) {
     let device = MTLCreateSystemDefaultDevice().expect("Metal device");
     let mut r = Renderer::new(device);
-    let (w, h) = ((o.width * o.scale) as usize, (o.height * o.scale) as usize);
+    let (w, h) = ((o.core.width * o.core.scale) as usize, (o.core.height * o.core.scale) as usize);
     // (from a save: its place, then `--frames` more; its clock goes on from it)
     let from_save = game_from_save(o);
     let base_ms = from_save.as_ref().map_or(0.0, |g| g.now_ms);
     let mut g = from_save.unwrap_or_else(|| {
         let mut g = make_game(o);
-        g.view_width = o.width;
-        g.view_height = o.height;
-        g.scale_factor = o.scale;
-        g.quality.max_pr = o.scale.min(2.0);
+        g.view_width = o.core.width;
+        g.view_height = o.core.height;
+        g.scale_factor = o.core.scale;
+        g.quality.max_pr = o.core.scale.min(2.0);
         g.quality.pr = g.quality.max_pr;
         g.boot();
-        if let Some(s) = o.seed {
+        if let Some(s) = o.shot.seed {
             g.run_seed = s;
         }
-        if let Some(l) = o.level {
+        if let Some(l) = o.shot.level {
             g.init_level(l);
-        } else if o.seed.is_some() {
+        } else if o.shot.seed.is_some() {
             g.init_level(1);
         }
         g
     });
-    if o.play {
+    if o.shot.play {
         g.state = "playing".into();
         g.hide_overlay();
     }
     // (the lamp is in a hand: the title has none, and a tool's cameras below place their own)
-    let tool_cameras = o.prop_census.is_some() || !o.shots_at.is_empty() || o.far_figure || o.knock_demo || o.vending_demo.is_some();
-    if o.lamp && !o.play && !tool_cameras {
+    let tool_cameras = o.shot.prop_census.is_some()
+        || !o.shot.shots_at.is_empty()
+        || o.shot.far_figure
+        || o.shot.knock_demo
+        || o.shot.vending_demo.is_some();
+    if o.shot.lamp && !o.shot.play && !tool_cameras {
         return bad("--lamp needs --play: the lamp is held in a hand, and only play has a player to hold it");
     }
-    if o.lamp {
+    if o.shot.lamp {
         g.lamp_on_now();
     }
     let target = r.offscreen_target(w, h);
     let t0 = Instant::now();
-    for i in 0..o.frames {
+    for i in 0..o.shot.frames {
         g.now_ms = base_ms + (i as f64) * 1000.0 / 60.0;
         // (the lamp is held on for the whole run, however long: its battery does not run down)
-        if o.lamp {
+        if o.shot.lamp {
             g.player.battery = game::prelude::BAT_MAX;
         }
-        if let Some((kind, dist)) = &o.showcase {
-            if g.state == "playing" && (!o.showcase_walk || i == 0) {
+        if let Some((kind, dist)) = &o.shot.showcase {
+            if g.state == "playing" && (!o.shot.showcase_walk || i == 0) {
                 g.showcase_entity(kind, *dist);
             }
-            if o.death && i + 15 == o.frames {
+            if o.shot.death && i + 15 == o.shot.frames {
                 g.director.killer = g.entities.iter().position(|e| &e.kind == kind);
                 g.on_death("entity");
             }
         }
-        if let Some(s) = o.screen.as_deref().filter(|_| i + 45 == o.frames) {
+        if let Some(s) = o.shot.screen.as_deref().filter(|_| i + 45 == o.shot.frames) {
             g.debug_screen(s);
         }
         g.frame(1.0 / 60.0);
         let cb = draw(&mut g, &mut r, &target, w, h);
         cb.commit();
-        if i + 1 == o.frames {
+        if i + 1 == o.shot.frames {
             cb.waitUntilCompleted();
         }
     }
@@ -1221,7 +836,7 @@ fn screenshot(o: &Options, path: &str) {
     engine::png::write_rgba(path, tw as u32, th as u32, &px).expect("write png");
     println!(
         "wrote {path} ({tw}x{th}) after {} frames in {:.2}s — draw calls {}, triangles {}, lights {}, programs {}",
-        o.frames,
+        o.shot.frames,
         t0.elapsed().as_secs_f64(),
         r.info.calls,
         r.info.triangles,
@@ -1237,9 +852,9 @@ fn screenshot(o: &Options, path: &str) {
 /// a quarter of the size): what a reviewer reads of a session without
 /// watching it. Says whether the replay kept to its recording.
 fn replay_frames(o: &Options, file: &str) {
-    let dir = o.sheet.clone().unwrap_or_else(|| "target/replay-frames".into());
+    let dir = o.cutscene.sheet.clone().unwrap_or_else(|| "target/replay-frames".into());
     std::fs::create_dir_all(&dir).expect("the frames' folder");
-    let every = if o.every > 0.25 { o.every } else { 5.0 };
+    let every = if o.cutscene.every > 0.25 { o.cutscene.every } else { 5.0 };
     let f = replays::read(file).unwrap_or_else(|e| {
         eprintln!("{e}");
         std::process::exit(1);
@@ -1288,31 +903,31 @@ fn cutscene_shots(o: &Options, id: &str) {
     let device = MTLCreateSystemDefaultDevice().expect("Metal device");
     let mut r = Renderer::new(device);
     let mut g = make_game(o);
-    let (w, h) = ((o.width * o.scale) as usize, (o.height * o.scale) as usize);
-    g.view_width = o.width;
-    g.view_height = o.height;
-    g.scale_factor = o.scale;
-    g.quality.max_pr = o.scale.min(2.0);
+    let (w, h) = ((o.core.width * o.core.scale) as usize, (o.core.height * o.core.scale) as usize);
+    g.view_width = o.core.width;
+    g.view_height = o.core.height;
+    g.scale_factor = o.core.scale;
+    g.quality.max_pr = o.core.scale.min(2.0);
     g.quality.pr = g.quality.max_pr;
     g.boot();
-    let list = match &o.bundle {
+    let list = match &o.core.bundle {
         Some(b) => game::cutscene::model::parse_bundle(&std::fs::read_to_string(b).unwrap_or_else(|e| panic!("{b}: {e}")))
             .unwrap_or_else(|e| panic!("{e}")),
         None => game::cutscene::library().to_vec(),
     };
     let c = list.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no cutscene {id}")).clone();
-    let stage = o.stage.clone().unwrap_or_else(|| c.stages[0].clone());
+    let stage = o.cutscene.stage.clone().unwrap_or_else(|| c.stages[0].clone());
     let s = g.cutscene_stage(&stage).unwrap_or_else(|e| panic!("{e}"));
     let target = r.offscreen_target(w, h);
-    let dir = o.sheet.clone();
+    let dir = o.cutscene.sheet.clone();
     if let Some(d) = &dir {
         std::fs::create_dir_all(d).expect("the sheet's directory");
     }
     let mut frames: Vec<(f64, u32, u32, Vec<u8>)> = vec![];
     let mut next = 0.0;
     let mut shot: Option<(u32, u32, Vec<u8>)> = None;
-    let every = o.every.max(1.0 / 60.0);
-    let cut_at = o.cut_at;
+    let every = o.cutscene.every.max(1.0 / 60.0);
+    let cut_at = o.cutscene.cut_at;
     let tr = g.run_cutscene(&c, &s, &game::debug::cutscene::RunOpts::default(), &mut |g, row| {
         let want_sheet = dir.is_some() && (row.t + 1e-9 >= next || !row.hands);
         let want_shot = cut_at.is_some_and(|at| shot.is_none() && (row.t + 1e-9 >= at || !row.hands));
@@ -1330,7 +945,7 @@ fn cutscene_shots(o: &Options, id: &str) {
             }
         }
     });
-    if let (Some(path), Some((tw, th, px))) = (&o.screenshot, &shot) {
+    if let (Some(path), Some((tw, th, px))) = (&o.shot.screenshot, &shot) {
         engine::png::write_rgba(path, *tw, *th, px).expect("write png");
         println!("wrote {path}: {id} on {stage} at {:.2} s", cut_at.unwrap_or(0.0));
     }
@@ -1415,7 +1030,7 @@ fn cutscene_shots(o: &Options, id: &str) {
 /// `rs_<seed>_L<n>.json`; with `--screenshot`, rebuild it, take one fixed
 /// 1/60 s step, freeze, and save `rs_<seed>_L<n>.png`.
 fn level_check(o: &Options, dir: &str) {
-    let (w, h) = ((o.width * o.scale) as usize, (o.height * o.scale) as usize);
+    let (w, h) = ((o.core.width * o.core.scale) as usize, (o.core.height * o.core.scale) as usize);
     let device = MTLCreateSystemDefaultDevice().expect("Metal device");
     let mut r = Renderer::new(device);
     let (mut g, seed, levels) = tool_game(o);
@@ -1425,7 +1040,7 @@ fn level_check(o: &Options, dir: &str) {
         g.update_overlays(1.0 / 60.0);
     }
     std::fs::create_dir_all(dir).expect("create dump dir");
-    let shots = o.screenshot.is_some();
+    let shots = o.shot.screenshot.is_some();
     let target = if shots { Some(r.offscreen_target(w, h)) } else { None };
     for &l in &levels {
         g.rand_trace(true);
@@ -1451,7 +1066,7 @@ fn level_check(o: &Options, dir: &str) {
             engine::png::write_rgba_fast(&format!("{base}.png"), tw as u32, th as u32, &px).expect("write png");
             g.sim_frozen = false;
             print!(" (+png)");
-            if o.views {
+            if o.shot.views {
                 // every view is a tool's eye, taking nothing (a bottle by a
                 // view's camera was taken, its line laid over the next views,
                 // and gone from them)
@@ -1536,11 +1151,11 @@ fn level_check(o: &Options, dir: &str) {
                 let sec: Vec<String> = g.secret_poses().iter().map(|(x, z, yaw)| format!("{x:.3},{z:.3},{yaw:.4}")).collect();
                 print!(" (secret poses: \"{}\")", sec.join(";"));
             }
-            if let Some(per) = o.prop_census.or((!o.shots_at.is_empty() && !o.far_figure).then_some(0)) {
+            if let Some(per) = o.shot.prop_census.or((!o.shot.shots_at.is_empty() && !o.shot.far_figure).then_some(0)) {
                 let dir = format!("{dir}/census");
                 std::fs::create_dir_all(&dir).expect("create census dir");
                 let mut index = String::new();
-                if o.census_use {
+                if o.shot.census_use {
                     const VERBS: [&str; 6] = [
                         "[E] OPEN THE BOX",
                         "[E] LOOK INSIDE",
@@ -1562,16 +1177,19 @@ fn level_check(o: &Options, dir: &str) {
                     }
                     g.fixed_step_dt = 0.0;
                 }
-                let shots: Vec<_> =
-                    g.census_shots(per).into_iter().filter(|s| o.census_only.is_empty() || o.census_only.contains(&s.0)).collect();
-                let shots = census_or_given(shots, &o.shots_at);
+                let shots: Vec<_> = g
+                    .census_shots(per)
+                    .into_iter()
+                    .filter(|s| o.shot.census_only.is_empty() || o.shot.census_only.contains(&s.0))
+                    .collect();
+                let shots = census_or_given(shots, &o.shot.shots_at);
                 for (label, k, x, y, z, yaw, pitch) in &shots {
                     g.player.pos = engine::math::Vec3::new(*x, g.floor_y_at(*x, *z) + game::prelude::EYE, *z);
                     g.player.yaw = *yaw;
                     g.player.pitch = *pitch;
                     // seen as a player sees it in the dark: by the lamp
                     // (`--lamp`: at every camera, at full beam)
-                    if o.lamp {
+                    if o.shot.lamp {
                         g.lamp_on_now();
                     } else {
                         g.player.flashlight_on = g.region_light_at(g.tx(*x), g.tz(*z)) < 0.3;
@@ -1600,9 +1218,9 @@ fn level_check(o: &Options, dir: &str) {
                     cb.commit();
                     cb.waitUntilCompleted();
                     let (tw, th, px) = r.read_texture(t);
-                    let name = if o.shots_at.is_empty() { format!("{label}__{seed}_L{l}_{k}") } else { label.clone() };
+                    let name = if o.shot.shots_at.is_empty() { format!("{label}__{seed}_L{l}_{k}") } else { label.clone() };
                     engine::png::write_rgba_fast(&format!("{dir}/{name}.png"), tw as u32, th as u32, &px).expect("write png");
-                    if o.void_mask {
+                    if o.shot.void_mask {
                         // the same camera, the clear colour magenta: what is
                         // left magenta lies past the far plane
                         let keep = g.background;
@@ -1623,7 +1241,7 @@ fn level_check(o: &Options, dir: &str) {
                 f.write_all(index.as_bytes()).expect("write census index");
                 print!(" (+{} census shots)", shots.len());
             }
-            if o.far_figure && g.building.is_some() {
+            if o.shot.far_figure && g.building.is_some() {
                 // the figure across the void, where `--screen figure` stands it,
                 // from nearer along the line it is seen along (or the cameras given)
                 g.show_far_figure();
@@ -1642,8 +1260,8 @@ fn level_check(o: &Options, dir: &str) {
                         cams.push((format!("figure_{seed}_L{l}_view"), c, false));
                     }
                 }
-                if !o.shots_at.is_empty() {
-                    cams = o.shots_at.iter().map(|(n, c)| (n.clone(), *c, n.ends_with("_back"))).collect();
+                if !o.shot.shots_at.is_empty() {
+                    cams = o.shot.shots_at.iter().map(|(n, c)| (n.clone(), *c, n.ends_with("_back"))).collect();
                 }
                 g.god_mode = true;
                 for (name, c, back) in &cams {
@@ -1652,7 +1270,7 @@ fn level_check(o: &Options, dir: &str) {
                     g.player.yaw = c[3];
                     g.player.pitch = c[4];
                     // (`--lamp`: the figure as your lamp would find it)
-                    if o.lamp {
+                    if o.shot.lamp {
                         g.lamp_on_now();
                     }
                     g.prop_cull.t = 0.0;
@@ -1690,7 +1308,7 @@ fn level_check(o: &Options, dir: &str) {
                     cams.iter().map(|(n, c, _)| format!("{n}:{:.4},{:.4},{:.4},{:.5},{:.5}", c[0], c[1], c[2], c[3], c[4])).collect();
                 print!(" (figure cameras: \"{}\")", at.join(";"));
             }
-            if o.knock_demo && !g.knocks.doors.is_empty() {
+            if o.shot.knock_demo && !g.knocks.doors.is_empty() {
                 // what a door pushes out, at its foot: the same camera before and after
                 let cams = g.knock_cameras();
                 for when in ["_none", "_out", ""] {
@@ -1734,10 +1352,10 @@ fn level_check(o: &Options, dir: &str) {
                     .collect();
                 print!(" (knock cameras: \"{}\")", at.join(";"));
             }
-            if let Some(what) = o.vending_demo.as_deref() {
+            if let Some(what) = o.shot.vending_demo.as_deref() {
                 g.vending_demo(what);
             }
-            for (k, &(x, z, yaw)) in o.views_at.iter().enumerate() {
+            for (k, &(x, z, yaw)) in o.shot.views_at.iter().enumerate() {
                 g.player.pos = engine::math::Vec3::new(x, g.floor_y_at(x, z) + game::prelude::EYE, z);
                 g.player.yaw = yaw;
                 g.player.pitch = 0.0;
@@ -1773,12 +1391,12 @@ fn census_or_given(
 /// `--metrics FILE`: start a run like New Game, build each level in order and
 /// write their `level_metrics` as one JSON array.
 fn metrics(o: &Options, path: &str) {
-    let seed = o.seed.unwrap_or(4242);
+    let seed = o.shot.seed.unwrap_or(4242);
     let mut g = make_game(o);
-    g.launch_flags = if o.flags.is_empty() { format!("seed={seed}&nosound") } else { format!("seed={seed}&nosound&{}", o.flags) };
+    g.launch_flags = if o.core.flags.is_empty() { format!("seed={seed}&nosound") } else { format!("seed={seed}&nosound&{}", o.core.flags) };
     g.boot();
     g.start_new_game();
-    let levels = if o.levels.is_empty() { vec![o.level.unwrap_or(1)] } else { o.levels.clone() };
+    let levels = if o.shot.levels.is_empty() { vec![o.shot.level.unwrap_or(1)] } else { o.shot.levels.clone() };
     let mut out = vec![];
     for &l in &levels {
         g.load_level(l);
@@ -1799,14 +1417,14 @@ fn quantile(v: &mut [f64], p: f64) -> f64 {
 /// update on the CPU and the frame on the GPU (`MTLCommandBuffer` GPU start
 /// and end), with draw calls and triangles. Written as one JSON array.
 fn bench(o: &Options, path: &str) {
-    let seed = o.seed.unwrap_or(4242);
+    let seed = o.shot.seed.unwrap_or(4242);
     let mut g = make_game(o);
-    g.launch_flags = if o.flags.is_empty() { format!("seed={seed}&nosound") } else { format!("seed={seed}&nosound&{}", o.flags) };
-    let (w, h) = ((o.width * o.scale) as usize, (o.height * o.scale) as usize);
-    g.view_width = o.width;
-    g.view_height = o.height;
-    g.scale_factor = o.scale;
-    g.quality.max_pr = o.scale.min(2.0);
+    g.launch_flags = if o.core.flags.is_empty() { format!("seed={seed}&nosound") } else { format!("seed={seed}&nosound&{}", o.core.flags) };
+    let (w, h) = ((o.core.width * o.core.scale) as usize, (o.core.height * o.core.scale) as usize);
+    g.view_width = o.core.width;
+    g.view_height = o.core.height;
+    g.scale_factor = o.core.scale;
+    g.quality.max_pr = o.core.scale.min(2.0);
     g.quality.pr = g.quality.max_pr;
     let device = MTLCreateSystemDefaultDevice().expect("Metal device");
     let mut r = Renderer::new(device);
@@ -1815,7 +1433,7 @@ fn bench(o: &Options, path: &str) {
     g.start_new_game();
     g.state = "playing".into();
     g.hide_overlay();
-    let levels = if o.levels.is_empty() { vec![o.level.unwrap_or(1)] } else { o.levels.clone() };
+    let levels = if o.shot.levels.is_empty() { vec![o.shot.level.unwrap_or(1)] } else { o.shot.levels.clone() };
     let mut out = vec![];
     for &l in &levels {
         let t0 = Instant::now();
@@ -1829,9 +1447,9 @@ fn bench(o: &Options, path: &str) {
         cb.waitUntilCompleted();
         let first_ms = t1.elapsed().as_secs_f64() * 1000.0;
         let views = g.zone_views();
-        let per_view = (o.bench_frames / views.len().max(1)).max(1);
+        let per_view = (o.bench.bench_frames / views.len().max(1)).max(1);
         let (mut upd, mut gpu, mut calls, mut tris) = (vec![], vec![], vec![], vec![]);
-        for k in 0..o.bench_frames {
+        for k in 0..o.bench.bench_frames {
             if let Some(&(_, x, z, yaw)) = views.get((k / per_view) % views.len().max(1)) {
                 g.player.pos = engine::math::Vec3::new(x, g.floor_y_at(x, z) + game::prelude::EYE, z);
                 g.player.yaw = yaw + (k % per_view) as f64 * 0.01;
@@ -1856,7 +1474,7 @@ fn bench(o: &Options, path: &str) {
         let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
         let calls_avg = calls.iter().sum::<f64>() / calls.len().max(1) as f64;
         out.push(serde_json::json!({
-            "seed": seed, "level": l, "frames": o.bench_frames, "size": [w, h],
+            "seed": seed, "level": l, "frames": o.bench.bench_frames, "size": [w, h],
             "build_ms": r3(build_ms), "first_frame_ms": r3(first_ms),
             "update_p50_ms": r3(quantile(&mut upd, 0.5)), "update_p99_ms": r3(quantile(&mut upd, 0.99)), "update_slow": slow,
             "gpu_p50_ms": r3(quantile(&mut gpu, 0.5)), "gpu_p99_ms": r3(quantile(&mut gpu, 0.99)),
@@ -1873,14 +1491,14 @@ fn bench(o: &Options, path: &str) {
 /// bays in, deep in looking on and back, the open door; each view turned a
 /// little each frame, as the level bench's are.
 fn bench_tunnel(o: &Options, path: &str) {
-    let seed = o.seed.unwrap_or(4242);
+    let seed = o.shot.seed.unwrap_or(4242);
     let mut g = make_game(o);
     g.launch_flags = format!("seed={seed}&nosound");
-    let (w, h) = ((o.width * o.scale) as usize, (o.height * o.scale) as usize);
-    g.view_width = o.width;
-    g.view_height = o.height;
-    g.scale_factor = o.scale;
-    g.quality.max_pr = o.scale.min(2.0);
+    let (w, h) = ((o.core.width * o.core.scale) as usize, (o.core.height * o.core.scale) as usize);
+    g.view_width = o.core.width;
+    g.view_height = o.core.height;
+    g.scale_factor = o.core.scale;
+    g.quality.max_pr = o.core.scale.min(2.0);
     g.quality.pr = g.quality.max_pr;
     let device = MTLCreateSystemDefaultDevice().expect("Metal device");
     let mut r = Renderer::new(device);
@@ -1910,7 +1528,7 @@ fn bench_tunnel(o: &Options, path: &str) {
         ("back", [-0.85, 0.2, -200.0], pi, false),
         ("door", [-0.45, 0.2, -108.6], 0.48, true),
     ];
-    let per_view = (o.bench_frames / views.len()).max(1);
+    let per_view = (o.bench.bench_frames / views.len()).max(1);
     let mut rows = vec![];
     let (mut upd_all, mut gpu_all, mut calls_all, mut tris_all) = (vec![], vec![], vec![], vec![]);
     let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
@@ -1957,14 +1575,14 @@ fn bench_tunnel(o: &Options, path: &str) {
 /// you turn once on the spot, the game update on the CPU, the frame on the
 /// GPU, draw calls and triangles. Written as one JSON object.
 fn bench_creatures(o: &Options, path: &str) {
-    let seed = o.seed.unwrap_or(4242);
+    let seed = o.shot.seed.unwrap_or(4242);
     let mut g = make_game(o);
     g.launch_flags = format!("seed={seed}&nosound");
-    let (w, h) = ((o.width * o.scale) as usize, (o.height * o.scale) as usize);
-    g.view_width = o.width;
-    g.view_height = o.height;
-    g.scale_factor = o.scale;
-    g.quality.max_pr = o.scale.min(2.0);
+    let (w, h) = ((o.core.width * o.core.scale) as usize, (o.core.height * o.core.scale) as usize);
+    g.view_width = o.core.width;
+    g.view_height = o.core.height;
+    g.scale_factor = o.core.scale;
+    g.quality.max_pr = o.core.scale.min(2.0);
     g.quality.pr = g.quality.max_pr;
     let device = MTLCreateSystemDefaultDevice().expect("Metal device");
     let mut r = Renderer::new(device);
@@ -1986,8 +1604,8 @@ fn bench_creatures(o: &Options, path: &str) {
     }
     let (mut upd, mut gpu, mut calls, mut tris) = (vec![], vec![], vec![], vec![]);
     let yaw0 = g.player.yaw;
-    for k in 0..o.bench_frames {
-        g.player.yaw = yaw0 + k as f64 / o.bench_frames as f64 * std::f64::consts::TAU;
+    for k in 0..o.bench.bench_frames {
+        g.player.yaw = yaw0 + k as f64 / o.bench.bench_frames as f64 * std::f64::consts::TAU;
         g.now_ms += 1000.0 / 60.0;
         let tu = Instant::now();
         g.frame(1.0 / 60.0);
@@ -2001,7 +1619,7 @@ fn bench_creatures(o: &Options, path: &str) {
     }
     let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
     let out = serde_json::json!({
-        "seed": seed, "level": 4, "creatures": placed, "frames": o.bench_frames, "size": [w, h],
+        "seed": seed, "level": 4, "creatures": placed, "frames": o.bench.bench_frames, "size": [w, h],
         "update_p50_ms": r3(quantile(&mut upd, 0.5)), "update_p99_ms": r3(quantile(&mut upd, 0.99)),
         "gpu_p50_ms": r3(quantile(&mut gpu, 0.5)), "gpu_p99_ms": r3(quantile(&mut gpu, 0.99)),
         "calls_max": quantile(&mut calls, 1.0), "tris_max": quantile(&mut tris, 1.0),
@@ -2014,9 +1632,9 @@ fn main() {
     // waits on a painter (the tests and the engine's default paint them on
     // demand: `engine::texture::paint_on_demand`)
     engine::texture::set_paint_on_demand(false);
-    let o = parse_args();
+    let o = Options::parse_args();
     // a cutscene bundle against the game's rules (`cargo xtask cutscene check`)
-    if let Some(p) = &o.cutscene_check {
+    if let Some(p) = &o.cutscene.cutscene_check {
         let text = std::fs::read_to_string(p).unwrap_or_else(|e| panic!("{p}: {e}"));
         let problems = game::cutscene::bundle_problems(&text);
         for q in &problems {
@@ -2030,74 +1648,74 @@ fn main() {
     }
     // the speakers stay off (`engine::audio::device_output`): every headless
     // mode below plays its sounds to nobody; only the window turns them on
-    if let Some(p) = o.bench.clone() {
+    if let Some(p) = o.bench.bench.clone() {
         bench(&o, &p);
         return;
     }
-    if let Some(p) = o.bench_creatures.clone() {
+    if let Some(p) = o.bench.bench_creatures.clone() {
         bench_creatures(&o, &p);
         return;
     }
-    if let Some(p) = o.bench_tunnel.clone() {
+    if let Some(p) = o.bench.bench_tunnel.clone() {
         bench_tunnel(&o, &p);
         return;
     }
-    if let Some(p) = o.metrics.clone() {
+    if let Some(p) = o.bench.metrics.clone() {
         metrics(&o, &p);
         return;
     }
-    if let Some(d) = o.dump_level.clone() {
+    if let Some(d) = o.shot.dump_level.clone() {
         level_check(&o, &d);
         return;
     }
-    if let Some(d) = o.tour.clone() {
+    if let Some(d) = o.tour.tour.clone() {
         tour::tour(&o, &d);
         return;
     }
-    if let Some(id) = o.cutscene.clone() {
+    if let Some(id) = o.cutscene.cutscene.clone() {
         cutscene_shots(&o, &id);
         return;
     }
-    if let Some(p) = o.screenshot.clone() {
+    if let Some(p) = o.shot.screenshot.clone() {
         screenshot(&o, &p);
         return;
     }
-    if let Some(p) = &o.dump_replay {
+    if let Some(p) = &o.replay.dump_replay {
         if let Err(e) = replays::dump(p) {
             eprintln!("{e}");
             std::process::exit(1);
         }
         return;
     }
-    if let Some(p) = &o.replay_verify {
+    if let Some(p) = &o.replay.replay_verify {
         if let Err(e) = replays::verify(p, replay_game) {
             eprintln!("{e}");
             std::process::exit(1);
         }
         return;
     }
-    if let Some(dir) = &o.record_bot {
-        let levels = if o.levels.is_empty() { vec![o.level.unwrap_or(1)] } else { o.levels.clone() };
-        if let Err(e) = replays::record_bot(dir, o.seed.unwrap_or(4242), &levels, o.bot_seconds, replay_game) {
+    if let Some(dir) = &o.replay.record_bot {
+        let levels = if o.shot.levels.is_empty() { vec![o.shot.level.unwrap_or(1)] } else { o.shot.levels.clone() };
+        if let Err(e) = replays::record_bot(dir, o.shot.seed.unwrap_or(4242), &levels, o.replay.bot_seconds, replay_game) {
             eprintln!("{e}");
             std::process::exit(1);
         }
         return;
     }
-    if let Some(p) = &o.save_from_replay {
-        let out = o.save_to.clone().unwrap_or_else(|| "target/from-replay.ocsave".into());
-        if let Err(e) = replays::save_from_replay(p, o.at, &out, replay_game) {
+    if let Some(p) = &o.save.save_from_replay {
+        let out = o.save.save_to.clone().unwrap_or_else(|| "target/from-replay.ocsave".into());
+        if let Err(e) = replays::save_from_replay(p, o.save.at, &out, replay_game) {
             eprintln!("{e}");
             std::process::exit(1);
         }
         return;
     }
-    if let Some(p) = o.replay_frames.clone() {
+    if let Some(p) = o.replay.replay_frames.clone() {
         replay_frames(&o, &p);
         return;
     }
-    if let Some(p) = &o.bench_replay {
-        if let Err(e) = replays::bench(p, o.seed.unwrap_or(4242), o.bench_frames, replay_game) {
+    if let Some(p) = &o.bench.bench_replay {
+        if let Err(e) = replays::bench(p, o.shot.seed.unwrap_or(4242), o.bench.bench_frames, replay_game) {
             eprintln!("{e}");
             std::process::exit(1);
         }
@@ -2109,8 +1727,8 @@ fn main() {
     // play seeds the per-frame randomness from the clock and keeps the seed
     // (the log of play starts from it); a replay seeds it as its recording
     // says, before its game is made
-    let (mut session, mut replaying, mut made, mut size) = (None, None, None, (o.width, o.height));
-    if let Some(p) = &o.replay {
+    let (mut session, mut replaying, mut made, mut size) = (None, None, None, (o.core.width, o.core.height));
+    if let Some(p) = &o.replay.replay {
         let (g, viewer, note, view) = open_replay(p).unwrap_or_else(|e| {
             eprintln!("{e}");
             std::process::exit(1);
@@ -2130,15 +1748,15 @@ fn main() {
     } else {
         let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64);
         game::base::rng::seed_native(seed);
-        if let Some(p) = &o.record {
+        if let Some(p) = &o.replay.record {
             println!("recording this session to {p} (on this machine only)");
         }
-        session = Some((seed, o.record.clone()));
+        session = Some((seed, o.replay.record.clone()));
         // what a recording will keep of this build, worked out off the frame
         replays::warm();
     }
     // `--from-save`: the save opened as a replay, control taken at its place
-    if let Some(p) = o.from_save.as_ref().filter(|_| replaying.is_none()) {
+    if let Some(p) = o.save.from_save.as_ref().filter(|_| replaying.is_none()) {
         let (g, viewer, note, view) = open_replay(p).unwrap_or_else(|e| {
             eprintln!("{e}");
             std::process::exit(1);
@@ -2154,15 +1772,15 @@ fn main() {
     // play's save: read before the boot (the title offers Continue from it),
     // written as play makes them; a playtest's (`--record`) and a tool's run
     // from a save keep theirs in memory unless `--save` names one
-    let save_slot = (o.record.is_none() && o.replay.is_none() && (o.from_save.is_none() || o.save.is_some()))
-        .then(|| replays::save_slot(&save_path(), o.save.as_deref().unwrap_or("default")));
+    let save_slot = (o.replay.record.is_none() && o.replay.replay.is_none() && (o.save.from_save.is_none() || o.save.save.is_some()))
+        .then(|| replays::save_slot(&save_path(), o.save.save.as_deref().unwrap_or("default")));
     let mut g = made.unwrap_or_else(|| make_game(&o));
     if replaying.is_none() {
         g.saved = save_slot.as_deref().and_then(replays::read_save);
         g.build_stamp = replays::build();
     }
     run(
-        AppConfig { title: "The Backrooms".into(), width: size.0, height: size.1, fullscreen: o.fullscreen },
+        AppConfig { title: "The Backrooms".into(), width: size.0, height: size.1, fullscreen: o.core.fullscreen },
         App {
             g,
             cursor: (0.0, 0.0),
