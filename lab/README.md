@@ -35,7 +35,7 @@ The research behind it: [`../docs/research/character-motion.md`](../docs/researc
 cd lab
 cargo run --release                                    # the window
 cargo run --release -- --scene ../target/lab/scene     # every creature's scene, the old animation | the new: frames, sheets, strips, a video
-cargo run --release -- --scene DIR --creature hound --view eye --lamp   # one, from where you stand, by your lamp
+cargo run --release -- --scene DIR --creature listener --view eye --lamp   # one, from where you stand, by your lamp
 cargo run --release -- --lineup ../target/lab          # all six through their scenes, side by side
 cargo run --release -- --clips ../target/lab/clips     # every clip on its body, in place
 cargo run --release -- --metrics ../target/lab         # the numbers, the old animation against the new, beat by beat
@@ -46,7 +46,7 @@ cargo test --release                                   # the plants repeat and s
 ```
 
 The window (keys in `viewer/src/window.rs`): **1–6** pick the Smiler, the
-Hound, the Watcher, the one in the corner, the Reader, the one behind the
+Listener, the Watcher, the one in the corner, the Reader, the one behind the
 glass; **0** shows all six side by side. **Tab** goes from its scene (its
 modes, as its brain and the director would take it toward you) to driving
 it by hand (**[ ]** its mode, **- =** its speed round the stage from still
@@ -122,7 +122,7 @@ the demo's kit, and the window is the one file that touches Metal.
 ```sh
 cd lab
 cargo run --release -p poolrooms                       # the window: walk it
-cargo run --release -p poolrooms -- --shots            # eight stills, 1600x900, a contact sheet, a manifest
+cargo run --release -p poolrooms -- --shots            # fifteen stills, 1600x900, a contact sheet, a manifest
 cargo run --release -p poolrooms -- --walk --every 0.8 # headless: a frame every 0.8 s along the scripted walk
 cargo run --release -p poolrooms -- --tiles            # the painted maps themselves, and a sheet of them
 cargo run --release -p poolrooms -- --shots --legacy    # the same stills through the game's legacy pipeline (its water pass)
@@ -236,6 +236,26 @@ shadow edges, colour bounce, grain. The tile maps repeat every 1.2 m, which
 a close shot shows. Those are the next sitting's work, in the engine or in a
 larger map.
 
+**The angles** (2026-12-27, judged from the floor, the ceiling and the space,
+against the canon). The four Level 37 images score 7, 5, 6 and 6.5 under the
+same judge; numerically they are darker and smoother than the set was (mean
+luminance 56–82, a quarter to a third of their pixels under 30), so the set
+was keyed down toward them (its means now 59–169, most 60–120). Built: the
+hall's second time (an arch to a taller sunlit hall and a further arch into
+the dark; cylinder columns; a bench; the ceiling's and the deck's hardware; a
+fourth skylight over the near deck; rust under the fittings; a 2048 px deck
+for the close views), and in the engine `Light::with_caustics`, a web laid
+over what a light reaches (the suns over the water throw a faint one on the
+rim; at strength 6 it was a blown white web over every tile). Three angles
+added: the deck drain in the sun's pool, the ladder's rusted sockets, the
+columns receding. The judge: the sockets 8 ("the closest to a real
+photograph in the set"), the dark corridor into the lit hall 7, the space 7,
+the arch, the drain, the ceiling and the water 6, the floor 4 and the light
+5 where only ambient reaches — still a clean pool by its count, for the
+grout takes no grime at a metre. What the close views lack is the map's
+density (128 px a tile is two and a half millimetres a texel: soft at half a
+metre) and a key everywhere; both are queued (`docs/plan/STYLE.md` R22, R23).
+
 **What the engine gives, and what it does not** (learned over eight rounds of
 reading the contact sheet, 2026-12-26): a place with white tile and a bright
 haze has no contrast unless the sun is angled and the ambient is held low —
@@ -264,8 +284,8 @@ cd lab/motion
 uv sync                              # Python 3.12, MLX, kimodo-mlx and natchster/motionbricks-mlx at their pinned commits
 .venv/bin/python motion.py fetch     # the models of models.toml into the Hugging Face cache (10 GB)
 .venv/bin/python motion.py doctor    # there, at their revisions and hashes; MotionBricks' backend
-.venv/bin/python motion.py gen [--creature hound]    # every brief, its candidate seeds (cached)
-.venv/bin/python motion.py bake [--creature hound]   # → clips/<kind>.motion, clips/<kind>.md
+.venv/bin/python motion.py gen [--creature listener]    # every brief, its candidate seeds (cached)
+.venv/bin/python motion.py bake [--creature listener]   # → clips/<kind>.motion, clips/<kind>.md
 .venv/bin/python motion.py install   # → crates/game/assets/motion/ (the game embeds them)
 ```
 
@@ -283,7 +303,7 @@ cd lab/motion
 uv sync --group cuda                 # ONNX Runtime with CUDA (MOTIONBRICKS_BACKEND=cuda is the default on Linux)
 .venv/bin/python motion.py fetch     # Kimodo's checkpoint, and NVIDIA's graph and rig (758 MB, pinned by SHA-256)
 .venv/bin/python motion.py doctor
-.venv/bin/python motion.py bake [--creature hound]   # given Kimodo's samples (target/lab/motion/raw/)
+.venv/bin/python motion.py bake [--creature listener]   # given Kimodo's samples (target/lab/motion/raw/)
 ```
 
 Sampling new clips (`gen`) runs Kimodo on MLX, so it is made on a Mac (or
@@ -315,8 +335,9 @@ read only. Each library and report names what made its bridges.
    where the pose and its velocity best repeat and cross-faded, every frame
    turned into the creature's own frame (+Y up, +Z ahead, its left at +X).
    Six contacts a frame: each foot's heel and toe, each hand. **On all
-   fours** (the Hound) BONES-SEED crawls on its knees: the knee is what meets
-   the floor in step, so the knees are planted and stand for the feet.
+   fours** (a brief that binds its body so) BONES-SEED crawls on its knees:
+   the knee is what meets the floor in step, so the knees are planted and
+   stand for the feet.
 4. **Bridges** (`motion/bricks.py`, after the clips in the same bake;
    `bake --no-bridges` leaves them out): NVIDIA MotionBricks (SOMA, the
    NVIDIA Open Model Agreement; on MLX on Apple Silicon, on NVIDIA's ONNX
@@ -342,7 +363,7 @@ read only. Each library and report names what made its bridges.
    played to the speed the creature moves at (a pace and a stride, shared
    by the pick's `cadence`), held and snapped, its feet locked to the floor
    while they bear weight and stepped when they let go. The kind's `pose`
-   lays its wrongness on top (`smiler.rs`, `hound.rs`, `corner.rs`,
+   lays its wrongness on top (`smiler.rs`, `listener.rs`, `corner.rs`,
    `reader.rs`, `glass.rs`); `tests/motion.rs` holds the rest, every mode's
    clip, the straight legs under a garment, planted feet, and a pose as a
    function of its inputs.
@@ -352,7 +373,7 @@ read only. Each library and report names what made its bridges.
 | Kind | Neutral | Clips | Its own on top |
 |---|---|---|---|
 | the Smiler | `stand` | idle, look, creep, listen, stalk, run, lunge, stand_over | tall, a little of its stoop kept; held frames searching; the head first in snaps; dead arms; the jaw, the fingers |
-| the Hound | `fours` (on hands and feet) | prowl, creep, crawl, listen, sniff, spring, gallop | hands planted as feet; the knees for feet; quickened into a scrabble; the left hind dragging; stopping dead mid-step at a sound, then its crouch; its hanging head turned to the sound in snaps, swinging as it moves; the fingers digging in; panting after a charge; the bay; hair to the floor |
+| the Listener | `stand` (palms bound over its ears) | stand, walk, creep, hurry, run, listen, search, lunge, stand_over | the palms kept flat over its ears while it roams and gropes along, taken off when it stops to listen (the tell); the bowed head lifted and cocked in snaps; the shout's head thrown back; the left foot dragging; the jaw hanging open |
 | the one in the corner | `stand` | hold, run, grab, walk_back | none of a person's sway at rest, straight legs under the nightshirt; its head further than a neck goes (its rule's); dead arms; the scream |
 | the Reader | `reading` (stooped over a page) | read_walk, read_still, pick_up, hurry, tear | the page before its face; the stoop and the tear scrubbed by its rule's clock; the eyes along the lines; the look up; the sheet lowered |
 | the one behind the glass | `stand` | still, walk, reach_walk, climb | a walk too even (no rise and fall, arms still, quick short steps); its hands flat on the glass; facing you walking back |

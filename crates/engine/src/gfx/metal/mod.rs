@@ -856,6 +856,10 @@ impl Backend for MetalBackend {
         let frame_u = FrameU::new(frame, shadow_res);
         let (draws, triangles) = self.prepare_draws(frame)?;
         let water = self.prepare_water(frame)?;
+        let mut caustic_tex: Vec<(MTex, Sampler)> = Vec::with_capacity(4);
+        for (t, _) in frame.lights.caustics.iter().take(4) {
+            caustic_tex.push(self.gpu_texture(t)?);
+        }
         self.flush_mips()?;
 
         // Upload the light lists, the tile grid capacity and the particle buffer.
@@ -1034,13 +1038,13 @@ impl Backend for MetalBackend {
             passes += 2;
         }
 
-        // 5. Deferred lighting.
+        // 5. Deferred lighting, with the caustic webs the lights throw through water.
         fs_pass(&cb, &self.pipes.lighting, &p.hdr, MTLLoadAction::DontCare, |enc| {
             unsafe {
                 enc.setFragmentBytes_length_atIndex(bytes_ptr(&frame_u), FRAME_U_SIZE, 2);
                 enc.setFragmentBuffer_offset_atIndex(Some(&self.lights_buf), 0, 0);
-                enc.setFragmentBuffer_offset_atIndex(Some(&self.grid_buf), 0, 1);
-                enc.setFragmentBuffer_offset_atIndex(Some(&self.suns_buf), 0, 3);
+                enc.setFragmentBuffer_offset_atIndex(Some(&*self.grid_buf), 0, 1);
+                enc.setFragmentBuffer_offset_atIndex(Some(&*self.suns_buf), 0, 3);
                 enc.setFragmentTexture_atIndex(Some(&*p.albedo), 0);
                 enc.setFragmentTexture_atIndex(Some(&*p.normal), 1);
                 enc.setFragmentTexture_atIndex(Some(&*p.emissive), 2);
@@ -1048,6 +1052,13 @@ impl Backend for MetalBackend {
                 enc.setFragmentTexture_atIndex(Some(&*p.ao_blur), 4);
                 for i in 0..4 {
                     enc.setFragmentTexture_atIndex(Some(&*self.shadow_maps[i]), 5 + i);
+                    if let Some((t, s)) = caustic_tex.get(i) {
+                        enc.setFragmentTexture_atIndex(Some(&**t), 9 + i);
+                        enc.setFragmentSamplerState_atIndex(Some(&**s), 1 + i);
+                    } else {
+                        enc.setFragmentTexture_atIndex(Some(&*self.white), 9 + i);
+                        enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 1 + i);
+                    }
                 }
                 enc.setFragmentSamplerState_atIndex(Some(&*self.shadow_cmp), 0);
                 enc.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);

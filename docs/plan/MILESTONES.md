@@ -52,3 +52,5 @@ gate is the same judge at eight of ten.
 | R17 | The detail map: a second base-colour map at another scale, breaking a repeat (`STYLE.md`) |
 | R18 | The photograph test at eight: the Poolrooms judged, what it still names recorded (`STYLE.md`) |
 | R20 | The pool's basin cut for it, then its water seen through; the blind review and the goldens (`STYLE.md`) |
+| R22 | The close floor: grime in the grout at a metre, bevels in a raking key, dust on the upward faces (`STYLE.md`) |
+| R23 | One key: the ambient lower where a sun lands; the shadow's edge measured (`STYLE.md`) |

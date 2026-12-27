@@ -112,7 +112,19 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    is about, lit, and check a face's pixels by its numbers (a face in shade
    turns a chalky band and a dark film into two greys). A frame that looks
    wrong is triaged in seconds (`triage-shot`), a round is judged by the
-   `art-critic` (`visual-review`), never by its author's eye alone.
+   `art-critic` (`visual-review`), never by its author's eye alone. Calibrate
+   the judge against the canon before it judges the set: the genre's
+   reference images, put the same question, score what they score (the four
+   Poolrooms references 5–7 under the same pass, with the tells a set can
+   beat and the strengths to build on: warm sun against cool shadow, arches
+   fading to dark, a camera exposing for a bright room from a dark frame);
+   then match their tonality by numbers (mean luminance, the share of dark
+   pixels) before a frame is argued over. Judge from angles, not from one:
+   the floor, the ceiling, the space, the water, each its own shot (a detail
+   where a key lands — the drain in the sun's pool, the sockets at the
+   coping — and a frame within a frame: the dark corridor into the lit hall).
+   The judge is not one voice: the same still scored 4 to 6 from round to
+   round; record the spread, not the best.
 8. **Walk it**: the window (`cargo run --release -p <set>`) is first person:
    WASD, the mouse when the pointer is locked (click), eye 1.65 m over the
    ground (a height function: the deck, the steps, the basin), collision

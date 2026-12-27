@@ -24,9 +24,8 @@ use engine_demo::textures::{Surface, normal_from_height, orm_from_height};
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
-/// Pixels a side of a tile map; eight tiles of 15 cm, so one repeat covers 1.2 m.
-const N: usize = 1024;
-const TILE: usize = N / 8;
+/// Pixels a tile of the maps is drawn across.
+const TILE: usize = 128;
 /// The grout between tiles and the bevel of a tile's edge, in pixels (6 mm, 8 mm).
 const GROUT: f32 = 5.0;
 const BEVEL: f32 = 7.0;
@@ -55,6 +54,8 @@ fn texture(data: Vec<u8>, srgb: bool, w: usize, h: usize) -> Arc<Texture> {
     let mut t = Texture::rgba8(w as u32, h as u32, data, srgb);
     t.address = engine::gfx::scene::TextureAddress::Repeat;
     t.mipmaps = true;
+    // eight times anisotropy: a tile wall read along its length stays crisp to its silhouette
+    t.anisotropy = 8;
     t.anisotropy = 8;
     Arc::new(t)
 }
@@ -116,6 +117,9 @@ pub struct TileSpec {
     pub hue: f32,
     /// the material's roughness: the glaze is a third of it, the grout all of it
     pub roughness: f32,
+    /// tiles a side of the map (8: 1024 px over 1.2 m; 16: 2048 px over 2.4 m,
+    /// for a surface seen from half a metre)
+    pub tiles: usize,
     /// mop strokes dried into the roughness of the glaze (a deck, not a wall)
     pub mopped: bool,
     /// the grout darkened by dirt (0 clean .. 1 black)
@@ -130,6 +134,8 @@ struct TilePixels {
     normal: Vec<u8>,
     orm: Vec<u8>,
     gloss: Vec<f32>,
+    /// pixels a side
+    n: usize,
 }
 
 /// The grout's share at a point of a tile: 1 in the heart of the grout, 0 on
@@ -149,11 +155,12 @@ fn grout_mask(fx: f32, fy: f32, joint: f32) -> f32 {
 /// the floor's row (the sampler's v runs up a wall), so a streak is heaviest
 /// at its low rows.
 fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
-    let mut base = vec![0u8; N * N * 4];
-    let mut height = vec![0f32; N * N];
-    let mut gloss = vec![0f32; N * N];
-    for ty in 0..8 {
-        for tx in 0..8 {
+    let n = TILE * spec.tiles.max(1);
+    let mut base = vec![0u8; n * n * 4];
+    let mut height = vec![0f32; n * n];
+    let mut gloss = vec![0f32; n * n];
+    for ty in 0..spec.tiles.max(1) {
+        for tx in 0..spec.tiles.max(1) {
             let mut r = Rng::new(seed ^ ((tx as u64) << 40) ^ ((ty as u64) << 24));
             let bright = 1.0 + r.signed(spec.variation as f64) as f32;
             let hue = r.signed(spec.hue as f64) as f32;
@@ -185,7 +192,7 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     // the face: tilted from its neighbours, a slight dome toward its centre
                     let dome = 0.04 * (1.0 - (((fx - cx) / cr).powi(2) + ((fy - cy) / cr).powi(2)).clamp(0.0, 1.0));
                     let tilt = tilt_x * (fx / TILE as f32 - 0.5) * 2.0 + tilt_y * (fy / TILE as f32 - 0.5) * 2.0;
-                    height[py * N + px] = if gone {
+                    height[py * n + px] = if gone {
                         0.3 + 0.1 * g
                     } else {
                         (1.0 - g) * (1.0 + tilt + dome) + g * 0.05 + hash(px as u64, py as u64, seed ^ 7) as f32 * 0.01
@@ -261,11 +268,12 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                                         + 0.5) as f32);
                     let grout =
                         [spec.grout[0] as f32, spec.grout[1] as f32, spec.grout[2] as f32].map(|c| c * (0.97 + fine as f32 * 0.06) * dirt);
-                    let i = (py * N + px) * 4;
+                    let i = (py * n + px) * 4;
                     for k in 0..3 {
                         let glaze = grout[k] + (col[k] * (1.0 - 0.6 * cracked) - grout[k]) * (1.0 - g);
+                        // a fallen tile shows its bed: pale cement, a little dirt, darker at its rim
                         let bisque = if gone {
-                            grout[k] * 0.72
+                            grout[k] * (1.1 + 0.1 * hash(px as u64, py as u64, seed ^ 29) as f32)
                         } else {
                             [138.0f32, 124.0, 108.0][k] * (0.8 + 0.3 * hash(px as u64, py as u64, seed ^ 23) as f32)
                         };
@@ -274,7 +282,7 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     base[i + 3] = 255;
                     // roughness: the glaze a third of the material's, mottled; mop strokes dried
                     // into it; a damp patch rougher; the grout matte; a chip matte
-                    let mut gl = (if spec.mopped { 0.48 } else { 0.34 })
+                    let mut gl = (if spec.mopped { 0.3 } else { 0.34 })
                         + gloss_tile * (1.0 - g)
                         + (hash(px as u64, py as u64, seed ^ 13) - 0.5) as f32 * 0.1
                         + vnoise(px as f64, py as f64, 90.0, seed ^ 17) as f32 * 0.08
@@ -282,25 +290,25 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     if spec.mopped {
                         gl += vnoise(px as f64 * 0.05, py as f64, 70.0, seed ^ 19) as f32 * 0.16;
                     }
-                    gloss[py * N + px] = gl.mul_add(1.0 - g, g) * (1.0 - chipped) + chipped * 0.9;
+                    gloss[py * n + px] = gl.mul_add(1.0 - g, g) * (1.0 - chipped) + chipped * 0.9;
                 }
             }
         }
     }
     let lum: Vec<f32> = height.iter().map(|h| h * 255.0).collect();
-    let mut orm = orm_from_height(&lum, N, N);
+    let mut orm = orm_from_height(&lum, n, n);
     for (i, px) in orm.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         px[1] = (gloss[i].clamp(0.0, 1.0) * 255.0) as u8;
         px[2] = 0;
     }
-    TilePixels { base, normal: normal_from_height(&lum, N, N, 5.0), orm, gloss }
+    TilePixels { base, normal: normal_from_height(&lum, n, n, 5.0), orm, gloss, n }
 }
 
 fn surface_of(p: TilePixels, roughness: f32) -> Surface {
     Surface {
-        base: texture(p.base, true, N, N),
-        normal: texture(p.normal, false, N, N),
-        orm: texture(p.orm, false, N, N),
+        base: texture(p.base, true, p.n, p.n),
+        normal: texture(p.normal, false, p.n, p.n),
+        orm: texture(p.orm, false, p.n, p.n),
         roughness,
         metallic: 0.0,
         normal_scale: 1.0,
@@ -320,19 +328,21 @@ pub fn tile(spec: TileSpec, seed: u64) -> Surface {
 /// box's foot for a column), so the line lands at the water on each.
 pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64) -> Surface {
     let mut p = tile_pixels(spec, seed);
+    let n = p.n;
     // the sampler's v is zero at the image's first row and runs up the wall, so
     // the water's height in the repeat is a row of the image counted from its top
-    let level_v = (water_y - v_origin).rem_euclid(1.2);
-    for y in 0..N {
-        for x in 0..N {
-            let up = y as f64 / N as f64 * 1.2 - level_v; // metres above the water's level
+    let rep = 0.15 * spec.tiles.max(1) as f64;
+    let level_v = (water_y - v_origin).rem_euclid(rep);
+    for y in 0..n {
+        for x in 0..n {
+            let up = y as f64 / n as f64 * rep - level_v; // metres above the water's level
             let n = vnoise(x as f64, y as f64 * 0.5, 60.0, seed ^ 0x5c0a);
             let n2 = vnoise(x as f64, y as f64 * 0.5, 18.0, seed ^ 0x5c0b);
             let n3 = vnoise(x as f64 * 4.0, y as f64 * 0.5, 24.0, seed ^ 0x5c0c);
             let level = 0.012 * n + 0.004 * n2; // the line's wobble along the wall
-            let i = (y * N + x) * 4;
+            let i = (y * p.n + x) * 4;
             let (mut r, mut g, mut b) = (p.base[i] as f64, p.base[i + 1] as f64, p.base[i + 2] as f64);
-            let mut gl = p.gloss[y * N + x] as f64;
+            let mut gl = p.gloss[y * p.n + x] as f64;
             // limescale: chalky white, laid down at the line and thinning upward in runs
             let zone = if up > level { (1.0 - (up - level) / 0.3).clamp(0.0, 1.0) } else { 0.0 };
             let runs = 0.5 + 0.5 * vnoise(x as f64 * 6.0, y as f64 * 0.25, 30.0, seed ^ 0x11);

@@ -491,7 +491,11 @@ it; there is no second renderer path.
     particles drawn as additive billboards with soft depth
     fade, half-resolution volumetric fog raymarch with shadow shafts,
     combine, bloom extract/blur, composite with ACES tonemap and
-    contrast/saturation/temperature/vignette.
+    contrast/saturation/temperature/vignette. A light with `caustics`
+    (`Light::with_caustics`) lays its web over what it reaches in the
+    lighting pass: the map at the lit point's world xz over its repeat, on
+    upward faces only, the grey leaving the light as it is (at most four a
+    frame, their maps at textures 9–12, their repeats in `caustic_rep`).
   - **Legacy-compatible** (`FrameStyle::Legacy`, the game; in
     `crates/engine/src/gfx/metal/legacy.rs`): a single-sample deferred pass —
     `legacy_gbuf_fs` writes five RGBA16Float targets (albedo + alpha, world
@@ -519,7 +523,8 @@ it; there is no second renderer path.
     scene behind it read where a ray bent by its normal meets the bottom's
     plane (the opaque depth behind), absorbed along the path per channel, the
     blend adjusted by what it would otherwise keep so it lands the bent
-    sample, a grazing ray unbent; `legacy_composite_fs` applies an FXAA
+    sample, a grazing ray unbent (the legacy lighting does not read a light's
+    caustic web); `legacy_composite_fs` applies an FXAA
     edge resolve, the grade and CSS colour filter; mipmapped linear textures
     are sampled with at least 8× anisotropy;
     `overlay.metal` draws the HUD layers with per-op blend modes computed in
