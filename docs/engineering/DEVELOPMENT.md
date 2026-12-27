@@ -162,7 +162,17 @@
   that it does not know. A bare `cargo clean` takes the tools' folders with
   the build (`target/xtask/hook/`, `target/voice/`,
   `target/texture-sources/`): thin a profile (`cargo clean --release`,
-  `--profile dev`), never the whole.
+  `--profile dev`), never the whole. **What a build takes in memory**, on a
+  14-core, 64 GB machine (measured 2026-12-27): a clean build of the
+  workspace peaks at 4.5 GB of rustc summed, the `game` crate alone at
+  3.2 GB in the dev profile and 1.9 GB in release — the dev profile's debug
+  info is line tables for that (`debug = "line-tables-only"`: 2.35 GB, 44%
+  less CPU, a profiler's lines kept); the test pool is the larger share (a
+  test process 0.7 GB, the heaviest 2 GB, fourteen at once 10.2 GB), and it
+  is bounded by memory as above; the release link with thin LTO stays under
+  3.1 GB. Several sessions build and check at once in one checkout: the
+  memory they take is the sum, and `target/` on disk grows by 12 GB a
+  profile (a bare `cargo clean` once found 83 GB and 170k files: thin it).
 * **Layering.** `engine` never depends on `game`; `game` never touches the
   window, Metal or CoreAudio devices directly; the executable glues them.
   This keeps the whole game runnable headless, which is what the tests do.
@@ -340,7 +350,12 @@ Levels must be a pure function of `(run_seed, level)`:
   play levels for minutes (`pacing`, `listen`, `playthrough`, `loudness`,
   the material lint); `--only fmt,clippy` runs a subset. The tests run on a
   pool (`xtask/src/testpool.rs`): every test a process of its own, as many
-  at once as the machine has cores, the longest first by the last run's
+  at once as the machine has cores and its memory allows (a test process
+  holds 0.7 GB, the heaviest 2 GB: the pool takes at most a quarter of the
+  machine's memory, and no more than is free now less 4 GB for the rest —
+  another session's check, a build, the IDE — at 1.6 GB a worker, never
+  fewer than two; fourteen at once had summed to 10.2 GB), the longest
+  first by the last run's
   times (`target/xtask/check/test-times.tsv`), so the suite takes about its
   longest test, not the sum of its binaries (the fast suite went from about
   17 minutes to about 3). A test that plays many floors runs them side by

@@ -93,6 +93,12 @@ iter_over_hash_type = "warn"
 
 [profile.dev]
 opt-level = 1
+# Line tables, not full debug info: the game crate (100k lines) builds in
+# 23.5 s and 2.35 GB against 26.7 s and 3.23 GB with full debug info, on 44%
+# less CPU (measured 2026-12-27, a 14-core M-series), and every session's
+# build and clippy pay it. A sampling profiler keeps its lines; it loses the
+# variables, which no profile here reads.
+debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 3
 

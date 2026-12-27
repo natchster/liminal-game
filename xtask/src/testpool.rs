@@ -10,6 +10,13 @@
 //! (`target/xtask/check/test-times.tsv`) order the queue, a test not timed
 //! yet first; the whole suite then takes about the longest test or its
 //! total time over the cores, whichever is more.
+//!
+//! The pool's width is the machine's memory's as much as its cores': a test
+//! process holds 0.7 GB, the heaviest (the glass tests, which build ten
+//! floors) 2 GB, and fourteen at once summed to 10.2 GB, before another
+//! session's check or build joined in. The pool takes at most a quarter of
+//! the machine's memory, and no more than is free now less 4 GB for the
+//! rest, at 1.6 GB a worker.
 use crate::{cargo, root};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::Write;
@@ -46,6 +53,48 @@ pub struct Outcome {
 /// The profile the tests are built and run with (`Cargo.toml`: release
 /// without link-time optimisation; the same bits, a tenth of the relinking)
 pub const PROFILE: &str = "fasttest";
+
+/// A test process's memory, in GB: the heaviest measured 2.0, most 0.7.
+const GB_A_WORKER: f64 = 1.6;
+/// Memory left to the rest of the machine (another session's check, a build,
+/// the IDE), in GB.
+const GB_LEFT: f64 = 4.0;
+
+/// How wide the pool is: at most the cores, at most a quarter of the
+/// machine's memory and no more than is free less what is left to the rest,
+/// at `GB_A_WORKER` a worker, never fewer than two. Without a reading of the
+/// memory (not macOS, or the tools failed) the cores.
+pub fn pool_width(memory: Option<(f64, f64)>, cores: usize) -> usize {
+    let Some((total_gb, free_gb)) = memory else { return cores.max(1) };
+    let budget = (total_gb * 0.25).min((free_gb - GB_LEFT).max(0.0));
+    cores.max(1).min(((budget / GB_A_WORKER) as usize).max(2))
+}
+
+/// The machine's memory in GB: (total, free now), free being the pages free,
+/// inactive and speculative (the file cache among them, which the system
+/// reclaims). macOS only, through `sysctl` and `vm_stat`; `None` elsewhere.
+fn machine_memory() -> Option<(f64, f64)> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let sysctl = |name: &str| -> Option<f64> {
+        let out = Command::new("sysctl").args(["-n", name]).output().ok()?;
+        String::from_utf8_lossy(&out.stdout).trim().parse::<f64>().ok()
+    };
+    let total_gb = sysctl("hw.memsize")? / 1073741824.0;
+    let page = sysctl("hw.pagesize")?;
+    let vm = Command::new("vm_stat").output().ok()?;
+    let text = String::from_utf8_lossy(&vm.stdout);
+    let pages = |label: &str| -> f64 {
+        text.lines()
+            .find(|l| l.starts_with(label))
+            .and_then(|l| l.rsplit(':').next())
+            .and_then(|t| t.trim().trim_end_matches('.').parse::<f64>().ok())
+            .unwrap_or(0.0)
+    };
+    let free = pages("Pages free") + pages("Pages inactive") + pages("Pages speculative");
+    Some((total_gb, free * page / 1073741824.0))
+}
 
 /// Build, list and run every test of the workspace, the names `skip` matches
 /// (as `--skip` does: a part of the name) left out; everything said goes to
@@ -99,7 +148,8 @@ pub fn run(skip: &[&str], log: &mut std::fs::File) -> Result<Outcome, String> {
     }
     jobs.sort_by(|a, b| b.est.total_cmp(&a.est));
 
-    let workers = std::thread::available_parallelism().map_or(8, |n| n.get());
+    let cores = std::thread::available_parallelism().map_or(8, |n| n.get());
+    let workers = pool_width(machine_memory(), cores);
     out.workers = workers;
     let queue = Arc::new(Mutex::new(VecDeque::from(jobs)));
     let bins = Arc::new(bins);
@@ -214,6 +264,23 @@ fn list(b: &Binary, ignored: bool) -> Result<Vec<String>, String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_pool_is_as_wide_as_the_memory_allows() {
+        use super::pool_width;
+        // a 64 GB machine with most of it free: a quarter of it, ten workers
+        assert_eq!(pool_width(Some((64.0, 58.0)), 14), 10);
+        // another session's check has taken most of it: six free, three workers
+        assert_eq!(pool_width(Some((64.0, 10.0)), 14), 3);
+        // a 32 GB machine: eight of it, five workers
+        assert_eq!(pool_width(Some((32.0, 40.0)), 8), 5);
+        // nearly nothing free: two, never none
+        assert_eq!(pool_width(Some((16.0, 5.0)), 8), 2);
+        // fewer cores than memory: the cores
+        assert_eq!(pool_width(Some((64.0, 58.0)), 4), 4);
+        // no reading: the cores
+        assert_eq!(pool_width(None, 14), 14);
+    }
+
     use super::*;
 
     /// The tests' profile is the release one without link-time optimisation,

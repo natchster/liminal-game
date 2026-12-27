@@ -56,17 +56,12 @@ pub fn chunks<T: Send>(jobs: &[(u32, i32)], each: impl Fn(u32, i32) -> T + Sync)
     })
 }
 
-/// `f` on every `(seed, level)` job, each on a thread of its own (a floor
-/// does not depend on another, and each seeds its own per-frame stream, so
-/// it plays the same on any thread); what each gave, in the jobs' order. A
-/// failure in one is raised here, as the test's.
+/// `f` on every `(seed, level)` job: the jobs on a few threads, a chunk of
+/// them each (`chunks`: four games held at once, not one a thread — a thread
+/// a job held twelve built floors at once, 13 GB for one test, measured
+/// 2026-12-27, where four threads hold 4.5 GB and take twice the wall time
+/// on cores the suite's pool shares anyway); what each gave, in the jobs'
+/// order. A failure in one is raised here, as the test's.
 pub fn each_floor<T: Send>(jobs: &[(u32, i32)], f: impl Fn(u32, i32) -> T + Sync) -> Vec<T> {
-    let f = &f;
-    std::thread::scope(|sc| {
-        let handles: Vec<_> = jobs
-            .iter()
-            .map(|&(seed, level)| std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(sc, move || f(seed, level)).unwrap())
-            .collect();
-        handles.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    })
+    chunks(jobs, f)
 }

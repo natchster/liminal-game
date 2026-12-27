@@ -630,20 +630,11 @@ fn what_the_layout_places_keeps_its_rules() {
         if missing(&made) == 0 {
             break;
         }
-        let more: Vec<Vec<(String, String)>> = std::thread::scope(|sc| {
-            let hs: Vec<_> = chunk
-                .iter()
-                .flat_map(|&seed| (5..=12).map(move |l| (seed, l)))
-                .map(|(seed, l)| {
-                    std::thread::Builder::new()
-                        .stack_size(64 << 20)
-                        .spawn_scoped(sc, move || {
-                            floor(seed, l).layout_things.iter().map(|t| (t.asset.to_string(), t.at.to_string())).collect()
-                        })
-                        .unwrap()
-                })
-                .collect();
-            hs.into_iter().map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+        // the sweep's floors on `common::each_floor`'s few threads: a thread a
+        // job had held sixty-four built floors at once, 13 GB for this test alone
+        let jobs: Vec<(u32, i32)> = chunk.iter().flat_map(|&seed| (5..=12).map(move |l| (seed, l))).collect();
+        let more: Vec<Vec<(String, String)>> = common::each_floor(&jobs, |seed, l| {
+            floor(seed, l).layout_things.iter().map(|t| (t.asset.to_string(), t.at.to_string())).collect()
         });
         made.extend(more.into_iter().flatten());
     }
