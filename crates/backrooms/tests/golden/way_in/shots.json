@@ -1,0 +1,21 @@
+{
+  "machine": "Mac16,11 macOS 27.0",
+  "size": [
+    480,
+    300
+  ],
+  "shots": {
+    "tunnel_note": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "tunnel_open": {
+      "size": [
+        480,
+        300
+      ]
+    }
+  }
+}

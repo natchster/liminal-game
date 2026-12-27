@@ -8,7 +8,11 @@
 //!   between them they cover every purpose, weather and anomaly;
 //! - each creature in front of the camera at 2, 4 and 8 m, and its death scene.
 //!
-//! Each frame is compared with its golden in `crates/backrooms/tests/golden/`:
+//! Each frame is compared with its golden in `crates/backrooms/tests/golden/<set>/`
+//! (a folder a subsystem: `building`, `rooms`, `creatures`, `anomalies`,
+//! `cutscenes`, `way_in`, each with its own `shots.json`, `look.json` and
+//! `ACCEPTED/`, so two sessions that change different things never re-record
+//! or log in the same place; `docs/plan/CONCURRENCY.md`, C4):
 //! identical pixels pass; otherwise ꟻLIP (the `nv-flip` crate) measures the
 //! perceived difference — the mean, the 99th percentile and the worst 32×32
 //! tile, since a missing wall is a small, local change a mean hides — and
@@ -32,7 +36,7 @@
 //! ```
 //!
 //! Goldens are bound to the machine that recorded them (model and macOS
-//! version in `shots.json`); elsewhere the comparison is advisory.
+//! version in each set's `shots.json`); elsewhere the comparison is advisory.
 use crate::look::{Look, look_of};
 use crate::{cargo, flag, opt, root, run};
 use serde_json::{Map, Value, json};
@@ -58,29 +62,29 @@ const CREATURES: &[&str] = &["smiler", "hound", "watcher", "corner", "reader"];
 /// the Showroom's staff (4242's level 10; at 8 m a wall stands in the way),
 /// the Borrowed House's shadows (7's level 5), and the Loop's seated man on
 /// the lap it comes, from 2.5 m and 1.6 m (`--screen loop-figure`).
-const FIGURES: &[(&str, &[&str])] = &[
-    ("staff_2m", &["--seed", "4242", "--level", "10", "--play", "--frames", "90", "--showcase", "staff:2"]),
-    ("staff_4m", &["--seed", "4242", "--level", "10", "--play", "--frames", "90", "--showcase", "staff:4"]),
-    ("shadow_2m", &["--seed", "7", "--level", "5", "--play", "--frames", "90", "--showcase", "shadow:2"]),
-    ("shadow_4m", &["--seed", "7", "--level", "5", "--play", "--frames", "90", "--showcase", "shadow:4"]),
-    ("shadow_8m", &["--seed", "7", "--level", "5", "--play", "--frames", "90", "--showcase", "shadow:8"]),
-    ("seated_2m", &["--seed", "4242", "--level", "5", "--play", "--frames", "120", "--screen", "loop-figure"]),
-    ("seated_1m", &["--seed", "4242", "--level", "5", "--play", "--frames", "120", "--screen", "loop-figure-near"]),
+const FIGURES: &[(&str, &str, &[&str])] = &[
+    ("anomalies", "staff_2m", &["--seed", "4242", "--level", "10", "--play", "--frames", "90", "--showcase", "staff:2"]),
+    ("anomalies", "staff_4m", &["--seed", "4242", "--level", "10", "--play", "--frames", "90", "--showcase", "staff:4"]),
+    ("anomalies", "shadow_2m", &["--seed", "7", "--level", "5", "--play", "--frames", "90", "--showcase", "shadow:2"]),
+    ("anomalies", "shadow_4m", &["--seed", "7", "--level", "5", "--play", "--frames", "90", "--showcase", "shadow:4"]),
+    ("anomalies", "shadow_8m", &["--seed", "7", "--level", "5", "--play", "--frames", "90", "--showcase", "shadow:8"]),
+    ("anomalies", "seated_2m", &["--seed", "4242", "--level", "5", "--play", "--frames", "120", "--screen", "loop-figure"]),
+    ("anomalies", "seated_1m", &["--seed", "4242", "--level", "5", "--play", "--frames", "120", "--screen", "loop-figure-near"]),
     // the cutscenes (docs/design/CUTSCENES.md), each at a time of its own clock
-    ("way_in_mid", &["--cutscene", "way_in", "--stage", "title:4242", "--cut-at", "2.6"]),
-    ("shaft_eyes", &["--cutscene", "shaft", "--stage", "broken_elevator:4242:4", "--cut-at", "3.7"]),
-    ("death_fall", &["--cutscene", "death_taken", "--stage", "death:hound", "--cut-at", "0.9"]),
+    ("cutscenes", "way_in_mid", &["--cutscene", "way_in", "--stage", "title:4242", "--cut-at", "2.6"]),
+    ("cutscenes", "shaft_eyes", &["--cutscene", "shaft", "--stage", "broken_elevator:4242:4", "--cut-at", "3.7"]),
+    ("cutscenes", "death_fall", &["--cutscene", "death_taken", "--stage", "death:hound", "--cut-at", "0.9"]),
     // the way in (docs/design/WAY_IN.md): the look into the tunnel on the
     // stairs, and the walkway at the changed door, her note beside it
-    ("tunnel_in_mid", &["--cutscene", "tunnel_in", "--stage", "tunnel:4242", "--cut-at", "10.0"]),
-    ("tunnel_open", &["--seed", "4242", "--play", "--frames", "90", "--screen", "tunnel-open"]),
+    ("cutscenes", "tunnel_in_mid", &["--cutscene", "tunnel_in", "--stage", "tunnel:4242", "--cut-at", "10.0"]),
+    ("way_in", "tunnel_open", &["--seed", "4242", "--play", "--frames", "90", "--screen", "tunnel-open"]),
     // her note read where it hangs (W11): the lean-in's end, her pencil
     // legible at half a metre
-    ("tunnel_note", &["--seed", "4242", "--play", "--frames", "90", "--screen", "tunnel-note"]),
+    ("way_in", "tunnel_note", &["--seed", "4242", "--play", "--frames", "90", "--screen", "tunnel-note"]),
     // the way out (W13): the walkway under the morning coming up, and the
     // arch from inside as the haze thins
-    ("tunnel_out_morning", &["--cutscene", "tunnel_out", "--stage", "way_out:4242", "--cut-at", "52.0"]),
-    ("tunnel_out_arch", &["--cutscene", "tunnel_out", "--stage", "way_out:4242", "--cut-at", "66.0"]),
+    ("cutscenes", "tunnel_out_morning", &["--cutscene", "tunnel_out", "--stage", "way_out:4242", "--cut-at", "52.0"]),
+    ("cutscenes", "tunnel_out_arch", &["--cutscene", "tunnel_out", "--stage", "way_out:4242", "--cut-at", "66.0"]),
 ];
 /// The one behind the glass (docs/design/WINDOWS.md 4), as you meet it: out of its
 /// window (4242's level 7, an office's strip window), standing far out on
@@ -111,10 +115,38 @@ struct Flip {
 struct Shot {
     name: String,
     path: PathBuf,
+    /// the golden set: a folder under `crates/backrooms/tests/golden/`, a subsystem's own
+    set: &'static str,
 }
 
 fn golden_dir() -> PathBuf {
     root().join("crates/backrooms/tests/golden")
+}
+
+/// The golden sets, and what each holds: a session that changes one thing
+/// re-records and logs in its own folder, never beside another's.
+pub const SETS: &[(&str, &str)] = &[
+    ("building", "the Building's floors (levels 1–3): spawn and zone views"),
+    ("rooms", "the rooms' floors (the Lobby, the facility, the deep floors): spawn and zone views"),
+    ("creatures", "each creature at 2, 4 and 8 m, the one behind the glass, and their death scenes"),
+    ("anomalies", "the anomalies' figures: the staff, the shadows, the Loop's seated man"),
+    ("cutscenes", "the cutscenes at a time of their clocks"),
+    ("way_in", "the way in's screens: the changed door, her note"),
+];
+
+/// The level views' set: the Building's floors, or the rooms'.
+fn set_of_level(level: i32) -> &'static str {
+    if (1..=3).contains(&level) { "building" } else { "rooms" }
+}
+
+/// A golden's path in its set.
+pub fn golden_of(set: &str, name: &str) -> PathBuf {
+    golden_dir().join(set).join(format!("{name}.png"))
+}
+
+/// The golden `name`, in whichever set it is (the ledger's `shots:NAME`, the calibration's list).
+pub fn find_golden(name: &str) -> Option<PathBuf> {
+    SETS.iter().map(|(set, _)| golden_of(set, name)).find(|p| p.exists())
 }
 fn out_dir() -> PathBuf {
     root().join("target/xtask/shots")
@@ -129,8 +161,6 @@ pub fn shots(args: &[String]) -> Result<(), String> {
     }
     let gdir = golden_dir();
     std::fs::create_dir_all(&gdir).map_err(|e| e.to_string())?;
-    let mut manifest = read_json(&gdir.join("shots.json"));
-    let mut anchors = read_json(&gdir.join("look.json"));
 
     let shots = if accept.is_some() || accept_look.is_some() { existing_renders()? } else { render_all()? };
     if flag(args, "--list") {
@@ -141,8 +171,14 @@ pub fn shots(args: &[String]) -> Result<(), String> {
     }
     let pick = |list: Option<&str>, name: &str| list.is_some_and(|l| l == "all" || l.split(',').any(|n| n == name));
 
+    // each set's own manifest and anchors, read once, written back when accepted into
+    let mut sets: BTreeMap<&str, (Value, Value)> = BTreeMap::new();
+    for s in &shots {
+        sets.entry(s.set)
+            .or_insert_with(|| (read_json(&gdir.join(s.set).join("shots.json")), read_json(&gdir.join(s.set).join("look.json"))));
+    }
     let here = machine();
-    let recorded_on = manifest["machine"].as_str().unwrap_or("").to_string();
+    let recorded_on = sets.values().next().and_then(|(m, _)| m["machine"].as_str()).unwrap_or("").to_string();
     let binding = recorded_on.is_empty() || recorded_on == here;
     if !binding {
         println!("note: goldens were recorded on {recorded_on}; this is {here}, so differences are advisory");
@@ -154,18 +190,25 @@ pub fn shots(args: &[String]) -> Result<(), String> {
     let mut table = BTreeMap::new();
     let mut shifts: Vec<(Look, Look)> = vec![];
     let style = style_bands()?;
+    let mut accepted_by: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    let mut anchored_by: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for s in &shots {
         let (w, h, px) = read_png(&s.path)?;
         let look = look_of(w, h, &px);
-        let golden = gdir.join(format!("{}.png", s.name));
+        let sdir = gdir.join(s.set);
+        let golden = sdir.join(format!("{}.png", s.name));
+        let (manifest, anchors) = sets.get_mut(s.set).expect("a shot's set was read above");
         if pick(accept, &s.name) {
+            std::fs::create_dir_all(&sdir).map_err(|e| e.to_string())?;
             std::fs::copy(&s.path, &golden).map_err(|e| e.to_string())?;
             manifest["shots"][&s.name] = json!({ "size": [w, h] });
             accepted.push(s.name.clone());
+            accepted_by.entry(s.set).or_default().push(s.name.clone());
         }
         if pick(accept_look, &s.name) {
             anchors[&s.name] = look.to_json();
             anchored.push(s.name.clone());
+            anchored_by.entry(s.set).or_default().push(s.name.clone());
         }
         // ---- the frame
         let verdict = if !golden.exists() {
@@ -250,11 +293,24 @@ pub fn shots(args: &[String]) -> Result<(), String> {
         }
     }
     if !accepted.is_empty() || !anchored.is_empty() {
-        manifest["machine"] = json!(here);
-        manifest["size"] = json!([WIDTH, HEIGHT]);
-        write_json(&gdir.join("shots.json"), &manifest)?;
-        write_json(&gdir.join("look.json"), &anchors)?;
-        log_acceptance(&accepted, &anchored, reason.unwrap_or(""))?;
+        for (set, (manifest, anchors)) in &mut sets {
+            if accepted_by.get(set).is_none_or(Vec::is_empty) && anchored_by.get(set).is_none_or(Vec::is_empty) {
+                continue;
+            }
+            manifest["machine"] = json!(here);
+            manifest["size"] = json!([WIDTH, HEIGHT]);
+            let sdir = gdir.join(set);
+            std::fs::create_dir_all(&sdir).map_err(|e| e.to_string())?;
+            write_json(&sdir.join("shots.json"), manifest)?;
+            write_json(&sdir.join("look.json"), anchors)?;
+            // the log is the set's own: one acceptance a file in its ACCEPTED/
+            log_acceptance(
+                set,
+                accepted_by.get(set).map_or(&[], Vec::as_slice),
+                anchored_by.get(set).map_or(&[], Vec::as_slice),
+                reason.unwrap_or(""),
+            )?;
+        }
         println!(
             "accepted {} frame(s) and {} look anchor(s); review `git diff --stat crates/backrooms/tests/golden` and commit with the reason",
             accepted.len(),
@@ -362,7 +418,7 @@ fn render_all() -> Result<Vec<Shot>, String> {
             jobs.push((name, c));
         }
     }
-    for (name, args) in FIGURES {
+    for (_, name, args) in FIGURES {
         let mut c = Command::new(&bin);
         size(&mut c);
         c.args(*args);
@@ -382,24 +438,25 @@ fn render_all() -> Result<Vec<Shot>, String> {
     let mut shots: Vec<Shot> = vec![];
     for kind in CREATURES {
         for name in DISTANCES.iter().map(|d| format!("{kind}_{d}m")).chain([format!("{kind}_death")]) {
-            shots.push(Shot { path: out.join(format!("{name}.png")), name });
+            shots.push(Shot { path: out.join(format!("{name}.png")), name, set: "creatures" });
         }
     }
     {
         let (kind, views) = BEHIND_GLASS;
         for name in views.iter().map(|(tag, _)| format!("{kind}_{tag}")).chain([format!("{kind}_death")]) {
-            shots.push(Shot { path: out.join(format!("{name}.png")), name });
+            shots.push(Shot { path: out.join(format!("{name}.png")), name, set: "creatures" });
         }
     }
-    for (name, _) in FIGURES {
-        shots.push(Shot { path: out.join(format!("{name}.png")), name: name.to_string() });
+    for &(set, name, _) in FIGURES {
+        shots.push(Shot { path: out.join(format!("{name}.png")), name: name.to_string(), set });
     }
     let mut seen = std::collections::BTreeSet::new();
     for &(seed, level) in LEVELS {
+        let set = set_of_level(level);
         let base = raw.join(format!("rs_{seed}_L{level}"));
         let spawn = out.join(format!("{seed}_L{level}_spawn.png"));
         std::fs::rename(base.with_extension("png"), &spawn).map_err(|e| format!("{seed} L{level}: {e}"))?;
-        shots.push(Shot { name: format!("{seed}_L{level}_spawn"), path: spawn });
+        shots.push(Shot { name: format!("{seed}_L{level}_spawn"), path: spawn, set });
         let dump = read_json(&base.with_extension("json"));
         for p in dump["purposes"].as_array().into_iter().flatten() {
             let label = p["label"].as_str().unwrap_or("?").to_string();
@@ -414,11 +471,12 @@ fn render_all() -> Result<Vec<Shot>, String> {
             // one's frame: listed once, so the set's median and the
             // failures count it once; review D)
             if std::fs::rename(&src, &dst).is_ok() && !shots.iter().any(|s| s.name == name) {
-                shots.push(Shot { name, path: dst });
+                shots.push(Shot { name, path: dst, set });
             }
         }
     }
-    std::fs::write(out.join("list.txt"), shots.iter().map(|s| s.name.clone()).collect::<Vec<_>>().join("\n")).map_err(|e| e.to_string())?;
+    std::fs::write(out.join("list.txt"), shots.iter().map(|s| format!("{}/{}", s.set, s.name)).collect::<Vec<_>>().join("\n"))
+        .map_err(|e| e.to_string())?;
     Ok(shots)
 }
 
@@ -426,7 +484,13 @@ fn render_all() -> Result<Vec<Shot>, String> {
 fn existing_renders() -> Result<Vec<Shot>, String> {
     let list = std::fs::read_to_string(out_dir().join("list.txt"))
         .map_err(|_| "no renders to accept: run `cargo xtask shots` first".to_string())?;
-    Ok(list.lines().map(|n| Shot { name: n.to_string(), path: out_dir().join(format!("{n}.png")) }).collect())
+    let mut shots = vec![];
+    for l in list.lines().filter(|l| !l.is_empty()) {
+        let (set, name) = l.split_once('/').ok_or_else(|| format!("target/xtask/shots/list.txt: {l} has no set (render again)"))?;
+        let set = SETS.iter().find(|(s, _)| *s == set).map(|(s, _)| *s).ok_or_else(|| format!("list.txt: no golden set {set}"))?;
+        shots.push(Shot { name: name.to_string(), path: out_dir().join(format!("{name}.png")), set });
+    }
+    Ok(shots)
 }
 
 fn run_parallel(jobs: Vec<(String, Command)>, at_once: usize) -> Result<(), String> {
@@ -518,7 +582,7 @@ pub fn machine() -> String {
     format!("{} macOS {}", out("sysctl", &["-n", "hw.model"]), out("sw_vers", &["-productVersion"]))
 }
 
-fn log_acceptance(frames: &[String], looks: &[String], reason: &str) -> Result<(), String> {
+fn log_acceptance(set: &str, frames: &[String], looks: &[String], reason: &str) -> Result<(), String> {
     let date = Command::new("date").arg("+%Y-%m-%d").output().map_or_default(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
     let head = Command::new("git")
         .current_dir(root())
@@ -534,7 +598,7 @@ fn log_acceptance(frames: &[String], looks: &[String], reason: &str) -> Result<(
         s.push_str(&format!("look anchors: {}. ", list(looks)));
     }
     s.push_str(&format!("Reason: {}", reason.trim()));
-    let p = crate::accept("crates/backrooms/tests/golden/ACCEPTED", &s)?;
+    let p = crate::accept(&format!("crates/backrooms/tests/golden/{set}/ACCEPTED"), &s)?;
     println!("logged to {}", p.display());
     Ok(())
 }

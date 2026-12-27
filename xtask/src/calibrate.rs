@@ -57,7 +57,7 @@ pub fn calibrate(args: &[String]) -> Result<(), String> {
 }
 
 fn prepare(mild: bool) -> Result<(), String> {
-    let gold = root().join("crates/backrooms/tests/golden");
+    let gold = |s: &str| crate::shots::find_golden(s).unwrap_or_else(|| panic!("no golden {s} in any set"));
     let out = dir();
     let _ = std::fs::remove_dir_all(&out);
     let (before, after) = (out.join("before"), out.join("after"));
@@ -66,16 +66,16 @@ fn prepare(mild: bool) -> Result<(), String> {
     let mut truth = serde_json::Map::new();
     for (i, s) in SHOTS.iter().enumerate() {
         let kind = KINDS[i % KINDS.len()];
-        let (w, h, px) = read_png(&gold.join(format!("{s}.png")))?;
+        let (w, h, px) = read_png(&gold(s))?;
         let name = format!("{s}__{kind}{}", if mild { "_mild" } else { "" });
         write_png(&before.join(format!("{name}.png")), w, h, &damage(kind, mild, w, h, &px))?;
-        std::fs::copy(gold.join(format!("{s}.png")), after.join(format!("{name}.png"))).map_err(|e| e.to_string())?;
+        std::fs::copy(gold(s), after.join(format!("{name}.png"))).map_err(|e| e.to_string())?;
         truth.insert(name, json!({ "truth": "after", "kind": if mild { format!("{kind} (mild)") } else { kind.to_string() } }));
     }
     for s in CONTROLS {
         let name = format!("{s}__same");
         for d in [&before, &after] {
-            std::fs::copy(gold.join(format!("{s}.png")), d.join(format!("{name}.png"))).map_err(|e| e.to_string())?;
+            std::fs::copy(gold(s), d.join(format!("{name}.png"))).map_err(|e| e.to_string())?;
         }
         truth.insert(name, json!({ "truth": "tie", "kind": "same" }));
     }

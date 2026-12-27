@@ -1,0 +1,38 @@
+{
+  "death_fall": {
+    "colourfulness": 14.33,
+    "contrast": 0.1141,
+    "luminance": 0.1838,
+    "shadow": 0.2386
+  },
+  "shaft_eyes": {
+    "colourfulness": 4.48,
+    "contrast": 0.0406,
+    "luminance": 0.0315,
+    "shadow": 0.912
+  },
+  "tunnel_in_mid": {
+    "colourfulness": 17.33,
+    "contrast": 0.1209,
+    "luminance": 0.1638,
+    "shadow": 0.2579
+  },
+  "tunnel_out_arch": {
+    "colourfulness": 18.3,
+    "contrast": 0.2883,
+    "luminance": 0.4093,
+    "shadow": 0.2209
+  },
+  "tunnel_out_morning": {
+    "colourfulness": 17.25,
+    "contrast": 0.2719,
+    "luminance": 0.4008,
+    "shadow": 0.2203
+  },
+  "way_in_mid": {
+    "colourfulness": 8.44,
+    "contrast": 0.0559,
+    "luminance": 0.084,
+    "shadow": 0.665
+  }
+}

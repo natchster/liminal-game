@@ -1,0 +1,38 @@
+{
+  "4242_L1_spawn": {
+    "colourfulness": 7.31,
+    "contrast": 0.0558,
+    "luminance": 0.1206,
+    "shadow": 0.5239
+  },
+  "4242_L1_well": {
+    "colourfulness": 7.47,
+    "contrast": 0.0629,
+    "luminance": 0.1187,
+    "shadow": 0.6114
+  },
+  "4242_L2_spawn": {
+    "colourfulness": 8.23,
+    "contrast": 0.0648,
+    "luminance": 0.1087,
+    "shadow": 0.5804
+  },
+  "4242_L2_stair_halls": {
+    "colourfulness": 7.69,
+    "contrast": 0.0618,
+    "luminance": 0.1114,
+    "shadow": 0.615
+  },
+  "4242_L3_spawn": {
+    "colourfulness": 9.03,
+    "contrast": 0.0586,
+    "luminance": 0.1147,
+    "shadow": 0.4047
+  },
+  "4242_L3_works": {
+    "colourfulness": 7.37,
+    "contrast": 0.054,
+    "luminance": 0.1394,
+    "shadow": 0.2512
+  }
+}

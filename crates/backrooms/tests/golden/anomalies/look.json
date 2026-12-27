@@ -1,0 +1,44 @@
+{
+  "seated_1m": {
+    "colourfulness": 24.44,
+    "contrast": 0.0883,
+    "luminance": 0.1177,
+    "shadow": 0.7409
+  },
+  "seated_2m": {
+    "colourfulness": 27.84,
+    "contrast": 0.0945,
+    "luminance": 0.116,
+    "shadow": 0.7696
+  },
+  "shadow_2m": {
+    "colourfulness": 13.64,
+    "contrast": 0.1569,
+    "luminance": 0.4727,
+    "shadow": 0.011
+  },
+  "shadow_4m": {
+    "colourfulness": 13.12,
+    "contrast": 0.161,
+    "luminance": 0.4769,
+    "shadow": 0.011
+  },
+  "shadow_8m": {
+    "colourfulness": 13.11,
+    "contrast": 0.1624,
+    "luminance": 0.478,
+    "shadow": 0.011
+  },
+  "staff_2m": {
+    "colourfulness": 29.59,
+    "contrast": 0.0841,
+    "luminance": 0.2866,
+    "shadow": 0.0413
+  },
+  "staff_4m": {
+    "colourfulness": 25.44,
+    "contrast": 0.067,
+    "luminance": 0.2792,
+    "shadow": 0.045
+  }
+}

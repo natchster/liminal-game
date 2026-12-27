@@ -369,7 +369,11 @@ Levels must be a pure function of `(run_seed, level)`:
   seated man of the Loop; the cutscenes at a time of their clocks: the way
   in, the shaft's black, a death's fall; the spawn view of nine levels and one view per zone purpose or place, which together
   cover every purpose, weather and anomaly, and every purpose of two deep floors, `DEEP`, seed 7's level 6 and 4242's 13) and compares them with
-  `crates/backrooms/tests/golden/`. With `--fresh` a frame is the same bit
+  `crates/backrooms/tests/golden/<set>/`: a folder a set, a set a subsystem
+  (`building/`, `rooms/`, `creatures/`, `anomalies/`, `cutscenes/`, `way_in/`,
+  each with its own `shots.json`, `look.json` and `ACCEPTED/`), so a session
+  that changes one thing re-records and logs in its own set, never beside
+  another's (`docs/plan/CONCURRENCY.md`, C4). With `--fresh` a frame is the same bit
   for bit on the same machine, so identical pixels pass; otherwise ꟻLIP
   reports the mean, 99th percentile and worst 32×32 tile and writes an error
   map to `target/xtask/shots/<name>-diff.png`. Each frame's look statistics
@@ -380,9 +384,9 @@ Levels must be a pure function of `(run_seed, level)`:
   `cargo xtask shots --accept NAME,…|all --reason "…"`; look anchors move
   only with `--accept-look … --reason "…"`, so re-accepting frames never
   hides a slow slide toward bright, saturated frames. Every acceptance is
-  a file in `golden/ACCEPTED/` (named by the moment: two sessions that
+  a file in its set's `ACCEPTED/` (named by the moment: two sessions that
   accept on one day never append to one file). Goldens bind to the Mac model and macOS
-  version in `shots.json`; elsewhere differences are advisory. (They are
+  version in the set's `shots.json`; elsewhere differences are advisory. (They are
   480×300 and live in the repository; an unchanged frame adds nothing to the
   history.)
 * **Expressive range.** `cargo xtask range` builds 96 levels (12 seeds ×

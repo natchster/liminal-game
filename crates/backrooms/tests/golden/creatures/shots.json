@@ -1,0 +1,159 @@
+{
+  "machine": "Mac16,11 macOS 27.0",
+  "size": [
+    480,
+    300
+  ],
+  "shots": {
+    "corner_2m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "corner_4m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "corner_8m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "corner_death": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "glass_0m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "glass_32m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "glass_8m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "glass_death": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "glass_in": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "hound_2m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "hound_4m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "hound_8m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "hound_death": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "reader_2m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "reader_4m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "reader_8m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "reader_death": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "smiler_2m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "smiler_4m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "smiler_8m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "smiler_death": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "watcher_2m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "watcher_4m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "watcher_8m": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "watcher_death": {
+      "size": [
+        480,
+        300
+      ]
+    }
+  }
+}

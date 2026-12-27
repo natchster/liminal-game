@@ -805,11 +805,24 @@ fn append_only_logs_merge_as_appends() {
 /// moment, so two sessions that accept on one day never append to one file.
 #[test]
 fn acceptances_are_a_file_each() {
-    for (dir, old) in [
+    // the golden sets each have their log (C4), beside the log of what was accepted before them
+    let mut logs = vec![
         ("crates/backrooms/tests/golden/ACCEPTED", "crates/backrooms/tests/golden/ACCEPTED.md"),
         ("crates/backrooms/tests/recorded/ACCEPTED", "crates/backrooms/tests/recorded/ACCEPTED.md"),
-    ] {
-        assert!(!root().join(old).exists(), "{old} is back: an acceptance is a file in {dir}/ (cargo xtask shots --accept writes one)");
+    ];
+    for e in std::fs::read_dir(root().join("crates/backrooms/tests/golden")).unwrap().flatten() {
+        if e.path().is_dir() && e.path().join("shots.json").exists() {
+            logs.push((
+                Box::leak(format!("crates/backrooms/tests/golden/{}/ACCEPTED", e.file_name().to_string_lossy()).into_boxed_str()),
+                "",
+            ));
+        }
+    }
+    for &(dir, old) in &logs {
+        assert!(
+            old.is_empty() || !root().join(old).exists(),
+            "{old} is back: an acceptance is a file in {dir}/ (cargo xtask shots --accept writes one)"
+        );
         let mut n = 0;
         for e in std::fs::read_dir(root().join(dir)).unwrap().flatten() {
             let name = e.file_name().to_string_lossy().to_string();
@@ -822,7 +835,7 @@ fn acceptances_are_a_file_each() {
             assert!(dated && text.starts_with("- 20"), "{dir}/{name}: named YYYY-MM-DD-…, holding one bullet of the log");
             n += 1;
         }
-        assert!(n > 0, "{dir} holds no acceptance");
+        assert!(old.is_empty() || n > 0, "{dir} holds no acceptance");
     }
 }
 
@@ -888,7 +901,9 @@ fn the_content_ledger_covers_the_content() {
     for e in entries {
         for c in e["checks"].as_array().into_iter().flatten().filter_map(|c| c.as_str()) {
             let ok = match c.split_once(':') {
-                Some(("shots", n)) => root().join(format!("crates/backrooms/tests/golden/{n}.png")).exists(),
+                // a golden in its set's folder (crates/backrooms/tests/golden/<set>/)
+                Some(("shots", n)) => std::fs::read_dir(root().join("crates/backrooms/tests/golden"))
+                    .is_ok_and(|rd| rd.flatten().any(|e| e.path().is_dir() && e.path().join(format!("{n}.png")).exists())),
                 Some(("style", p)) => !bands["purposes"][p].is_null(),
                 Some(("test", t)) => t.split_once('/').is_some_and(|(cr, f)| {
                     // (a test target is a file, or a folder with a main.rs —

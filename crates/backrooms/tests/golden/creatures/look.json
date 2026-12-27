@@ -1,0 +1,152 @@
+{
+  "corner_2m": {
+    "colourfulness": 20.37,
+    "contrast": 0.132,
+    "luminance": 0.2747,
+    "shadow": 0.0557
+  },
+  "corner_4m": {
+    "colourfulness": 20.04,
+    "contrast": 0.0728,
+    "luminance": 0.2414,
+    "shadow": 0.0588
+  },
+  "corner_8m": {
+    "colourfulness": 20.35,
+    "contrast": 0.068,
+    "luminance": 0.2457,
+    "shadow": 0.0549
+  },
+  "corner_death": {
+    "colourfulness": 17.34,
+    "contrast": 0.2301,
+    "luminance": 0.4187,
+    "shadow": 0.0063
+  },
+  "glass_0m": {
+    "colourfulness": 17.58,
+    "contrast": 0.1196,
+    "luminance": 0.3576,
+    "shadow": 0.0035
+  },
+  "glass_32m": {
+    "colourfulness": 18.03,
+    "contrast": 0.1065,
+    "luminance": 0.348,
+    "shadow": 0.0067
+  },
+  "glass_8m": {
+    "colourfulness": 17.49,
+    "contrast": 0.1071,
+    "luminance": 0.3378,
+    "shadow": 0.0098
+  },
+  "glass_death": {
+    "colourfulness": 18.94,
+    "contrast": 0.1238,
+    "luminance": 0.3005,
+    "shadow": 0.0378
+  },
+  "glass_in": {
+    "colourfulness": 20.07,
+    "contrast": 0.093,
+    "luminance": 0.2716,
+    "shadow": 0.0426
+  },
+  "hound_2m": {
+    "colourfulness": 20.49,
+    "contrast": 0.0752,
+    "luminance": 0.2397,
+    "shadow": 0.0626
+  },
+  "hound_4m": {
+    "colourfulness": 20.21,
+    "contrast": 0.0682,
+    "luminance": 0.2365,
+    "shadow": 0.0608
+  },
+  "hound_8m": {
+    "colourfulness": 20.38,
+    "contrast": 0.0678,
+    "luminance": 0.2453,
+    "shadow": 0.0548
+  },
+  "hound_death": {
+    "colourfulness": 20.46,
+    "contrast": 0.0687,
+    "luminance": 0.2275,
+    "shadow": 0.0699
+  },
+  "reader_2m": {
+    "colourfulness": 20.59,
+    "contrast": 0.0827,
+    "luminance": 0.2422,
+    "shadow": 0.0575
+  },
+  "reader_4m": {
+    "colourfulness": 20.21,
+    "contrast": 0.069,
+    "luminance": 0.2361,
+    "shadow": 0.0611
+  },
+  "reader_8m": {
+    "colourfulness": 20.38,
+    "contrast": 0.0679,
+    "luminance": 0.2452,
+    "shadow": 0.055
+  },
+  "reader_death": {
+    "colourfulness": 22.38,
+    "contrast": 0.1385,
+    "luminance": 0.2598,
+    "shadow": 0.0646
+  },
+  "smiler_2m": {
+    "colourfulness": 20.91,
+    "contrast": 0.0745,
+    "luminance": 0.2317,
+    "shadow": 0.0855
+  },
+  "smiler_4m": {
+    "colourfulness": 20.36,
+    "contrast": 0.0701,
+    "luminance": 0.2345,
+    "shadow": 0.0712
+  },
+  "smiler_8m": {
+    "colourfulness": 20.41,
+    "contrast": 0.0681,
+    "luminance": 0.245,
+    "shadow": 0.0565
+  },
+  "smiler_death": {
+    "colourfulness": 19.09,
+    "contrast": 0.1241,
+    "luminance": 0.2799,
+    "shadow": 0.0913
+  },
+  "watcher_2m": {
+    "colourfulness": 20.21,
+    "contrast": 0.1034,
+    "luminance": 0.2723,
+    "shadow": 0.0445
+  },
+  "watcher_4m": {
+    "colourfulness": 19.98,
+    "contrast": 0.0688,
+    "luminance": 0.242,
+    "shadow": 0.0521
+  },
+  "watcher_8m": {
+    "colourfulness": 20.34,
+    "contrast": 0.0675,
+    "luminance": 0.2457,
+    "shadow": 0.0533
+  },
+  "watcher_death": {
+    "colourfulness": 19.73,
+    "contrast": 0.1866,
+    "luminance": 0.3591,
+    "shadow": 0.0148
+  }
+}

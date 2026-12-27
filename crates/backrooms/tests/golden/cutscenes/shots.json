@@ -1,0 +1,45 @@
+{
+  "machine": "Mac16,11 macOS 27.0",
+  "size": [
+    480,
+    300
+  ],
+  "shots": {
+    "death_fall": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "shaft_eyes": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "tunnel_in_mid": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "tunnel_out_arch": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "tunnel_out_morning": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "way_in_mid": {
+      "size": [
+        480,
+        300
+      ]
+    }
+  }
+}
