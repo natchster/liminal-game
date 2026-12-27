@@ -823,6 +823,73 @@ fn append_only_logs_merge_as_appends() {
     );
 }
 
+/// A file a deterministic build writes is merged by rebuilding
+/// (`tools/merge/regen.sh`, the clone's mergetool, set by
+/// `cargo xtask session start`): two streams that each rebuilt
+/// `prop_meshes.bin` or `cutscenes.json` cannot merge its bytes by hand, and
+/// the build of the merged sources is the only right answer. (A merge driver
+/// cannot do it: git runs drivers before the worktree holds the merged
+/// sources, so a rebuild there reads one side's; `git mergetool` runs after.)
+/// The script names a command for each file here, and is proved on a
+/// repository of its own: two branches each rebuild a file from two sources,
+/// the sources merge by themselves, the file conflicts, and the mergetool's
+/// file is the build of the merged sources (`docs/plan/CONCURRENCY.md`, C7).
+#[test]
+fn the_generated_files_merge_by_rebuilding() {
+    use std::os::unix::fs::PermissionsExt;
+    const GENERATED: &[&str] = &[
+        "crates/game/assets/prop_meshes.bin",
+        "crates/game/assets/bodies.bin",
+        "crates/game/assets/cutscenes.json",
+        "crates/game/assets/placement.json",
+        "crates/game/assets/voice/lines.tsv",
+        "crates/game/assets/voice/you_aside/arrive_01.wav",
+    ];
+    let script = std::fs::read_to_string(root().join("tools/merge/regen.sh")).expect("tools/merge/regen.sh");
+    let named = |f: &str| {
+        script.lines().any(|l| {
+            let l = l.trim_start();
+            l.starts_with(&format!("{f})")) || (f.ends_with(".wav") && l.starts_with("crates/game/assets/voice/*/*.wav)"))
+        })
+    };
+    let unnamed: Vec<&str> = GENERATED.iter().copied().filter(|f| !named(f)).collect();
+    assert!(unnamed.is_empty(), "tools/merge/regen.sh names no build for {unnamed:?}");
+    assert!(
+        std::fs::metadata(root().join("tools/merge/regen.sh")).unwrap().permissions().mode() & 0o111 != 0,
+        "tools/merge/regen.sh is executable"
+    );
+    // the mechanism, on a repository of its own: two branches each change a
+    // source of theirs and rebuild the file from both sources; the sources
+    // merge by themselves, the file does not (a binary would not), and the
+    // mergetool rebuilds it from the merged sources (neither side's bytes)
+    let dir = root().join("target/scratch/regen-test");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("tool.sh"), "#!/bin/sh\ncat a.txt b.txt > \"$3\"\nexit 0\n").unwrap();
+    std::fs::write(dir.join(".gitattributes"), "out.bin -diff -merge\n").unwrap();
+    let steps = [
+        "echo A > a.txt; echo B > b.txt; cat a.txt b.txt > out.bin",
+        "git init -q; git config user.email t@t; git config user.name t",
+        "git config mergetool.regen.cmd 'sh tool.sh \"$LOCAL\" \"$REMOTE\" \"$MERGED\"'; git config mergetool.regen.trustExitCode true; git config merge.tool regen",
+        "git add .; git commit -qm base",
+        "git checkout -qb theirs; echo B2 > b.txt; cat a.txt b.txt > out.bin; git commit -qam theirs",
+        "git checkout -q main; echo A2 > a.txt; cat a.txt b.txt > out.bin; git commit -qam ours",
+        "git merge -q theirs; test -f .git/MERGE_HEAD",
+        "git mergetool -y",
+        "git commit -qm merged",
+    ];
+    for a in steps {
+        let ok = std::process::Command::new("sh").arg("-c").arg(a).current_dir(&dir).status().unwrap().success();
+        assert!(ok, "in the scratch repository: `{a}`");
+    }
+    assert_eq!(
+        std::fs::read_to_string(dir.join("out.bin")).unwrap(),
+        "A2\nB2\n",
+        "the merged file is the build of the merged sources (neither side's bytes)"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// An acceptance is a file of its own (`golden/ACCEPTED/`,
 /// `recorded/ACCEPTED/`): one bullet of the log, named by the day and the
 /// moment, so two sessions that accept on one day never append to one file.

@@ -14,4 +14,4 @@ check green and pushed; nothing a player sees changes.
 | C4 | done (two commits after C3's): golden sets, and the frames that play keyed by the frame |
 | C5 | done: `Game` stops growing |
 | C6 | done (three commits after C5's): content registers where it is made
-| C7 | The binaries rebuild on a merge |
+| C7 | done: the binaries rebuild on a merge (a mergetool, not a driver) |

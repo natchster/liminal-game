@@ -250,7 +250,12 @@ carries no `Co-Authored-By` trailer (the owner's instruction, 2026-12-05).
 Several sessions share a checkout and its index: commit with pathspecs
 (`git commit -m … -- <the files>`), and work in a worktree of your own
 (`cargo xtask session start NAME`) when another session has edits beside
-yours. The hook refuses the commit that would take another's files.
+yours. The hook refuses the commit that would take another's files. A file
+a build writes (`prop_meshes.bin`, `bodies.bin`, `cutscenes.json`,
+`placement.json`, `lines.tsv`, the voice WAVs) that conflicts in a merge or a
+rebase is rebuilt, never merged: `git mergetool -y` (`tools/merge/regen.sh`,
+the clone's mergetool, set by `session start`) builds it from the merged
+sources; commit what the build wrote beside it.
 
 ## Skills and reviewers
 

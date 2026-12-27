@@ -433,6 +433,17 @@ Levels must be a pure function of `(run_seed, level)`:
   for level views, and a band per zone purpose. `cargo xtask shots` holds the
   goldens to it, so a purpose whose view drifts out of its band fails even
   when its frame and look anchor are re-accepted.
+* **A file a build writes is rebuilt on a merge.** `prop_meshes.bin`,
+  `bodies.bin`, `cutscenes.json`, `placement.json`, `lines.tsv` and the voice
+  WAVs are deterministic builds; two streams that each rebuilt one cannot
+  merge its bytes, and a merge driver cannot rebuild it (git runs drivers
+  before the worktree holds the merged sources). So they conflict as any
+  binary, and the clone's mergetool rebuilds them from the merged sources:
+  `git mergetool -y` (`tools/merge/regen.sh`, which names each file's
+  command; `cargo xtask session start` sets it up). What the build writes
+  beside the file (the manifest's entries) is committed with the merge.
+  `tests/structure.rs` holds the list of files to the script's commands, and
+  proves the mechanism on a repository of its own.
 * **The content ledger.** `docs/plan/content/` lists every content family
   (creatures, anomalies, zone purposes, prop themes, sound) with the checks
   it must pass; `tests/structure.rs` fails when the code has content the

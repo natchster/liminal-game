@@ -94,6 +94,16 @@ fn start(args: &[String]) -> Result<(), String> {
         let _ = std::fs::remove_dir_all(&dir);
         return Err(format!("could not add the worktree {} (is the branch {name} checked out elsewhere?)", dir.display()));
     }
+    // the clone's mergetool for the files a build writes (`tools/merge/regen.sh`):
+    // after a merge or a rebase stops on one of them, `git mergetool -y`
+    // rebuilds it from the merged sources; set once, for every worktree
+    for (k, v) in [
+        ("mergetool.regen.cmd", "tools/merge/regen.sh \"$LOCAL\" \"$REMOTE\" \"$MERGED\""),
+        ("mergetool.regen.trustExitCode", "true"),
+        ("merge.tool", "regen"),
+    ] {
+        let _ = git(&["config", k, v]);
+    }
     // its target/: a clone of the main checkout's
     let main = main_checkout()?;
     let (files, bytes, took) = clone_tree(&main.join("target"), &dir.join("target"))?;
@@ -275,7 +285,7 @@ fn end(args: &[String]) -> Result<(), String> {
         if s.ahead > 0 {
             println!("rebasing onto origin/main ({}/{} ahead/behind)", s.ahead, s.behind);
             git_at(&here, &["rebase", "--quiet", "origin/main"])
-                .map_err(|e| format!("{e}\n(rebase stopped: fix the conflicts, `git rebase --continue`, and run this again)"))?;
+                .map_err(|e| format!("{e}\n(rebase stopped: fix the conflicts, `git rebase --continue`, and run this again; a file a build writes, `git mergetool -y` rebuilds it from the merged sources)"))?;
         } else {
             git_at(&here, &["merge", "--ff-only", "--quiet", "origin/main"])?;
         }

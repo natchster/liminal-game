@@ -126,9 +126,19 @@ step means them to, re-recorded with the reason.
 | C6, second | (this commit) | `assets/src/textures/build.py` (3,213 lines: the engine and every family's recipes appended stage by stage, eleven commits in 17 days) holds the engine and the families not yet moved; a family's recipes are a module under `assets/src/textures/recipes/` (`from build import *`, the family's functions, `TEXTURES.update`), loaded by `build.py` last. The facility's runs moved first (`plant.py`: five textures, their private helpers with them); each rebuilt to the committed file, 0.00 levels, as `panel` did from the engine. Their manifest entries name the recipe among their sources |
 | C6, third | (this commit) | The placers' two tables (`THEMED_ORDER`, 466 passes; `PLACER_THEME`, 441 placers) were the two lists in `world/tables.rs` every placer session edited at the point its placer runs: two sessions adding placers met in adjacent lines. Each theme crate now holds its own placers' run in `RUN` (a key each, spaced by ten: a new placer takes a free key between its neighbours and moves no other), and `cargo xtask placers write` makes the game's tables from them (`world/placer_tables.rs`, never edited by hand; `tests/structure.rs` holds the copy to the crates, as the cutscene bundle). The written tables are the old ones, line for line; every fingerprint as it was |
 | C6, fourth | (this commit) | `backrooms/src/main.rs` held `Options`, 59 fields, and `parse_args`, 60 flags in one match (2,186 lines; the way in's session alone added seven flags in 17 days). The command line is `args/`, a tool family a module (`core`, `shot`, `tour`, `cutscene`, `bench`, `replay`, `save`): each holds the fields its flags set and its `parse`, `Options` their sum, `parse_args` trying each family's; `main.rs` is 1,804 lines. `tests/structure.rs` reads the modules for the list to `BUILD.md`; `--help` and a bogus flag answer as before |
+| C7 | (this commit) | `tools/merge/regen.sh`, the clone's mergetool (set by `session start`): a file a build writes (`prop_meshes.bin`, `bodies.bin`, `cutscenes.json`, `placement.json`, `lines.tsv`, the voice WAVs) that conflicts in a merge or a rebase is rebuilt by `git mergetool -y` from the merged sources, each file's command in the script. Tried first as a `merge=regen` driver, as planned, and found wrong: git runs a merge driver before the worktree holds the merged sources, so a rebuild there reads one side's (the scratch repository's merged file came out as ours' bytes); a mergetool runs after, and the same repository gives the build of the merged sources, neither side's (`the_generated_files_merge_by_rebuilding`). Left out: the way in's `car_*.bin`, whose import is a session's hand work in Blender with no command to name, and `set.bin`, a bake of minutes |
 
 ## Left open
 
+- The way in's `car_*.bin` and `set.bin` (`crates/jahamun/assets/`): their
+  builds are a session's hand work in Blender (the cars' import, the set's
+  bake of minutes) with no command the mergetool could name; they merge by
+  hand, a rebuild after the merge. A command for the cars' import would let
+  C7 take them.
+- `build.py` still holds the families of photographs not yet moved to
+  `recipes/` (the Building's, the rooms', the doors', the blast doors', the
+  barricades'): each moves as its next session touches it, rebuilt to the
+  committed bytes as the facility's did.
 - `docs/design/LORE.md` (nine streams): the canon is prose two sessions may
   both change. The `lore-keeper` reads it, and a conflict there is a
   question to answer, not a merge to mechanise.
