@@ -18,7 +18,6 @@
 
 use crate::base::rng::SplitMix64;
 use crate::level::archgen::{BOX_FLOOR, BOX_VOID, DIRS, ray_axis};
-use crate::placers::kit::canvas_tex_opt;
 use crate::prelude::*;
 use crate::visuals::lighting::RF_MOSS;
 use crate::visuals::prop_look::{PropBox, settle_material};
@@ -86,75 +85,14 @@ thread_local! {
     static ENAMEL: [std::cell::OnceCell<Tex>; 2] = const { [std::cell::OnceCell::new(), std::cell::OnceCell::new()] };
 }
 
-/// A box's grey enamel, box-mapped (each face the whole picture): dust
-/// settled toward the top, the coat chipped at the edges and corners where it
-/// is thinnest and rust come through there and run down from them
+/// A box's grey enamel, a photograph under the old canvas's marks
+/// (`photo::station_enamel_tex`); box-mapped (each face the whole picture):
+/// dust settled toward the top, the coat chipped at the edges and corners
+/// where it is thinnest and rust come through there and run down from them
 /// (`docs/research/facility.md` 7.4); `worn`: none of it in a room left
 /// empty (its decay is F11's dressing)
 fn enamel_tex(worn: bool) -> Tex {
-    ENAMEL.with(|c| {
-        c[worn as usize]
-            .get_or_init(|| {
-                canvas_tex_opt(256, 256, false, move |ctx, w, h| {
-                    let mut sm = SplitMix64::new(0x0E4A, 0x3E1D);
-                    ctx.set_fill_style("#696d68");
-                    ctx.fill_rect(0, 0, w, h);
-                    // the enamel's own unevenness, brushed on
-                    for _ in 0..60 {
-                        let (x, y, r) = (sm.next() * w, sm.next() * h, 10.0 + sm.next() * 40.0);
-                        let gr = ctx.create_radial_gradient(x, y, 0, x, y, r);
-                        gr.add_color_stop(0.0, if sm.next() < 0.5 { "rgba(60,62,58,0.12)" } else { "rgba(140,142,136,0.08)" });
-                        gr.add_color_stop(1.0, "rgba(0,0,0,0)");
-                        ctx.set_fill_style(&gr);
-                        ctx.fill_rect(x - r, y - r, r * 2.0, r * 2.0);
-                    }
-                    // dust settled toward the top (v = 0 is its top)
-                    let gr = ctx.create_linear_gradient(0, 0, 0, h * 0.35);
-                    gr.add_color_stop(0.0, "rgba(120,114,100,0.22)");
-                    gr.add_color_stop(1.0, "rgba(120,114,100,0)");
-                    ctx.set_fill_style(&gr);
-                    ctx.fill_rect(0, 0, w, h * 0.35);
-                    // the edges darker with handling and grime
-                    for (x, y, ww, hh) in [(0.0, 0.0, w, 6.0), (0.0, h - 6.0, w, 6.0), (0.0, 0.0, 6.0, h), (w - 6.0, 0.0, 6.0, h)] {
-                        ctx.set_fill_style("rgba(40,40,36,0.25)");
-                        ctx.fill_rect(x, y, ww, hh);
-                    }
-                    if !worn {
-                        return;
-                    }
-                    // chips at the edges, the primer and rust under them
-                    for _ in 0..140 {
-                        let edge = (sm.next() * 4.0) as i32;
-                        let t = sm.next();
-                        let d = sm.next() * sm.next() * 14.0;
-                        let (x, y) = match edge {
-                            0 => (t * w, d),
-                            1 => (t * w, h - d),
-                            2 => (d, t * h),
-                            _ => (w - d, t * h),
-                        };
-                        let s = 1.0 + sm.next() * 4.0;
-                        ctx.set_fill_style(match (sm.next() * 3.0) as i32 {
-                            0 => "rgba(96,60,36,0.9)",
-                            1 => "rgba(70,46,30,0.9)",
-                            _ => "rgba(120,98,80,0.8)",
-                        });
-                        ctx.fill_rect(x - s / 2.0, y - s / 2.0, s, s * (0.5 + sm.next()));
-                    }
-                    // a few runs of rust down from the chips at the top
-                    for _ in 0..7 {
-                        let x = sm.next() * w;
-                        let l = h * (0.08 + sm.next() * 0.3);
-                        let gr = ctx.create_linear_gradient(x, 4.0, x, 4.0 + l);
-                        gr.add_color_stop(0.0, "rgba(92,58,34,0.45)");
-                        gr.add_color_stop(1.0, "rgba(92,58,34,0)");
-                        ctx.set_fill_style(&gr);
-                        ctx.fill_rect(x, 4.0, 1.0 + sm.next() * 2.0, l);
-                    }
-                })
-            })
-            .clone()
-    })
+    ENAMEL.with(|c| c[worn as usize].get_or_init(|| crate::visuals::photo::station_enamel_tex(worn)).clone())
 }
 
 impl Game {

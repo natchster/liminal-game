@@ -58,6 +58,20 @@ the references and what they were used for; the work itself is planned in
   faint) and Fabric019 (pale woven cloth); Planks021 taken for the board,
   Wood098 for the pallet and the stud, Fabric019 for the mattress ticking
   and Wood088 for the sheathing plywood.
+- Stage 8's search (the facility's runs): ambientCG Metal037 (zinc
+  spangle), Metal039 (scratched zinc) and Metal031 (smooth grey steel with
+  faint scratches) taken for the duct faces, the tray's expanded-metal
+  strands and the station's enamel boxes; Metal014 (a pale peeling coat),
+  Metal030/031/036 (smooth greys), Metal038/039 (scratched steels),
+  Metal049A/049C and Metal050A/B/C (aluminium), Metal060A/B, Metal045B and
+  Metal044B (nickel and rough steel), Metal019 (dirty steel),
+  Metal041A (clean iron), MetalWalkway001/003/006/011/013/014 (gratings and
+  perforated walkway plates, their own slots and holes at the wrong scale
+  for the tray's 50 x 25 mm diamonds), SheetMetal001–004 (perforated sheets)
+  and PaintedMetal003/005/006/010/011/012/013/014/015 (painted steels, every
+  one heavily rusted or coloured) looked at and not taken for the clear or
+  worn coats (the old painter's own chips and runs stand in on the smooth
+  steel).
 
 ## References chosen (stage 1: the rooms' surfaces)
 
@@ -125,6 +139,14 @@ the references and what they were used for; the work itself is planned in
 | [Wood098](https://ambientcg.com/view?id=Wood098) | pine boards with their knots and straight grain (photogrammetry) | the pallet's pine (`barricade_pallet`), cut to the upper 70% and turned so the grain runs down the pallet, under soft damp stains; and the 2x4 stud (`barricade_stud`), cut to a band and turned likewise, under its mill stamp (SPF S-DRY STUD) and dirt toward its ends |
 | [Fabric019](https://ambientcg.com/view?id=Fabric019) | pale woven cloth, its weave visible (photogrammetry) | the mattress ticking (`barricade_mattress`), under the damask arches, the quilted stitch lines, the old stains and the grime at its head and foot |
 | [Wood088](https://ambientcg.com/view?id=Wood088) | dark wood with fine straight grain (photogrammetry) | the sheathing plywood (`barricade_plywood`), turned so its grain runs down the sheet, under the long grain, cathedral arches, football patches, grey wash, dirt toward the floor, tide line, blotches and nails |
+
+## References chosen (stage 8: the facility's runs)
+
+| reference | What it is | Used for |
+|---|---|---|
+| [Metal037](https://ambientcg.com/view?id=Metal037) | galvanised steel sheet: the zinc's spangle crystals across it | the hall runs' duct face (`plant_galv`, `plant_galv_rust`), its seamless 2K map resized to a 256 px tile and laid four times across with toroidal shifts and quarter turns (crystals 2–3 cm on the 2.39 m face), under dull clouds, white rust streaks and the darker slip joints and corners, with rust chips and runs on the decayed one |
+| [Metal039](https://ambientcg.com/view?id=Metal039) | scratched zinc: fine scratches over the spangle crystals | the cable tray's expanded-metal strands (`plant_mesh`), cut to a strip, under the engine-drawn 50 x 25 mm diamond lattice cut out of its alpha and the old painter's dust and rust specks |
+| [Metal031](https://ambientcg.com/view?id=Metal031) | smooth grey steel with faint scratches | the Electrical Station's grey enamel boxes (`station_enamel`, `station_enamel_worn`), graded to the old grey-green, under mottling, dust toward the top and darker edges, with edge and corner chips and rust runs on the decayed one |
 
 ## How a surface is made (`assets/src/textures/build.py`, `room_*`)
 
@@ -449,6 +471,52 @@ the references and what they were used for; the work itself is planned in
   `MANIFEST.json`. The mattress ticking is also the bunk's and its pillow's
   (`story::dress`).
 
+## How the facility's runs are made (stage 8)
+
+- **The duct's galvanised face** (`plant_galv`, `plant_galv_rust`,
+  1024 x 256, clamped): Metal037's colour map, slow light divided out
+  (110 px), resized to a seamless 256 px tile — padded periodically before
+  the resize so its edges stay seamless — and laid four times across the
+  face, each tile a toroidal shift and (from the second) a quarter turn so
+  no repeat is plain; contrast 1.05; graded to (120.7, 122.4, 118.8)
+  saturation 0.5, warm 1.0; then the old painter's marks: 40 soft cloud
+  ellipses (half dark (58, 60, 58) at 0.16, half light (170, 170, 164) at
+  0.08), 30 white rust streaks across the face (1.5–4.5 px wide, 10–60 px
+  tall, 0.18, (196, 196, 188)), the slip joints darker toward u = 0 and 1
+  (3.5% ramps to 0.55, (40, 40, 36)) and the corners darker (top and bottom
+  5%, 0.25, (44, 44, 40)); final `match_mean`. The decayed variant adds 260
+  rust chips along the joints and corners (1–4 px, three browns at 0.7–0.9)
+  and 14 stains running in from the joints (2–10% of the width, 0.45,
+  (84, 56, 36)), then matches to (120.6, 122.0, 118.3).
+- **The tray's expanded-metal strands** (`plant_mesh`, 1024 x 256, clamped):
+  Metal039 cut to y 0.3–0.55 of its frame and resized to the face, slow
+  light divided out (110 px), graded to the old strands' opaque mean
+  (123.3, 125.2, 121.2) saturation 0.35, warm 1.0. The photograph is the
+  strands' colour only: `photo::plant_mesh_tex` draws the old lattice on a
+  canvas in the engine (diamonds 50 x 25 mm: `dx = w*0.05/3.05`,
+  `dz = h*0.025/0.6`, 1.4 px strands) and the old painter's 200 dust and
+  rust specks from the same `SplitMix64(0x3E5A, 0xD1A3)` stream, then
+  composites them: alpha is the lattice's (the diamonds cut out, so the
+  alpha test still opens ~82% of the floor), colour the photograph under
+  the specks.
+- **The station's enamel** (`station_enamel`, `station_enamel_worn`,
+  256 x 256, clamped, box-mapped each face the whole picture): Metal031's
+  colour map (slow light divided out, 90 px), contrast 0.8, graded to
+  (98.7, 101.9, 96.9) saturation 0.22, warm 1.0; 60 soft mottle ellipses
+  (half dark (60, 62, 58) at 0.12, half light (140, 142, 136) at 0.08);
+  dust settled toward the top (v = 0, a 0.22 ramp over the top 35%,
+  (120, 114, 100)); the edges darker (6 px bands at 0.25, blurred 1.2,
+  (40, 40, 36)); final `match_mean`. The decayed variant adds 140 chips at
+  the edges and corners (1–5 px, three browns at 0.8–0.9) and 7 rust runs
+  down from the top (8–38% of the height, 0.45, (92, 58, 34)), then matches
+  to (98.7, 101.3, 96.0).
+- **The files and code**: decoded once lazily by `photo::plant_galv_tex`,
+  `photo::plant_mesh_tex` and `photo::station_enamel_tex` (sRGB, anisotropy
+  4, clamped); `world::plant_runs` and `world::station_runs` read them in
+  place of their three canvas painters (the duct, the tray and the enamel
+  boxes); the older `_barricade_photo` helper is renamed `_cut_photo` now
+  both stages' photographs use it; fingerprinted in `MANIFEST.json`.
+
 ## What was found
 - Grading to the old means held every stage-1 surface within 1.0 sRGB level
   of the old painted mean (worst 0.97 on `floor_concrete` g0; most within
@@ -635,6 +703,69 @@ the references and what they were used for; the work itself is planned in
   the contact sheets were read and the range look holds (energy distance
   0.0121, p = 1.000).
 
+- Stage 8's five images match the old canvases' means within 0.05 sRGB
+  level at build time (duct (120.68, 122.36, 118.75), rusted duct (120.56,
+  122.03, 118.32), tray strands (123.25, 125.19, 121.16), enamel (98.67,
+  101.91, 96.85), worn enamel (98.69, 101.33, 95.98); the decoded JPEG
+  means sit within 0.4 of them); sizes and clamps are kept as they were
+  (1024 x 256, 1024 x 256, 256 x 256), so the five textures decode lazily at
+  the old footprints. The duct's luma standard deviation (13.28 against
+  12.61, the rusted 13.99 against 13.18) is a little higher than the old
+  painter's (the zinc's spangle crystals read), the enamel's a little lower
+  (4.48 against 5.86 clean, 6.71 against 7.17 worn: Metal031's smooth steel
+  reads cleaner than the old painted mottle), and the tray's strands keep
+  their opaque mean (123.16, 125.13, 120.96 against 123.25, 125.19, 121.16)
+  and the lattice's coverage (about 18% of the pixels opaque, 82% cut out).
+- The three removed canvas painters ran on `canvas_tex`'s own `painter_seed`
+  stream, never the level's or the native one, so no seeded or native draw
+  was added or removed; the tray's 50 x 25 mm diamond lattice and its 200
+  dust and rust specks are redrawn in `photo::plant_mesh_tex` from the same
+  `SplitMix64(0x3E5A, 0xD1A3)` stream with the old expressions, so the
+  coverage and the marks are the old ones over the photograph; no fixture
+  names these textures (no `core_props` fixture was re-recorded). Six golden
+  frames failed their threshold and were re-accepted with the reason, every
+  diff on the ducts, trays and enamel boxes: `4242_L13_service_tunnels`
+  (mean 0.0006, p99 0.116, max 6 levels, 98 pixels in x 13–319, y 75–164),
+  `4242_L7_living_quarters` (0.0006, 0.116, max 8, 285 pixels in x 0–225,
+  y 73–121), `4242_L7_service_tunnels` (0.0007, 0.140, max 7, 142 pixels in
+  x 325–464, y 33–91), `4242_L7_storage_hall` (0.0017, 0.146, max 12, 1055
+  pixels in x 158–479, y 0–110), `7_L6_spawn` (0.0035, 0.137, max 10, 2355
+  pixels in x 191–479, y 14–96) and `7_L6_storage_hall` (0.0004, 0.078, max
+  6, 51 pixels in x 94–410, y 0–3); 77 shots match, and the set's median
+  look shift is within bands (colourfulness -0.02, luminance -0.0036,
+  contrast -0.0005, shadow +0.0031).
+- The facility's runs were looked at in `test:game/textures`' contact sheet
+  ("facility runs"), by headless close-up cameras on seed 4242 level 5 (six
+  shots of the hall's duct and cable tray: the spangle across the duct's
+  face, the slip joints darkening toward the ends, the tray's diamonds open
+  over the strands) and seed 4242 level 7 (six shots along the Station's
+  brick corridors and four close-ups of the enamel boxes and the ladder
+  tray), and in old-canvas-versus-new comparison sheets: the zinc crystals
+  land 2–3 cm across the 2.39 m duct face with no plain repeat across it,
+  the rust chips gather along the joints and corners and the stains run from
+  the joints on the decayed duct, the photograph's scratched zinc shows
+  through the tray's lattice, and the boxes keep their grey-green with dust
+  toward the top, darker edges, and chips and rust runs on the worn ones.
+- `cargo xtask bench` on the stage-8 tree: all steps within budget and no
+  slowdown in the history (7 L5 build 474.96 ms of 600, first frame
+  42.75 ms of 100, worst gpu p99 4.89 ms of 6 at 7 L3; creature pack 2.82 /
+  3.84; replays 22.59 us; the way in 6.46 / 8.04); the five textures keep
+  the old footprints and decode lazily, and added no measurable GPU cost
+  (7 L5 gpu p50 2.97 against 3.02 in stage 7, 4242 L5 2.90 against 2.94,
+  4242 L6 3.17 against 3.20; the tunnel's calls 1576 against 1576).
+- The visual playtest of seed 4242 level 7 (76 station wall runs and 2 hall
+  runs) and seed 7 level 6 (2 hall runs) is recorded in
+  [`playtests/visual/2026-12-27-facility-runs.md`](playtests/visual/2026-12-27-facility-runs.md):
+  no flagged finding names a plant run, its duct or cable tray, or a station
+  box; seed 4242 level 7's `findings.tsv` is byte-identical to the stage-7
+  tour (70 gaps, 15 flicker, 13 clip, 2 body, 1 door, 16 plain, 57 / 835
+  coplanar), one view changed under the threshold (5 to 4 gap pixels), and
+  seed 7 level 6's 67 background, 43 gaps, 5 flicker, 11 clip, 5 body, 0
+  doors, 26 plain and 66 / 686 coplanar are the deep floors' known families
+  (its last whole-floor tour, 2026-11-18, is months and a renderer swap
+  away); the contact sheets were read and the range look holds (energy
+  distance 0.0121, p = 1.000).
+
 ## What is open
 
 - No person has played the new surfaces yet; the visual playtests of the
@@ -643,6 +774,8 @@ the references and what they were used for; the work itself is planned in
   A/B pairs remain the next evidence.
 - The props' remaining painted canvas materials (`caustics_tex`,
   `sodium_bloom`, the light, dust and face sprites, the exit sign's face
-  and the spill under the Works' door, vending machines' painted skins)
-  and the facility surfaces still use their procedural canvases; whether
-  they follow the remake is open.
+  and the spill under the Works' door, vending machines' painted skins) and
+  the facility's flat-colour runs (the plant's steel, tray steel and PVC,
+  the station's galvanised steel, sheathing and black cable) and the vault
+  runs' painted legends (`steel_paint`) still use their procedural
+  canvases or flat colours; whether they follow the remake is open.

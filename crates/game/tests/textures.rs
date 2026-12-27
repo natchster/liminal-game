@@ -269,6 +269,30 @@ fn textures_and_surfaces() {
         let r = t.r();
         assert_eq!((r.wrap_s, r.wrap_t, r.color_space, r.anisotropy), (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4), "{what}: sampling");
     }
+    // the facility's runs: photographs under their canvases' marks, clamped
+    for (what, t, w, h) in [
+        ("plant galv", game::visuals::photo::plant_galv_tex(false), 1024, 256),
+        ("plant galv rust", game::visuals::photo::plant_galv_tex(true), 1024, 256),
+        ("plant mesh", game::visuals::photo::plant_mesh_tex(false), 1024, 256),
+        ("plant mesh rust", game::visuals::photo::plant_mesh_tex(true), 1024, 256),
+        ("station enamel", game::visuals::photo::station_enamel_tex(false), 256, 256),
+        ("station enamel worn", game::visuals::photo::station_enamel_tex(true), 256, 256),
+    ] {
+        assert_size(&t, w, h, what);
+        let r = t.r();
+        assert_eq!((r.wrap_s, r.wrap_t, r.color_space, r.anisotropy), (Wrap::Clamp, Wrap::Clamp, ColorSpace::Srgb, 4), "{what}: sampling");
+    }
+    // the tray's mesh is cut out: most of its floor is open, its strands opaque
+    {
+        let mesh = game::visuals::photo::plant_mesh_tex(false);
+        let img = mesh.image();
+        let im = img.borrow();
+        let px = im.data.as_chunks::<4>().0;
+        let open = px.iter().filter(|p| p[3] < 16).count();
+        let solid = px.iter().filter(|p| p[3] > 200).count();
+        assert!(open * 2 > px.len(), "plant mesh: the lattice is not open ({open} of {})", px.len());
+        assert!(solid > 1000, "plant mesh: no strands ({solid})");
+    }
 
     // ---- run-time factories
     assert_eq!(strokes('A').map(|g| g.len()), Some(2));
@@ -438,6 +462,15 @@ fn textures_and_surfaces() {
             item("barricade_stud", game::visuals::photo::barricade_stud_tex()),
         ];
         secs.push(Section { name: "barricades", cw: 128.0, ch: 256.0, cols: 5, items: barricade_items });
+        let facility_items = vec![
+            item("plant_galv", game::visuals::photo::plant_galv_tex(false)),
+            item("plant_galv_rust", game::visuals::photo::plant_galv_tex(true)),
+            item("plant_mesh", game::visuals::photo::plant_mesh_tex(false)),
+            item("plant_mesh_rust", game::visuals::photo::plant_mesh_tex(true)),
+            item("station_enamel", game::visuals::photo::station_enamel_tex(false)),
+            item("station_enamel_worn", game::visuals::photo::station_enamel_tex(true)),
+        ];
+        secs.push(Section { name: "facility runs", cw: 256.0, ch: 64.0, cols: 3, items: facility_items });
         let hand_items = vec![
             ("CALL ME", hand("rgba(10,10,10,0.9)", 4.0, 1.6, 0.02, 1.2, false, false, 256.0, 64.0)),
             ("OUT OF SERVICE", hand("rgba(160,30,20,0.98)", 8.0, 2.2, 0.02, 1.6, true, true, 1024.0, 220.0)),

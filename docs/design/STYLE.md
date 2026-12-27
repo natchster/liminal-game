@@ -106,7 +106,15 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   1x6 board, Wood098 on the pallet's pine and the 2x4 stud, Fabric019 on
   the mattress ticking and Wood088 on the sheathing plywood, their old
   painters' marks laid over the photographs and graded to the old
-  canvases' mean colours.
+  canvases' mean colours, and the facility's runs the same way
+  (`photo::plant_galv_tex`, `plant_mesh_tex`, `station_enamel_tex`):
+  Metal037's zinc spangle under the old painter's clouds, white rust
+  streaks and slip joints for the hall runs' duct faces (rust chips and
+  runs on the decayed ones), Metal039's scratched zinc under the
+  engine-drawn diamond lattice and dust for the cable tray's expanded-metal
+  floor, and Metal031's smooth steel under mottling, dust and darker edges
+  for the Electrical Station's grey enamel boxes (chipped and rust-run when
+  decayed).
 - **Light** comes from places: panels, tubes, lamps. Never ambient tied to
   the camera, never a lamp cone that follows the player except the
   flashlight itself. It is held in a hand: 0.28 m right of and 0.22 m

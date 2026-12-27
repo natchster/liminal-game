@@ -322,6 +322,27 @@
     "files": {
      "Wood088_2K-JPG_Color.jpg": "a39cf1fb1812dd8e801726debf59636dc0468c64"
     }
+   },
+   "Metal037": {
+    "what": "galvanised steel sheet: the zinc's spangle crystals across it, for the hall runs' duct faces",
+    "zip_sha1": "23672412e779f28e9e0f19f30ce7aa4241a36cea",
+    "files": {
+     "Metal037_2K-JPG_Color.jpg": "cb46df3fa53b387b59f92de3c12715d50dfe94a8"
+    }
+   },
+   "Metal039": {
+    "what": "scratched zinc: fine scratches over the spangle crystals, for the cable tray's expanded-metal strands",
+    "zip_sha1": "552d8801fc5e7d22f9b78539cddd7d9bb252233d",
+    "files": {
+     "Metal039_2K-JPG_Color.jpg": "1020a3baca9a6607c34bd5f6cd3b5dd0acb754b2"
+    }
+   },
+   "Metal031": {
+    "what": "smooth grey steel with faint scratches, for the Electrical Station's enamel boxes",
+    "zip_sha1": "039fa49b8cbf677a5ddc3ee71c660c67304b6eb5",
+    "files": {
+     "Metal031_2K-JPG_Color.jpg": "8a7b759bae6d35c649ff8f8d79aed4a04229e935"
+    }
    }
   }
  },

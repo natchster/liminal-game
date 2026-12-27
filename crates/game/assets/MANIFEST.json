@@ -1243,6 +1243,51 @@
         "assets/src/textures/sources.json"
       ]
     },
+    "textures/plant_galv.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal037 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the duct's galvanised face: zinc spangle (Metal037) under dull clouds, white rust streaks and the darker slip joints and corners (1024 x 256, clamped)",
+      "fingerprint": "42d3b6c708bb61be",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/plant_galv_rust.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal037 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the duct's face gone to decay: zinc spangle (Metal037) under dull clouds, white rust streaks and slip joints, with rust chips at the joints and corners and stains running from them (1024 x 256, clamped)",
+      "fingerprint": "014ce1d4f3811246",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/plant_mesh.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal039 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the cable tray's expanded-metal strands: scratched zinc (Metal039) graded to the old strands' grey, its diamond lattice and dust marked in the engine (1024 x 256, clamped)",
+      "fingerprint": "bfad8c919ff9ab41",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
     "textures/plaster.jpg": {
       "authors": "Rob Tuytel (Poly Haven, plastered_wall_04, CC0); processed by coding agents under the developer's direction",
       "built_with": "a plastered interior wall's height and shading (photogrammetry), without what changes over more than 10 cm, its contrast made even and laid again from its own patches (Efros-Freeman), a grey detail over the rooms' painted drywall, painted walls and plaster ceilings every 3.2 m",
@@ -1369,6 +1414,36 @@
       "sources": [
         "assets/src/textures/build.py",
         "assets/src/textures/texlib.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/station_enamel.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal031 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the Electrical Station's grey enamel: smooth grey steel with faint scratches (Metal031) under the old painter's mottling, dust toward the top and darker edges (256 x 256, clamped)",
+      "fingerprint": "562cc1c33e47f80c",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
+        "assets/src/textures/sources.json"
+      ]
+    },
+    "textures/station_enamel_worn.jpg": {
+      "authors": "ambientCG (Lennart Demes) Metal031 (CC0); processed by coding agents under the developer's direction",
+      "built_with": "the Station's enamel gone to decay: smooth grey steel (Metal031) under mottling, dust and darker edges, with chips at the edges and corners and rust runs down from the top (256 x 256, clamped)",
+      "fingerprint": "1bf7be18b538b41c",
+      "generative_model": null,
+      "generator": "photographs, processed by scripts",
+      "licence": "CC0-1.0",
+      "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
+      "sources": [
+        "assets/src/textures/build.py",
+        "assets/src/textures/texlib.py",
+        "assets/src/textures/wear.py",
         "assets/src/textures/sources.json"
       ]
     },

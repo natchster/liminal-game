@@ -2102,6 +2102,28 @@
         "test:game/textures": true,
         "test:backrooms/structure": true
       }
+    },
+    {
+      "checks": [
+        "shots:7_L6_spawn",
+        "shots:4242_L7_storage_hall",
+        "shots:4242_L7_service_tunnels",
+        "test:game/textures",
+        "test:backrooms/structure"
+      ],
+      "id": "materials/facility-runs",
+      "kind": "system",
+      "last_checked": "2026-12-27",
+      "last_human_review": null,
+      "name": "the facility's runs remade from photographs and procedural work (5 images: plant_galv 1024 x 256, plant_galv_rust 1024 x 256, plant_mesh 1024 x 256, station_enamel 256 x 256, station_enamel_worn 256 x 256)",
+      "notes": "CC0 references: ambientCG Metal037 (the hall runs' galvanized duct face plant_galv and plant_galv_rust, 1024 x 256: the zinc's spangle crystals, its seamless 2K colour map slow light divided out at 110 px, padded periodically and resized to a seamless 256 px tile laid four times across the 2.39 m face as toroidal shifts and quarter turns, contrast 1.05, graded to the old canvas mean, under the old painter's 40 cloud ellipses, 30 white rust streaks, 3.5% darker slip joints at u = 0 and 1 and 5% darker corners; the rusted variant adds 260 rust chips along the joints and corners and 14 stains running from the joints), Metal039 (the cable tray's expanded-metal strands plant_mesh, 1024 x 256: cut to y 0.30-0.55, slow light divided out, graded to the old strands' opaque mean saturation 0.35; the photograph is the strands' colour only: photo::plant_mesh_tex draws the old 50 x 25 mm diamond lattice (dx = w*0.05/3.05, dz = h*0.025/0.6, 1.4 px strands) and the old 200 dust and rust specks from the same SplitMix64(0x3E5A, 0xD1A3) stream, then composites: alpha is the lattice's, colour the photograph under the specks) and Metal031 (the Electrical Station's grey enamel boxes station_enamel and station_enamel_worn, 256 x 256: smooth grey steel with faint scratches, slow light divided out at 90 px, contrast 0.8, graded to the old grey-green saturation 0.22, under 60 mottle ellipses, a 0.22 dust ramp over the top 35% toward (120, 114, 100) and 6 px darker edge bands; the worn variant adds 140 edge and corner chips and 7 rust runs down from the top); assets/src/textures/build.py _tiled_photo, _rect_mask, _galv_base, plant_galv, plant_galv_rust, plant_mesh, _enamel_base, station_enamel, station_enamel_worn (the older _barricade_photo helper renamed _cut_photo); docs/research/room-material-remake.md; means matched to the old canvases at build time within 0.05 sRGB level (duct (120.68, 122.36, 118.75), rusted duct (120.56, 122.03, 118.32), tray strands (123.25, 125.19, 121.16), enamel (98.67, 101.91, 96.85), worn enamel (98.69, 101.33, 95.98)); sizes and clamps kept as they were (1024 x 256, 1024 x 256, 256 x 256, clamp); clamped 4:4:4 JPEG q90. Decoded once lazily (photo::plant_galv_tex, plant_mesh_tex, station_enamel_tex); the three canvas painters removed from world/plant_runs.rs and world/station_runs.rs, their draws on canvas_tex's own painter_seed stream so no level or native draw shifted, and no fixture names the run textures (core_props fixtures unchanged). Golden shots: six frames re-accepted with the reason in crates/backrooms/tests/golden/ACCEPTED.md (4242_L13_service_tunnels mean 0.0006 p99 0.116 max 6 98 px x 13-319 y 75-164; 4242_L7_living_quarters 0.0006 0.116 8 285 px x 0-225 y 73-121; 4242_L7_service_tunnels 0.0007 0.140 7 142 px x 325-464 y 33-91; 4242_L7_storage_hall 0.0017 0.146 12 1055 px x 158-479 y 0-110; 7_L6_spawn 0.0035 0.137 10 2355 px x 191-479 y 14-96; 7_L6_storage_hall 0.0004 0.078 6 51 px x 94-410 y 0-3; every diff on the ducts, trays and enamel boxes; 77 shots pass, look anchors hold, set median within bands: colourfulness -0.02, luminance -0.0036, contrast -0.0005, shadow +0.0031); test:game/textures (sizes, clamp, sRGB, anisotropy 4, the mesh's cut-out alpha, contact sheet). The visual playtest of seed 4242 level 7 (76 station wall runs and 2 hall runs) and seed 7 level 6 (2 hall runs) recorded in docs/research/playtests/visual/2026-12-27-facility-runs.md (no flagged finding names a plant run or a station box; seed 4242 level 7's findings byte-identical to the stage-7 tour: 70 gaps / 15 flicker / 13 clip / 2 body / 1 door / 16 plain / 57 coplanar, one sub-threshold view 5 to 4 px; seed 7 level 6 67 background / 43 gaps / 5 flicker / 11 clip / 5 body / 0 doors / 26 plain / 66 coplanar); cargo xtask bench all steps within budget and no slowdown in the history (7 L5 build 474.96 ms of 600, first frame 42.75 ms of 100, worst gpu p99 4.89 ms of 6 at 7 L3; creature pack 2.82 / 3.84; replays 22.59 us; the way in 6.46 / 8.04; perf CSVs 2026-12-27); cargo xtask range --look holds (energy distance 0.0121, p = 1.000); no person has played it yet; blind A/B pairs pending.",
+      "passes": {
+        "shots:7_L6_spawn": true,
+        "shots:4242_L7_storage_hall": true,
+        "shots:4242_L7_service_tunnels": true,
+        "test:game/textures": true,
+        "test:backrooms/structure": true
+      }
     }
   ]
 }

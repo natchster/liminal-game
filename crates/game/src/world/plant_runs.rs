@@ -15,7 +15,6 @@
 
 use crate::base::rng::SplitMix64;
 use crate::level::archgen::ray_axis;
-use crate::placers::kit::canvas_tex_opt;
 use crate::prelude::*;
 use crate::visuals::lighting::RF_MOSS;
 use crate::visuals::prop_look::{PropBox, settle_material};
@@ -70,141 +69,19 @@ thread_local! {
     static MESH: [std::cell::OnceCell<Tex>; 2] = const { [std::cell::OnceCell::new(), std::cell::OnceCell::new()] };
 }
 
-/// A duct's galvanised face, u along a section (its slip joints at 0 and
-/// 1), v across a face: the zinc's spangle gone dull and mottled, darker
-/// where hands and years have been (its joints and its corners' locks),
-/// white rust in streaks, rust where the coat failed first: at the joints'
-/// laps and the corners (`docs/research/facility.md` 7.4); `rust`: none in
-/// a hall left empty (an empty room has none of F11's decay: the
-/// developer's answer, *The facility's runs*)
+/// A duct's galvanised face, a photograph under the old canvas's marks
+/// (`photo::plant_galv_tex`); `rust`: none in a hall left empty (an empty
+/// room has none of F11's decay: the developer's answer, *The facility's
+/// runs*)
 fn galv_tex(rust: bool) -> Tex {
-    GALV.with(|c| {
-        c[rust as usize]
-            .get_or_init(|| {
-                canvas_tex_opt(1024, 256, false, move |ctx, w, h| {
-                    let mut sm = SplitMix64::new(0x6A1F, 0xD0C7);
-                    ctx.set_fill_style("#8a8c88");
-                    ctx.fill_rect(0, 0, w, h);
-                    // spangle: the zinc's crystals, a patchwork a shade apart
-                    for _ in 0..900 {
-                        let (x, y, r) = (sm.next() * w, sm.next() * h, 4.0 + sm.next() * 14.0);
-                        ctx.set_fill_style(if sm.next() < 0.5 { "rgba(160,162,158,0.10)" } else { "rgba(70,72,70,0.10)" });
-                        ctx.begin_path();
-                        ctx.move_to(x - r, y);
-                        ctx.line_to(x, y - r * 0.7);
-                        ctx.line_to(x + r, y);
-                        ctx.line_to(x, y + r * 0.7);
-                        ctx.close_path();
-                        ctx.fill();
-                    }
-                    // dulled in broad clouds
-                    for _ in 0..40 {
-                        let (x, y, r) = (sm.next() * w, sm.next() * h, 30.0 + sm.next() * 120.0);
-                        let gr = ctx.create_radial_gradient(x, y, 0, x, y, r);
-                        gr.add_color_stop(0.0, if sm.next() < 0.5 { "rgba(58,60,58,0.16)" } else { "rgba(170,170,164,0.08)" });
-                        gr.add_color_stop(1.0, "rgba(0,0,0,0)");
-                        ctx.set_fill_style(&gr);
-                        ctx.fill_rect(x - r, y - r, r * 2.0, r * 2.0);
-                    }
-                    // white rust in runs across the face
-                    for _ in 0..30 {
-                        let (x, y) = (sm.next() * w, sm.next() * h);
-                        ctx.set_fill_style("rgba(196,196,188,0.18)");
-                        ctx.fill_rect(x, y, 1.5 + sm.next() * 3.0, 10.0 + sm.next() * 50.0);
-                    }
-                    // the joints and the corners darker, rust come through at
-                    // their laps
-                    for (x0, x1) in [(0.0, 0.035), (0.965, 1.0)] {
-                        let gr = ctx.create_linear_gradient(w * x0, 0, w * x1, 0);
-                        let (a, b) = if x0 == 0.0 {
-                            ("rgba(40,40,36,0.55)", "rgba(40,40,36,0)")
-                        } else {
-                            ("rgba(40,40,36,0)", "rgba(40,40,36,0.55)")
-                        };
-                        gr.add_color_stop(0.0, a);
-                        gr.add_color_stop(1.0, b);
-                        ctx.set_fill_style(&gr);
-                        ctx.fill_rect(w * x0, 0, w * (x1 - x0), h);
-                    }
-                    for (y0, y1) in [(0.0, 0.05), (0.95, 1.0)] {
-                        ctx.set_fill_style("rgba(44,44,40,0.25)");
-                        ctx.fill_rect(0, h * y0, w, h * (y1 - y0));
-                    }
-                    for _ in 0..if rust { 260 } else { 0 } {
-                        let x = if sm.next() < 0.5 { sm.next() * w * 0.04 } else { w - sm.next() * w * 0.04 };
-                        let y = if sm.next() < 0.6 {
-                            sm.next() * h
-                        } else if sm.next() < 0.5 {
-                            sm.next() * h * 0.06
-                        } else {
-                            h - sm.next() * h * 0.06
-                        };
-                        ctx.set_fill_style(match (sm.next() * 4.0) as i32 {
-                            0 => "rgba(98,62,38,0.9)",
-                            1 => "rgba(74,48,32,0.9)",
-                            _ => "rgba(84,56,36,0.7)",
-                        });
-                        let d = 1.0 + sm.next() * 3.0;
-                        ctx.fill_rect(x, y, d, d * (0.6 + sm.next()));
-                    }
-                    // stains run from the joints across the faces
-                    for _ in 0..if rust { 14 } else { 0 } {
-                        let x = if sm.next() < 0.5 { w * 0.03 } else { w * 0.97 };
-                        let y = sm.next() * h;
-                        let len = w * (0.02 + sm.next() * 0.08);
-                        let dir = if x < w * 0.5 { 1.0 } else { -1.0 };
-                        let gr = ctx.create_linear_gradient(x, y, x + dir * len, y);
-                        gr.add_color_stop(0.0, "rgba(84,56,36,0.45)");
-                        gr.add_color_stop(1.0, "rgba(84,56,36,0)");
-                        ctx.set_fill_style(&gr);
-                        ctx.fill_rect(x.min(x + dir * len), y, len, 1.0 + sm.next() * 2.0);
-                    }
-                })
-            })
-            .clone()
-    })
+    GALV.with(|c| c[rust as usize].get_or_init(|| crate::visuals::photo::plant_galv_tex(rust)).clone())
 }
 
-/// A tray's floor of expanded metal: its diamonds (cut out) about 50 by 25
-/// mm, the strands between them galvanised and dulled, u along the 10 ft
-/// section and v across its 24 in
+/// A tray's floor of expanded metal, a photograph under the old canvas's
+/// lattice of diamonds about 50 by 25 mm and its dust and rust
+/// (`photo::plant_mesh_tex`); `rust`: none in a hall left empty
 fn mesh_tex(rust: bool) -> Tex {
-    MESH.with(|c| {
-        c[rust as usize]
-            .get_or_init(|| {
-                canvas_tex_opt(1024, 256, false, move |ctx, w, h| {
-                    let mut sm = SplitMix64::new(0x3E5A, 0xD1A3);
-                    ctx.clear_rect(0, 0, w, h);
-                    // (3.05 m along, 0.6 m across: a diamond 50 x 25 mm)
-                    let (dx, dz) = (w * 0.05 / 3.05, h * 0.025 / 0.6);
-                    let strand = 1.4;
-                    ctx.set_stroke_style("rgba(124,126,122,1)");
-                    ctx.set_line_width(strand);
-                    let rows = (h / dz).ceil() as i32 + 1;
-                    let cols = (w / dx).ceil() as i32 + 1;
-                    for j in -1..rows {
-                        for i in -1..cols {
-                            let cx = i as f64 * dx + if j % 2 == 0 { 0.0 } else { dx / 2.0 };
-                            let cy = j as f64 * dz / 2.0;
-                            ctx.begin_path();
-                            ctx.move_to(cx - dx / 2.0, cy);
-                            ctx.line_to(cx, cy - dz / 2.0);
-                            ctx.line_to(cx + dx / 2.0, cy);
-                            ctx.line_to(cx, cy + dz / 2.0);
-                            ctx.close_path();
-                            ctx.stroke();
-                        }
-                    }
-                    // dust and rust on the strands, here and there
-                    for _ in 0..200 {
-                        let (x, y) = (sm.next() * w, sm.next() * h);
-                        ctx.set_fill_style(if !rust || sm.next() < 0.7 { "rgba(96,94,88,1)" } else { "rgba(88,58,38,1)" });
-                        ctx.fill_rect(x, y, 1.0 + sm.next() * 2.0, 1.0);
-                    }
-                })
-            })
-            .clone()
-    })
+    MESH.with(|c| c[rust as usize].get_or_init(|| crate::visuals::photo::plant_mesh_tex(rust)).clone())
 }
 
 /// The turn of a frame's axes (right-handed: x × y = z; a left-handed one
