@@ -209,7 +209,11 @@ is longer), with the web thrown on the bottom and the columns mirrored in the
 surface. The look asked for two changes in the set's light: a wide,
 shadowless sky light through each skylight (the basin was dark under the
 narrow suns, and the water showed only its own colour) and the hemisphere
-ambient at 0.26. The vision pass on the water alone: 3 before, 6 after. The photograph test
+ambient at 0.26. The vision pass on the water alone: 3 before, then 4 to 6 from round to
+round on the same stills (the judge is not one voice: it asks a still to
+move). What the last rounds added: the web denser (four lattices, the finer
+fainter), a meniscus line where the water climbs the walls, flotsam from the
+seed, leak stains round the skylights, the glint's roughness 0.28. The photograph test
 of the whole set (`plan/STYLE.md` R18): 6 of 10 on the contact sheet — "the
 macro shot is the strongest frame: grout wear, chips, tonal variation all
 convince" — with what it still names written there: a planar mirror and

@@ -429,7 +429,8 @@ pub fn caustics(phase: usize, seed: u64) -> Arc<Texture> {
     for y in 0..WN {
         for x in 0..WN {
             let mut web = 0.0f64;
-            for (cell, weight, speed) in [(60.0, 1.0, 1.0), (34.0, 0.6, 1.5), (20.0, 0.3, 2.2)] {
+            // four lattices, the finer fainter: a web that covers the bottom as a net of light does
+            for (cell, weight, speed) in [(48.0, 1.0, 1.0), (28.0, 0.7, 1.5), (17.0, 0.5, 2.2), (11.0, 0.3, 3.0)] {
                 let (gx, gy) = ((x as f64 + drift * speed) / cell, (y as f64 - drift * 0.6 * speed) / cell);
                 // the lattice warped by a slow swell, so the cells are not one size everywhere
                 let (gx, gy) = (
@@ -453,7 +454,7 @@ pub fn caustics(phase: usize, seed: u64) -> Arc<Texture> {
                         }
                     }
                 }
-                let width = 0.3 + 0.15 * hash((x0 / 3.0) as u64, (y0 / 3.0) as u64, seed ^ 0x77);
+                let width = 0.38 + 0.14 * hash((x0 / 3.0) as u64, (y0 / 3.0) as u64, seed ^ 0x77);
                 web += (1.0 - ((f2 - f1) / width).clamp(0.0, 1.0)).dpowi(6) * weight;
             }
             let i = (y * WN + x) * 4;
