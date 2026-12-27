@@ -81,7 +81,9 @@ pub fn macro_variation(seed: u64) -> Arc<Texture> {
     let mut data = Vec::with_capacity(N * N * 4);
     for y in 0..N {
         for x in 0..N {
-            let v = 0.5 + 0.16 * vnoise_tile(x as f64, y as f64, 128.0, 4, seed ^ 0xda1) + 0.09 * vnoise_tile(x as f64, y as f64, 32.0, 16, seed ^ 0xda2);
+            let v = 0.5
+                + 0.16 * vnoise_tile(x as f64, y as f64, 128.0, 4, seed ^ 0xda1)
+                + 0.09 * vnoise_tile(x as f64, y as f64, 32.0, 16, seed ^ 0xda2);
             let g = (v.clamp(0.0, 1.0) * 255.0) as u8;
             data.extend_from_slice(&[g, g, g, 255]);
         }
@@ -103,6 +105,10 @@ pub struct TileSpec {
     pub blotches: f32,
     /// the share of tiles chipped at a corner, the bisque showing (0 .. 1)
     pub chips: f32,
+    /// the share of tiles cracked across (0 .. 1)
+    pub cracks: f32,
+    /// the share of tiles fallen out, the bed of grout showing (0 .. 1)
+    pub missing: f32,
     /// how far each tile is tilted from its neighbours (0.3 is a millimetre
     /// across a tile: what makes a tiled wall wavy in reflection)
     pub lippage: f64,
@@ -158,6 +164,18 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
             let blotch = (r.f() < spec.blotches as f64)
                 .then(|| (r.range(0.2, 0.8), r.range(0.2, 0.8), r.range(0.25, 0.55), r.range(0.8, 0.9) as f32));
             let chip = (r.f() < spec.chips as f64).then(|| (r.pick(4), r.range(0.07, 0.16)));
+            let crack = (r.f() < spec.cracks as f64).then(|| {
+                // a line from a point on one edge to a point on another
+                let (e0, e1) = (r.pick(4), (r.pick(3) + 1) % 4);
+                let on = |e: usize, t: f64| match e {
+                    0 => (t, 0.0),
+                    1 => (1.0, t),
+                    2 => (t, 1.0),
+                    _ => (0.0, t),
+                };
+                (on(e0, r.f()), on(e1, r.f()))
+            });
+            let gone = r.f() < spec.missing as f64;
             let (cx, cy, cr) = (TILE as f32 * 0.5, TILE as f32 * 0.5, 0.7 * TILE as f32);
             for y in 0..TILE {
                 for x in 0..TILE {
@@ -167,7 +185,11 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     // the face: tilted from its neighbours, a slight dome toward its centre
                     let dome = 0.04 * (1.0 - (((fx - cx) / cr).powi(2) + ((fy - cy) / cr).powi(2)).clamp(0.0, 1.0));
                     let tilt = tilt_x * (fx / TILE as f32 - 0.5) * 2.0 + tilt_y * (fy / TILE as f32 - 0.5) * 2.0;
-                    height[py * N + px] = (1.0 - g) * (1.0 + tilt + dome) + g * 0.05 + hash(px as u64, py as u64, seed ^ 7) as f32 * 0.01;
+                    height[py * N + px] = if gone {
+                        0.3 + 0.1 * g
+                    } else {
+                        (1.0 - g) * (1.0 + tilt + dome) + g * 0.05 + hash(px as u64, py as u64, seed ^ 7) as f32 * 0.01
+                    };
                     let fine = hash(px as u64, py as u64, seed) - 0.5;
                     let peel = vnoise(px as f64, py as f64, 24.0, seed ^ 11) * 0.012;
                     // a damp patch that spans tiles, drying out toward its edge
@@ -202,7 +224,22 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                         }
                     }
                     // a chip at a corner: the matte bisque under the glaze, a dark edge
-                    let mut chipped = 0.0f32;
+                    let (mut chipped, mut cracked) = (0.0f32, 0.0f32);
+                    if let Some((a, b)) = crack {
+                        // the pixel's distance to the crack's segment, in tile units
+                        let (px, py) = (x as f64 + 0.5, y as f64 + 0.5);
+                        let (ax, ay) = (a.0 * TILE as f64, a.1 * TILE as f64);
+                        let (bx, by) = (b.0 * TILE as f64, b.1 * TILE as f64);
+                        let (dx, dy) = (bx - ax, by - ay);
+                        let t = (((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy).max(1.0)).clamp(0.0, 1.0);
+                        let d = ((px - ax - dx * t).dhypot(py - ay - dy * t) / (1.0 + 0.5 * vnoise(px, py, 4.0, seed ^ 8))).abs();
+                        if d < 1.3 {
+                            cracked = cracked.max((1.3 - d) as f32 / 1.3);
+                        }
+                    }
+                    if gone {
+                        chipped = 1.0;
+                    }
                     if let Some((corner, size)) = chip {
                         let (kx, ky) = match corner {
                             0 => (fx, fy),
@@ -226,8 +263,12 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                         [spec.grout[0] as f32, spec.grout[1] as f32, spec.grout[2] as f32].map(|c| c * (0.97 + fine as f32 * 0.06) * dirt);
                     let i = (py * N + px) * 4;
                     for k in 0..3 {
-                        let glaze = grout[k] + (col[k] - grout[k]) * (1.0 - g);
-                        let bisque = [138.0f32, 124.0, 108.0][k] * (0.8 + 0.3 * hash(px as u64, py as u64, seed ^ 23) as f32);
+                        let glaze = grout[k] + (col[k] * (1.0 - 0.6 * cracked) - grout[k]) * (1.0 - g);
+                        let bisque = if gone {
+                            grout[k] * 0.72
+                        } else {
+                            [138.0f32, 124.0, 108.0][k] * (0.8 + 0.3 * hash(px as u64, py as u64, seed ^ 23) as f32)
+                        };
                         base[i + k] = (glaze + (bisque - glaze) * chipped).clamp(0.0, 255.0) as u8;
                     }
                     base[i + 3] = 255;

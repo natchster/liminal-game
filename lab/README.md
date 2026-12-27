@@ -208,7 +208,12 @@ is longer), with the web thrown on the bottom and the columns mirrored in the
 surface. The look asked for two changes in the set's light: a wide,
 shadowless sky light through each skylight (the basin was dark under the
 narrow suns, and the water showed only its own colour) and the hemisphere
-ambient at 0.26. The vision pass on the water alone: 3 before, 6 after.
+ambient at 0.26. The vision pass on the water alone: 3 before, 6 after. The photograph test
+of the whole set (`plan/STYLE.md` R18): 6 of 10 on the contact sheet — "the
+macro shot is the strongest frame: grout wear, chips, tonal variation all
+convince" — with what it still names written there: a planar mirror and
+light-focused caustics (the engine's next), decals of decay (the set's
+next), and a lens, which the look refuses.
 
 **The photograph test.** The vision pass, asked to judge the stills as a
 photograph of a real abandoned bath on a scale of ten, gives the wide shot a
