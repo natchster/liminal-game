@@ -71,8 +71,8 @@ impl Lane {
 }
 
 /// A kind of car (the kinds of a city tunnel's night: a full-size sedan, an
-/// SUV, an orange taxi)
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// SUV, a taxi)
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
     Sedan,
     Suv,
@@ -89,12 +89,82 @@ impl Kind {
             _ => Kind::Taxi,
         }
     }
+
+    /// The paints a kind wears, each with its share of its kind's cars: the
+    /// real model's own colours at its launch, as Korean roads carry them
+    /// (white, black and the greys most of the road, the blues and the
+    /// signature colours the few). The sedan is the K5 DL3's six (Snow
+    /// White Pearl, Aurora Black Pearl, Interstellar Grey, Steel Grey,
+    /// Gravity Blue, Yacht Blue), the SUV the Sportage R's eight (Clear
+    /// White, Cherry Black, Bright Silver, Mineral Silver, Vintage Blue,
+    /// Sand Track, Signal Red, Techno Orange), the taxi Seoul's own (the
+    /// corporate taxis' orange, white and silver since 2021, and the
+    /// private taxis' black and grey; `docs/research/jahamun-cars.md`).
+    /// The hexes are the swatches' by eye, a night's paint the lamps catch
+    pub fn paints(self) -> &'static [(u32, u32)] {
+        match self {
+            Kind::Sedan => &[(0xe4e5e2, 35), (0x121316, 25), (0x3b3f44, 15), (0x6b7075, 15), (0x243b63, 5), (0x3f5a74, 5)],
+            Kind::Suv => &[
+                (0xe9e9e6, 30),
+                (0x131315, 25),
+                (0xb8bbbd, 15),
+                (0x8b9092, 10),
+                (0x3d5368, 7),
+                (0xbfae90, 5),
+                (0xa01c20, 4),
+                (0xd0641c, 4),
+            ],
+            Kind::Taxi => &[(0xd9902f, 45), (0xe4e5e2, 20), (0xb8bbbd, 15), (0x121316, 10), (0x3b3f44, 10)],
+        }
+    }
+}
+
+/// SplitMix64's finaliser over a word, twice (the game's own `base::rng`
+/// has it; this crate cannot reach that): the seed, the lane and the count
+/// packed each into its own bits of a word, and a word comes back with no
+/// bit of them legible in it - the fields overlapped (a seed and a count
+/// XORed together) still showed in the paints' shares
+fn mix(mut z: u64) -> u64 {
+    for _ in 0..2 {
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+    }
+    z
+}
+
+/// The salt of the cars' paints: a roll of their own, so no other seed's
+/// use shares it
+const PAINT_SALT: u64 = 0x6a61_6861_6d75_6e02;
+
+/// The paint of a lane's car `k` in a run of `seed`: a function of the
+/// run's seed, the lane and the count (no draw of any stream, as the
+/// traffic's times are), taken over the kind's paints by their shares - so
+/// two runs meet two roads, and the same run the same cars. (The seed in
+/// the high word, the lane at bit 31, the count below it, which a count
+/// never reaches.)
+pub fn paint_of(kind: Kind, seed: u32, lane: Lane, k: u32) -> u32 {
+    let paints = kind.paints();
+    let total: u32 = paints.iter().map(|p| p.1).sum();
+    let roll = (mix((((seed as u64) << 32) | ((lane as u64) << 31) | (k as u64)) ^ PAINT_SALT) >> 32) as u32 % total;
+    let mut up_to = 0;
+    for (hex, share) in paints {
+        up_to += share;
+        if roll < up_to {
+            return *hex;
+        }
+    }
+    paints[0].0
 }
 
 /// One car on the road: its meshes, its lane, its own speed, where and when
 /// it took the road
 pub struct Car {
     pub kind: Kind,
+    /// its number in the lane's night
+    pub k: u32,
+    /// its paint (`paint_of`: the run's seed, its lane and its count)
+    pub paint: u32,
     pub lane: Lane,
     pub root: Obj,
     /// its lamp's light and the ceiling fill over it (on only when the car
@@ -161,21 +231,19 @@ impl Car {
 }
 
 impl Car {
-    /// A car of `kind` built: the lofted body, the glasshouse, the wheels
-    /// with their rims, the mirrors, the lamps and their light
-    fn build(kind: Kind) -> (Obj, Obj, Obj) {
-        // the kind's own numbers: its length, its roof's height, its
-        // half-width, and its night paint (the colour a whisper the lamps
-        // catch: a grey-blue sedan, a near-black SUV - half the cars on any
-        // Korean road - and the city's orange taxi). The lengths and widths
-        // are the models' own, so the lamp boxes sit at the real ends
-        let (len, roof, w, paint_hex) = match kind {
-            // (the K5's model: 4.84 m, 1.86 across, its roof at 1.44)
-            Kind::Sedan => (4.84, 1.44, 0.93, 0xb4bac2),
-            // (the Sportage's model: 4.32 m, 1.74 across, its roof at 1.74)
-            Kind::Suv => (4.32, 1.74, 0.87, 0x767c84),
-            // (the taxi: the sedan's body in the city's orange)
-            Kind::Taxi => (4.84, 1.44, 0.93, 0xd9902f),
+    /// A car of `kind` built in its `paint`: the body, the glasshouse, the
+    /// wheels with their rims, the lamps and their light
+    fn build(kind: Kind, paint_hex: u32) -> (Obj, Obj, Obj) {
+        // the kind's own numbers: its length and its half-width (the
+        // models' own, so the lamp boxes sit at the real ends); its paint is
+        // the run's own draw (`paint_of`)
+        let (len, w) = match kind {
+            // (the K5's model: 4.84 m, 1.86 across)
+            Kind::Sedan => (4.84, 0.93),
+            // (the Sportage's model: 4.32 m, 1.74 across)
+            Kind::Suv => (4.32, 0.87),
+            // (the taxi: the sedan's body)
+            Kind::Taxi => (4.84, 0.93),
         };
         let g = group();
         let nose = -len / 2.0;
@@ -189,6 +257,16 @@ impl Car {
             Kind::Suv => "suv",
             Kind::Taxi => "taxi",
         }));
+        // the model's own roof: its highest vertex. (The kind's number was
+        // the real car's, 1.44 and 1.74; the open models sit lower, and the
+        // taxi's sign and the SUV's rails floated a hand above the roof.)
+        let mut roof = 0.0f64;
+        for p in &parts_car {
+            let pos = p.geo.0.borrow().position.clone();
+            for v in pos.as_chunks::<3>().0 {
+                roof = roof.max(v[1] as f64);
+            }
+        }
         {
             let parts: Vec<(String, Geo)> = parts_car.iter().map(|p| (p.name.clone(), p.geo.clone())).collect();
             // (the paint a flat night tint: the models' own scan UVs vary in
@@ -419,20 +497,23 @@ fn plate_mat() -> Mat {
 
 impl crate::Set {
     /// The road's traffic takes a car: lane `lane`, car number `k` of the
-    /// lane's night (its kind a function of the count), its own speed, on
-    /// the road at `z_enter` when the clock is `t_enter` - in at the lane's
-    /// entry end and gone at its exit, never past the road's drawn ends.
-    /// (The mode tells the set, from the traffic's own schedule: no draw of
-    /// any stream.)
+    /// lane's night (its kind a function of the count, its paint of the
+    /// run's seed, the lane and the count), its own speed, on the road at
+    /// `z_enter` when the clock is `t_enter` - in at the lane's entry end
+    /// and gone at its exit, never past the road's drawn ends. (The mode
+    /// tells the set, from the traffic's own schedule: no draw of any
+    /// stream.)
     pub fn car_take_road(&mut self, lane: Lane, k: u32, speed: f64, z_enter: f64, t_enter: f64, t_now: f64) {
-        let (root, light, fill) = Car::build(Kind::of(k));
+        let kind = Kind::of(k);
+        let paint = paint_of(kind, self.paint_seed, lane, k);
+        let (root, light, fill) = Car::build(kind, paint);
         root.position().set(lane.x(), 0.0, z_enter);
         // (the car's nose toward -z of its own frame: travelling +z it is
         // turned to face out of the tunnel, travelling -z in)
         root.rotation().y = if lane.dir() > 0.0 { PI } else { 0.0 };
         let z0 = z_enter + lane.dir() * speed * (t_now - t_enter);
         root.position().z = z0;
-        let car = Car { kind: Kind::of(k), lane, root, light, fill, speed, z_enter, t_enter, z_prev: z0, crossed: false };
+        let car = Car { kind, k, paint, lane, root, light, fill, speed, z_enter, t_enter, z_prev: z0, crossed: false };
 
         self.root.add(&car.root);
         self.cars.push(car);
@@ -466,5 +547,45 @@ impl crate::Set {
             }
         }
         passes
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    /// Every kind wears at least five paints, and over many runs' cars each
+    /// of them is dealt its share (white the most, the signature colours the
+    /// fewest); the paint is a function of (seed, lane, k) - the same car
+    /// the same paint, call it as you will - and two seeds deal two roads
+    #[test]
+    fn every_kind_wears_its_paints_and_the_seed_deals_them() {
+        for kind in [Kind::Sedan, Kind::Suv, Kind::Taxi] {
+            let paints = kind.paints();
+            assert!(paints.len() >= 5, "{kind:?}: {} paints", paints.len());
+            let total: u32 = paints.iter().map(|p| p.1).sum();
+            let mut dealt = BTreeMap::new();
+            let (seeds, counts) = (200u32, 100u32);
+            let n = seeds * 2 * counts;
+            for seed in 0..seeds {
+                for lane in [Lane::Near, Lane::Far] {
+                    for k in 1..=counts {
+                        let paint = paint_of(kind, seed, lane, k);
+                        assert_eq!(paint, paint_of(kind, seed, lane, k), "{kind:?}: not a function of its inputs");
+                        *dealt.entry(paint).or_insert(0u32) += 1;
+                    }
+                }
+            }
+            assert_eq!(dealt.len(), paints.len(), "{kind:?}: a paint never dealt");
+            for (hex, share) in paints {
+                let got = dealt[hex] as f64 / n as f64;
+                let want = *share as f64 / total as f64;
+                assert!((got - want).abs() < 0.015, "{kind:?} {hex:#x}: {got:.3} of the cars against a share of {want:.3}");
+            }
+        }
+        let road = |seed| (1..=30).map(|k| paint_of(Kind::of(k), seed, Lane::Near, k)).collect::<Vec<_>>();
+        assert_ne!(road(4242), road(7), "two seeds, one road");
+        assert_eq!(road(4242), road(4242), "a run's road is its own");
     }
 }

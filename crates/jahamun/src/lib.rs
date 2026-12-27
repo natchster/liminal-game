@@ -117,6 +117,10 @@ pub struct Set {
     /// the cars on the road behind the glass (W9): in view from `PASS`
     /// before their pass to `PASS` after
     pub cars: Vec<cars::Car>,
+    /// the run's seed the cars' paints are a function of (`cars::paint_of`):
+    /// 0 until the game takes the set with its own (the set binary's
+    /// `--seed`), and every car of it one paint
+    pub paint_seed: u32,
     doors: Vec<DoorSlot>,
     door_changed: bool,
     /// her note's sheets (by each changed door)
@@ -479,6 +483,7 @@ impl Set {
 
         Ok(Set {
             cars: vec![],
+            paint_seed: 0,
             root,
             walk: walk::Walk::new(d.walk.clone()),
             spawns: d.spawns.clone(),

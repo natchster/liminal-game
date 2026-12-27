@@ -44,7 +44,12 @@ is built and lit, is [`crates/jahamun/README.md`](../../crates/jahamun/README.md
    there. Your voice has already begun (*Your voice*, below).
 2. **You walk.** The walkway is as the place is: red paint worn to
    concrete, the white tiles, the glass and the road beyond it, a bar of
-   light every 2 m. Your lamp stays off: the tunnel is lit.
+   light every 2 m. Beyond the glass the road carries the city's own cars
+   — a Kia K5, a Sportage R, a taxi — in their makers' colours (white,
+   black and the greys most of them, as Seoul's roads are; the taxis in
+   the city's orange, white and silver), which car wears which the run's
+   seed decides, so two runs meet two roads. Your lamp stays off: the
+   tunnel is lit.
 3. **It does not end.** Past the first stretch the walkway is twenty
    modules (120 m) laid over and over: the same escape plate with the same
    number, the same dead bar, the same jet fans over the road. Once you are

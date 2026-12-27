@@ -162,7 +162,10 @@ pub fn change_after(run_seed: u32) -> f64 {
 }
 
 impl Tunnel {
-    fn new(set: Set, run_seed: u32) -> Tunnel {
+    fn new(mut set: Set, run_seed: u32) -> Tunnel {
+        // the cars' paints dealt by the run's seed (the set's own 0 until
+        // the run takes it)
+        set.paint_seed = run_seed;
         Tunnel {
             set,
             feet: START,

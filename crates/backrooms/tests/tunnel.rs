@@ -314,7 +314,8 @@ fn your_voice_tells_it_in_order_says_nothing_twice_and_ends_at_the_door() {
 /// another in its lane — and a car heard is a car seen (whenever a pass
 /// sounds, a car crosses the eye); both lanes carry their own, and the road
 /// is quiet before the voice notices it stopped (the `quiet` line comes 30 s
-/// after the last pass's `CARS_STOP`).
+/// after the last pass's `CARS_STOP`). Since W26 each car wears the paint
+/// the run's seed dealt it, and the road is a varied one.
 #[test]
 fn the_road_carries_its_traffic_end_to_end_and_it_goes_quiet_first() {
     let mut g = through_the_tunnel(4242);
@@ -322,6 +323,8 @@ fn the_road_carries_its_traffic_end_to_end_and_it_goes_quiet_first() {
     let mut lanes_seen = [false; 2];
     let mut last_pass = 0.0;
     let mut quiet_at = 0.0;
+    // the paints each kind wore over the run (W26: dealt by the run's seed)
+    let mut paints = std::collections::BTreeMap::<jahamun::cars::Kind, std::collections::BTreeSet<u32>>::new();
     for _ in 0..(140.0 / DT) as usize {
         let before = tunnel(&g).sound.passed();
         step(&mut g);
@@ -341,8 +344,9 @@ fn the_road_carries_its_traffic_end_to_end_and_it_goes_quiet_first() {
                 lanes_seen[if c.lane == jahamun::cars::Lane::Near { 0 } else { 1 }] = true;
             }
         }
-        // every car on the road: within the road's drawn ends, and clear of
-        // the one ahead in its lane by more than a car's length
+        // every car on the road: within the road's drawn ends, clear of the
+        // one ahead in its lane by more than a car's length, and in the
+        // paint the run's seed dealt it
         for (i, c) in t.set.cars.iter().enumerate() {
             let z = c.z_at(t.voice.clock);
             assert!(z > jahamun::cars::ROAD_Z0 - 0.5 && z < jahamun::cars::ROAD_Z1 + 0.5, "a car off the drawn road at z {z:.0}");
@@ -351,6 +355,8 @@ fn the_road_carries_its_traffic_end_to_end_and_it_goes_quiet_first() {
                     assert!((z - d.z_at(t.voice.clock)).abs() > 4.5, "two cars of one lane touching at {:.0} s", t.voice.clock);
                 }
             }
+            assert_eq!(c.paint, jahamun::cars::paint_of(c.kind, 4242, c.lane, c.k), "a car not in the paint the run's seed dealt it");
+            paints.entry(c.kind).or_default().insert(c.paint);
         }
         if quiet_at == 0.0 && t.voice.said.iter().any(|i| &**i == "quiet") {
             quiet_at = t.voice.clock;
@@ -365,6 +371,11 @@ fn the_road_carries_its_traffic_end_to_end_and_it_goes_quiet_first() {
         game::modes::tunnel_voice::CARS_STOP
     );
     assert!(last_pass <= game::modes::tunnel_voice::CARS_STOP + DT, "a car passed after the road went quiet");
+    // the run's road a varied one: each kind wore at least three of its paints
+    for kind in [jahamun::cars::Kind::Sedan, jahamun::cars::Kind::Suv, jahamun::cars::Kind::Taxi] {
+        let worn = paints.get(&kind).map_or(0, std::collections::BTreeSet::len);
+        assert!(worn >= 3, "{kind:?} wore {worn} paints over the run");
+    }
 }
 
 /// Her note read where it hangs (W11): E leans in - the camera easing from

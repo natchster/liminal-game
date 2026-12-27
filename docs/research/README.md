@@ -182,3 +182,12 @@ One more was gathered on 2026-12-26 for the wear of the rooms' surfaces
 | Note | What it covers |
 |---|---|
 | [`wear.md`](wear.md) | How real rooms age: rising damp and its tide mark with the salt bloom under it, the ring a drying leak leaves (the coffee ring), paint and plaster flaked by moisture and salt, carpet traffic lanes (soil and crushed pile, pile reversal), where dirt collects (recesses, the foot of a wall, under a leak) and where it is rubbed away; what the game's four grime levels had and lacked read on the 40 textures; what each level should show; what could not be verified |
+
+One more was gathered on 2026-12-27 for the cars on the road
+([`../design/WAY_IN.md`](../design/WAY_IN.md); W26 in
+[`../plan/WAY_IN.md`](../plan/WAY_IN.md)), summed up in
+[`SOURCES.md`](SOURCES.md) section 25:
+
+| Note | What it covers |
+|---|---|
+| [`jahamun-cars.md`](jahamun-cars.md) | The Kia K5 DL3's six launch colours and the Sportage R's nine (their names, which grey is which, the engine-bound blues, the paint codes), Seoul's taxi colours (the orange of 2010, the white and silver allowed since 2021, the black deluxe taxis), Korea's colour shares (Axalta 2024: white 33, grey 26, black 14, the chromatic 24), and the game's palettes, their shares and hexes |

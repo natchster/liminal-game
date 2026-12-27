@@ -768,3 +768,41 @@ rule; the note's section 5).
   scuffs where hands, shoulders and trolleys reach, quiet above.
 - Used for: the recesses dirtying first (seams, tie holes, grout, mortar),
   the scuff band, the dust along a skirting, the ceiling grid.
+
+## 25. The cars on the road: the models' own colours, and the city's taxis
+
+Gathered on 2026-12-27 for "give the cars at least five colours each,
+matching the real models', and vary them by the run's seed"
+([`../design/WAY_IN.md`](../design/WAY_IN.md), W26 in
+[`../plan/WAY_IN.md`](../plan/WAY_IN.md)); the note is kept whole in
+[`jahamun-cars.md`](jahamun-cars.md), every claim linked.
+
+**The K5 DL3's six** (하렌카's colour table from Kia's own, 2020-01; the
+note's section 1).
+- Says: Snow White Pearl, Steel Grey (a light grey near silver),
+  Interstellar Grey (a dark mouse-grey), Yacht Blue (the 1.6 turbo's own, a
+  bright sea blue), Gravity Blue (a navy with the blue taken out) and Aurora
+  Black Pearl; black the colour most chosen of the K-series sedans.
+- Used for: the sedan's six paints and their hexes.
+
+**The Sportage R's nine** (Newsis at the launch, 2010-03-23; a dealer's 2012
+list; Kia's price list with its paint codes; the note's section 2).
+- Says: six new colours over three carried — Techno Orange, Electronic
+  Yellow, Vintage Blue, Sand Track, Mineral Silver and Signal Red over Bright
+  Silver, Clear White and Cherry Black; five of them with codes (E6S, UD,
+  A3D, 9P, BAH).
+- Used for: the SUV's eight paints (Electronic Yellow left out) and their
+  hexes.
+
+**Seoul's taxis** (Seoul Metropolitan Government, 2021-01-05; a driver's blog
+on the deluxe taxis' black; the note's section 3).
+- Says: the orange (꽃담황토색) the city's taxi colour since 2010, mandatory
+  for the corporate taxis only; white, silver or the orange allowed them
+  since 2021-01-01.
+- Used for: the taxi's palette and its shares.
+
+**Korea's shares** (Axalta's 2024 report through Yonhap, 2025-06-22; the
+note's section 4).
+- Says: white 33%, grey 26% and black 14% the three most bought; silver 3%;
+  the chromatic colours 24% of the road, blue a tenth of it.
+- Used for: how often each paint is dealt (`jahamun::cars::paint_of`).

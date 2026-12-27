@@ -8,6 +8,7 @@
 //! cargo run --release -- --stats                        # what the set is made of
 //! cargo run --release -- --bench                        # each view's frame time, offscreen at 1920 x 1080
 //! cargo run --release -- --frames 300                   # the window, closed after 300 frames (its frame rate)
+//! cargo run --release -- --seed 7                       # the run's seed the cars' paints are dealt by (4242, the shots', unless)
 //! ```
 //!
 //! Keys: W A S D or the arrows walk, Shift runs, the mouse looks (click to
@@ -429,6 +430,9 @@ fn main() {
             std::process::exit(1);
         }
     };
+    // the cars' paints dealt by the run's seed, as the game deals them (the
+    // shots' seed unless given)
+    set.paint_seed = arg(&args, "--seed").and_then(|s| s.parse().ok()).unwrap_or(4242);
     let scene = new_scene();
     scene.add(&set.root);
     let camera = perspective_camera(62.0, 16.0 / 9.0, 0.08, 1200.0);
