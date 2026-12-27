@@ -153,7 +153,7 @@ pub struct Shot {
     pub fov: f64,
 }
 
-pub const SHOTS: [Shot; 16] = [
+pub const SHOTS: [Shot; 17] = [
     Shot {
         name: "pool_wide",
         note: "the hall from the door side, low: the water across the frame, the columns, three skylights and their shafts",
@@ -258,6 +258,13 @@ pub const SHOTS: [Shot; 16] = [
         eye: [-1.9, 0.42, 2.9],
         target: [-3.0, -0.2, 1.8],
         fov: 38.0,
+    },
+    Shot {
+        name: "pool_column_shaft",
+        note: "a water column's shaft from the basin's floor to the ceiling: one waterline, where the water is",
+        eye: [-4.6, 0.9, 1.6],
+        target: [-1.5, 1.1, 1.6],
+        fov: 75.0,
     },
     Shot {
         name: "pool_columns_recede",
@@ -422,7 +429,7 @@ fn column(
 fn exit(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64, tube_m: &Arc<Material>) -> (usize, usize) {
     let base = pose(x, 0.0, z, yaw_deg);
     let frame_m = kind_mat("exit_frame", [46, 58, 48], Kind::Enamel);
-    let leaf_m = kind_mat("exit_leaf", [116, 130, 108], Kind::Enamel);
+    let leaf_m = kind_mat("exit_leaf", [116, 130, 108], Kind::EnamelGloss);
     let kick_m = kind_mat("exit_kick", [168, 166, 158], Kind::Brushed);
     let lever_m = kind_mat("exit_lever", [198, 198, 192], Kind::Chrome);
     let closer_m = kind_mat("exit_closer", [72, 72, 68], Kind::Enamel);
@@ -577,17 +584,54 @@ fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: 
     c.add(rail.clone(), &steel, child(&translate((x0 + x1) * 0.5, -0.004, cz - 0.07), rot_z(90.0)));
     c.add(rail, &steel, child(&translate((x0 + x1) * 0.5, -0.004, cz + 0.07), rot_z(90.0)));
     // what the slot has caught: leaves and grit, from the seed
-    let litter = [
-        kind_mat("litter_a", [96, 78, 44], Kind::Rubber),
-        kind_mat("litter_b", [70, 64, 50], Kind::Rubber),
-        kind_mat("litter_c", [120, 104, 60], Kind::Rubber),
-    ];
     let mut lr = Rng::new(seed ^ 0xd2a1);
-    for _ in 0..14 {
+    // what the slot catches, each its own thing: a scrap of paper, a straw, a chip of
+    // plaster, a hair tie, a leaf — sizes and colours apart, some wedged at a bar
+    let (paper, straw, chip, tie) = (
+        kind_mat("litter_paper", [226, 222, 210], Kind::Plastic),
+        kind_mat("litter_straw", [220, 180, 60], Kind::Enamel),
+        kind_mat("litter_chip", [230, 228, 220], Kind::Enamel),
+        kind_mat("litter_tie", [60, 58, 52], Kind::Rubber),
+    );
+    let small_leaf = leaf_material("leaf_brown", "#78542c", "#503418");
+    let straw_mesh = cylinder_mesh(0.004, 1.0, 6, 1.0);
+    let sc = |x: f32, y: f32, z: f32| {
+        let mut m = Mat4::new();
+        m.make_scale(x as f64, y as f64, z as f64);
+        m
+    };
+    for k in 0..16 {
         let lx = lr.range(x0 + 0.2, x1 - 0.2);
         let lz = cz + lr.range(-0.08, 0.08);
-        let ls = lr.range(0.02, 0.05);
-        c.bx([ls as f32, 0.003, (ls * 0.6) as f32], &litter[lr.pick(3)], translate(lx + ls * 0.5, -0.0035, lz + ls * 0.3));
+        let yaw = lr.f() * 360.0;
+        match k % 5 {
+            0 => {
+                let (w, d) = (lr.range(0.05, 0.11), lr.range(0.03, 0.07));
+                c.bx([w as f32, 0.002, d as f32], &paper, child(&translate(lx, -0.028, lz), rot_y(yaw)));
+            }
+            1 => {
+                let l = lr.range(0.07, 0.14) as f32;
+                c.add(
+                    straw_mesh.clone(),
+                    &straw,
+                    child(&translate(lx, -0.03, lz), Mat4::mul(&rot_y(yaw), &Mat4::mul(&rot_x(90.0), &sc(1.0, l, 1.0)))),
+                );
+            }
+            2 => {
+                let _ = c.add(
+                    sphere_mesh(1.0, 8, 5),
+                    &chip,
+                    child(&translate(lx, -0.028, lz), sc(lr.range(0.02, 0.05) as f32, 0.006, lr.range(0.02, 0.04) as f32)),
+                );
+            }
+            3 => {
+                let _ = c.add(torus_mesh(0.025, 0.004, 6, 16), &tie, child(&translate(lx, -0.028, lz), rot_x(90.0)));
+            }
+            _ => {
+                let l = 0.06 + lr.f() * 0.04;
+                c.add(leaf_mesh(), &small_leaf, child(&translate(lx, -0.027, lz), Mat4::mul(&rot_y(yaw), &sc(l as f32, 1.0, l as f32))));
+            }
+        }
     }
     // wet tiles where feet come out of the water and the mop has been: whole tiles
     // darker and glossy, a few together, from the seed, near the ladder, the stair's
@@ -631,7 +675,7 @@ fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: 
     run_m.multiply(&rot_y(70.0));
     c.add(run, &rubber, child(&translate(hx0 + 0.1, 0.74, 2.25), run_m));
     c.add(cylinder_mesh(0.016, 0.1, 8, 1.0), &chrome, child(&translate(hx0 + 0.24, 0.05, 2.72), rot_x(80.0)));
-    rust_patch(c, wall_tile, "rust_bib", [hx0 + 0.006, 0.5, 1.85], [0.0, 0.0, 0.3], [0.0, -0.3, 0.0], 0.3, 0.3);
+    rust_patch(c, wall_tile, "rust_bib", [hx0 + 0.0015, 0.5, 1.85], [0.0, 0.0, 0.3], [0.0, -0.3, 0.0], 0.3, 0x81b5);
     // the clock on the back wall, stopped at twenty to five
     let clock = {
         use engine::canvas::Canvas;
@@ -813,14 +857,34 @@ fn second_hall(
 
 /// A floor drain in the deck: its rim, plate and bars, flush with the tile.
 fn drain(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
-    let steel = kind_mat("drain_steel", [124, 128, 126], Kind::Galvanized);
+    // brushed: the sun glints along each bar, where a galvanized sheet scatters
+    let steel = kind_mat("drain_steel", [124, 128, 126], Kind::Brushed);
     let dark = kind_mat("drain_dark", [72, 76, 74], Kind::Enamel);
     // the parts are modelled in a wall's plane (facing +Z): laid flat, they face up
     let base = pose_tilt(x, 0.004, z, yaw_deg, -90.0, 0.0);
     c.part("FloorDrainGrates__plate", &dark, base);
     c.part("FloorDrainGrates__rim", &steel, base);
+    // a rolled lip round it: a curve catches a glint from wherever the sun is, where a flat
+    // plate catches it from one place only
+    let lip = kind_mat("drain_lip", [186, 190, 194], Kind::Brushed);
+    c.add(torus_mesh(0.165, 0.009, 8, 40), &lip, translate(x, 0.012, z));
     for by in [-0.06, -0.03, 0.0, 0.03, 0.06] {
         c.part("FloorDrainGrates__bar", &steel, child(&base, translate(0.0, by, 0.004)));
+    }
+    // what a drain catches: grit and a hair or two lying in its slots, from the seed
+    let mut r = Rng::new((x * 1e3) as u64 ^ (z * 7e2) as u64 ^ 0x9a1);
+    let grit = [
+        kind_mat("grit_a", [96, 84, 60], Kind::Rubber),
+        kind_mat("grit_b", [60, 56, 50], Kind::Rubber),
+        kind_mat("grit_c", [150, 140, 120], Kind::Rubber),
+    ];
+    let speck = sphere_mesh(1.0, 8, 5);
+    for _ in 0..9 {
+        let (gx, gz, s) = (r.range(-0.11, 0.11), r.range(-0.11, 0.11), r.range(0.003, 0.007));
+        let mut m = Mat4::new();
+        m.make_scale(s * r.range(1.0, 2.5), s * 0.6, s);
+        // sunk into the slot: it lies in the cavity's shadow, not on the plate
+        c.add(speck.clone(), &grit[r.pick(3)], child(&translate(x + gx, 0.001, z + gz), m));
     }
 }
 
@@ -828,7 +892,10 @@ fn drain(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
 /// four rungs between them, chrome.
 fn ladder(c: &mut Ctx, x: f64, z: f64) {
     let chrome = kind_mat("ladder_steel", [190, 192, 196], Kind::Brushed);
+    let rusted = kind_mat("socket_rust", [120, 70, 40], Kind::RustedSteel);
     for dz in [-0.22, 0.22] {
+        // the escutcheon at the deck: the first place a pool's steel goes to rust
+        c.add(cylinder_mesh(0.07, 0.014, 20, 1.0), &rusted, translate(x, 0.012, z + dz));
         // a rail 4 cm through, a hand's grip: the part is modelled thin and scaled round
         c.part("Handrails__rail", &chrome, pose_scaled(x, -0.325, z + dz, 0.0, 2.0, 0.5, 2.0));
     }
@@ -867,37 +934,60 @@ fn kind_mat(name: &'static str, srgb: [u8; 3], kind: Kind) -> Arc<Material> {
 /// copied, a bloom of iron and its drips laid on it, as an opaque patch that
 /// matches its neighbours edge to edge (what a rail's socket or a hose bib
 /// leaves below it).
-fn rust_patch(c: &mut Ctx, base: &Surface, name: &'static str, o: [f64; 3], u: [f64; 3], v: [f64; 3], w: f64, _h: f64) {
+fn rust_patch(c: &mut Ctx, base: &Surface, name: &'static str, o: [f64; 3], u: [f64; 3], v: [f64; 3], w: f64, seed: u64) {
     use engine::canvas::Canvas;
     use engine::gfx::scene::Texture;
+    let mut r = Rng::new(seed);
     let mut cv = Canvas::new(128, 128);
     let d = &base.base.data;
+    // the tile the world's grid shows at this place, copied, so the patch is its
+    // neighbour's twin and the stain alone says it is there (the map's first tile
+    // under every patch broke the joints)
+    let stride = base.base.width as usize;
+    let tiles = stride / 128;
+    let (tx, ty) = (
+        ((o[0].abs() / 0.15) as usize + (o[2].abs() / 0.15) as usize * 3) % tiles,
+        ((o[2].abs() / 0.15) as usize + (o[1].abs() / 0.15) as usize * 5) % tiles,
+    );
     for y in 0..128usize {
         for x in 0..128usize {
-            let i = (y * base.base.width as usize + x) * 4;
+            let i = ((ty * 128 + y) * stride + tx * 128 + x) * 4;
             cv.set_fill_style(format!("rgba({},{},{},{})", d[i], d[i + 1], d[i + 2], d[i + 3] as f64 / 255.0));
             cv.fill_rect(x as f64, y as f64, 1.0, 1.0);
         }
     }
-    // the bloom, from the top of the patch where the fitting stands
-    for (cx, cy, r, a) in [(64.0, 14.0, 44.0, 0.55), (58.0, 30.0, 22.0, 0.4), (74.0, 26.0, 16.0, 0.35)] {
-        let g = cv.create_radial_gradient(cx, cy, r * 0.2, cx, cy, r);
+    // a damp halo first: the stone round a fitting that water stands in is darker
+    let halo = cv.create_radial_gradient(64.0, 18.0, 6.0, 64.0, 18.0, 60.0);
+    halo.add_color_stop(0.0, "rgba(40,34,28,0.45)");
+    halo.add_color_stop(1.0, "rgba(40,34,28,0)");
+    cv.set_fill_style(halo);
+    cv.fill_rect(0, 0, 128, 128);
+    // the bloom, from the top of the patch where the fitting stands, placed by the seed
+    for _ in 0..3 {
+        let (cx, cy, rad, a) = (48.0 + r.f() * 32.0, 10.0 + r.f() * 20.0, 14.0 + r.f() * 30.0, 0.3 + r.f() * 0.3);
+        let g = cv.create_radial_gradient(cx, cy, rad * 0.2, cx, cy, rad);
         g.add_color_stop(0.0, &format!("rgba(118,70,30,{a:.2})"));
         g.add_color_stop(0.6, &format!("rgba(130,84,40,{:.2})", a * 0.7));
         g.add_color_stop(1.0, "rgba(130,84,40,0)");
         cv.set_fill_style(g);
         cv.fill_rect(0, 0, 128, 128);
     }
-    cv.set_line_width(2.0);
-    for (x0, x1, y1) in [(48.0, 44.0, 96.0), (62.0, 66.0, 118.0), (78.0, 86.0, 80.0)] {
-        cv.set_stroke_style("rgba(110,66,28,0.5)");
-        cv.begin_path();
-        cv.move_to(x0, 20.0);
-        cv.quadratic_curve_to(x0 + 3.0, y1 * 0.5, x1, y1);
-        cv.stroke();
+    // the drips: each a dark core under a wide faint bloom, fading toward its end,
+    // two to four, where the seed puts them
+    for _ in 0..(2 + r.pick(3)) {
+        let (x0, x1, y1) = (30.0 + r.f() * 68.0, 30.0 + r.f() * 68.0, 60.0 + r.f() * 60.0);
+        for (lw, a) in [(7.0, 0.16), (3.0, 0.28), (1.2, 0.5)] {
+            cv.set_line_width(lw);
+            cv.set_stroke_style(format!("rgba(110,66,28,{a:.2})"));
+            cv.begin_path();
+            cv.move_to(x0, 20.0);
+            cv.quadratic_curve_to(x0 + 3.0, y1 * 0.5, x1, y1);
+            cv.stroke();
+        }
     }
     let tex = Arc::new(Texture::rgba8(128, 128, cv.pixels(), true).with_mipmaps());
-    let m = Arc::new(Material::new(name).base_color_map(tex).roughness(0.75).double_sided(true));
+    // damp where it bleeds: a gloss a dry tile has not
+    let m = Arc::new(Material::new(name).base_color_map(tex).roughness(0.4).double_sided(true));
     c.add(
         face(
             [o[0] as f32, o[1] as f32, o[2] as f32],
@@ -1026,6 +1116,72 @@ fn duck_at(family: &[Floating], i: usize, t: f64) -> (f64, f64) {
     }
 }
 
+/// A leaf: a pointed oval lying flat, a metre long and 45 cm wide (scaled to
+/// its size), its canvas a midrib and veins.
+fn leaf_mesh() -> Arc<Mesh> {
+    let (mut verts, mut idx) = (Vec::new(), Vec::new());
+    verts.push(MeshVertex { position: [0.0, 0.0, 0.0], normal: [0.0, 1.0, 0.0], uv: [0.5, 0.5] });
+    const SEG: usize = 16;
+    for k in 0..=SEG {
+        let t = k as f64 / SEG as f64;
+        let z = t - 0.5;
+        let half = 0.225 * (std::f64::consts::PI * t).dsin().powf(0.8);
+        for x in [half, -half] {
+            verts.push(MeshVertex {
+                position: [x as f32, 0.0, z as f32],
+                normal: [0.0, 1.0, 0.0],
+                uv: [(x / 0.45 + 0.5) as f32, t as f32],
+            });
+        }
+    }
+    for k in 0..SEG {
+        let (a, b, c, d) = ((1 + 2 * k) as u32, (2 + 2 * k) as u32, (3 + 2 * k) as u32, (4 + 2 * k) as u32);
+        idx.extend_from_slice(&[0, a, c, 0, c, b, 0, b, d]);
+    }
+    Arc::new(Mesh::from_vertices(verts, idx))
+}
+
+/// A leaf's canvas: the colour of a waterlogged leaf, a darker midrib down it,
+/// veins angled from it, a darker rim, a few blotches.
+fn leaf_material(name: &'static str, base: &'static str, vein: &'static str) -> Arc<Material> {
+    use engine::canvas::Canvas;
+    use engine::gfx::scene::Texture;
+    let mut cv = Canvas::new(64, 128);
+    cv.set_fill_style(base);
+    cv.fill_rect(0, 0, 64, 128);
+    let mut r = Rng::new(name.bytes().map(|b| b as u64).fold(0x1eafu64, |a, b| a * 131 + b));
+    for _ in 0..9 {
+        cv.set_fill_style(&format!("rgba(40,30,10,{:.2})", 0.05 + r.f() * 0.12));
+        cv.begin_path();
+        cv.arc(r.range(8.0, 56.0), r.range(8.0, 120.0), r.range(4.0, 12.0), 0.0, TAU);
+        cv.fill();
+    }
+    cv.set_stroke_style(vein);
+    cv.set_line_width(2.0);
+    cv.begin_path();
+    cv.move_to(32.0, 0.0);
+    cv.line_to(32.0, 128.0);
+    cv.stroke();
+    cv.set_line_width(1.0);
+    for k in 0..7 {
+        let y = 10.0 + k as f64 * 16.0;
+        for side in [-1.0, 1.0] {
+            cv.begin_path();
+            cv.move_to(32.0, y);
+            cv.quadratic_curve_to(32.0 + side * 12.0, y + 4.0, 32.0 + side * 26.0, y + 14.0);
+            cv.stroke();
+        }
+    }
+    cv.set_stroke_style("rgba(30,20,6,0.5)");
+    cv.set_line_width(5.0);
+    cv.stroke_rect(-2.0, -2.0, 68.0, 132.0);
+    let mut t = Texture::rgba8(64, 128, cv.pixels(), true);
+    t.address = engine::gfx::scene::TextureAddress::ClampToEdge;
+    t.mipmaps = true;
+    t.anisotropy = 8;
+    Arc::new(Material::new(name).base_color_map(Arc::new(t)).roughness(0.55).double_sided(true))
+}
+
 /// A duckling's wander about its place in the line.
 fn dz_wobble(i: usize, t: f64) -> f64 {
     (t * 0.5 + i as f64 * 1.3).dsin()
@@ -1126,24 +1282,31 @@ pub fn build(seed: u64) -> Set {
     let wall_tile = tile(wall_spec, seed);
     let deck_tile = tile(deck_spec, seed ^ 0xdec0);
     let coping_tile = tile(coping_spec, seed ^ 0xc0de);
-    let basin_tile = waterline(basin_spec, seed ^ 0xba51, WATER_Y, 0.0);
-    let riser_tile = waterline(wall_spec, seed, WATER_Y, 0.0);
-    // a column's shaft is a box whose UVs start at its own foot
-    let column_tile = waterline(basin_spec, seed ^ 0xba51, WATER_Y, BASIN + 0.15);
+    // the waterline lands once, where the surface meets the water: each map as tall
+    // as its surface (16 tiles, 2.4 m: a wall from the basin's floor), its origin
+    // the height where the surface's v is zero (a wall's foot, a box's base), and
+    // a shaft taller than the map (a column's, 5.8 m) clamping the map upward
+    let basin16 = TileSpec { tiles: 16, ..basin_spec };
+    let basin_floor_tile = tile(basin_spec, seed ^ 0xba51);
+    let basin_tile = waterline(basin16, seed ^ 0xba51, WATER_Y, BASIN, false);
+    let riser_tile = waterline(wall_spec, seed, WATER_Y, TREADS[0].1, false);
+    let column_tile = waterline(basin16, seed ^ 0xba51, WATER_Y, BASIN + 0.15, true);
     let water_surf = water_body(seed);
     let webs: Vec<Arc<Texture>> = (0..CAUSTIC_PHASE).map(|k| caustics(k, seed)).collect();
     let wall = surface_mat("wall_tile", &wall_tile, 2.4, [1.0, 1.0, 1.0], wall_tile.roughness, &mottle);
     // the columns' shafts take the wall's tile from three other places of the
     // map, so no two columns wear the same stains
-    let wall_alt = [0.37, 0.61, 0.19].map(|o| Arc::new(Material::clone(&wall).uv([1.0 / 1.2, 1.0 / 1.2], [o, 1.0 - o])));
+    // (the wall's map is 2.4 m: a metre UV over it scales by 1/2.4, or its tiles come out half size)
+    let wall_alt = [0.37, 0.61, 0.19].map(|o| Arc::new(Material::clone(&wall).uv([1.0 / 2.4, 1.0 / 2.4], [o, 1.0 - o])));
     let deck = surface_mat("deck_tile", &deck_tile, 2.4, [1.0, 1.0, 1.0], deck_tile.roughness, &mottle);
     let wet = surface_mat("wet_tile", &deck_tile, 2.4, [0.78, 0.82, 0.84], 0.1, &mottle);
-    let basin = surface_mat("basin_tile", &basin_tile, 1.2, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle);
+    let basin_floor = surface_mat("basin_floor_tile", &basin_floor_tile, 1.2, [1.0, 1.0, 1.0], basin_floor_tile.roughness, &mottle);
+    let basin = surface_mat("basin_tile", &basin_tile, 2.4, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle);
     let riser = surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness, &mottle);
     let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], coping_tile.roughness, &mottle);
     let trim = surface_mat("trim_tile", &coping_tile, 1.2, [0.9, 0.92, 0.94], 0.45, &mottle);
     let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [1.9, 2.0, 2.0]);
-    let column_lined = surface_mat("column_lined", &column_tile, 1.2, [1.0, 1.0, 1.0], column_tile.roughness, &mottle);
+    let column_lined = surface_mat("column_lined", &column_tile, 2.4, [1.0, 1.0, 1.0], column_tile.roughness, &mottle);
 
     // the water: a material a phase of its ripples' drift (a full repeat over
     // the period, so the loop closes) under a web of light that moves (eight
@@ -1207,7 +1370,9 @@ pub fn build(seed: u64) -> Set {
     c.flat(&deck, px1 + 1.2, hx1, pz0 - 1.2, pz1 + 1.2, 0.0);
 
     // the basin: its floor and three walls in aqua tile, the stair at the fourth
-    c.flat(&basin, px0, px1, pz0, pz1, BASIN);
+    // the floor lies under the water whole: no waterline in its map, or a stripe
+    // of stain crosses the floor where the map's v happens to fall
+    c.flat(&basin_floor, px0, px1, pz0, pz1, BASIN);
     c.quad(&basin, [px1, BASIN, pz0], [0.0, 0.0, pz1 - pz0], [0.0, -BASIN, 0.0]);
     c.quad(&basin, [px0, BASIN, pz0], [px1 - px0, 0.0, 0.0], [0.0, -BASIN, 0.0]);
     c.quad(&basin, [px1, BASIN, pz1], [px0 - px1, 0.0, 0.0], [0.0, -BASIN, 0.0]);
@@ -1230,22 +1395,29 @@ pub fn build(seed: u64) -> Set {
     let mut floaters: Vec<Floater> = Vec::new();
     // what floats: specks of dust and a leaf or two, on the surface, from the seed
     let mut fr = Rng::new(seed ^ 0xf10a);
-    let leaf_mesh = sphere_mesh(1.0, 10, 6);
+    // leaves, waterlogged and half-sunk, gathered where the water pushes them: along
+    // the near coping and in the corner by the ladder, a few adrift
+    let leaf = leaf_mesh();
+    let (leaf_olive, leaf_brown) = (leaf_material("leaf_olive", "#6e6436", "#46401e"), leaf_material("leaf_brown", "#78542c", "#503418"));
     for i in 0..16 {
-        let (fx, fz) = (fr.range(px0 + 0.4, px1 - 0.4), fr.range(pz0 + 0.4, pz1 - 0.4));
-        let s = fr.range(0.02, 0.055);
-        let col = [[96, 84, 60], [120, 110, 92], [72, 66, 52], [140, 120, 70]][i % 4];
-        // a leaf or a seed: a flattened sphere, lying on the water, not a box over it
-        let inst = c.add(leaf_mesh.clone(), &kind_mat("flotsam_leaf", col, Kind::Rubber), translate(fx, WATER_Y, fz));
+        let (fx, fz, m) = if i < 9 {
+            (fr.range(px0 + 0.6, 2.4), fr.range(pz1 - 0.45, pz1 - 0.12), &leaf_brown)
+        } else if i < 13 {
+            (fr.range(2.1, 2.8), fr.range(1.4, 2.2), &leaf_olive)
+        } else {
+            (fr.range(px0 + 0.4, px1 - 0.4), fr.range(pz0 + 0.4, pz1 - 0.6), if i % 2 == 0 { &leaf_olive } else { &leaf_brown })
+        };
+        let s = fr.range(0.07, 0.13);
+        let inst = c.add(leaf.clone(), m, translate(fx, WATER_Y, fz));
         floaters.push(Floater {
             inst,
             x: fx,
             z: fz,
-            lift: 0.002,
+            lift: -0.003,
             yaw: fr.f() * 360.0,
             roll0: 0.0,
             scale: s,
-            flat: 0.08,
+            flat: 1.0,
             wob: fr.f() * 20.0,
         });
     }
@@ -1587,6 +1759,9 @@ pub fn build(seed: u64) -> Set {
         // the sky's own light through the opening: wide and soft, shadowless, so the
         // basin under the water is lit as a skylight lights a bath
         c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.98, 0.97, 0.94], 8.0, 18.0, 50.0, 80.0));
+        // and the deck's bounce where the sun lands: a warm fill a hand's height over
+        // it, what the lit tile throws up in a room with no other bounce
+        c.light(Light::point(v3(sx + tx, 0.5, sz + tz), [1.0, 0.93, 0.82], 7.0, 7.0));
         // the sun over the water throws its light's web on the deck beside it, as
         // light focused by the ripples lands on a pool's rim
         if sz < 2.0 {
@@ -1658,8 +1833,18 @@ pub fn build(seed: u64) -> Set {
     ladder(&mut c, px1 - 0.1, 0.3);
     // rust under the ladder's two sockets in the coping, and under the hose bib
     // on the wall
+    // under the flanges themselves, a millimetre and a half proud: rust runs from the fitting
     for dz in [-0.22, 0.22] {
-        rust_patch(&mut c, &coping_tile, "rust_ladder", [3.1, 0.006, 0.3 + dz - 0.15], [0.0, 0.0, 0.3], [0.3, 0.0, 0.0], 0.3, 0.3);
+        rust_patch(
+            &mut c,
+            &coping_tile,
+            "rust_ladder",
+            [2.95, 0.0015, 0.3 + dz - 0.15],
+            [0.0, 0.0, 0.3],
+            [0.3, 0.0, 0.0],
+            0.3,
+            seed ^ (dz * 1000.0) as u64,
+        );
     }
     // a rubber duck modelled of ellipsoids in one mesh (its colours per vertex),
     // the mother and three ducklings that trail her a lag behind
@@ -1750,8 +1935,12 @@ impl Set {
     /// The room probe, baked once from the hall's heart over the water: every
     /// glossy surface then mirrors the place as lit (`FrameSettings::probe`).
     pub fn bake_probe(&mut self, renderer: &mut engine::gfx::Renderer) -> Result<(), String> {
+        // stored at a scale of 4 (a blown panel keeps its height in eight bits), read
+        // back at 7: the room's walls carry nearly twice what the frame's exposure
+        // shows of them, which is what a room lit by suns and white tile really
+        // throws at a metal — the bounce the renderer has not computed
         let probe = engine_demo::kit::bake_probe(renderer, &self.scene, &self.settings, [-0.5, 1.6, -0.5], 192, 4.0)?;
-        self.settings.probe = Some((probe, 4.0));
+        self.settings.probe = Some((probe, 7.0));
         Ok(())
     }
 

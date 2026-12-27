@@ -154,6 +154,7 @@ pub(super) fn sampler_key(t: &Texture) -> SamplerKey {
             TextureAddress::ClampToEdge => 0,
             TextureAddress::Repeat => 1,
             TextureAddress::Mirror => 2,
+            TextureAddress::RepeatClampV => 3,
         },
         mips,
         nearest: t.nearest,
@@ -177,8 +178,8 @@ fn make_sampler_state(device: &Dev, key: SamplerKey) -> Result<Sampler, GfxError
         2 => MTLSamplerAddressMode::MirrorRepeat,
         _ => MTLSamplerAddressMode::ClampToEdge,
     };
-    d.setSAddressMode(addr);
-    d.setTAddressMode(addr);
+    d.setSAddressMode(if key.addr == 3 { MTLSamplerAddressMode::Repeat } else { addr });
+    d.setTAddressMode(if key.addr == 3 { MTLSamplerAddressMode::ClampToEdge } else { addr });
     if key.mips {
         d.setMaxAnisotropy(key.aniso as usize);
     }

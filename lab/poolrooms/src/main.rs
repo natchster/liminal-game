@@ -235,9 +235,9 @@ fn tiles(opts: &Options) -> Result<(), String> {
         ("wall", tile(WALL_SPEC, seed)),
         ("deck", tile(DECK_SPEC, seed ^ 0xdec0)),
         ("coping", tile(COPING_SPEC, seed ^ 0xc0de)),
-        ("basin_line", waterline(BASIN_SPEC, seed ^ 0xba51, WATER_Y, 0.0)),
-        ("column_line", waterline(BASIN_SPEC, seed ^ 0xba51, WATER_Y, set::BASIN + 0.15)),
-        ("riser_line", waterline(WALL_SPEC, seed, WATER_Y, 0.0)),
+        ("basin_line", waterline(BASIN_SPEC, seed ^ 0xba51, WATER_Y, crate::set::BASIN, false)),
+        ("column_line", waterline(BASIN_SPEC, seed ^ 0xba51, WATER_Y, set::BASIN + 0.15, true)),
+        ("riser_line", waterline(WALL_SPEC, seed, WATER_Y, -0.3, false)),
         ("water", water_body(seed)),
     ];
     let dir = opts.out.join("tiles");

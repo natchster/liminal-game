@@ -40,6 +40,10 @@ pub enum TextureAddress {
     Repeat,
     ClampToEdge,
     Mirror,
+    /// Repeating across, clamped up: a map that carries one event along its
+    /// height (a waterline on a tall shaft) repeats sideways and never
+    /// stacks the event above where it belongs.
+    RepeatClampV,
 }
 
 /// Immutable CPU texture. Wrap in `Arc` to share it between materials.

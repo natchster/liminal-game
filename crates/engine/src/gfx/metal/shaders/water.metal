@@ -179,7 +179,7 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
         env = probe_tex.sample(probe_samp, puv).rgb * f.probe.x;
     }
     float3 sheen;
-    if (f.planar.x > 0.5) {
+    if (f.planar.x > 0.5 && abs(S.y - f.planar.z) < 0.03) {
         float2 puv = suv + float2(N.x, -N.z) * f.planar.y;
         float edge = smoothstep(0.0, 0.015, puv.x) * (1.0 - smoothstep(0.985, 1.0, puv.x)) * smoothstep(0.0, 0.015, puv.y) * (1.0 - smoothstep(0.985, 1.0, puv.y));
         puv = clamp(puv, 0.001, 0.999);

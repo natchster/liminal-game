@@ -49,6 +49,15 @@ fn vnoise(x: f64, y: f64, cell: f64, seed: u64) -> f64 {
     (at(0, 0) * (1.0 - fx) + at(1, 0) * fx) * (1.0 - fy) + (at(0, 1) * (1.0 - fx) + at(1, 1) * fx) * fy
 }
 
+fn with_address(t: Arc<Texture>, clamp_v: bool) -> Arc<Texture> {
+    if !clamp_v {
+        return t;
+    }
+    let mut t = (*t).clone();
+    t.address = engine::gfx::scene::TextureAddress::RepeatClampV;
+    Arc::new(t)
+}
+
 fn texture(data: Vec<u8>, srgb: bool, w: usize, h: usize) -> Arc<Texture> {
     let mut t = Texture::rgba8(w as u32, h as u32, data, srgb);
     t.address = engine::gfx::scene::TextureAddress::Repeat;
@@ -141,6 +150,8 @@ struct TilePixels {
     gloss: Vec<f32>,
     /// pixels a side
     n: usize,
+    /// the maps repeat across and clamp up (a waterline on a tall shaft)
+    clamp_v: bool,
 }
 
 /// The grout's share at a point of a tile: 1 in the heart of the grout, 0 on
@@ -306,14 +317,14 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
         px[1] = (gloss[i].clamp(0.0, 1.0) * 255.0) as u8;
         px[2] = 0;
     }
-    TilePixels { base, normal: normal_from_height(&lum, n, n, 5.0), orm, gloss, n }
+    TilePixels { base, normal: normal_from_height(&lum, n, n, 5.0), orm, gloss, n, clamp_v: false }
 }
 
 fn surface_of(p: TilePixels, roughness: f32) -> Surface {
     Surface {
-        base: texture(p.base, true, p.n, p.n),
-        normal: texture(p.normal, false, p.n, p.n),
-        orm: texture(p.orm, false, p.n, p.n),
+        base: with_address(texture(p.base, true, p.n, p.n), p.clamp_v),
+        normal: with_address(texture(p.normal, false, p.n, p.n), p.clamp_v),
+        orm: with_address(texture(p.orm, false, p.n, p.n), p.clamp_v),
         roughness,
         metallic: 0.0,
         normal_scale: 1.0,
@@ -331,9 +342,15 @@ pub fn tile(spec: TileSpec, seed: u64) -> Surface {
 /// below fading into the tile. The map repeats every 1.2 m from `v_origin`
 /// (the world height where the surface's v is zero: the floor for a wall, a
 /// box's foot for a column), so the line lands at the water on each.
-pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64) -> Surface {
+/// The tile a surface at the water is lined with, its waterline painted in
+/// at `water_y` above `v_origin` (the world height where the surface's v is
+/// zero: a wall's foot, a box's base). The line lands once: the map is as tall
+/// as its tiles make it, and a surface taller than that (a column's shaft)
+/// takes `clamp_v`, so the line never stacks above where it belongs.
+pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v: bool) -> Surface {
     let mut p = tile_pixels(spec, seed);
     let n = p.n;
+    p.clamp_v = clamp_v;
     // the sampler's v is zero at the image's first row and runs up the wall, so
     // the water's height in the repeat is a row of the image counted from its top
     let rep = 0.15 * spec.tiles.max(1) as f64;
@@ -356,14 +373,22 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64) -> Surf
             g = g.mul_add(1.0 - scale, 244.0 * scale);
             b = b.mul_add(1.0 - scale, 236.0 * scale);
             gl = gl.mul_add(1.0 - scale, 0.9 * scale);
-            // the scum line: a dark olive band 1 to 2.5 cm tall just above the level
-            // where the water dries, broken where the tile was wiped
-            let scum = (1.0 - ((up - level - 0.012).abs() / (0.012 + 0.008 * (n * 0.5 + 0.5)))).clamp(0.0, 1.0);
+            // the scum line: a dark olive tide mark spanning the waves' range (the water's
+            // edge wanders a centimetre and a half either side of its level, and the mark
+            // is where it dries each time), broken where the tile was wiped
+            let scum = (1.0 - ((up - level).abs() / (0.022 + 0.012 * (n * 0.5 + 0.5)))).clamp(0.0, 1.0);
             let scum = scum * scum * (3.0 - 2.0 * scum) * (0.9 + 0.1 * n3) * if n3 < -0.75 { 0.25 } else { 1.0 };
             r = r.mul_add(1.0 - scum, 36.0 * scum);
             g = g.mul_add(1.0 - scum, 32.0 * scum);
             b = b.mul_add(1.0 - scum, 20.0 * scum);
             gl = gl.mul_add(1.0 - scum, 0.7 * scum);
+            // above the mark: the tile the splash keeps damp, a hand's width, darker and glossed
+            let damp = if up > level { (1.0 - (up - level) / 0.09).clamp(0.0, 1.0) } else { 0.0 };
+            let damp = damp * damp * (0.55 + 0.45 * n2) * 0.8;
+            r = r.mul_add(1.0 - damp, 150.0 * damp);
+            g = g.mul_add(1.0 - damp, 168.0 * damp);
+            b = b.mul_add(1.0 - damp, 160.0 * damp);
+            gl = gl.mul_add(1.0 - damp, 0.2 * damp);
             // below the line: a greenish film, strongest just under the scum, fading down
             let film = if up < level { (1.0 - (level - up) / 0.4).clamp(0.0, 1.0) } else { 0.0 } * (0.5 + 0.5 * n2) * 0.85;
             r = r.mul_add(1.0 - film, 84.0 * film);

@@ -128,7 +128,28 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    hovering over the water (make them leaves on the surface), square ring
    quads (the ring wave), the planar mirror's crisp skylight reflections
    (capillaries and a planar bend of a fifth fragment them), a sheet with a
-   wave material. **Water reads by its mirror**: dark teal (an absorption
+   wave material. **A waterline lands once**: the map is as tall as its
+   surface (16 tiles, 2.4 m, for a wall from the basin's floor), its origin
+   the height where the surface's v is zero (a wall's foot, a box's base:
+   `waterline(spec, seed, water_y, v_origin, clamp_v)`), a shaft taller than
+   the map clamping the map upward (`TextureAddress::RepeatClampV`) — a 1.2 m
+   map on a 5.8 m shaft stacked the line above the water, a wrong origin put
+   it under; the floor under the water takes the plain tile (a line in its
+   map crosses it as a stripe). **The planar mirror is one plane**: a still
+   sheet above it must not take it (the surface's height gates the mirror in
+   the water pass), or it renders as a white slab with dark steps. **Verify a
+   waterline by numbers**: a vertical luminance profile of the shaft (one
+   dark band at the water, none a map's height above), for a judge on a
+   downscaled crop calls a 2 cm tide mark absent. **A rust patch copies the
+   tile the world's grid shows where it lies** (not the map's first tile) and
+   sits a millimetre and a half proud, under the fitting: the map's first
+   tile broke every joint, and 6 mm floated it as a decal. **Metals**: no
+   orange peel from two sinusoids (a leaf of steel wore a moiré); a per-pixel
+   jitter on a roughness map is speckle, not wear — brush with correlated
+   streaks, smudge chrome broadly, spangle galvanized in 6 cm cells with a
+   gentle edge; a chrome tube 4 cm through mirrors the room (the probe at a
+   gain that keeps its walls at the room's radiance), a galvanized sheet
+   scatters, a door leaf glosses at grazing angles. **Water reads by its mirror**: dark teal (an absorption
    that takes the bottom down over a metre and a half) so what it mirrors
    shows; a capillary layer over the ripples; the hall mirrored about the
    plane. **No prop of solid colour**: every named thing `paint_kind`;
