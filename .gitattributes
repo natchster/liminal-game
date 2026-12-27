@@ -1,0 +1,12 @@
+# The logs the tools append to (a row a bench run, a verdict, a calibration)
+# merge as appends: two streams that each recorded one never meet in a
+# conflict, both rows kept after the rows they share. `tests/structure.rs`
+# (`append_only_logs_merge_as_appends`) holds this list to the tools that
+# write them; a new append-only file goes here and there in one commit
+# (`docs/plan/CONCURRENCY.md`, C1).
+perf/history.csv merge=union
+perf/creatures.csv merge=union
+perf/replays.csv merge=union
+perf/tunnel.csv merge=union
+crates/backrooms/tests/review/verdicts.jsonl merge=union
+crates/backrooms/tests/review/calibration.jsonl merge=union

@@ -771,6 +771,61 @@ fn the_fast_check_skips_only_tests_that_exist() {
     );
 }
 
+/// The logs the tools append to merge as appends: `.gitattributes` gives
+/// each `merge=union`, so two streams that each recorded a bench run, a
+/// verdict or a calibration never meet in a conflict (`docs/plan/CONCURRENCY.md`,
+/// C1). A new append-only file goes here and in `.gitattributes` in one
+/// commit.
+#[test]
+fn append_only_logs_merge_as_appends() {
+    const LOGS: &[&str] = &[
+        "perf/history.csv",
+        "perf/creatures.csv",
+        "perf/replays.csv",
+        "perf/tunnel.csv",
+        "crates/backrooms/tests/review/verdicts.jsonl",
+        "crates/backrooms/tests/review/calibration.jsonl",
+    ];
+    let out = std::process::Command::new("git")
+        .args(["check-attr", "merge", "--"])
+        .args(LOGS)
+        .current_dir(root())
+        .output()
+        .expect("git check-attr");
+    let text = String::from_utf8_lossy(&out.stdout);
+    let not_union: Vec<&str> = LOGS.iter().copied().filter(|l| !text.contains(&format!("{l}: merge: union"))).collect();
+    assert!(
+        not_union.is_empty(),
+        "these append-only logs have no `merge=union` in .gitattributes: {not_union:?} — add the line, and keep this list the tools'"
+    );
+}
+
+/// An acceptance is a file of its own (`golden/ACCEPTED/`,
+/// `recorded/ACCEPTED/`): one bullet of the log, named by the day and the
+/// moment, so two sessions that accept on one day never append to one file.
+#[test]
+fn acceptances_are_a_file_each() {
+    for (dir, old) in [
+        ("crates/backrooms/tests/golden/ACCEPTED", "crates/backrooms/tests/golden/ACCEPTED.md"),
+        ("crates/backrooms/tests/recorded/ACCEPTED", "crates/backrooms/tests/recorded/ACCEPTED.md"),
+    ] {
+        assert!(!root().join(old).exists(), "{old} is back: an acceptance is a file in {dir}/ (cargo xtask shots --accept writes one)");
+        let mut n = 0;
+        for e in std::fs::read_dir(root().join(dir)).unwrap().flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            if name == "README.md" {
+                continue;
+            }
+            let text = std::fs::read_to_string(e.path()).unwrap();
+            let stem = name.strip_suffix(".md").unwrap_or("");
+            let dated = stem.len() >= 11 && stem.as_bytes()[4] == b'-' && stem.as_bytes()[7] == b'-' && stem.as_bytes()[10] == b'-';
+            assert!(dated && text.starts_with("- 20"), "{dir}/{name}: named YYYY-MM-DD-…, holding one bullet of the log");
+            n += 1;
+        }
+        assert!(n > 0, "{dir} holds no acceptance");
+    }
+}
+
 #[test]
 fn the_content_ledger_covers_the_content() {
     let ledger: serde_json::Value = serde_json::from_str(&read("docs/plan/content.json")).expect("docs/plan/content.json is JSON");

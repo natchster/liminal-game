@@ -421,15 +421,16 @@ fn look_by_purpose(out: &std::path::Path) -> Result<(String, Vec<String>), Strin
 }
 
 fn log(reason: &str) -> Result<(), String> {
-    let p = root().join("crates/backrooms/tests/recorded/ACCEPTED.md");
-    let mut s = std::fs::read_to_string(&p)
-        .unwrap_or_else(|_| "# Accepted recordings\n\nEvery new baseline in this folder, newest last, with the author's reason.\n".into());
     let date = Command::new("date").arg("+%Y-%m-%d").output().map_or_default(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
     let head = Command::new("git")
         .current_dir(root())
         .args(["rev-parse", "--short", "HEAD"])
         .output()
         .map_or_default(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
-    s.push_str(&format!("\n- {date}, on top of {head}: range.json. Reason: {}\n", reason.trim()));
-    std::fs::write(&p, s).map_err(|e| e.to_string())
+    let p = crate::accept(
+        "crates/backrooms/tests/recorded/ACCEPTED",
+        &format!("- {date}, on top of {head}: range.json. Reason: {}", reason.trim()),
+    )?;
+    println!("logged to {}", p.display());
+    Ok(())
 }

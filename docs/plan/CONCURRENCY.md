@@ -116,6 +116,7 @@ step means them to, re-recorded with the reason.
 
 | # | Commit | Notes |
 |---|---|---|
+| C1 | (this commit) | `.gitattributes` gives the four bench histories and the two reviewers' logs `merge=union`; `tests/structure.rs` asks git for each (`append_only_logs_merge_as_appends`). `golden/ACCEPTED.md` (175 entries) and `recorded/ACCEPTED.md` (7) are folders, a file an entry split by its day and order, the folder reading as the old log; `cargo xtask shots --accept` and `range --accept` write a file named by the moment (`xtask::accept`), never another's (`acceptances_are_a_file_each`). Found on the way: `tests/structure.rs`' `text_files` already skips the three log folders, so the old entries' stale path to the playtest script was never checked and is left as it was |
 
 ## Left open
 

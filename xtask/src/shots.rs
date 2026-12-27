@@ -519,10 +519,6 @@ pub fn machine() -> String {
 }
 
 fn log_acceptance(frames: &[String], looks: &[String], reason: &str) -> Result<(), String> {
-    let p = golden_dir().join("ACCEPTED.md");
-    let mut s = std::fs::read_to_string(&p).unwrap_or_else(|_| {
-        "# Accepted goldens\n\nEvery change to a golden frame or a look anchor, newest last. Written by\n`cargo xtask shots --accept / --accept-look`; the reason is the author's.\n".into()
-    });
     let date = Command::new("date").arg("+%Y-%m-%d").output().map_or_default(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
     let head = Command::new("git")
         .current_dir(root())
@@ -530,13 +526,15 @@ fn log_acceptance(frames: &[String], looks: &[String], reason: &str) -> Result<(
         .output()
         .map_or_default(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
     let list = |v: &[String]| if v.len() > 6 { format!("{} shots", v.len()) } else { v.join(", ") };
-    s.push_str(&format!("\n- {date}, on top of {head}: "));
+    let mut s = format!("- {date}, on top of {head}: ");
     if !frames.is_empty() {
         s.push_str(&format!("frames: {}. ", list(frames)));
     }
     if !looks.is_empty() {
         s.push_str(&format!("look anchors: {}. ", list(looks)));
     }
-    s.push_str(&format!("Reason: {}\n", reason.trim()));
-    std::fs::write(&p, s).map_err(|e| e.to_string())
+    s.push_str(&format!("Reason: {}", reason.trim()));
+    let p = crate::accept("crates/backrooms/tests/golden/ACCEPTED", &s)?;
+    println!("logged to {}", p.display());
+    Ok(())
 }

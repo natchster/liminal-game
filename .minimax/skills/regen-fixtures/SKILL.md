@@ -45,4 +45,5 @@ change that was **meant** to change what the data records.
    values. They must match the change in size and place.
 5. **Run `cargo xtask check` again**; it must pass.
 6. **Commit** the code and the data together, the reason in the message
-   (the goldens and range baselines also log it in their `ACCEPTED.md`).
+   (the goldens and range baselines also log it in their `ACCEPTED/`
+   folders, a file an acceptance).

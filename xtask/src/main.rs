@@ -161,3 +161,26 @@ fn opt<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 fn flag(args: &[String], name: &str) -> bool {
     args.iter().any(|a| a == name)
 }
+
+/// An acceptance into a log that is a folder, one file an acceptance
+/// (`crates/backrooms/tests/golden/ACCEPTED/`,
+/// `crates/backrooms/tests/recorded/ACCEPTED/`): the bullet as the log kept
+/// it, in a file named by the moment, so two sessions that accept on one day
+/// never append to one file (`docs/plan/CONCURRENCY.md`, C1). Says where.
+fn accept(dir: &str, bullet: &str) -> Result<PathBuf, String> {
+    let dir = root().join(dir);
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let stamp = Command::new("date")
+        .arg("+%Y-%m-%d-%H%M%S")
+        .output()
+        .map_or_else(|e| e.to_string(), |o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+    let mut p = dir.join(format!("{stamp}.md"));
+    for n in 2.. {
+        if !p.exists() {
+            break;
+        }
+        p = dir.join(format!("{stamp}-{n}.md"));
+    }
+    std::fs::write(&p, format!("{}\n", bullet.trim())).map_err(|e| format!("{}: {e}", p.display()))?;
+    Ok(p)
+}

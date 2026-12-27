@@ -362,7 +362,8 @@ Levels must be a pure function of `(run_seed, level)`:
   `cargo xtask shots --accept NAME,…|all --reason "…"`; look anchors move
   only with `--accept-look … --reason "…"`, so re-accepting frames never
   hides a slow slide toward bright, saturated frames. Every acceptance is
-  logged in `golden/ACCEPTED.md`. Goldens bind to the Mac model and macOS
+  a file in `golden/ACCEPTED/` (named by the moment: two sessions that
+  accept on one day never append to one file). Goldens bind to the Mac model and macOS
   version in `shots.json`; elsewhere differences are advisory. (They are
   480×300 and live in the repository; an unchanged frame adds nothing to the
   history.)
@@ -381,7 +382,7 @@ Levels must be a pure function of `(run_seed, level)`:
   holds each purpose to its `STYLE.md` band. After an intended change to
   generation, read the report and the plots, then
   `cargo xtask range --accept --reason "…"` (logged in
-  `tests/recorded/ACCEPTED.md`). Part of the full check.
+  `tests/recorded/ACCEPTED/`). Part of the full check.
 * **The art bible as a gate.** `docs/design/STYLE.md` ends with a JSON block of
   look bands: a colourfulness ceiling for every frame, a luminance ceiling
   for level views, and a band per zone purpose. `cargo xtask shots` holds the
