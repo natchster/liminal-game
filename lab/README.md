@@ -252,9 +252,13 @@ columns receding. The judge: the sockets 8 ("the closest to a real
 photograph in the set"), the dark corridor into the lit hall 7, the space 7,
 the arch, the drain, the ceiling and the water 6, the floor 4 and the light
 5 where only ambient reaches — still a clean pool by its count, for the
-grout takes no grime at a metre. What the close views lack is the map's
-density (128 px a tile is two and a half millimetres a texel: soft at half a
-metre) and a key everywhere; both are queued (`docs/plan/STYLE.md` R22, R23).
+grout takes no grime at a metre. Then one key: the ambient to 0.16 (from 0.3 at the round's start),
+the suns to 88, the fills to 5, the wide camera moved off the column that
+blocked the pool — the wide 6 ("one soft key from above against a dim cold
+fill; the mood a deliberate stop under"). What the close views still lack is
+the map's density (128 px a tile is two and a half millimetres a texel: soft
+at half a metre) and a mirror on the water; the first is queued
+(`docs/plan/STYLE.md` R22), the second is the engine's to gain.
 
 **What the engine gives, and what it does not** (learned over eight rounds of
 reading the contact sheet, 2026-12-26): a place with white tile and a bright

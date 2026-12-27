@@ -86,6 +86,7 @@ pub const WALL_SPEC: TileSpec = TileSpec {
     mopped: false,
     grout_dirt: 0.3,
     tiles: 8,
+    grout_px: 5.0,
 };
 pub const DECK_SPEC: TileSpec = TileSpec {
     face: [216, 215, 212],
@@ -102,6 +103,7 @@ pub const DECK_SPEC: TileSpec = TileSpec {
     mopped: true,
     grout_dirt: 0.35,
     tiles: 16,
+    grout_px: 7.0,
 };
 pub const BASIN_SPEC: TileSpec = TileSpec {
     face: [160, 206, 200],
@@ -118,6 +120,7 @@ pub const BASIN_SPEC: TileSpec = TileSpec {
     mopped: false,
     grout_dirt: 0.35,
     tiles: 8,
+    grout_px: 5.0,
 };
 pub const COPING_SPEC: TileSpec = TileSpec {
     face: [186, 208, 222],
@@ -134,6 +137,7 @@ pub const COPING_SPEC: TileSpec = TileSpec {
     mopped: true,
     grout_dirt: 0.25,
     tiles: 8,
+    grout_px: 5.0,
 };
 
 /// One view of the set: where a person stands and what the view is about.
@@ -149,8 +153,8 @@ pub const SHOTS: [Shot; 15] = [
     Shot {
         name: "pool_wide",
         note: "the hall from the door side, low: the water across the frame, the columns, three skylights and their shafts",
-        eye: [5.6, 1.15, 4.4],
-        target: [-2.6, -0.1, -1.8],
+        eye: [3.9, 1.1, 5.4],
+        target: [-2.4, -0.2, -1.2],
         fov: 64.0,
     },
     Shot {
@@ -1259,12 +1263,12 @@ pub fn build(seed: u64) -> Set {
             (2.4, 0.6)
         };
         c.light(
-            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 76.0, 16.0, 22.5, 24.0)
+            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 88.0, 16.0, 22.5, 24.0)
                 .with_shadow(true),
         );
         // the sky's own light through the opening: wide and soft, shadowless, so the
         // basin under the water is lit as a skylight lights a bath
-        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.78, 0.87, 1.0], 7.0, 18.0, 50.0, 80.0));
+        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.78, 0.87, 1.0], 5.0, 18.0, 50.0, 80.0));
         // the sun over the water throws its light's web on the deck beside it, as
         // light focused by the ripples lands on a pool's rim
         if sz < 2.0 {
@@ -1360,7 +1364,7 @@ pub fn build(seed: u64) -> Set {
     let environment = Environment {
         ambient_sky: [0.4, 0.52, 0.72],
         ambient_ground: [0.7, 0.72, 0.72],
-        ambient_intensity: 0.17,
+        ambient_intensity: 0.16,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.2, 0.23, 0.25],
         fog_density: 0.006,

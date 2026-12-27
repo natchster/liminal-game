@@ -27,7 +27,6 @@ use std::sync::Arc;
 /// Pixels a tile of the maps is drawn across.
 const TILE: usize = 128;
 /// The grout between tiles and the bevel of a tile's edge, in pixels (6 mm, 8 mm).
-const GROUT: f32 = 5.0;
 const BEVEL: f32 = 7.0;
 
 /// A hashed uniform in [0, 1).
@@ -120,6 +119,9 @@ pub struct TileSpec {
     /// tiles a side of the map (8: 1024 px over 1.2 m; 16: 2048 px over 2.4 m,
     /// for a surface seen from half a metre)
     pub tiles: usize,
+    /// the joint's width in pixels over the tile's 128 (5 is 6 mm; a floor's
+    /// grout is wider than a wall's: 7)
+    pub grout_px: f32,
     /// mop strokes dried into the roughness of the glaze (a deck, not a wall)
     pub mopped: bool,
     /// the grout darkened by dirt (0 clean .. 1 black)
@@ -140,9 +142,9 @@ struct TilePixels {
 
 /// The grout's share at a point of a tile: 1 in the heart of the grout, 0 on
 /// the face, eased over the bevel; `joint` widens or narrows this tile's joints.
-fn grout_mask(fx: f32, fy: f32, joint: f32) -> f32 {
+fn grout_mask(fx: f32, fy: f32, joint: f32, grout: f32) -> f32 {
     let edge = fx.min(fy).min(TILE as f32 - fx).min(TILE as f32 - fy);
-    let t = (1.0 - ((edge - GROUT * 0.5 * joint) / BEVEL).clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    let t = (1.0 - ((edge - grout * 0.5 * joint) / BEVEL).clamp(0.0, 1.0)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
 
@@ -188,7 +190,7 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                 for x in 0..TILE {
                     let (px, py) = (tx * TILE + x, ty * TILE + y);
                     let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
-                    let g = grout_mask(fx, fy, joint);
+                    let g = grout_mask(fx, fy, joint, spec.grout_px);
                     // the face: tilted from its neighbours, a slight dome toward its centre
                     let dome = 0.04 * (1.0 - (((fx - cx) / cr).powi(2) + ((fy - cy) / cr).powi(2)).clamp(0.0, 1.0));
                     let tilt = tilt_x * (fx / TILE as f32 - 0.5) * 2.0 + tilt_y * (fy / TILE as f32 - 0.5) * 2.0;
