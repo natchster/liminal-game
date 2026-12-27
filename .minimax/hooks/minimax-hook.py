@@ -2,13 +2,14 @@
 """MiniMax Code's edit hooks: `target/debug/xtask hook pre-edit|post-edit`.
 
 `.minimax/hooks.json` runs this for PreToolUse and PostToolUse on the `edit`
-and `write` tools. The work is the same `cargo xtask hook` that Claude Code
-runs (`.claude/hooks/xtask-hook.sh`, `xtask/src/hook.rs`); this only speaks
-MiniMax Code's hook protocol around it:
+and `write` tools. The work is the same `cargo xtask hook` every harness's
+wiring runs (`.agents/hooks/xtask-hook.sh`, `xtask/src/hook.rs`); this only
+speaks MiniMax Code's hook protocol around it:
 
 - the `write` tool names its file `tool_input.path` and xtask reads
   `tool_input.file_path`, so the one is copied to the other;
-- xtask refuses an edit by printing Claude Code's JSON answer on stdout.
+- xtask refuses an edit by printing the hook protocol's JSON answer on
+  stdout (`hookSpecificOutput.permissionDecision: deny`).
   MiniMax Code takes a refusal from the exit status 2 with the reason on
   stderr, so the reason is moved there and stdout stays empty;
 - after an edit, xtask's exit status 2 ("rustfmt could not format ...") is
@@ -25,7 +26,7 @@ from pathlib import Path
 
 
 def deny_reason(answer):
-    """Why xtask refused the edit, from its Claude Code answer; None if it did not."""
+    """Why xtask refused the edit, from its hook-protocol answer; None if it did not."""
     try:
         parsed = json.loads(answer)
     except ValueError:

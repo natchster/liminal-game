@@ -253,6 +253,24 @@
         300
       ]
     },
+    "corridor_door": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "corridor_in": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "corridor_mouth": {
+      "size": [
+        480,
+        300
+      ]
+    },
     "death_fall": {
       "size": [
         480,

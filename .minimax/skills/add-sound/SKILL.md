@@ -5,11 +5,11 @@ description: Add or change a sound in The Backrooms (an ambient event, a signatu
 
 # Add or change a sound
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -22,7 +22,7 @@ You cannot hear. The gates catch levels and repetition; only a person can
 tell whether it sounds right. Plan for that from the start.
 
 1. **Where it comes from.** Every sound has a place (`docs/design/LORE.md`, *The
-   sound of the place*; `.claude/rules/audio.md`): a prop within earshot, a
+   sound of the place*; `.agents/rules/audio.md`): a prop within earshot, a
    signature's fixed spot, a bed anchor (`BED_ANCHORS`, `bed_at`), a
    fixture, a creature. Play it with `play_from(x, y, z, ref_dist, gain,
    occlude, f)`, never panned relative to the player.

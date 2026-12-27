@@ -84,7 +84,7 @@ def glob_regex(glob: str) -> "re.Pattern[str]":
 
 def fold_path(path: str) -> str:
     """A path as a case-insensitive file system sees it: macOS would write
-    `.Claude/x` into `.claude/`, so the match ignores case, width and
+    `.Agents/x` into `.agents/`, so the match ignores case, width and
     invisible characters."""
     p = unicodedata.normalize("NFKC", INVISIBLE.sub("", path)).casefold()
     while p.startswith("./"):
@@ -760,42 +760,6 @@ def publish(repo: str, pr: PullFacts, g: dict, policy: Policy, run_url: Optional
         rest(f"repos/{repo}/issues/{pr.number}/comments", "POST", {"body": body})
 
 
-# ------------------------------------------------- the agent in CI (claude.yml)
-
-# never in CI, whatever the thread: reading other threads raw (gh) or the web
-ALWAYS_DENIED = ["Bash(gh:*)", "WebFetch", "WebSearch"]
-
-
-def ci_decision(b: dict, actor: str, roles: Roles, policy: Policy) -> dict:
-    """Whether `@claude` may start on this thread for `actor`, and how: the
-    action always reads the opening post, so it must be trusted; others'
-    unapproved comments and reviews are kept from it by excluding their
-    authors (`exclude_comments_by_actor`), and protected paths are denied to
-    its edit tools when any words came from outside."""
-    d = {"allowed": False, "notify": False, "reason": "", "provenance": b["provenance"], "exclude": "", "claude_args": ""}
-    if not roles.trusted(actor):
-        d["reason"] = f"@{actor} is not a maintainer ({roles.role(actor)}): only maintainers start the agent"
-        return d
-    if not b["implementable"]:
-        d.update(notify=True, reason=b["withheld"][0]["why"] if b["withheld"] else "its opening post is not trusted")
-        return d
-    excluded = sorted({w["author"] or "ghost" for w in b["withheld"] if w["role"] != "bot"})
-    denied = list(ALWAYS_DENIED)
-    if not b["protected_paths_allowed"]:
-        denied += [f"Edit({g})" for g in policy.protected_paths]
-    d.update(allowed=True, exclude=",".join(excluded),
-             claude_args="--disallowedTools " + " ".join(f'"{x}"' for x in denied),
-             reason="trusted" + (f"; comments by {', '.join('@' + e for e in excluded)} kept from the agent" if excluded else ""))
-    return d
-
-
-def ci_refusal_comment(d: dict, actor: str, number: int) -> str:
-    return (f"@{actor} I did not start on #{number}: {d['reason']}.\n\n"
-            "Only a maintainer's words, or words a maintainer approved with `/trust` (after their last edit), "
-            "reach the agent. Review the thread and comment `/trust` (or `/trust body`, or `/trust <comment link>`), "
-            "then mention me again. See `docs/engineering/TRUST.md`.")
-
-
 # ---------------------------------------------------------------- local tools
 
 
@@ -862,10 +826,6 @@ def main(argv: list) -> int:
     a.add_argument("--json", action="store_true")
     a.add_argument("--publish", action="store_true", help="set the commit status and the sticky comment (CI)")
     a.add_argument("--run-url")
-    a = sub.add_parser("ci", help="whether @claude may start on a thread (claude.yml)")
-    a.add_argument("number", type=int)
-    a.add_argument("--actor", required=True)
-    a.add_argument("--notify", action="store_true", help="tell a maintainer why it did not start (a comment)")
     a = sub.add_parser("diff", help="protected paths changed in this checkout")
     a.add_argument("base", nargs="?", default="origin/main")
     sub.add_parser("clear", help="forget the local task marker")
@@ -899,22 +859,6 @@ def main(argv: list) -> int:
             sys.stdout.flush()
             print(f"\n({write_marker(b, policy)})", file=sys.stderr)
         return 0 if b["implementable"] else 2
-
-    if args.cmd == "ci":
-        try:
-            d = ci_decision(brief(fetch_thread(repo, args.number), roles, policy), args.actor, roles, policy)
-        except GhError as e:
-            d = {"allowed": False, "notify": False, "reason": f"the trust check failed: {e}", "provenance": "",
-                 "exclude": "", "claude_args": ""}
-        print(json.dumps(d, indent=2))
-        out = os.environ.get("GITHUB_OUTPUT")
-        if out:
-            with open(out, "a") as f:
-                for k, v in d.items():
-                    f.write(f"{k}={str(v).lower() if isinstance(v, bool) else ' '.join(str(v).split())}\n")
-        if args.notify and d["notify"]:
-            rest(f"repos/{repo}/issues/{args.number}/comments", "POST", {"body": ci_refusal_comment(d, args.actor, args.number)})
-        return 0
 
     pr = None
     try:

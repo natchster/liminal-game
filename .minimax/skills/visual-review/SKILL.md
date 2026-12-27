@@ -5,11 +5,11 @@ description: Run a blind A/B review of rendered frames (before vs after a change
 
 # Blind visual review
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -65,5 +65,5 @@ sees one order only, mostly measures its own bias.
    the change is not visible, not that it is good.
 6. **People.** When the developer looks at the same pairs, score their
    answers too (`--reviewer human`) and add any disagreement with the
-   reviewer, with their reason, to `.claude/agent-memory/art-critic/MEMORY.md`
+   reviewer, with their reason, to `.agents/agent-memory/art-critic/MEMORY.md`
    (the reviewer is read-only: you write it).

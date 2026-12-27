@@ -31,7 +31,7 @@ Shapes are plain vertex/face lists (class Shape). Build them with the
 constructors below, transform them, join them with `+`, then hand the result
 to `part()`.
 """
-import bpy, bmesh, math, random
+import bpy, bmesh, math, random, base64, struct
 from mathutils import Vector, Matrix, Euler, noise
 
 TAU = math.pi * 2
@@ -667,3 +667,30 @@ def finish(name, s, smooth_angle=35.0, weighted=True, flat=False):
     bpy.data.meshes.remove(em)
     _drop(ob)
     return pos, nrm, tris
+
+
+def pack(pos, nrm, tris):
+    """A finished part as the batch JSON the xtask packs (props.py and the
+    Marmor families' noise pass, assets/src/marmor/noise.py): positions
+    int16 within the part's bounds, normals int8, indices uint16."""
+    lo = [min(p[k] for p in pos) for k in range(3)]
+    hi = [max(p[k] for p in pos) for k in range(3)]
+    v = bytearray()
+    for p in pos:
+        for k in range(3):
+            s = hi[k] - lo[k]
+            q = 0 if s < 1e-9 else round((p[k] - lo[k]) / s * 65534 - 32767)
+            v += struct.pack('<h', max(-32767, min(32767, q)))
+    m = bytearray()
+    for n in nrm:
+        n = n.normalized() if n.length > 1e-9 else Vector((0, 1, 0))
+        for k in range(3):
+            m += struct.pack('<b', max(-127, min(127, round(n[k] * 127))))
+    ind = bytearray()
+    for t in tris:
+        for i in t:
+            ind += struct.pack('<H', i)
+    r6 = lambda a: [round(x, 6) for x in a]
+    return dict(n=len(pos), t=len(tris), min=r6(lo), max=r6(hi),
+                v=base64.b64encode(bytes(v)).decode(), m=base64.b64encode(bytes(m)).decode(),
+                i=base64.b64encode(bytes(ind)).decode())

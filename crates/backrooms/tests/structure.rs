@@ -1,4 +1,4 @@
-//! Structural tests: the architecture and conventions that `CLAUDE.md` and
+//! Structural tests: the architecture and conventions that `AGENTS.md` and
 //! `docs/engineering/DEVELOPMENT.md` state, checked mechanically, each failure saying how
 //! to fix it. Cheap (no level is built); part of the fast check.
 use std::path::{Path, PathBuf};
@@ -235,15 +235,15 @@ fn source_files_stay_a_readable_size() {
 #[test]
 fn docs_point_at_files_that_exist() {
     let docs = [
-        "CLAUDE.md",
+        "AGENTS.md",
         "README.md",
         "docs/engineering/ARCHITECTURE.md",
         "docs/engineering/DEVELOPMENT.md",
-        ".claude/rules/world.md",
-        ".claude/rules/audio.md",
-        ".claude/rules/visuals.md",
-        ".claude/rules/entities.md",
-        ".claude/rules/cutscenes.md",
+        ".agents/rules/world.md",
+        ".agents/rules/audio.md",
+        ".agents/rules/visuals.md",
+        ".agents/rules/entities.md",
+        ".agents/rules/cutscenes.md",
     ];
     // every file in the repository, by its path relative to the root
     let mut all: Vec<String> = vec![];
@@ -268,7 +268,7 @@ fn docs_point_at_files_that_exist() {
     }
     // the skills and the reviewers name code too
     let mut docs: Vec<String> = docs.iter().map(|d| d.to_string()).collect();
-    for dir in [".claude/skills", ".claude/agents"] {
+    for dir in [".agents/skills", ".agents/agents"] {
         for e in std::fs::read_dir(root().join(dir)).into_iter().flatten().flatten() {
             let p = e.path();
             let f = if p.is_dir() { p.join("SKILL.md") } else { p };
@@ -289,8 +289,8 @@ fn docs_point_at_files_that_exist() {
             if !pathlike
                 || t.starts_with("target/")
                 || t.starts_with("../")
-                || t.starts_with(".claude/worktrees/")
-                || t.starts_with('.') && !t.starts_with(".claude")
+                || t.starts_with(".agents/worktrees/")
+                || t.starts_with('.') && !t.starts_with(".agents")
                 || t.len() < 4
             {
                 continue;
@@ -322,7 +322,7 @@ fn text_files() -> Vec<(String, String)> {
             let name = p.file_name().unwrap().to_string_lossy().to_string();
             if p.is_dir() {
                 let skip = ["target", "dist", "__pycache__", "node_modules", "worktrees"].contains(&name.as_str())
-                    || name.starts_with('.') && name != ".claude"
+                    || name.starts_with('.') && name != ".agents"
                     || LOGS.contains(&rel(&p).as_str());
                 if !skip {
                     stack.push(p);
@@ -338,7 +338,7 @@ fn text_files() -> Vec<(String, String)> {
     out
 }
 
-/// The docs are sorted by kind (`docs/README.md`, the rule in `CLAUDE.md`):
+/// The docs are sorted by kind (`docs/README.md`, the rule in `AGENTS.md`):
 /// the root holds the index and the four folders, nothing else.
 #[test]
 fn docs_are_sorted_by_kind() {
@@ -353,7 +353,7 @@ fn docs_are_sorted_by_kind() {
         entries,
         ["README.md", "design", "engineering", "plan", "research"],
         "docs/ holds only its index and the four kinds: put a doc in design/ (the game), research/ (what it rests on), \
-         plan/ (the work) or engineering/ (the code), and list it in docs/README.md and CLAUDE.md"
+         plan/ (the work) or engineering/ (the code), and list it in docs/README.md and AGENTS.md"
     );
     // a design doc says what the game is; its milestones and progress are
     // its plan, under the same name in plan/
@@ -531,7 +531,7 @@ fn the_diagrams_name_code_that_exists() {
                     None => words.iter().all(|w| module(w)),
                 }
             } else if words[0].starts_with("add-") {
-                words.iter().all(|w| root().join(format!(".claude/skills/{w}/SKILL.md")).exists())
+                words.iter().all(|w| root().join(format!(".agents/skills/{w}/SKILL.md")).exists())
             } else {
                 let source = xtask_source(words[0]);
                 xtask_main.contains(&format!("Some(\"{}\") =>", words[0]))
@@ -711,34 +711,36 @@ fn placers_live_by_theme_a_module_each() {
     );
 }
 
-/// The props' Blender sources are by theme too (GitHub issue #2): a folder
-/// per placer theme, and `game/` for what the game places itself, each
-/// holding families named for what they are; a family's file name is its
-/// batch in the build, so it is unique; nothing else at the top but the
-/// contract (README.md) and the build's self-test.
+/// The props' sources are by theme too (GitHub issue #2), in both toolchains,
+/// Blender's `assets/src/blender/props/` and Marmor's
+/// `assets/src/marmor/props/`: a folder per placer theme, and `game/` for what
+/// the game places itself, each holding families named for what they are; a
+/// family's file name is its batch in the build, so it is unique across both
+/// (one toolchain builds it: `.py` or `.marmor`); nothing else at the top but
+/// the contract (README.md) and the build's self-test (zz_selftest).
 #[test]
 fn prop_sources_live_by_theme() {
     let themes = ["bathroom", "core", "domestic", "industrial", "nature", "occult", "office", "party", "toys", "victorian", "game"];
-    let dir = root().join("assets/src/blender/props");
     let (mut wrong, mut names) = (vec![], std::collections::BTreeMap::<String, Vec<String>>::new());
-    for e in std::fs::read_dir(&dir).unwrap().flatten() {
-        let name = e.file_name().to_string_lossy().to_string();
-        let p = e.path();
-        if name.starts_with('.') || name == "__pycache__" || name == "README.md" || name == "zz_selftest.py" {
-            continue;
-        }
-        if !p.is_dir() || !themes.contains(&name.as_str()) {
-            wrong.push(format!("assets/src/blender/props/{name}: not a theme's folder"));
-            continue;
-        }
-        for f in std::fs::read_dir(&p).unwrap().flatten() {
-            let fname = f.file_name().to_string_lossy().to_string();
-            if let Some(stem) = fname.strip_suffix(".py") {
-                names.entry(stem.to_string()).or_default().push(name.clone());
-            } else if fname != "__pycache__" && !fname.starts_with('.') {
-                wrong.push(format!(
-                    "assets/src/blender/props/{name}/{fname}: a family is a .py (its notes go to docs/research/props-remodelling/)"
-                ));
+    for (tree, ext) in [("assets/src/blender/props", "py"), ("assets/src/marmor/props", "marmor")] {
+        let dir = root().join(tree);
+        for e in std::fs::read_dir(&dir).unwrap().flatten() {
+            let name = e.file_name().to_string_lossy().to_string();
+            let p = e.path();
+            if name.starts_with('.') || name == "__pycache__" || name == "README.md" || name == format!("zz_selftest.{ext}") {
+                continue;
+            }
+            if !p.is_dir() || !themes.contains(&name.as_str()) {
+                wrong.push(format!("{tree}/{name}: not a theme's folder"));
+                continue;
+            }
+            for f in std::fs::read_dir(&p).unwrap().flatten() {
+                let fname = f.file_name().to_string_lossy().to_string();
+                if let Some(stem) = fname.strip_suffix(&format!(".{ext}")) {
+                    names.entry(stem.to_string()).or_default().push(format!("{name} ({ext})"));
+                } else if fname != "__pycache__" && !fname.starts_with('.') {
+                    wrong.push(format!("{tree}/{name}/{fname}: a family is a .{ext} (its notes go to docs/research/props-remodelling/)"));
+                }
             }
         }
     }
@@ -746,10 +748,13 @@ fn prop_sources_live_by_theme() {
         names
             .iter()
             .filter(|(_, at)| at.len() > 1)
-            .map(|(n, at)| format!("{n}.py is in {at:?}: a family's name is its batch, one of each")),
+            .map(|(n, at)| format!("{n} is in {at:?}: a family's name is its batch, one of each, in one toolchain")),
     );
-    assert!(names.len() > 60, "only {} families found under assets/src/blender/props", names.len());
-    assert!(wrong.is_empty(), "the props' sources go by theme (assets/src/blender/props/README.md): {wrong:#?}");
+    assert!(names.len() > 60, "only {} families found under assets/src/{{blender,marmor}}/props", names.len());
+    assert!(
+        wrong.is_empty(),
+        "the props' sources go by theme (assets/src/blender/props/README.md, assets/src/marmor/props/README.md): {wrong:#?}"
+    );
 }
 
 #[test]

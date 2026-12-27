@@ -375,6 +375,7 @@ impl Game {
 
         let dist = self.bfs(1, 1);
         self.spawn_pos = Vec3::new(self.wx(1), EYE, self.wz(1));
+        self.spawn_yaw = None;
 
         // ceiling light panels over open tiles in a loose grid; dark regions get none
         let mut panel_spots: Vec<(i32, i32)> = vec![];

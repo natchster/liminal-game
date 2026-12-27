@@ -594,13 +594,14 @@ impl Game {
         dg.rotation().y = spot.yaw;
         doors::steel_door(&dg, doors::SteelSide::Service);
         self.world.add(&dg);
-        let at = spot.pos + spot.normal * 0.9;
-        let use_at = Vec3::new(at.x, spot.pos.y + EYE, at.z);
+        // (reached from either side: from the platform before it, and from the
+        // corridor behind it, W23)
+        let use_at = Vec3::new(spot.pos.x, spot.pos.y + EYE, spot.pos.z);
         self.way_in_door = Some(use_at);
         let rattle_at = Vec3::new(spot.pos.x, spot.pos.y + 1.1, spot.pos.z);
         self.interact(
             use_at,
-            1.7,
+            1.3,
             "[E] TRY THE DOOR",
             |_| true,
             move |g| {

@@ -9,7 +9,7 @@ living bible: change it when the game's truth changes, in the same commit.
 
 | Kind | Canon |
 |---|---|
-| The way in | The Jahamun Tunnel, Seoul, at night: the walkway behind the glass where she walked every night with a measuring wheel, which does not end; a door in its tiled wall where no door is, her note beside it, and through it the Building (*The way in*) |
+| The way in | The Jahamun Tunnel, Seoul, at night: the walkway behind the glass where she walked every night with a measuring wheel, which does not end; a door in its tiled wall where no door is, her note beside it; through it a service passage of the tunnel's own that turns and turns and never branches, too long for any tunnel, and out of that the Building (*The way in*) |
 | Place | The Building: an endless megastructure of concrete with no outside, and inside its walls the Backrooms, damp, fluorescent, empty rooms; every exit leads down |
 | Pillars | Emptiness, monotony, familiar but wrong, the sound that never stops ([`PILLARS.md`](PILLARS.md)) |
 | Levels | 1–3 the Building's floors (the Well, the Stair Halls, the Works); from 4, game level *n* ≈ Backrooms Level *n* − 4, one dominant zone naming it |
@@ -96,7 +96,10 @@ these channels, and the `lore-keeper` reviewer checks it:
   place, never a name, a number or a rule.
 - **Your asides**: your own voice under your breath (`docs/design/VOICES.md`,
   *Your asides*): a few words to yourself on your first steps on a floor,
-  once its card and its line have gone and within its first minute; and
+  once its card and its line have gone and within its first minute (through
+  the way in, the first floor's are two: a word in its corridor, once, at
+  the passage going on and on; and, when you step out of it and the
+  Building is before you, the shocked lines, after its card); and
   at a sudden sound heard near (a bang, a scream far off, steps, a laugh,
   a moan: in the rooms, and on the Building's floors only a bang), the
   first of its kind in a run, now and then, never to anyone; at the first
@@ -211,14 +214,31 @@ know (`docs/design/WAY_IN.md`; the place itself, `crates/jahamun`).
   light, and her note is taped to the tiles beside it, in pencil, folded
   twice: the first of her paper (`story/notebook.rs`), which goes into her
   notebook before her pages and is not counted among them; you may go
-  through without it. Through the door is
-  the Building, the first of its floors, and the way back is gone. Whether
+  through without it.
+- **The corridor.** Through the door is not the Building at once but the
+  tunnel's own back-of-house: a service passage such as a real tunnel cuts
+  behind its walkway's wall (the research,
+  [`../research/jahamun-corridor.md`](../research/jahamun-corridor.md)),
+  concrete and the walkway's glazed tiles, the plant along its walls — a
+  cable tray, two pipes, a hydrant cabinet, a switchboard, each named as a
+  real one names itself — a bar of the walkway's light every few strides,
+  one of them dead, and an escape plate that numbers it as the tunnel's
+  plates did and gives the way out in metres: 611 one way, 590 the other,
+  her two numbers, where no tunnel could have them. It turns every few
+  seconds and never branches, and goes on for a minute's walk: longer than
+  the wall is thick, longer than any passage between two bores. Nothing
+  says so. Then a doorway with the tunnel's own green way-out sign over it,
+  and through it the Building, the first of its floors, the arrival's
+  platform, beside the door you came in by. The corridor stays as the
+  floor's: you may walk back into it to the shut door at any time. Whether
   the tunnel was ever longer than 485 m, or only for her, and for you, is
-  never said. The door you came through shuts behind you — a slam from
-  the wall at your back, a metre off, as you come through — and it never
-  opens again: you can try it, the latch rattles and the door does not
-  give, and you say the word for it once. This is the way back being
-  gone, made a thing you can stand in front of.
+  never said; nor who numbered the passage, nor how it is this long. The
+  door you came through shuts behind you — a slam from the wall at your
+  back, a metre off, as you come through — and it never opens again: you
+  can try it, the latch rattles and the door does not give, and you say the
+  word for it once. This is the way back being gone, made a thing you can
+  stand in front of. Her first marks on the Building lie in the passage,
+  her sheets with her arrow, leading out of it.
 - The way in is not a level: no number, no card, no creature, no danger.
   It comes once a run, from the title.
 - **The way out** (`WAY_IN.md` W13). The door asks, and the other answer

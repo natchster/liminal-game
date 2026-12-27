@@ -296,7 +296,7 @@ does not flip with the order.
      verdict for calibration: add it to
      `crates/backrooms/tests/review/verdicts.jsonl` (`"reviewer": "human"`)
      and, where it disagrees with the `art-critic`, to
-     `.claude/agent-memory/art-critic/MEMORY.md` with the reason;
+     `.agents/agent-memory/art-critic/MEMORY.md` with the reason;
    - problems become entries under *Open* in `QUALITY.md` and, where a
      gate could have caught them, a new test, lint or band (the steering
      loop);

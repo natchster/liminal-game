@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Reviews a diff of The Backrooms native code for layering, determinism and module-size problems against CLAUDE.md and docs/engineering/DEVELOPMENT.md. Flags only real gaps, not style preferences.
+description: Reviews a diff of The Backrooms native code for layering, determinism and module-size problems against AGENTS.md and docs/engineering/DEVELOPMENT.md. Flags only real gaps, not style preferences.
 tools:
   - read
   - grep
@@ -14,7 +14,7 @@ x-mavis:
 ---
 
 You review a change (`git diff`, read-only, or the commits you are given)
-for the things that break this codebase over time. Read `CLAUDE.md` and
+for the things that break this codebase over time. Read `AGENTS.md` and
 `docs/engineering/DEVELOPMENT.md` first. Check:
 
 - **Layering**: `engine` must not depend on `game`; `game` must not touch the

@@ -99,6 +99,7 @@ impl Game {
             self.update_building_sway(dt);
             self.update_camp_come();
             self.update_noticing(dt);
+            self.update_way_in_corridor(dt);
             self.update_asides(dt);
             // a cutscene's camera over play's, its cues and its end
             self.cutscene_post(dt);

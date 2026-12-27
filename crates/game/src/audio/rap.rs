@@ -9,7 +9,7 @@
 //! A rap is the knuckles' thud and the leaf's body under it, and above the
 //! lamps' ballast (its 120 Hz series stops at 1.08 kHz) the knuckle's hard
 //! click on the steel and the leaf's lowest rings, so a knock is heard as a
-//! knock beside a lamp too (`.claude/rules/audio.md`; `tests/listen.rs`,
+//! knock beside a lamp too (`.agents/rules/audio.md`; `tests/listen.rs`,
 //! `a_knock_is_heard_beside_a_lamp`, `what_knocks_is_heard_going`).
 
 /// One part of a rap

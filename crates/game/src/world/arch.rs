@@ -35,6 +35,32 @@ pub fn plane_material(map: Option<Tex>) -> Mat {
     m
 }
 
+/// A surface's tint at a place: a slow value noise over the floor, a 5 m
+/// lattice, a few parts in a hundred either way, the same every run (a hash,
+/// no stream). A photographed surface brings its wear round again every
+/// repeat, and that rhythm is what the eye reads as tiling (the picture's
+/// fault `tiled`); a tone that drifts over metres breaks it, as a room's
+/// light and its years do.
+pub fn surface_tint(x: f64, z: f64, _y: f64) -> Color {
+    const LATTICE: f64 = 5.0;
+    const AMP: f64 = 0.07;
+    let h = |ix: i64, iz: i64| -> f64 {
+        let mut s = crate::base::rng::SplitMix64::new(0x5F17_AC37, ((ix as u64) << 32) ^ (iz as u64 & 0xFFFF_FFFF));
+        s.next()
+    };
+    let smooth = |t: f64| t * t * (3.0 - 2.0 * t);
+    let (fx, fz) = (x / LATTICE, z / LATTICE);
+    let (x0, z0) = (fx.floor(), fz.floor());
+    let (tx, tz) = (smooth(fx - x0), smooth(fz - z0));
+    let (ix, iz) = (x0 as i64, z0 as i64);
+    let v = h(ix, iz) * (1.0 - tx) * (1.0 - tz)
+        + h(ix + 1, iz) * tx * (1.0 - tz)
+        + h(ix, iz + 1) * (1.0 - tx) * tz
+        + h(ix + 1, iz + 1) * tx * tz;
+    let t = 1.0 + (v - 0.5) * AMP;
+    Color::rgb_linear(t, t, t)
+}
+
 /// `m` with the detail of a `part` (wall, floor, ceil) of `kind`, if it has
 /// one (`photo::detail_for`; the Building's photographed kinds have none)
 fn detail_of(m: Mat, part: &str, kind: &str) -> Mat {
@@ -289,6 +315,19 @@ impl Game {
     /// One instanced mesh per 10×10-tile chunk (insertion order), flagged
     /// `arch`, added to the world
     pub fn add_instanced<T>(&mut self, geo: &Geo, mat: &Mat, list: &[T], write: ArchWrite<T>) -> Option<Obj> {
+        self.add_instanced_tinted(geo, mat, list, write, None)
+    }
+
+    /// [`Self::add_instanced`] with each instance tinted by `tint` of its
+    /// matrix (a surface's tint at its place: `surface_tint`)
+    pub fn add_instanced_tinted<T>(
+        &mut self,
+        geo: &Geo,
+        mat: &Mat,
+        list: &[T],
+        write: ArchWrite<T>,
+        tint: Option<&dyn Fn(&Mat4) -> Color>,
+    ) -> Option<Obj> {
         if list.is_empty() {
             return None;
         }
@@ -310,6 +349,9 @@ impl Game {
             let im = instanced_mesh(geo, mat, mats.len());
             for (i, m) in mats.iter().enumerate() {
                 im.set_matrix_at(i, m);
+                if let Some(t) = tint {
+                    im.set_color_at(i, &t(m));
+                }
             }
             // (no bounding sphere here: the renderer bounds instanced meshes itself)
             im.user().arch = true;
@@ -358,20 +400,37 @@ impl Game {
             } else {
                 self.arch_mat(&key)
             };
-            self.add_instanced(&geo, &mat, &list, &|&(x, z): &(i32, i32)| {
-                // the sunken bay's floor tiles sink with it, its stair's tile
-                // to the bay's floor, which the flight stands on
-                let y = if ground.is_empty() {
-                    0.0
-                } else {
-                    let g = ground[(z * wi + x) as usize];
-                    g.h0.min(g.h1) as f64
-                };
-                let mut m = Mat4::IDENTITY;
-                m.make_translation((x as f64 - w / 2.0 + 0.5) * CELL, y, (z as f64 - h / 2.0 + 0.5) * CELL);
-                m
-            });
+            // (each tile a little its own tone, as a floor's light is: a
+            // photographed surface's wear comes round every repeat, and the
+            // rhythm of it is what the eye reads as tiling)
+            self.add_instanced_tinted(
+                &geo,
+                &mat,
+                &list,
+                &|&(x, z): &(i32, i32)| {
+                    // the sunken bay's floor tiles sink with it, its stair's tile
+                    // to the bay's floor, which the flight stands on
+                    let y = if ground.is_empty() {
+                        0.0
+                    } else {
+                        let g = ground[(z * wi + x) as usize];
+                        g.h0.min(g.h1) as f64
+                    };
+                    let mut m = Mat4::IDENTITY;
+                    m.make_translation((x as f64 - w / 2.0 + 0.5) * CELL, y, (z as f64 - h / 2.0 + 0.5) * CELL);
+                    m
+                },
+                Some(&Self::surface_tint_at),
+            );
         }
+    }
+
+    /// A surface's tint at its place (an instance's matrix): `surface_tint`
+    /// where it stands
+    pub fn surface_tint_at(m: &Mat4) -> Color {
+        let mut p = Vec3::ZERO;
+        p.set_from_matrix_position(m);
+        surface_tint(p.x, p.z, p.y)
     }
 
     /// Ceiling quads at each tile's height, then the bulkheads
@@ -404,12 +463,19 @@ impl Game {
             } else {
                 self.arch_mat(&key)
             };
-            self.add_instanced(&geo, &mat, &list, &|&t: &usize| {
-                let (x, z) = ((t as i32 % wi) as f64, (t as i32 / wi) as f64);
-                let mut m = Mat4::IDENTITY;
-                m.make_translation((x - w / 2.0 + 0.5) * CELL, tc[t] as f64, (z - h / 2.0 + 0.5) * CELL);
-                m
-            });
+            // (each tile a little its own tone, as the floor tiles are)
+            self.add_instanced_tinted(
+                &geo,
+                &mat,
+                &list,
+                &|&t: &usize| {
+                    let (x, z) = ((t as i32 % wi) as f64, (t as i32 / wi) as f64);
+                    let mut m = Mat4::IDENTITY;
+                    m.make_translation((x - w / 2.0 + 0.5) * CELL, tc[t] as f64, (z - h / 2.0 + 0.5) * CELL);
+                    m
+                },
+                Some(&Self::surface_tint_at),
+            );
         }
         // bulkheads: the vertical drop wherever two neighbouring ceilings differ
         struct Bulk {
@@ -569,7 +635,8 @@ impl Game {
         self.solids = Some(s);
         for (key, list) in groups {
             let mat = self.arch_mat(&key);
-            self.add_instanced(&geo, &mat, &list, &|m: &Mat4| *m);
+            // (each piece a little its own tone, as the floor tiles are)
+            self.add_instanced_tinted(&geo, &mat, &list, &|m: &Mat4| *m, Some(&Self::surface_tint_at));
         }
     }
 
@@ -1065,5 +1132,35 @@ pub fn sphere_expand_by_point(a: &mut Sphere, p: &Vec3) {
         let delta = (l - a.radius) * 0.5;
         a.center += v1 * (delta / l);
         a.radius += delta;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::surface_tint;
+
+    #[test]
+    fn a_surface_s_tint_is_its_place_s_and_a_few_parts_in_a_hundred() {
+        // (the same every run, whatever was built before it: a hash, no stream)
+        let a = surface_tint(12.3, -45.6, 7.0);
+        let b = surface_tint(12.3, -45.6, 7.0);
+        assert_eq!((a.r, a.g, a.b), (b.r, b.g, b.b));
+        let (mut lo, mut hi) = (f64::MAX, f64::MIN);
+        for i in 0..400 {
+            for j in 0..400 {
+                let x = (i as f64 - 200.0) * 0.37 - 58.0;
+                let z = (j as f64 - 200.0) * 0.41 - 58.0;
+                let t = surface_tint(x, z, 15.0).r;
+                lo = lo.min(t);
+                hi = hi.max(t);
+                // (and grey: a tint, not a colour)
+                assert!((surface_tint(x, z, 15.0).r - surface_tint(x, z, 15.0).g).abs() < 1e-9);
+            }
+        }
+        assert!((0.96..1.04).contains(&lo) && (0.96..1.04).contains(&hi), "{lo} {hi}");
+        // (a tone that drifts: a tile's neighbours sit close to it)
+        let t0 = surface_tint(3.0, 3.0, 15.0).r;
+        let t1 = surface_tint(7.0, 3.0, 15.0).r;
+        assert!((t0 - t1).abs() < 0.035, "{t0} {t1}");
     }
 }

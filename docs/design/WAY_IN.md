@@ -74,11 +74,18 @@ is built and lit, is [`crates/jahamun/README.md`](../../crates/jahamun/README.md
    is the point). Esc steps back, neither chosen, and the door asks
    again at the next E. Once answered, kept: the door after that needs
    no second asking. The only choice in the game a run turns on.
-7. **Through the door** (answered *Go after her*) is the Building, level
-   1, entered as a floor is entered through a door: the fade, the level
-   card, the floor's line. The tunnel is not seen again in the run. The
-   other answer — *Do as she asked* — is the run's other close: the way
-   out, not the way in.
+7. **Through the door** (answered *Go after her*) is not the Building yet:
+   the fade, and you are a metre inside **the corridor** behind the door
+   (below), which slams shut at your back. The tunnel is not seen again in
+   the run. The other answer — *Do as she asked* — is the run's other
+   close: the way out, not the way in.
+8. **The corridor** (W23): a narrow service passage of the tunnel's own
+   back-of-house, turning every few seconds and never branching, about
+   50 s of walking, and then it opens through a doorway onto the
+   Building's first floor, the arrival platform, beside the door you came
+   in by. The level card and the floor's line come then, not before; and
+   from then on the corridor is the floor's: you may walk back into it to
+   the shut door at any time.
 
 ## The rules
 
@@ -101,6 +108,12 @@ is built and lit, is [`crates/jahamun/README.md`](../../crates/jahamun/README.md
   walking time, drawn from the run's seed; it changes only while every copy
   of it is out of sight (behind you, or more than 40 m ahead along the
   wall, where a door in a wall you see edge-on is a line).
+- **Behind the door, the place's own passage, not a level's.** The corridor
+  is the Building's first floor (its ground, its light, its solids, its
+  saves), made to look like the tunnel's technical rooms, and it stays:
+  nothing loads between it and the Building, and the way back into it from
+  the floor is open. The way *out* of it is shut: the door you came through
+  never opens again.
 - **Your voice** tells, in order, what you know; it reacts, once each, to
   what you pass. It never names her, you, or him; it never explains the
   tunnel or the door; it puts nothing on the screen, and nothing hears it.
@@ -150,6 +163,71 @@ what they react to happens and nothing else is being said.
 | her note, read where it hangs | Don't come after me. She knew I would. |
 | her note, taken | Too late for that. |
 
+After the door your voice is the asides' again (`VOICES.md`, *Your asides*),
+two beats of the way in's own, each said once and always:
+
+| When | Line |
+|---|---|
+| in the corridor, 25 s in (`asides::CORRIDOR_SURPRISE`) | It's still going. It can't still be going. |
+| out of it, the Building seen: the card gone, the first steps taken | No. No, that's not possible. That's not possible. |
+| | It goes up and up. There's no top. |
+
+## The corridor
+
+Behind the changed door the set shows a concrete passage with a cold light
+deep in it; the corridor is that passage gone on. It is what a real tunnel
+keeps behind its tiled wall (the research,
+[`../research/jahamun-corridor.md`](../research/jahamun-corridor.md)): the
+피난연결통로, the emergency connecting passage a twin-bore tunnel cuts
+between its bores every 250–300 m, its pedestrian door 1.35 × 2.0 m at
+least, with emergency lighting and a guide light marking it; and the
+plant's own things along the walls. One thing wrong: it does not end where
+the other bore is. It turns, and turns, and comes out in the Building.
+
+- **The passage**: 2 m wide, 2.6 m high, white glazed tiles to 2.2 m with
+  a dark steel trim, concrete over them to the ceiling (the walkway's own
+  materials, the set's photographs), standing on a concrete kerb a quarter
+  of a metre high as the tunnel's walls do, so the floor ends at an edge
+  and not at the tiles; the floor the walkway's red paint worn to concrete,
+  laid along the lane, its walked middle down the passage and its damp edge
+  at one wall, bent on the diagonal at each corner as feet bend. The tiles
+  are dealt again from the photograph's own, no two alike in a row; the
+  floor's wear is softened to its tone with a real concrete's grain worked
+  in, its dirt laid by a fixed stream (a floor that repeated in rows is a
+  floor nobody walked). A lane 8 m long, a turn, 4 m, a turn: a corner
+  every few seconds, never a branch. About 190 m, 45–55 s at a walk
+  (faster at a run).
+- **The light**: a bar of the walkway's on the ceiling every 2 m, cool
+  white, steady; the seventh dead.
+- **The plant** (what the walls carry, dressing that knows nothing of the
+  way out): a galvanised cable tray with its cables over the tiles on one
+  wall of each straight run and two pipes on brackets on the other, each
+  going on as far as its wall does into a corner and ending against the
+  face that stops it, a pipe rising into the ceiling where its wall turns
+  (the fire main banded red); a hydrant cabinet by the door, red, its door
+  proud with the pane set in it and a lever, a red lamp over it as the
+  tunnel's; a
+  switchboard mid-way, grey, its name on it (수배전반); an emergency light
+  by the door with its charge lamp green (비상등). Each labelled as a real
+  one labels itself.
+- **The signs**: the escape point's plate beside the door, the tunnel's own
+  blue plate numbering it as the tunnel did (피난연결통로 2) — and giving the
+  way out as 611 m one way and 590 m the other: the two numbers she wrote
+  on the twelfth night, nowhere a tunnel could have them. Over the doorway
+  into the Building, the green way-out sign in its housing, a figure
+  running to a door, with its green glow thrown on the lintel: the way out
+  of the corridor is the Building.
+- **Her trail**: her first marks on the Building lie in the passage, sheets
+  folded twice with her arrow, as the trail lays them from where you arrive
+  (`GAMEPLAY.md`, `SECRETS.md` 1); they lead out of the corridor.
+- **The door**, at the corridor's start: the steel door you came through,
+  shut, seen from behind. E tries it from either side: the latch rattles,
+  the door does not give, and once the word with it.
+
+The corridor is one place, the same every run. Its clock is yours: the
+surprised word comes 25 s in, whenever you reach the Building the card
+and the shocked lines come after it.
+
 ## Her note
 
 Taped to the tiles beside the open door, in pencil, folded twice. One of
@@ -173,6 +251,13 @@ its lines is the thread.
   movement, its camera, fog and sound mapped onto the game's, the door;
   your voice's order and its reactions (`modes/tunnel_voice.rs`), the
   cars and the open door's air (`modes/tunnel_sound.rs`).
+- **The corridor:** its plan in `level::building` (`CorridorPlan`,
+  `corridor_path`, `corridor_boxes`: a block of building padded onto the
+  arrival's back on the first floor of a run that came through the way in,
+  the passage cut into it as floor tiles with the walls that narrow them),
+  its build in `world::corridor` (the surfaces, the light, the plant, the
+  signs, the door); its beats in `audio::asides`
+  (`update_way_in_corridor`, `CORRIDOR_SURPRISE`).
 - **The look you take:** the cutscene `tunnel_in`
   (`assets/src/cutscenes/tunnel_in.toml`).
 - **The voice:** `assets/src/voice/lines/you_tunnel.toml`, made and judged

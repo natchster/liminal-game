@@ -118,7 +118,7 @@ impl Game {
         let first = if self.level_num == 1 && self.story.camp.is_some() { FIRST_FLOOR_QUIET } else { FIRST_QUIET };
         // the director's first quiet (its one draw, 45–80 s on these floors),
         // spread over this one: another draw at a floor's start would move
-        // every frame after it (CLAUDE.md invariant 1)
+        // every frame after it (AGENTS.md invariant 1)
         let u = ((self.director.t - 45.0) / 35.0).clamp(0.0, 1.0);
         let t = first.0 + u * (first.1 - first.0);
         self.assembly = Assembly { stage: Stage::Quiet, t, y: f64::NEG_INFINITY, low, high, ..Default::default() };

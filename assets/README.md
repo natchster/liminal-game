@@ -4,13 +4,17 @@ The game embeds three mesh files, `crates/game/assets/prop_meshes.bin`,
 `crates/game/assets/creature_meshes.bin` and
 `crates/game/assets/bodies.bin`, and the Building's photographed surfaces,
 `crates/game/assets/textures/*.jpg`. This folder holds what they are built
-from: Blender (bpy) scripts, no binary models; and the scripts that
-make textures of CC0 photographs, no images. No generative model is used (see
+from: Blender (bpy) scripts and Marmor-Pipe scripts, no binary models;
+and the scripts that make textures of CC0 photographs, no images. No generative model is used (see
 `crates/game/assets/MANIFEST.json`).
 
 | Path | What |
 |---|---|
-| `src/blender/props.py` | builds every prop part: runs each family in `src/blender/props/<theme>/`, a folder per theme of the placers and `game/` for what the game places itself (`zz_selftest.py` is a test batch) |
+| `src/marmor/props/<theme>/<family>.marmor` | the prop parts modelled in Marmor (the families moved from Blender, the pilot first; `docs/plan/PROPS.md`, *The Marmor migration*): a folder per theme of the placers and `game/` for what the game places itself (`zz_selftest.marmor` is a test batch) |
+| `src/marmor/props/README.md` | the modelling contract in Marmor: the frame (Z-up, the game's +Y up), frames as `__frame_` parts, joins and unions, noise, the workflow; the index of what has moved |
+| `src/marmor/kit.marmor` | the shape kit the Marmor families use (the game's coordinates as `gmove`/`grot`, the frames, `rbox`, `gcyl`, `screw_head`), prepended to every family by the build |
+| `src/marmor/noise.py` | the Marmor families' noise pass: a part whose last op is `noisy(…)` is displaced by propkit's own `noisy` (Blender's Perlin) and finished, run once per build in Blender headless |
+| `src/blender/props.py` | builds the prop parts still in Blender: runs each family in `src/blender/props/<theme>/`, a folder per theme of the placers and `game/` for what the game places itself (`zz_selftest.py` is a test batch) |
 | `src/blender/propkit.py` | the shape kit the families use (boxes, lathes, sweeps, noise, booleans, the `finish` step that bakes normals) and the triangle budgets |
 | `src/blender/props/README.md` | the modelling contract, and the index of the families by theme; each family's notes (what each part is, what was left and why) are in `docs/research/props-remodelling/` |
 | `src/blender/creatures.py`, `skinned.py`, `skin_*.py`, `SKINNED.md` | the old creatures (`creature_meshes.bin`, kept as stored): rigid parts, and skinned bodies built over rest-pose rig dumps |
@@ -24,7 +28,7 @@ make textures of CC0 photographs, no images. No generative model is used (see
 **Props** (reproducible here):
 
 ```sh
-cargo xtask assets props                 # build every family in Blender headless, compare part by part
+cargo xtask assets props                 # build every family (Marmor, then Blender headless), compare part by part
 cargo xtask assets props --batch toys,showroom   # a theme's families, or one family (compare only)
 cargo xtask assets props --blend         # also a .blend per theme to open in Blender
 cargo xtask assets props --write         # a full build replaces prop_meshes.bin (unchanged parts keep their bytes)
@@ -32,11 +36,14 @@ REGEN=1 cargo test --release -p game --test asset_lint   # then refresh the part
 ```
 
 Blender is found as `$BLENDER`, else `blender` on the path, else
-`/Applications/Blender.app`. Every part's randomness is seeded from its name,
-and noise vectors come from scalar Perlin samples (`propkit.noise3`;
-`mathutils.noise.noise_vector` gives different values in every Blender
-process), so two builds are identical and a rebuild matches the committed
-file exactly.
+`/Applications/Blender.app`; Marmor as `$MARMOR`, else `marmor` on the path,
+else `target/marmor/bin/marmor`, which the first build makes once from its
+pinned tag (`docs/engineering/BUILD.md`). Every part's randomness is seeded
+from its name, and noise vectors come from scalar Perlin samples
+(`propkit.noise3`; `mathutils.noise.noise_vector` gives different values in
+every Blender process; a Marmor family's `noisy` runs through the same
+`propkit.noisy` in Blender), so two builds are identical and a rebuild
+matches the committed file exactly.
 
 **The props in Blender.** `--blend` also writes
 `target/xtask/assets/props/blend/<theme>.blend`, one per theme (and

@@ -1,4 +1,6 @@
-//! `cargo xtask hook <event>`: the Claude Code hooks in `.claude/settings.json`.
+//! `cargo xtask hook <event>`: the hooks a coding-agent harness runs, wired
+//! to them through `.agents/hooks/xtask-hook.sh` (docs/engineering/TOOLING.md,
+//! *Hooks*).
 //!
 //! Each reads the hook's JSON from stdin and answers in the hook protocol:
 //!
@@ -77,7 +79,9 @@ pub fn hook(args: &[String]) -> Result<(), String> {
 /// The edited file, absolute.
 fn edited_path(input: &Value) -> Option<PathBuf> {
     let ti = &input["tool_input"];
-    let p = ti["file_path"].as_str().or_else(|| ti["notebook_path"].as_str())?;
+    // the field each harness gives the edited file: most say `file_path`,
+    // MiniMax Code's write tool and others say `path`
+    let p = ti["file_path"].as_str().or_else(|| ti["notebook_path"].as_str()).or_else(|| ti["path"].as_str())?;
     let p = Path::new(p);
     Some(if p.is_absolute() { p.to_path_buf() } else { Path::new(input["cwd"].as_str().unwrap_or(".")).join(p) })
 }
@@ -119,20 +123,20 @@ fn edit_refusal(path: &Path, root: &Path) -> Option<String> {
     let (path, root) = (resolve(path), resolve(root));
     if !path.starts_with(&root) {
         return Some(format!(
-            "{} is outside this repository ({}): edits stay inside it (CLAUDE.md, invariant 4).",
+            "{} is outside this repository ({}): edits stay inside it (AGENTS.md, invariant 4).",
             path.display(),
             root.display()
         ));
     }
     // measured from the checkout holding it: a worktree inside this one
-    // (`.claude/worktrees/…`) has fixtures and protected paths of its own
+    // (`.agents/worktrees/…`) has fixtures and protected paths of its own
     let mut all = checkouts(&root);
     all.push(root.clone());
     let (_, rel) = checkout_of(&path, &all)?;
     if RECORDED.iter().any(|r| rel.starts_with(r)) {
         return Some(format!(
             "{rel} is recorded reference data: change it only by re-recording after an intended change \
-             (REGEN=1 / `-- --ignored rerecord` / `xtask shots --accept`; see CLAUDE.md), then review the diff."
+             (REGEN=1 / `-- --ignored rerecord` / `xtask shots --accept`; see AGENTS.md), then review the diff."
         ));
     }
     untrusted_task_refusal(&rel, &root)
@@ -207,7 +211,7 @@ fn post_edit(input: &Value) -> Result<(), String> {
     // the edition and style from `rustfmt.toml`, as `cargo fmt` reads them
     let out = Command::new("rustfmt").arg(&path).output().map_err(|e| format!("rustfmt: {e}"))?;
     if !out.status.success() {
-        // exit 2: shown to Claude, does not undo the edit
+        // exit 2: shown to the agent, does not undo the edit
         eprintln!("rustfmt could not format {}:\n{}", path.display(), String::from_utf8_lossy(&out.stderr));
         std::process::exit(2);
     }
@@ -229,7 +233,7 @@ fn git_in(dir: &Path, args: &[&str]) -> String {
         .map_or_default(|o| String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
-/// Claude Code's `session_id`, kept to the characters a file name may hold.
+/// The harness's `session_id`, kept to the characters a file name may hold.
 fn session_id(input: &Value) -> Option<String> {
     let id: String = input["session_id"].as_str()?.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_')).collect();
     (!id.is_empty()).then_some(id)
@@ -316,8 +320,9 @@ fn fingerprint(checkout: &Path, dirty: &[String]) -> String {
 }
 
 /// How long a stop may wait and check before it says what it could not
-/// finish: Claude Code kills the Stop hook at 900 s (`.claude/settings.json`).
-const STOP_BUDGET: Duration = Duration::from_secs(840);
+/// finish: the harness that runs a Stop hook long enough for a check caps
+/// it at 600 s (Kimi Code CLI's `timeout`), so the stop stays under that.
+const STOP_BUDGET: Duration = Duration::from_secs(540);
 
 /// "this checkout", or which worktree, for a message.
 fn place(checkout: &Path) -> String {
@@ -513,10 +518,13 @@ fn judge(
     Ok(Some(text))
 }
 
-/// Ledgers and counters of sessions that ended long ago, and the scratch
-/// they left under `target/scratch/` (`clean::SCRATCH_DAYS`).
+/// Ledgers and counters of sessions that ended long ago, the scratch they
+/// left under `target/scratch/` (`clean::SCRATCH_DAYS`), and the build's
+/// unit folders no build uses (`clean::BUILD_DAYS`).
 fn sweep(checkout: &Path) {
-    crate::clean::sweep_scratch(&checkout.join("target"));
+    let target = checkout.join("target");
+    crate::clean::sweep_scratch(&target);
+    crate::clean::sweep_build(&target);
     let Ok(entries) = std::fs::read_dir(hook_dir(checkout).join("sessions")) else { return };
     for e in entries.flatten() {
         let age = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
@@ -547,7 +555,7 @@ fn stop(input: &Value) -> Result<(), String> {
     let blocks_file = hook_dir(&here).join(format!("sessions/{}.blocks", session.as_deref().unwrap_or("by-hand")));
     if failures.is_empty() {
         let _ = std::fs::remove_file(&blocks_file);
-        // what neither cargo nor the tools put under target/ (CLAUDE.md, The
+        // what neither cargo nor the tools put under target/ (AGENTS.md, The
         // target folder): said on the way out, removed only by `clean`
         let target = here.join("target");
         let strays: Vec<String> =
@@ -557,7 +565,7 @@ fn stop(input: &Value) -> Result<(), String> {
                 "{}",
                 json!({ "systemMessage": format!(
                     "target/ holds what neither cargo nor the game's tools made: {}. `cargo xtask clean` lists them with their size; \
-                     `--write` removes them (CLAUDE.md, The target folder).",
+                     `--write` removes them (AGENTS.md, The target folder).",
                     some_of(&strays)
                 ) })
             );
@@ -569,10 +577,12 @@ fn stop(input: &Value) -> Result<(), String> {
     let text = failures.join("\n\n");
     if blocks < MAX_BLOCKS {
         let _ = std::fs::write(&blocks_file, (blocks + 1).to_string());
-        println!(
-            "{}",
-            json!({ "decision": "block", "reason": format!("{text}\nFix these before stopping (attempt {} of {MAX_BLOCKS}).", blocks + 1) })
-        );
+        let reason = format!("{text}\nFix these before stopping (attempt {} of {MAX_BLOCKS}).", blocks + 1);
+        // the JSON for a harness that reads a block from stdout, the exit
+        // status 2 and stderr for one that reads it there (Kimi Code CLI)
+        println!("{}", json!({ "decision": "block", "reason": reason }));
+        eprintln!("{reason}");
+        std::process::exit(2);
     } else {
         let _ = std::fs::remove_file(&blocks_file);
         println!("{}", json!({ "systemMessage": format!("{text}\nStill failing after {MAX_BLOCKS} attempts; stopping anyway.") }));
@@ -587,7 +597,7 @@ fn session() -> Result<(), String> {
     let progress: String =
         roadmap.split("\n## ").find(|s| s.starts_with("Progress")).map_or_default(|s| s.lines().skip(1).collect::<Vec<_>>().join("\n"));
     let ctx = format!(
-        "Where the work stands (re-injected after compaction):\nRecent commits:\n{log}Uncommitted files: {dirty}\nTooling roadmap progress (docs/plan/TOOLING_ROADMAP.md):{progress}\nCLAUDE.md has the commands and invariants."
+        "Where the work stands (re-injected after compaction):\nRecent commits:\n{log}Uncommitted files: {dirty}\nTooling roadmap progress (docs/plan/TOOLING_ROADMAP.md):{progress}\nAGENTS.md has the commands and invariants."
     );
     println!("{}", json!({ "hookSpecificOutput": { "hookEventName": "SessionStart", "additionalContext": ctx } }));
     Ok(())
@@ -624,9 +634,9 @@ mod tests {
     #[test]
     fn globs_match_as_the_trust_tool_matches_them() {
         let m = |g: &str, p: &str| glob_match(g.as_bytes(), p.as_bytes());
-        assert!(m("**/claude.md", "claude.md") && m("**/claude.md", "crates/game/claude.md"));
-        assert!(!m("**/claude.md", "crates/gameclaude.md"));
-        assert!(m(".claude/**", ".claude/skills/x/SKILL.md") && !m(".claude/**", ".claudex/a"));
+        assert!(m("**/agents.md", "agents.md") && m("**/agents.md", "crates/game/agents.md"));
+        assert!(!m("**/agents.md", "crates/gameagents.md"));
+        assert!(m(".agents/**", ".agents/skills/x/SKILL.md") && !m(".agents/**", ".agentsx/a"));
         assert!(m("a/*.rs", "a/x.rs") && !m("a/*.rs", "a/b/x.rs"));
         assert!(m("a?c", "abc") && !m("a?c", "a/c") && !m("a?c", "ac"));
         assert!(m("xtask/src/hook.rs", "xtask/src/hook.rs") && !m("xtask/src/hook.rs", "xtask/src/check.rs"));
@@ -639,10 +649,10 @@ mod tests {
         std::fs::create_dir_all(root.join("target/trust")).unwrap();
         let root = resolve(&root);
         // no marker: nothing refused
-        assert_eq!(edit_refusal(&root.join(".claude/settings.json"), &root), None);
-        let task = json!({ "issues": [{ "number": 12, "why": ["#12 was opened by @someone"] }], "protected": [".claude/**", "**/CLAUDE.md", "xtask/src/hook.rs"] });
+        assert_eq!(edit_refusal(&root.join(".agents/hooks/xtask-hook.sh"), &root), None);
+        let task = json!({ "issues": [{ "number": 12, "why": ["#12 was opened by @someone"] }], "protected": [".agents/**", "**/AGENTS.md", "xtask/src/hook.rs"] });
         std::fs::write(root.join(TRUST_TASK), task.to_string()).unwrap();
-        for p in [".claude/settings.json", ".Claude/skills/x/SKILL.md", "CLAUDE.md", "crates/game/CLAUDE.md", "xtask/src/hook.rs"] {
+        for p in [".agents/hooks/xtask-hook.sh", ".Agents/skills/x/SKILL.md", "AGENTS.md", "crates/game/AGENTS.md", "xtask/src/hook.rs"] {
             let why = edit_refusal(&root.join(p), &root).unwrap_or_default();
             assert!(why.contains("protected path") && why.contains("#12"), "{p}: {why}");
         }
@@ -651,16 +661,16 @@ mod tests {
         }
         // an unreadable marker refuses nothing (the gate on GitHub still holds)
         std::fs::write(root.join(TRUST_TASK), "not json").unwrap();
-        assert_eq!(edit_refusal(&root.join(".claude/settings.json"), &root), None);
+        assert_eq!(edit_refusal(&root.join(".agents/hooks/xtask-hook.sh"), &root), None);
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn an_edit_belongs_to_the_deepest_checkout_holding_it() {
-        let all = [PathBuf::from("/p/game"), PathBuf::from("/p/game/.claude/worktrees/w"), PathBuf::from("/q/wt")];
+        let all = [PathBuf::from("/p/game"), PathBuf::from("/p/game/.agents/worktrees/w"), PathBuf::from("/q/wt")];
         let of = |p: &str| checkout_of(Path::new(p), &all).map(|(c, rel)| (c.display().to_string(), rel));
         assert_eq!(of("/p/game/xtask/src/hook.rs"), Some(("/p/game".into(), "xtask/src/hook.rs".into())));
-        assert_eq!(of("/p/game/.claude/worktrees/w/src/a.rs"), Some(("/p/game/.claude/worktrees/w".into(), "src/a.rs".into())));
+        assert_eq!(of("/p/game/.agents/worktrees/w/src/a.rs"), Some(("/p/game/.agents/worktrees/w".into(), "src/a.rs".into())));
         assert_eq!(of("/q/wt/./src/../b.rs"), Some(("/q/wt".into(), "b.rs".into())));
         assert_eq!(of("/p/gamer/a.rs"), None);
     }
@@ -691,7 +701,7 @@ mod tests {
         git_ok(&main, &["init", "-q"]);
         git_ok(&main, &["add", "."]);
         git_ok(&main, &["commit", "-qm", "start"]);
-        // a worktree inside the main checkout, as `claude --worktree` makes them
+        // a worktree inside the main checkout, as a harness's worktree command makes them
         git_ok(&main, &["worktree", "add", "-q", "--detach", "wt"]);
         let wt = main.join("wt");
         let all = checkouts(&main);

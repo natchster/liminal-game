@@ -304,6 +304,9 @@ pub struct Game {
     pub clock_data: Option<ClockData>,
     pub man_data: Option<ManData>,
     pub spawn_pos: Vec3,
+    /// The way a floor's spawn faces, where the floor says (the way in's
+    /// corridor: in, away from its door); none, and the first open way is faced
+    pub spawn_yaw: Option<f64>,
     /// Architecture material cache by key
     pub arch_mats: HashMap<String, Mat>,
     pub unit_box_geo: Geo,
@@ -793,6 +796,11 @@ pub struct Game {
     /// floor keeps what the way in left there: the shut door, the slam, the
     /// arrival's own line (W14)
     pub came_by_way_in: bool,
+    /// The way in's corridor while you are in it (W23, `docs/design/WAY_IN.md`,
+    /// *The corridor*): the run begun behind the Jahamun door, the level card
+    /// kept for the Building, and the clock your voice keeps. None elsewhere,
+    /// and once you have stepped out of it
+    pub way_in_corridor: Option<WayInCorridor>,
     /// The shut door the way in left (`core_props::build_way_in_door`): where
     /// it stands, for the slam at the entry
     pub way_in_door: Option<Vec3>,
@@ -1016,6 +1024,7 @@ impl Game {
             clock_data: None,
             man_data: None,
             spawn_pos: Vec3::ZERO,
+            spawn_yaw: None,
             arch_mats: HashMap::new(),
             unit_box_geo: box_geo!(1, 1, 1),
             unit_plane_geo: plane_geo!(1, 1),
@@ -1358,6 +1367,7 @@ impl Game {
             title_place: None,
             way_in_card: None,
             came_by_way_in: false,
+            way_in_corridor: None,
             way_in_door: None,
             way_in_door_word: false,
             cut_engine_draws: 0,
@@ -1773,4 +1783,16 @@ fn unescape(s: &str) -> String {
         }
     }
     o
+}
+
+/// The way in's corridor while you are in it (W23): its clock, the level
+/// card kept for the Building, and whether the passage's word was said
+#[derive(Clone, Debug, Default)]
+pub struct WayInCorridor {
+    /// seconds since you came through the door
+    pub since: f64,
+    /// the level card kept for the Building (shown when you step out of it)
+    pub card: Option<String>,
+    /// the word at the passage going on and on, said
+    pub surprised: bool,
 }

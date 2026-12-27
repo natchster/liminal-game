@@ -19,6 +19,16 @@ No other SDK is needed: the Metal shaders are compiled at start-up from
 source embedded in the binary, and every mesh, texture, voice and table
 is embedded too.
 
+To rebuild the assets (`cargo xtask assets`, `assets/README.md`) two
+modellers are wanted, and only then: **Marmor** for the props
+(`assets/src/marmor/`), found as `$MARMOR`, else `marmor` on the path, else
+`target/marmor/bin/marmor`, which the first `assets props` builds once from
+its pinned tag (`cargo install --git https://github.com/AndreaDev3D/Marmor
+--tag v0.7.0`: a pure-Rust workspace, a few minutes, the pinned compiler);
+and **Blender** (`$BLENDER`, else `blender` on the path, else
+`/Applications/Blender.app`) for the creatures' bodies, the Jahamun set's
+light and the props' noise pass.
+
 ## Build and run
 
 ```sh
@@ -87,7 +97,7 @@ Rendered offscreen, never from the screen.
 | `--screenshot out.png [--frames N] [--level L] [--seed S] [--play]` | Build a level (or the title, without `--play`), simulate N frames and save the last one |
 | `--fresh` | Ignore the saved settings and progress, and seed the per-frame randomness: the same frame every time |
 | `--scale 2` | Render at this backing scale (2 = Retina) |
-| `--screen NAME` | With `--play`: put a list or card up 45 frames before the shot (`pause`, `leave`, `settings`, `brightness`, `controls`, `recording`, `replays`, `dead`, `notebook`, `cutscene`, the way in's `tunnel`, `tunnel-door`, `tunnel-open`, …; `CLAUDE.md` lists them all) |
+| `--screen NAME` | With `--play`: put a list or card up 45 frames before the shot (`pause`, `leave`, `settings`, `brightness`, `controls`, `recording`, `replays`, `dead`, `notebook`, `cutscene`, the way in's `tunnel`, `tunnel-door`, `tunnel-open`, …; `AGENTS.md` lists them all) |
 | `--showcase smiler[:dist[:walk]] [--death]` | Keep a creature (`smiler`, `hound`, `watcher`, …) in front of the camera at that distance, or place it there once and let it go about (`walk`); `--death` lets it kill you just before the shot. A floor of the rooms (level 4 on): nothing walks the Building |
 | `--lamp` | The flashlight on at full beam: with `--play`, for the whole `--screenshot` run (its battery does not run down); and at every camera of `--shots-at`, `--prop-census`, `--far-figure`, `--knock-demo`, `--vending-demo` and `--tour`, which otherwise light a view by it only where it is dark. A plain `--screenshot` without `--play` refuses it: the lamp is held in a hand, and only play has a player to hold it. The near field's easing is applied at every camera, as in play |
 

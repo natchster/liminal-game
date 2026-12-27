@@ -38,6 +38,9 @@ pub struct SaveData {
     /// What you took (`secrets::keeps`), and the places emptied (key, uses)
     pub took: Vec<crate::secrets::keeps::Took>,
     pub secrets_taken: std::collections::BTreeMap<String, u32>,
+    /// The run came through the way in (its first floor keeps the corridor
+    /// and the shut door; W23)
+    pub way_in: bool,
 }
 
 impl SaveData {
@@ -73,6 +76,7 @@ impl SaveData {
                 .and_then(|v| v.as_array())
                 .map_or_default(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()),
             arc_done: flag("arcDone"),
+            way_in: flag("wayIn"),
             creatures: crate::entities::creature::RunMemory::from_json(d.get("creatures")),
             asides: crate::audio::asides::AsideMemory::from_json(d.get("asides")),
             took: d.get("took").and_then(|v| v.as_array()).map_or_default(|a| {
@@ -103,7 +107,7 @@ impl Game {
     pub fn init_flow(&mut self) {
         // The title no longer has a paragraph; its line is still drawn from
         // the native stream, so every frame after it stays where it was
-        // (CLAUDE.md invariant 1)
+        // (AGENTS.md invariant 1)
         let _ = crate::base::rng::with_native(|| self.pick_text("overlaySubs"));
         self.load_settings();
         self.hide_overlay();
@@ -252,10 +256,14 @@ impl Game {
         self.ui.seed_tag.set_text(&seed_tag);
         // nothing is told (PILLARS 4): the only line up there is her last
         // one you read (`show_thread`, by `fit_story` above)
-        for (dx, dz, yaw) in [(1, 0, -PI / 2.0), (0, 1, PI), (-1, 0, PI / 2.0), (0, -1, 0.0)] {
-            if !self.is_wall_tile(1 + dx, 1 + dz) {
-                self.player.yaw = yaw;
-                break;
+        if let Some(yaw) = self.spawn_yaw {
+            self.player.yaw = yaw;
+        } else {
+            for (dx, dz, yaw) in [(1, 0, -PI / 2.0), (0, 1, PI), (-1, 0, PI / 2.0), (0, -1, 0.0)] {
+                if !self.is_wall_tile(1 + dx, 1 + dz) {
+                    self.player.yaw = yaw;
+                    break;
+                }
             }
         }
         // the eye is where you stand, so that the hand (and the lamp's near
@@ -266,8 +274,15 @@ impl Game {
         // the hand that holds the lamp is where the eye is
         self.hand_snap();
         // your asides: the floor's arrival waits for your first steps
-        let place = self.arrival_subject();
-        self.asides_arrive(place);
+        // (the way in's corridor, on the first floor of a run that came through
+        // the way in: the run begins in it, W23)
+        self.way_in_corridor = self.building.as_ref().is_some_and(|b| b.corridor.is_some()).then(Default::default);
+        if self.way_in_corridor.is_some() {
+            self.asides_arrive_deferred();
+        } else {
+            let place = self.arrival_subject();
+            self.asides_arrive(place);
+        }
     }
 
     pub fn trace_mark(&mut self, label: &str) {
@@ -306,6 +321,7 @@ impl Game {
             "asides": self.asides.memory.to_json(),
             "took": self.took.iter().map(|t| serde_json::json!([t.what, t.level, t.place])).collect::<Vec<_>>(),
             "secrets": self.secrets_taken,
+            "wayIn": self.came_by_way_in,
         });
         data
     }
@@ -369,6 +385,7 @@ impl Game {
         self.lore_arcs_completed = d.arcs.iter().cloned().collect();
         self.notebook = d.notebook.iter().cloned().collect();
         self.arc_done = d.arc_done;
+        self.came_by_way_in = d.way_in;
         self.creature_run = d.creatures.clone();
         self.asides.memory = d.asides.clone();
         self.took = d.took.clone();
@@ -595,7 +612,7 @@ impl Game {
             // the clock, then the card. Black, the hum, one line in the
             // world's voice, and Wake up (no title, no seconds survived).
             // The card's three draws are kept, so nothing after a death
-            // moves (CLAUDE.md invariant 1)
+            // moves (AGENTS.md invariant 1)
             self.schedule(450.0, |g| g.ui.fade.set_opacity(1.0));
             self.schedule(1400.0, |g| g.open_death_card());
         }

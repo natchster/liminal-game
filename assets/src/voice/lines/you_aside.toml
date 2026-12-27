@@ -11,28 +11,42 @@ persona = "you_aside"
 
 # ---- arriving: a few seconds after your first steps on a floor
 
-# the run's first floor through the way in (W14): the Building seen for the
-# first time from a door in a tunnel wall — the asides' shaken, not the
-# rooms' quiet, said as soon as the card has gone
+# in the way in's corridor (W23), a good piece of the way in: the passage
+# behind the tunnel's wall going on and on, turning and turning — surprised,
+# not yet afraid (said once, 25 s in; `asides::CORRIDOR_SURPRISE`)
+[[line]]
+id = "arrive_corridor_still_going"
+text = "It's still going. It can't still be going."
+emotion = "startled"
+intensity = 0.6
+use = "arrive"
+subject = "corridor"
+levels = [1, 1]
+takes = 8
+
+# the run's first floor through the way in (W14, W23): the Building seen for
+# the first time as you step out of the corridor behind the tunnel's door —
+# shocked, in disbelief; the asides' shaken, not the rooms' quiet, said as
+# soon as the card has gone
 [[line]]
 id = "arrive_door_in_real"
-text = "It's real. It's all real."
+text = "No. No, that's not possible. That's not possible."
 emotion = "shaken"
-intensity = 0.5
+intensity = 0.78
 use = "arrive"
 subject = "door_in"
 levels = [1, 1]
-takes = 4
+takes = 8
 
 [[line]]
 id = "arrive_door_in_how"
-text = "How is this here?"
+text = "It goes up and up. There's no top."
 emotion = "shaken"
-intensity = 0.55
+intensity = 0.7
 use = "arrive"
 subject = "door_in"
 levels = [1, 1]
-takes = 4
+takes = 8
 
 # the Well: the first floor, the first words of a run
 [[line]]

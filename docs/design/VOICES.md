@@ -68,9 +68,9 @@ emotion before a person listens.
 6. **In the game**: the engine plays a sample (a WAV decoded into a
    buffer); a voice line is chosen by its context (the cry by how far down
    you are and how often you have cried), from a stream of its own, never
-   the per-frame stream (`CLAUDE.md`, invariant 1). The formant voices stay
+   the per-frame stream (`AGENTS.md`, invariant 1). The formant voices stay
    in the code as a fallback until each persona replaces them.
-7. **Skills** (`.claude/skills/`): `voice-persona` (make a persona and its
+7. **Skills** (`.agents/skills/`): `voice-persona` (make a persona and its
    reference), `voice-lines` (write and make its lines), `voice-eval` (check
    them and choose the takes), each ending in its gates and evidence, as the
    content skills do.
@@ -303,7 +303,7 @@ Each rule ends with its test; the code is `crates/game/src/audio/asides.rs`.
    chance) come from the run's seed on streams of their own (`SplitMix64`,
    its salt the use and the event's count mixed through SplitMix's
    finaliser, so runs a few bits apart share no rolls), never the
-   per-frame stream (`CLAUDE.md` invariant 1); a subject's own lines and
+   per-frame stream (`AGENTS.md` invariant 1); a subject's own lines and
    its use's general ones are dealt together by the run, so a kind is
    answered differently from run to run. What was said, and each breath
    the body answered with, is kept with the run and saved as it is said,

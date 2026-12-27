@@ -509,7 +509,7 @@
     "textures/ceil_plaster_0.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "smooth plaster ceiling: an ambientCG painted-plaster photograph turned on its side; its wear (a yellowing uneven across it, a stain of a leak with its rim; then more stains, mould, a crack along the joint; at the ruined level the paint has flaked off a patch, a stain with many rims and a drip point); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "327056bbf5715a67",
+      "fingerprint": "12b234a4f6cf80e0",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -524,7 +524,7 @@
     "textures/ceil_plaster_1.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "smooth plaster ceiling: an ambientCG painted-plaster photograph turned on its side; its wear (a yellowing uneven across it, a stain of a leak with its rim; then more stains, mould, a crack along the joint; at the ruined level the paint has flaked off a patch, a stain with many rims and a drip point); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "b1661fa1324e189a",
+      "fingerprint": "f8f5a12d9ee4bfda",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -539,7 +539,7 @@
     "textures/ceil_plaster_2.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "smooth plaster ceiling: an ambientCG painted-plaster photograph turned on its side; its wear (a yellowing uneven across it, a stain of a leak with its rim; then more stains, mould, a crack along the joint; at the ruined level the paint has flaked off a patch, a stain with many rims and a drip point); dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "ec456f60a0e008aa",
+      "fingerprint": "bf067b4a952be989",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -554,7 +554,7 @@
     "textures/ceil_plaster_3.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "smooth plaster ceiling: an ambientCG painted-plaster photograph turned on its side; its wear (a yellowing uneven across it, a stain of a leak with its rim; then more stains, mould, a crack along the joint; at the ruined level the paint has flaked off a patch, a stain with many rims and a drip point); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "58cb7d314243256f",
+      "fingerprint": "427c3b82c0eb4a38",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -569,7 +569,7 @@
     "textures/ceil_slab_0.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete036 (CC0); processed by coding agents under the developer's direction",
       "built_with": "board-formed concrete slab: an ambientCG mottled-concrete photograph under plywood form-sheet seams (1.33 m across, 2.4 m down); its wear (dirt in the seams, a stain of a leak with its rim; then more stains with older rims inside and a drip point, mould, cracks from a seam; at the ruined level the skin has fallen in a patch, a stain with many rims, soot in the seams); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "f2eab04dfc06cae6",
+      "fingerprint": "d97a1382c77ea7a0",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -584,7 +584,7 @@
     "textures/ceil_slab_1.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete036 (CC0); processed by coding agents under the developer's direction",
       "built_with": "board-formed concrete slab: an ambientCG mottled-concrete photograph under plywood form-sheet seams (1.33 m across, 2.4 m down); its wear (dirt in the seams, a stain of a leak with its rim; then more stains with older rims inside and a drip point, mould, cracks from a seam; at the ruined level the skin has fallen in a patch, a stain with many rims, soot in the seams); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "4eec34111b246626",
+      "fingerprint": "359428aa1717521c",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -599,7 +599,7 @@
     "textures/ceil_slab_2.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete036 (CC0); processed by coding agents under the developer's direction",
       "built_with": "board-formed concrete slab: an ambientCG mottled-concrete photograph under plywood form-sheet seams (1.33 m across, 2.4 m down); its wear (dirt in the seams, a stain of a leak with its rim; then more stains with older rims inside and a drip point, mould, cracks from a seam; at the ruined level the skin has fallen in a patch, a stain with many rims, soot in the seams); dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "9a89d0297e11e567",
+      "fingerprint": "d02ada576904fd38",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -614,7 +614,7 @@
     "textures/ceil_slab_3.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete036 (CC0); processed by coding agents under the developer's direction",
       "built_with": "board-formed concrete slab: an ambientCG mottled-concrete photograph under plywood form-sheet seams (1.33 m across, 2.4 m down); its wear (dirt in the seams, a stain of a leak with its rim; then more stains with older rims inside and a drip point, mould, cracks from a seam; at the ruined level the skin has fallen in a patch, a stain with many rims, soot in the seams); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "483a852b9b0ec339",
+      "fingerprint": "afde5cc7c7fff2ba",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -911,7 +911,7 @@
     "textures/factory.jpg": {
       "authors": "Kureca (PanelkaPack, CC0); processed by coding agents under the developer's direction",
       "built_with": "a factory slab quilted (Efros-Freeman) from the crack-free parts of a photographed post-Soviet yard slab, with saw-cut joints every 4 m and old oil stains",
-      "fingerprint": "09dbae916c4ec658",
+      "fingerprint": "77a5ac25b5307cc0",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -925,7 +925,7 @@
     "textures/floor_concrete_0.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete042A (CC0); processed by coding agents under the developer's direction",
       "built_with": "worn concrete floor: an ambientCG worn-concrete photograph under power-trowel passes and arcs and the saw-cut control joint on the tile's edges; its wear (dirt in the joint, rubber scuffs; then oil stains with rims, hairline cracks from the joint, puddle rings; at the ruined level a spall shows its aggregate, a branched crack, mould in the joint); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "ace7f93640802dd9",
+      "fingerprint": "110d076560182c23",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -940,7 +940,7 @@
     "textures/floor_concrete_1.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete042A (CC0); processed by coding agents under the developer's direction",
       "built_with": "worn concrete floor: an ambientCG worn-concrete photograph under power-trowel passes and arcs and the saw-cut control joint on the tile's edges; its wear (dirt in the joint, rubber scuffs; then oil stains with rims, hairline cracks from the joint, puddle rings; at the ruined level a spall shows its aggregate, a branched crack, mould in the joint); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "1a5cb4e9c137ccad",
+      "fingerprint": "6b4b04d532a3ae03",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -955,7 +955,7 @@
     "textures/floor_concrete_2.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete042A (CC0); processed by coding agents under the developer's direction",
       "built_with": "worn concrete floor: an ambientCG worn-concrete photograph under power-trowel passes and arcs and the saw-cut control joint on the tile's edges; its wear (dirt in the joint, rubber scuffs; then oil stains with rims, hairline cracks from the joint, puddle rings; at the ruined level a spall shows its aggregate, a branched crack, mould in the joint); dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "0c52c957ef7ad672",
+      "fingerprint": "31ebbf734f43d600",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -970,7 +970,7 @@
     "textures/floor_concrete_3.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete042A (CC0); processed by coding agents under the developer's direction",
       "built_with": "worn concrete floor: an ambientCG worn-concrete photograph under power-trowel passes and arcs and the saw-cut control joint on the tile's edges; its wear (dirt in the joint, rubber scuffs; then oil stains with rims, hairline cracks from the joint, puddle rings; at the ruined level a spall shows its aggregate, a branched crack, mould in the joint); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "15ef00c87b998cee",
+      "fingerprint": "fc4113d312c19150",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -985,7 +985,7 @@
     "textures/floor_office_0.jpg": {
       "authors": "ambientCG (Lennart Demes) Carpet012 (CC0); processed by coding agents under the developer's direction",
       "built_with": "commercial carpet tiles (0.5 m, quarter-turn): patches of an ambientCG blue-grey carpet-pile photograph turned a quarter for each tile, toned alternately, the seams pressed down; its wear (the pile laid by traffic in patches that take the light differently, the seams dark with filtered dust; then soil driven in, ring stains where drops dried, a dark lane, a damp patch; at the ruined level worn through to the backing, torn spots, a burn); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "243b47aaa06c62fe",
+      "fingerprint": "71dbb347c01c513a",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1000,7 +1000,7 @@
     "textures/floor_office_1.jpg": {
       "authors": "ambientCG (Lennart Demes) Carpet012 (CC0); processed by coding agents under the developer's direction",
       "built_with": "commercial carpet tiles (0.5 m, quarter-turn): patches of an ambientCG blue-grey carpet-pile photograph turned a quarter for each tile, toned alternately, the seams pressed down; its wear (the pile laid by traffic in patches that take the light differently, the seams dark with filtered dust; then soil driven in, ring stains where drops dried, a dark lane, a damp patch; at the ruined level worn through to the backing, torn spots, a burn); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "8de0be393fbf5cb6",
+      "fingerprint": "b81d6d99a0f0b0c0",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1015,7 +1015,7 @@
     "textures/floor_office_2.jpg": {
       "authors": "ambientCG (Lennart Demes) Carpet012 (CC0); processed by coding agents under the developer's direction",
       "built_with": "commercial carpet tiles (0.5 m, quarter-turn): patches of an ambientCG blue-grey carpet-pile photograph turned a quarter for each tile, toned alternately, the seams pressed down; its wear (the pile laid by traffic in patches that take the light differently, the seams dark with filtered dust; then soil driven in, ring stains where drops dried, a dark lane, a damp patch; at the ruined level worn through to the backing, torn spots, a burn); dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "af2e09ed71885ab2",
+      "fingerprint": "6277a724cc3401e3",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1030,7 +1030,7 @@
     "textures/floor_office_3.jpg": {
       "authors": "ambientCG (Lennart Demes) Carpet012 (CC0); processed by coding agents under the developer's direction",
       "built_with": "commercial carpet tiles (0.5 m, quarter-turn): patches of an ambientCG blue-grey carpet-pile photograph turned a quarter for each tile, toned alternately, the seams pressed down; its wear (the pile laid by traffic in patches that take the light differently, the seams dark with filtered dust; then soil driven in, ring stains where drops dried, a dark lane, a damp patch; at the ruined level worn through to the backing, torn spots, a burn); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "da4a189c532edd2f",
+      "fingerprint": "b82b6f0200a75f02",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1045,7 +1045,7 @@
     "textures/floor_tile_0.jpg": {
       "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
       "built_with": "pool floor tile (50 cm squares): 16 clean photographed faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 in a pale grout bed, each face turned and toned, with glaze bevels; its wear (the grout dirties first; limescale clouds some faces; at the ruined level a grout line is gone, a tile is cracked and a corner chipped); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "d7c029101c336853",
+      "fingerprint": "7e98b2935ceff1c1",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1060,7 +1060,7 @@
     "textures/floor_tile_1.jpg": {
       "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
       "built_with": "pool floor tile (50 cm squares): 16 clean photographed faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 in a pale grout bed, each face turned and toned, with glaze bevels; its wear (the grout dirties first; limescale clouds some faces; at the ruined level a grout line is gone, a tile is cracked and a corner chipped); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "38390ca5bf7dbf82",
+      "fingerprint": "b1b7f14ad59793ce",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1075,7 +1075,7 @@
     "textures/floor_tile_2.jpg": {
       "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
       "built_with": "pool floor tile (50 cm squares): 16 clean photographed faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 in a pale grout bed, each face turned and toned, with glaze bevels; its wear (the grout dirties first; limescale clouds some faces; at the ruined level a grout line is gone, a tile is cracked and a corner chipped); dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "707f7df0473ac231",
+      "fingerprint": "732975a17c46d703",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1090,7 +1090,7 @@
     "textures/floor_tile_3.jpg": {
       "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
       "built_with": "pool floor tile (50 cm squares): 16 clean photographed faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 in a pale grout bed, each face turned and toned, with glaze bevels; its wear (the grout dirties first; limescale clouds some faces; at the ruined level a grout line is gone, a tile is cracked and a corner chipped); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "d8e59ae89fd21720",
+      "fingerprint": "b5b198624420fd3f",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1105,7 +1105,7 @@
     "textures/formwork.jpg": {
       "authors": "Kureca (PanelkaPack, CC0); processed by coding agents under the developer's direction",
       "built_with": "the bare grey fields of a Soviet precast fence (cast against steel forms), quilted (Efros-Freeman) into a 4 m sheet, with the forms' panel seams and tie holes laid over it",
-      "fingerprint": "e41855137265e66e",
+      "fingerprint": "b346ad05a1a37398",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1520,7 +1520,7 @@
     "textures/wall_brick_0.jpg": {
       "authors": "ambientCG (Lennart Demes) Bricks097 (CC0); processed by coding agents under the developer's direction",
       "built_with": "old brick (0.25 x 0.075 m a brick at its 3.6 x 1.2 m repeat): an ambientCG old-brick photograph; its wear (the mortar dirties before the brick, soot falls unevenly on the faces and gathers in the joints, salt blooms in the pores and joints), not a zone's wall in the game; kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "620c1bb0f9c16b5c",
+      "fingerprint": "235f674201e00bfa",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1535,7 +1535,7 @@
     "textures/wall_brick_1.jpg": {
       "authors": "ambientCG (Lennart Demes) Bricks097 (CC0); processed by coding agents under the developer's direction",
       "built_with": "old brick (0.25 x 0.075 m a brick at its 3.6 x 1.2 m repeat): an ambientCG old-brick photograph; its wear (the mortar dirties before the brick, soot falls unevenly on the faces and gathers in the joints, salt blooms in the pores and joints), not a zone's wall in the game; aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "d7d7a676fcf2955d",
+      "fingerprint": "7ef9b4e47d66d218",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1550,7 +1550,7 @@
     "textures/wall_brick_2.jpg": {
       "authors": "ambientCG (Lennart Demes) Bricks097 (CC0); processed by coding agents under the developer's direction",
       "built_with": "old brick (0.25 x 0.075 m a brick at its 3.6 x 1.2 m repeat): an ambientCG old-brick photograph; its wear (the mortar dirties before the brick, soot falls unevenly on the faces and gathers in the joints, salt blooms in the pores and joints), not a zone's wall in the game; dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "f8be04061c759e0f",
+      "fingerprint": "4ea76513cb594ce3",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1565,7 +1565,7 @@
     "textures/wall_brick_3.jpg": {
       "authors": "ambientCG (Lennart Demes) Bricks097 (CC0); processed by coding agents under the developer's direction",
       "built_with": "old brick (0.25 x 0.075 m a brick at its 3.6 x 1.2 m repeat): an ambientCG old-brick photograph; its wear (the mortar dirties before the brick, soot falls unevenly on the faces and gathers in the joints, salt blooms in the pores and joints), not a zone's wall in the game; ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "6a3f2043dd0030d9",
+      "fingerprint": "c4b3b6a599f577ef",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1580,7 +1580,7 @@
     "textures/wall_concrete_0.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete028 (CC0); processed by coding agents under the developer's direction",
       "built_with": "poured concrete: an ambientCG cast-concrete photograph under form-panel seams on the 1.6 m grid and snap-tie holes on the 0.8 m grid; its wear (aged: dirt in the seams and holes, a rust run from an open hole, a mineral stain; dirty: a damp foot with a tide line and a salt bloom in the pores, more rust runs, stains with rims, a crack from a hole, mould in the damp; ruined: a higher tide, the skin spalled in two places, long rust runs, a branched crack); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "07e17d41e242ec76",
+      "fingerprint": "dada3a494acbcb9a",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1595,7 +1595,7 @@
     "textures/wall_concrete_1.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete028 (CC0); processed by coding agents under the developer's direction",
       "built_with": "poured concrete: an ambientCG cast-concrete photograph under form-panel seams on the 1.6 m grid and snap-tie holes on the 0.8 m grid; its wear (aged: dirt in the seams and holes, a rust run from an open hole, a mineral stain; dirty: a damp foot with a tide line and a salt bloom in the pores, more rust runs, stains with rims, a crack from a hole, mould in the damp; ruined: a higher tide, the skin spalled in two places, long rust runs, a branched crack); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "c6475f1b231c582c",
+      "fingerprint": "04294ab58355fca7",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1610,7 +1610,7 @@
     "textures/wall_concrete_2.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete028 (CC0); processed by coding agents under the developer's direction",
       "built_with": "poured concrete: an ambientCG cast-concrete photograph under form-panel seams on the 1.6 m grid and snap-tie holes on the 0.8 m grid; its wear (aged: dirt in the seams and holes, a rust run from an open hole, a mineral stain; dirty: a damp foot with a tide line and a salt bloom in the pores, more rust runs, stains with rims, a crack from a hole, mould in the damp; ruined: a higher tide, the skin spalled in two places, long rust runs, a branched crack); dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "d4afbbb51c5c7825",
+      "fingerprint": "328ed20a0bb4621d",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1625,7 +1625,7 @@
     "textures/wall_concrete_3.jpg": {
       "authors": "ambientCG (Lennart Demes) Concrete028 (CC0); processed by coding agents under the developer's direction",
       "built_with": "poured concrete: an ambientCG cast-concrete photograph under form-panel seams on the 1.6 m grid and snap-tie holes on the 0.8 m grid; its wear (aged: dirt in the seams and holes, a rust run from an open hole, a mineral stain; dirty: a damp foot with a tide line and a salt bloom in the pores, more rust runs, stains with rims, a crack from a hole, mould in the damp; ruined: a higher tide, the skin spalled in two places, long rust runs, a branched crack); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "cde84e5a563dc63a",
+      "fingerprint": "b4b503304302e2cb",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1640,7 +1640,7 @@
     "textures/wall_drywall_0.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "painted drywall with a vinyl cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth and board seams every 1.33 m, and the wear of a wall in bands (scuffs 0.7-1.15 m up; aged: a yellowing, dust along the skirting, the first stain with its rim; dirty: a damp foot with a ragged tide line, stains with rims, runs from the seams, mould; ruined: a higher tide with a salt bloom in the pores, the paint flaked off above it, long runs); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "e753efe95bd7510b",
+      "fingerprint": "1e02d3bdcdceb65f",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1655,7 +1655,7 @@
     "textures/wall_drywall_1.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "painted drywall with a vinyl cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth and board seams every 1.33 m, and the wear of a wall in bands (scuffs 0.7-1.15 m up; aged: a yellowing, dust along the skirting, the first stain with its rim; dirty: a damp foot with a ragged tide line, stains with rims, runs from the seams, mould; ruined: a higher tide with a salt bloom in the pores, the paint flaked off above it, long runs); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "a4af602ecf02bace",
+      "fingerprint": "9f8b7f3f8e24db73",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1670,7 +1670,7 @@
     "textures/wall_drywall_2.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "painted drywall with a vinyl cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth and board seams every 1.33 m, and the wear of a wall in bands (scuffs 0.7-1.15 m up; aged: a yellowing, dust along the skirting, the first stain with its rim; dirty: a damp foot with a ragged tide line, stains with rims, runs from the seams, mould; ruined: a higher tide with a salt bloom in the pores, the paint flaked off above it, long runs); dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "3fe1306a2ac46d57",
+      "fingerprint": "3b6aaef2933bc455",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1685,7 +1685,7 @@
     "textures/wall_drywall_3.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "painted drywall with a vinyl cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth and board seams every 1.33 m, and the wear of a wall in bands (scuffs 0.7-1.15 m up; aged: a yellowing, dust along the skirting, the first stain with its rim; dirty: a damp foot with a ragged tide line, stains with rims, runs from the seams, mould; ruined: a higher tide with a salt bloom in the pores, the paint flaked off above it, long runs); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "1edcbb5760acaf65",
+      "fingerprint": "652c13224d8351c9",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1700,7 +1700,7 @@
     "textures/wall_paint_0.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "painted walls and bulkheads without a cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth and board seams every 1.33 m, and the wear of a wall in bands (scuffs 0.7-1.15 m up; aged: a yellowing, dust at the foot, the first stain with its rim; dirty: a damp foot with a ragged tide line, stains with rims, runs from the seams, mould; ruined: a higher tide with a salt bloom in the pores, the paint flaked off above it, long runs); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "d58e2ac60a1d46f9",
+      "fingerprint": "deacb9922598a30d",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1715,7 +1715,7 @@
     "textures/wall_paint_1.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "painted walls and bulkheads without a cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth and board seams every 1.33 m, and the wear of a wall in bands (scuffs 0.7-1.15 m up; aged: a yellowing, dust at the foot, the first stain with its rim; dirty: a damp foot with a ragged tide line, stains with rims, runs from the seams, mould; ruined: a higher tide with a salt bloom in the pores, the paint flaked off above it, long runs); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "808566a36178a09a",
+      "fingerprint": "01c96041bce977d6",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1730,7 +1730,7 @@
     "textures/wall_paint_2.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "painted walls and bulkheads without a cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth and board seams every 1.33 m, and the wear of a wall in bands (scuffs 0.7-1.15 m up; aged: a yellowing, dust at the foot, the first stain with its rim; dirty: a damp foot with a ragged tide line, stains with rims, runs from the seams, mould; ruined: a higher tide with a salt bloom in the pores, the paint flaked off above it, long runs); dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "224ab96e32d128ae",
+      "fingerprint": "a1a373dd0e90585e",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1745,7 +1745,7 @@
     "textures/wall_paint_3.jpg": {
       "authors": "ambientCG (Lennart Demes) PaintedPlaster017 (CC0); processed by coding agents under the developer's direction",
       "built_with": "painted walls and bulkheads without a cove base: an ambientCG painted-plaster photograph (its slow light evened) under roller tooth and board seams every 1.33 m, and the wear of a wall in bands (scuffs 0.7-1.15 m up; aged: a yellowing, dust at the foot, the first stain with its rim; dirty: a damp foot with a ragged tide line, stains with rims, runs from the seams, mould; ruined: a higher tide with a salt bloom in the pores, the paint flaked off above it, long runs); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "96261ee47cf4dcc3",
+      "fingerprint": "41d9ff3a86eb19ee",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1760,7 +1760,7 @@
     "textures/wall_tile_0.jpg": {
       "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
       "built_with": "glazed pool tile (15 cm squares): 16 clean photographed faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 in a pale grout bed, each face turned and toned, with glaze bevels; its wear (the grout dirties first, under the tiles' lower edges; limescale clouds some faces; at the ruined level a grout line is gone and a tile is cracked); kept (grime level 0); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "7e3a0c60a888eee0",
+      "fingerprint": "280fb9307a30d29c",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1775,7 +1775,7 @@
     "textures/wall_tile_1.jpg": {
       "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
       "built_with": "glazed pool tile (15 cm squares): 16 clean photographed faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 in a pale grout bed, each face turned and toned, with glaze bevels; its wear (the grout dirties first, under the tiles' lower edges; limescale clouds some faces; at the ruined level a grout line is gone and a tile is cracked); aged (grime level 1); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "a26945c2b3ef7272",
+      "fingerprint": "9e92c0b2517605e1",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1790,7 +1790,7 @@
     "textures/wall_tile_2.jpg": {
       "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
       "built_with": "glazed pool tile (15 cm squares): 16 clean photographed faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 in a pale grout bed, each face turned and toned, with glaze bevels; its wear (the grout dirties first, under the tiles' lower edges; limescale clouds some faces; at the ruined level a grout line is gone and a tile is cracked); dirty (grime level 2); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "785a912837fee66d",
+      "fingerprint": "3900cca9b22ac914",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",
@@ -1805,7 +1805,7 @@
     "textures/wall_tile_3.jpg": {
       "authors": "ambientCG (Lennart Demes) Tiles141 (CC0); processed by coding agents under the developer's direction",
       "built_with": "glazed pool tile (15 cm squares): 16 clean photographed faces from an ambientCG 6 x 6 tile sheet laid 8 x 8 in a pale grout bed, each face turned and toned, with glaze bevels; its wear (the grout dirties first, under the tiles' lower edges; limescale clouds some faces; at the ruined level a grout line is gone and a tile is cracked); ruined (grime level 3); one surface aging in place (the base and the marks of the cleaner levels kept), graded to the old canvas surface's mean colour (1024 px)",
-      "fingerprint": "0b3d66b3118ba310",
+      "fingerprint": "4764ffd5f3165abb",
       "generative_model": null,
       "generator": "photographs, processed by scripts",
       "licence": "CC0-1.0",

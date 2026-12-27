@@ -1,9 +1,10 @@
 # acp-ask
 
 `AskUserQuestion` for an ACP agent: the tool the model sees, answered through
-the same client UI Claude Code gets in Zed — no system dialog.
+the client's own form UI in Zed — no system dialog.
 
-The mapping is the one Zed's own `claude-code-acp` adapter performs: the
+The mapping is the one Zed's own `claude-code-acp` adapter performs for Claude
+Code's `AskUserQuestion`: the
 questions become an ACP **form elicitation** (`elicitation/create`, stable
 since 2026-07-24), which Zed renders inline in the Agent Panel, and the
 client's answer is folded back into the tool call's result.
@@ -34,7 +35,7 @@ One question round, on the agent's ACP connection:
      [`Outcome::to_raw_output`](elicitation::Outcome::to_raw_output) as the
      `rawOutput` of the `tool_call_update` (`{"answers": {question: label}}`,
      plus `annotations` for notes and skipped questions).
-   - `Cancelled` — the user dismissed the form; abort the tool call as
-     Claude Code does.
+   - `Cancelled` — the user dismissed the form; abort the tool call (as
+     Claude Code, whose tool this mirrors, does).
 
 `cargo test` covers the full round trip.

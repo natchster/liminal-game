@@ -192,7 +192,7 @@ All of them follow these rules:
 - At most one occupied window a floor, from depth 2 (level 5 on), off the main way, never on the Building's floors or an anomaly's.
 - It is placed, never sent (as the corner is). At rest it is nothing to the director, and it never comes during a relief.
 - Its touch follows the shared fairness: two tells or more, a first touch that throws you down and lets you go, death only for a spent mind.
-- Choose the occupied window with a salted `SplitMix64` so that no build draw shifts (`.claude/rules/world.md`).
+- Choose the occupied window with a salted `SplitMix64` so that no build draw shifts (`.agents/rules/world.md`).
 - Its sounds are held notes (`note()`, not the plucked `tone()`), start silent, and play only within earshot. Its listen test must fail at gain 0 (project memory).
 
 **What counts as staring** (concepts 1, 2, 5, 7):

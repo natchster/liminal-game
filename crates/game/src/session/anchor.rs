@@ -401,8 +401,14 @@ impl Game {
                 self.save_game();
                 self.state = "playing".into();
                 let title = self.level_title();
-                self.show_level_card(&title);
-                self.scp_arrival();
+                // (W23: through the way in's door you are in its corridor: the
+                // card and the floor's line wait for the Building)
+                if let Some(c) = self.way_in_corridor.as_mut() {
+                    c.card = Some(title);
+                } else {
+                    self.show_level_card(&title);
+                    self.scp_arrival();
+                }
                 self.ui.fade.set_opacity(0.0);
                 // the way in's door slams shut the instant you are through
                 // (W14): a sound from behind you, posted as a sudden sound
@@ -449,7 +455,11 @@ impl Game {
                 self.hide_overlay();
                 self.state = "playing".into();
                 self.want_pointer_lock = Some(true);
-                self.show_level_card("");
+                if let Some(c) = self.way_in_corridor.as_mut() {
+                    c.card = Some(String::new());
+                } else {
+                    self.show_level_card("");
+                }
             }
             // (the save's state was put back: its floor, built with it read)
             How::Continue => {
@@ -459,8 +469,12 @@ impl Game {
                 self.hide_overlay();
                 self.init_level(n);
                 self.state = "playing".into();
-                self.show_level_card("");
-                self.scp_arrival();
+                if let Some(c) = self.way_in_corridor.as_mut() {
+                    c.card = Some(String::new());
+                } else {
+                    self.show_level_card("");
+                    self.scp_arrival();
+                }
                 self.want_pointer_lock = Some(true);
                 // the medals earned, shown again (as the save's putting back
                 // asked, before this entry let go of what was pending)

@@ -30,7 +30,8 @@ Each `cartoon` kind is made again as the real thing it stands for:
   sheet or a measured photograph (cited in its family's notes); its
   materials (painted steel, moulded polypropylene, chipboard, kraft card,
   cotton, glazed ceramic) at their real albedo and finish.
-- **Modelled whole** in a Blender family of its theme (`assets/src/blender/props/<theme>/<family>.py`),
+- **Modelled whole** in a prop family of its theme (`assets/src/marmor/props/<theme>/<family>.marmor`;
+  the Blender families not yet moved, `assets/src/blender/props/`),
   at its real size, one part a material, with what a real one has: its
   bevels and seams, its screws and hinges, its feet, its moulding marks.
   The game places the parts as modelled (`prop_part_as_modelled`, a scale

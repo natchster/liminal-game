@@ -5,11 +5,11 @@ description: The weekly drift sweep for The Backrooms — run every gate, read t
 
 # Drift sweep
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -38,7 +38,7 @@ memory).
    - the largest files (split one before it reaches the cap);
    - the ledger entries whose `last_human_review` is old or missing.
 3. **Docs against code.** `tests/structure.rs` checks that named paths
-   exist; also read `docs/engineering/ARCHITECTURE.md` and `CLAUDE.md` against what the
+   exist; also read `docs/engineering/ARCHITECTURE.md` and `AGENTS.md` against what the
    week's commits changed, and fix what is no longer true.
 4. **Open issues.** Every failure or worrying trend goes into the *Open*
    column of `docs/plan/QUALITY.md`, with its evidence. Do not change a grade

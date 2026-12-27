@@ -5,6 +5,7 @@
 //! first floor as a door does. Played headless, by keys, on the real place.
 mod common;
 
+use engine::dmath::DMath;
 use game::Game;
 use game::modes::tunnel::{CHANGE_MAX, CHANGE_MIN, Near, change_after};
 
@@ -142,12 +143,16 @@ fn new_descent_goes_through_the_tunnel_and_its_door_onto_the_first_floor() {
     for _ in 0..90 {
         step(&mut g);
     }
-    // the first floor, entered as through a door: built, saved, its card
+    // the first floor, entered as through a door: built, saved; its card
+    // kept for the Building (W23: you are in the corridor behind the door)
     assert!(!g.in_tunnel && g.tunnel.is_none());
     assert_eq!((g.state.as_str(), g.level_num), ("playing", 1));
     assert!(g.world.visible());
     assert!(g.saved.is_some(), "the door saves, as a door does");
-    assert!(g.level_card.is_some(), "the floor's card");
+    assert!(
+        g.level_card.is_none() && g.way_in_corridor.as_ref().is_some_and(|c| c.card.is_some()),
+        "the floor's card waits for the Building"
+    );
     assert!(g.notebook.contains("door"), "her note goes with you");
     assert!(g.scene.children().iter().all(|o| o.name() != "jahamun"), "the place is let go");
 }
@@ -616,8 +621,9 @@ fn the_choice_at_the_door() {
     assert_eq!(g2.menu.note, "Her last message was a photograph of this door. No words with it.");
     answer_the_door(&mut g2, true);
     assert_eq!(g2.state, "transition", "follow goes through");
-    // (W14: through the door - the slam, the shut door, the arrival's own
-    // line. The schedule's 1.4 s, then the first floor)
+    // (W14, W23: through the door - the slam, and the corridor behind it
+    // with the door shut at your back. The schedule's 1.4 s, then the first
+    // floor)
     for _ in 0..120 {
         step(&mut g2);
     }
@@ -626,27 +632,27 @@ fn the_choice_at_the_door() {
     // the door slams shut the instant you are through: a sound from behind
     // you, posted as a sudden sound - the body's catch of breath answers it
     assert!(g2.asides.log.iter().any(|l| l.1.contains("startle:bang")), "the slam startled the body: {:?}", g2.asides.log);
-    // the door stands there, shut, at the arrival's back
+    // in the corridor, a metre behind the door and facing in: the Building's
+    // card and the floor's line wait for the Building
     let door = g2.way_in_door.expect("the shut door stands");
-    // a few steps: the arrival's own line, the asides' shaken
-    g2.player.pos.x += 4.0;
-    for _ in 0..240 {
-        step(&mut g2);
-    }
-    assert!(g2.asides.log.iter().any(|l| l.1.contains("arrive:door_in")), "the first arrival's own line: {:?}", g2.asides.log);
-    // E tries the door: the latch rattles, no success, and the word with it
-    // once
-    g2.player.pos.x = door.x - 1.0;
-    g2.player.pos.y = g2.floor_y_at(door.x, door.z) + game::prelude::EYE;
-    g2.player.pos.z = door.z;
+    assert!(g2.way_in_corridor.is_some(), "in the corridor");
+    assert!(g2.level_card.is_none(), "no card in the corridor");
+    assert!(
+        (g2.player.pos.x - (door.x - 1.0)).abs() < 0.2 && (g2.player.pos.z - door.z).abs() < 0.1,
+        "behind the door: {:?} / {door:?}",
+        g2.player.pos
+    );
+    assert!((-(g2.player.yaw.dsin()) + 1.0).abs() < 1e-6, "facing in, away from the door");
+    // E tries the door from inside: the latch rattles, no success, and the
+    // word with it once
     g2.key_down("KeyE", false);
     step(&mut g2);
     g2.key_up("KeyE");
     assert!(g2.asides.log.iter().any(|l| l.1.contains("uncanny:shut_door")), "the word at the door: {:?}", g2.asides.log);
-    // and only once: a second try rattles again, the word never asked again
-    // (the aside system's own retries of an unsaid line are not the door's
-    // asking)
     let posts = g2.asides.log.iter().filter(|l| l.1.contains("wait:uncanny:shut_door")).count();
+    for _ in 0..90 {
+        step(&mut g2);
+    }
     g2.key_down("KeyE", false);
     step(&mut g2);
     g2.key_up("KeyE");
@@ -655,4 +661,79 @@ fn the_choice_at_the_door() {
     }
     let posts2 = g2.asides.log.iter().filter(|l| l.1.contains("wait:uncanny:shut_door")).count();
     assert_eq!(posts, posts2, "the word asked once");
+    // the corridor walked by keys, tile by tile, and out of it onto the
+    // arrival's platform: a walk of 40-60 s, the word at the passage going on
+    // said in it, and the Building's card and arrival once out
+    let (tiles, sides): (Vec<(i32, i32)>, Vec<[usize; 2]>) = {
+        let c = g2.building.as_ref().unwrap().corridor.as_ref().unwrap();
+        (c.tiles.clone(), c.sides())
+    };
+    let mut frames = 0usize;
+    let mut reached = 0usize;
+    // a straight tile is walked to its middle, a corner to the elbow of its L
+    // (its inner corner stands at the tile's middle: a body passes round it)
+    let elbow = |g: &Game, i: usize| -> (f64, f64) {
+        let (x, z) = tiles[i];
+        let (cx, cz) = (g.wx(x), g.wz(z));
+        if sides[i][0] / 2 == sides[i][1] / 2 {
+            return (cx, cz);
+        }
+        let [a, b] = sides[i];
+        let (sx, sz) = if a < 2 { (a, b) } else { (b, a) };
+        (cx + if sx == 0 { 0.5 } else { -0.5 }, cz + if sz == 2 { 0.5 } else { -0.5 })
+    };
+    for i in 1..tiles.len() {
+        let (tx, tz) = elbow(&g2, i);
+        g2.player.yaw = (-(tx - g2.player.pos.x)).datan2(-(tz - g2.player.pos.z));
+        g2.key_down("KeyW", false);
+        let mut n = 0usize;
+        while (g2.player.pos.x - tx).dhypot(g2.player.pos.z - tz) > 0.3 && n < 600 {
+            step(&mut g2);
+            n += 1;
+        }
+        g2.key_up("KeyW");
+        frames += n;
+        reached = i;
+        if n >= 600 {
+            let (x, z) = tiles[i];
+            eprintln!("stuck at tile {i} ({x}, {z}) target ({tx:.2}, {tz:.2}) at {:?}", g2.player.pos);
+            break;
+        }
+    }
+    assert_eq!(reached, tiles.len() - 1, "the passage is walked end to end");
+    let secs = frames as f64 * DT;
+    assert!((40.0..=60.0).contains(&secs), "{secs:.0} s of walking");
+    assert!(g2.way_in_corridor.is_some(), "still in it at its mouth");
+    assert!(g2.asides.log.iter().any(|l| l.1.contains("say:arrive:corridor")), "the word in the passage: {:?}", g2.asides.log);
+    // out: the card, the floor's line, the arrival's own word after the first steps
+    // (to the mouth's middle first, then through the doorway onto the platform)
+    let (mx, mz) = tiles[tiles.len() - 1];
+    let (ox, oz) = (g2.wx(mx) + 0.5, g2.wz(mz));
+    for (tx, tz) in [(ox, oz), (g2.wx(mx + 1), g2.wz(mz))] {
+        g2.player.yaw = (-(tx - g2.player.pos.x)).datan2(-(tz - g2.player.pos.z));
+        g2.key_down("KeyW", false);
+        let mut n = 0usize;
+        while (g2.player.pos.x - tx).dhypot(g2.player.pos.z - tz) > 0.3 && n < 120 {
+            step(&mut g2);
+            n += 1;
+        }
+        g2.key_up("KeyW");
+    }
+    assert!(g2.way_in_corridor.is_none(), "out of the corridor: {:?}", g2.player.pos);
+    assert!(g2.level_card.is_some(), "the Building's card");
+    // the Building's first quiet counts from here: no siren for a minute yet
+    let quiet = g2.assembly.t;
+    assert!((59.0..=80.0).contains(&quiet), "the first quiet from the Building's first sight: {quiet}");
+    step(&mut g2);
+    g2.player.pos.x += 2.5;
+    for _ in 0..(DT.recip() as usize) * 16 {
+        step(&mut g2);
+    }
+    assert!(g2.asides.log.iter().any(|l| l.1.contains("say:arrive:door_in")), "the first arrival's own line: {:?}", g2.asides.log);
+    // and back in: the corridor is the floor's, walked either way
+    g2.player.pos.x -= 2.5;
+    for _ in 0..30 {
+        step(&mut g2);
+    }
+    assert!(g2.way_in_corridor.is_none(), "the Building's arrival is once a floor");
 }

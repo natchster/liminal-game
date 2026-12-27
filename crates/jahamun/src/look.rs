@@ -48,8 +48,9 @@ pub struct Textures {
     gloss: BTreeMap<String, Tex>,
 }
 
-/// An embedded photograph (`crate::assets`), decoded.
-fn read_jpeg(name: &str) -> Canvas {
+/// An embedded photograph (`crate::assets`), decoded (RGBA, its rows as the
+/// canvas keeps them; a game that composes a surface of it reads these)
+pub fn read_jpeg(name: &str) -> Canvas {
     let bytes = crate::assets::texture(name).unwrap_or_else(|| panic!("{name}: not embedded (crate::assets)"));
     Canvas::from_jpeg(bytes).unwrap_or_else(|| panic!("{name}: not a JPEG"))
 }

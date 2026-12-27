@@ -216,6 +216,9 @@ impl Game {
     pub(crate) fn dress_ground(&self, plan: &BuildingPlan, x: i32, z: i32) -> Ground {
         match plan.rooms.iter().find(|r| r.tile == (x, z)) {
             Some(r) => r.was,
+            // (the way in's corridor too: the building it was cut from, so no
+            // pass draws into it, nor a skin on a face it is behind)
+            None if plan.corridor.as_ref().is_some_and(|c| c.has(x, z)) => Ground::mass(VOID_DEPTH, MASS_TOP),
             None => self.ground_or_mass(x, z),
         }
     }
@@ -736,7 +739,7 @@ impl Game {
 
     /// The wall kind of the floor's cells: the place's own, but poured
     /// concrete in the Well (its panels are faces with windows)
-    fn building_wall_kind(&self) -> &'static str {
+    pub(crate) fn building_wall_kind(&self) -> &'static str {
         match self.layout.as_ref().and_then(|l| l.zones.first()).map(|z| z.wall_mat) {
             Some("panel") | None => "poured",
             Some(k) => k,

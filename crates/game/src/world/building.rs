@@ -10,7 +10,7 @@
 //! ceilings) do not run here: the Building's floors are empty.
 use crate::base::records::*;
 use crate::level::archgen::{DIRS, GROUND_FLOOR, GROUND_MASS, GROUND_STAIR, GROUND_VOID, Ground, SLAB};
-use crate::level::building::{BuildingPlan, MASS_TOP, PLAT, ROOM_DOOR, Style, VOID_DEPTH, generate_building};
+use crate::level::building::{BuildingPlan, MASS_TOP, PLAT, ROOM_DOOR, Style, VOID_DEPTH, generate_building_with};
 use crate::prelude::*;
 use crate::world::facade::SKIN;
 
@@ -322,7 +322,9 @@ impl Game {
     /// Lays out the Building's floor for level `n` (inside the level's seed):
     /// the tiles, the ground, the plan, the solids.
     pub fn gen_building_level(&mut self, n: i32) {
-        let (layout, plan) = generate_building(n, &mut || rnd());
+        // (the way in's corridor on the first floor of a run that came through
+        // the way in: `level::building::generate_building_with`)
+        let (layout, plan) = generate_building_with(n, &mut || rnd(), self.came_by_way_in && n == 1);
         self.w = layout.w;
         self.h = layout.h;
         self.tiles = layout.tiles.clone();
@@ -351,8 +353,17 @@ impl Game {
             info.lit = Some(0.5);
         }
         self.spawn_pos = Vec3::new(self.wx(plan.spawn.0), self.floor_y_of(plan.spawn.0, plan.spawn.1) + EYE, self.wz(plan.spawn.1));
+        self.spawn_yaw = None;
         self.building_architecture();
         self.build_lap("floors+panels", bt0);
+        // (the way in's corridor: cut into the arrival's back, its door shut; the
+        // run begins inside it, a metre behind the door, facing in)
+        if let Some(c) = &plan.corridor {
+            self.build_corridor(&plan);
+            let (ex, ez) = c.entry();
+            self.spawn_pos = Vec3::new(self.wx(ex) + 0.9, c.h as f64 + EYE, self.wz(ez));
+            self.spawn_yaw = Some(PI / 2.0);
+        }
         self.building_lamps(&plan);
         self.cell_doors.clear();
         self.dress_building(&plan);
@@ -958,14 +969,6 @@ impl Game {
             yaw: (-fx).datan2(-fz),
         };
         self.build_exit_door(&spot);
-        // the door you came through, shut behind you (W14): in the mass wall
-        // at the arrival's back, steel, its face to the spawn — visible, shut,
-        // and never opening again (the way back is gone, made physical)
-        if self.came_by_way_in {
-            let (sx, sz) = plan.spawn;
-            let pos = Vec3::new(self.wx(sx) - CELL / 2.0 + 0.06, self.floor_y_of(sx, sz), self.wz(sz));
-            self.build_way_in_door(&WallSpot { pos, normal: Vec3::new(1.0, 0.0, 0.0), yaw: PI / 2.0 });
-        }
         // the Works' door, the last of the Building's: small in its wall, and
         // the rooms' yellow round it, warm (her page there: "a small door that
         // was warm behind it")

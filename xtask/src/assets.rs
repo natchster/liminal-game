@@ -90,24 +90,26 @@ fn blender() -> String {
 
 // ------------------------------------------------------------ the prop file
 
-struct PropPart {
-    name: String,
-    frame: u8,
-    n: u32,
-    t: u32,
-    min: [f64; 3],
-    max: [f64; 3],
-    fmin: [f64; 3],
-    fmax: [f64; 3],
+/// A prop part as the game stores it (`prop_meshes.bin`): built by the Blender
+/// families (`props.py`'s batch JSON) or the Marmor ones (`marmor.rs`).
+pub(crate) struct PropPart {
+    pub(crate) name: String,
+    pub(crate) frame: u8,
+    pub(crate) n: u32,
+    pub(crate) t: u32,
+    pub(crate) min: [f64; 3],
+    pub(crate) max: [f64; 3],
+    pub(crate) fmin: [f64; 3],
+    pub(crate) fmax: [f64; 3],
     /// raw-deflated planar delta-coded buffers
-    z: Vec<u8>,
+    pub(crate) z: Vec<u8>,
     /// the same, inflated (`r` bytes)
-    raw: Vec<u8>,
+    pub(crate) raw: Vec<u8>,
 }
 
 const FRAMES: [&str; 5] = ["box", "cyl", "sphere", "torus", "plane"];
 
-fn frame_code(f: &str) -> u8 {
+pub(crate) fn frame_code(f: &str) -> u8 {
     FRAMES.iter().position(|x| *x == f).map_or(5, |i| i as u8)
 }
 
@@ -184,8 +186,9 @@ fn write_props(parts: &[PropPart]) -> Vec<u8> {
     b
 }
 
-/// A built part (the batch JSON of `props.py`) as the game stores it.
-fn pack_part(name: &str, d: &Value) -> Result<PropPart, String> {
+/// A built part (the batch JSON of `props.py`, or the same shape of JSON the
+/// Marmor families make) as the game stores it.
+pub(crate) fn pack_part(name: &str, d: &Value) -> Result<PropPart, String> {
     let b64 =
         |k: &str| base64::engine::general_purpose::STANDARD.decode(d[k].as_str().unwrap_or("")).map_err(|e| format!("{name}.{k}: {e}"));
     let (v, m, i) = (b64("v")?, b64("m")?, b64("i")?);
@@ -243,50 +246,68 @@ fn props(args: &[String]) -> Result<(), String> {
     let out = root().join("target/xtask/assets/props");
     let _ = std::fs::remove_dir_all(&out);
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
-    let mut cmd = Command::new(blender());
-    // (a script error exits 1: Blender's own exit code is 0 after one)
-    cmd.args(["--background", "--factory-startup", "--python-exit-code", "1", "--python"])
-        .arg(root().join("assets/src/blender/props.py"))
-        .arg("--")
-        .arg("--out")
-        .arg(&out);
-    if let Some(b) = batches {
-        cmd.args(["--batch", b]);
-    }
-    // a .blend per theme to open in Blender (an asset library: a catalogue
-    // per theme and family, every part an asset)
-    let blend = flag(args, "--blend");
-    if blend {
-        cmd.arg("--blend").arg(out.join("blend"));
-    }
-    let o = cmd.output().map_err(|e| format!("running Blender ({}): {e}; set $BLENDER", blender()))?;
-    let log = String::from_utf8_lossy(&o.stdout);
-    for l in log.lines().filter(|l| l.starts_with("[props]")) {
-        println!("{l}");
-    }
-    if !o.status.success() || log.contains("Traceback") {
-        let _ = std::fs::write(out.join("blender.log"), format!("{log}{}", String::from_utf8_lossy(&o.stderr)));
-        return Err(format!("the Blender build failed; full output in {}", out.join("blender.log").display()));
-    }
-    // the built parts
+    // the two toolchains: Blender's propkit families (`assets/src/blender/props/`)
+    // and the Marmor ones (`assets/src/marmor/props/`, `marmor.rs`); a `--batch`
+    // item names families or themes of either
+    let split = crate::marmor::split_batches(batches)?;
+    let blender_run = split.blender.as_ref().is_none_or(|v| !v.is_empty());
     let mut built: BTreeMap<String, PropPart> = BTreeMap::new();
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&out).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).collect();
-    files.sort();
-    for f in files {
-        let name = f.file_name().unwrap().to_string_lossy().to_string();
-        if !name.ends_with(".json") || name.ends_with(".report.json") || (name.starts_with("zz_") && batches.is_none()) {
-            continue;
+    if blender_run {
+        let mut cmd = Command::new(blender());
+        // (a script error exits 1: Blender's own exit code is 0 after one)
+        cmd.args(["--background", "--factory-startup", "--python-exit-code", "1", "--python"])
+            .arg(root().join("assets/src/blender/props.py"))
+            .arg("--")
+            .arg("--out")
+            .arg(&out);
+        if let Some(b) = split.blender.as_ref().filter(|v| !v.is_empty()) {
+            cmd.args(["--batch", &b.join(",")]);
         }
-        let parts = read_json(&f);
-        for (pname, d) in parts.as_object().into_iter().flatten() {
-            if built.contains_key(pname) {
-                return Err(format!("part {pname} is built twice (in {name} and an earlier batch)"));
+        // a .blend per theme to open in Blender (an asset library: a catalogue
+        // per theme and family, every part an asset)
+        let blend = flag(args, "--blend");
+        if blend {
+            cmd.arg("--blend").arg(out.join("blend"));
+        }
+        let o = cmd.output().map_err(|e| format!("running Blender ({}): {e}; set $BLENDER", blender()))?;
+        let log = String::from_utf8_lossy(&o.stdout);
+        for l in log.lines().filter(|l| l.starts_with("[props]")) {
+            println!("{l}");
+        }
+        if !o.status.success() || log.contains("Traceback") {
+            let _ = std::fs::write(out.join("blender.log"), format!("{log}{}", String::from_utf8_lossy(&o.stderr)));
+            return Err(format!("the Blender build failed; full output in {}", out.join("blender.log").display()));
+        }
+        // the built parts
+        let mut files: Vec<PathBuf> = std::fs::read_dir(&out).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).collect();
+        files.sort();
+        for f in files {
+            let name = f.file_name().unwrap().to_string_lossy().to_string();
+            if !name.ends_with(".json")
+                || name.ends_with(".report.json")
+                || name.ends_with(".noise.json")
+                || name == "noise.json"
+                || (name.starts_with("zz_") && batches.is_none())
+            {
+                continue;
             }
-            built.insert(pname.clone(), pack_part(pname, d)?);
+            let parts = read_json(&f);
+            for (pname, d) in parts.as_object().into_iter().flatten() {
+                if built.contains_key(pname) {
+                    return Err(format!("part {pname} is built twice (in {name} and an earlier batch)"));
+                }
+                built.insert(pname.clone(), pack_part(pname, d)?);
+            }
         }
+    } // the Blender families
+    for p in crate::marmor::build(split.marmor.as_deref(), &out, &blender())? {
+        if built.contains_key(&p.name) {
+            return Err(format!("part {} is built twice (a Blender family and a Marmor one build it)", p.name));
+        }
+        built.insert(p.name.clone(), p);
     }
     if built.is_empty() {
-        return Err("no part was built: nothing to compare (props.py names what it could not find above)".into());
+        return Err("no part was built: nothing to compare (props.py and marmor name what they could not find above)".into());
     }
     let path = asset_dir().join("prop_meshes.bin");
     let committed = read_props(&std::fs::read(&path).map_err(|e| e.to_string())?)?;
@@ -353,7 +374,14 @@ fn props(args: &[String]) -> Result<(), String> {
             .collect();
         let bytes = write_props(&parts);
         std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
-        update_manifest("prop_meshes.bin", &bytes, json!({ "parts": parts.len(), "rebuilt_with": blender_version() }))?;
+        let mut tools = vec![];
+        if blender_run {
+            tools.push(blender_version());
+        }
+        if split.marmor.as_ref().is_none_or(|v| !v.is_empty()) {
+            tools.push(crate::marmor::version());
+        }
+        update_manifest("prop_meshes.bin", &bytes, json!({ "parts": parts.len(), "rebuilt_with": tools.join("; ") }))?;
         println!(
             "wrote {} ({} parts); review the parts table diff (REGEN=1 cargo test --release -p game --test asset_lint)",
             path.display(),

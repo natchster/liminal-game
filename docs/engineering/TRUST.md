@@ -14,10 +14,9 @@ project's own.
 | Part | Where | Does |
 |---|---|---|
 | the policy | `.github/trust/policy.json` | trusted roles and users, the protected paths |
-| the trust tool | `.github/trust/trust.py` (tests: `.github/trust/test_trust.py`, a step of `cargo xtask check`) | the trusted brief of an issue, the gate's verdict on a pull request, the CI agent's go-ahead |
-| the skill | `.claude/skills/implement-issue/SKILL.md` | how an agent plans and implements an issue from its brief |
+| the trust tool | `.github/trust/trust.py` (tests: `.github/trust/test_trust.py`, a step of `cargo xtask check`) | the trusted brief of an issue, the gate's verdict on a pull request |
+| the skill | `.agents/skills/implement-issue/SKILL.md` | how an agent plans and implements an issue from its brief |
 | the trust gate | `.github/workflows/trust-gate.yml` | the `trust-gate` status on every pull request |
-| the agent on GitHub | `.github/workflows/claude.yml` | `@claude`, behind the same rules |
 | the pre-edit hook | `xtask/src/hook.rs` | refuses protected-path edits in a session working from others' words |
 | the repository's settings | `.github/trust/ruleset.json`, `.github/trust/actions-policy.json`, `.github/CODEOWNERS` | make `trust-gate` required, let it run, give the protected paths an owner |
 
@@ -97,7 +96,7 @@ status on the head commit and keeps one comment explaining it:
 - an issue or pull request it names was opened by a non-maintainer, or has
   non-maintainer comments. The names come from closing references, `#N`
   and links in the title, body and commit messages, and `issue-N` in the
-  branch name (the CI agent names its branches `claude/issue-N-…`);
+  branch name (an agent names its branches `issue-N-…`);
 - its own conversation has non-maintainer words;
 - a commit is by a non-maintainer (GitHub's `web-flow` and bots aside), or
   its author's email matches no GitHub account;
@@ -106,7 +105,7 @@ status on the head commit and keeps one comment explaining it:
   references, or an unreadable reference all fail closed.
 
 Paths are matched the way a case-insensitive disk would write them
-(`.Claude/x` lands in `.claude/` on a Mac), with invisible characters
+(`.Agents/x` lands in `.agents/` on a Mac), with invisible characters
 ignored. A rename counts by both its old and new names.
 
 The workflow is safe by construction. `pull_request_target` and
@@ -117,23 +116,29 @@ changes nothing until it is merged. The gate posts `pending` first, so a
 fork's own workflow cannot satisfy the required check with a check run of
 the same name in the meantime.
 
-## The agent on GitHub
+## No agent on GitHub
 
-`claude.yml` runs a `trust` job before the agent (`trust.py ci N --actor …`):
+No agent runs on GitHub today. The `@claude` workflow this repository once
+had (a `trust` job deciding whether the action might start, then
+Anthropic's action) went with the rest of the project's Claude Code
+tooling, and with it the trust tool's `ci` subcommand; the research that
+designed it stays ([`../research/agent-trust.md`](../research/agent-trust.md)).
+An agent there again, whichever family, gets the same `trust` job before
+it, and nothing less:
 
 - only a maintainer's mention starts it. Anyone else's is ignored, without
   a reply;
-- the action always reads the opening post, so that post must be trusted.
+- the agent always reads the opening post, so that post must be trusted.
   Otherwise the maintainer is told why, and nothing runs;
-- authors of withheld comments and reviews are passed to the action's
-  `exclude_comments_by_actor`, so the action does not read them;
-- the agent is denied `gh`, WebFetch and WebSearch (with them it could read
+- authors of withheld comments and reviews are kept from it, by exclusion
+  or by the harness's own filters;
+- the agent is denied `gh`, web fetch and search (with them it could read
   withheld words). When the provenance is third-party, its edit tools are
   also denied the protected paths.
 
 The action's own protections still apply on top: content created or edited
 after the trigger is dropped, the body is the webhook's snapshot, and
-`.claude/` and `CLAUDE.md` are restored from the base branch on pull requests.
+`.agents/` and `AGENTS.md` are restored from the base branch on pull requests.
 
 ## In a session: the pre-edit hook
 
@@ -149,9 +154,10 @@ maintainers', removes that issue's entry.
 
 | Path | Why |
 |---|---|
-| `.claude/**` | skills, reviewers, rules, hooks and settings: what agents load as instructions and run as commands |
+| `.agents/**` | skills, reviewers, rules, the hook wrapper, the art critic's memory: what agents load as instructions and run as commands |
+| `.minimax/**` | the same in MiniMax Code's formats: its skills, reviewers and the hooks it runs |
 | `.github/**` | the workflows (with their secrets), the trust tool, its policy, `CODEOWNERS` |
-| `CLAUDE.md`, `**/CLAUDE.md`, `AGENTS.md`, `.mcp.json` | instructions and tools agents load by themselves |
+| `AGENTS.md`, `**/AGENTS.md`, `.mcp.json` | instructions and tools agents load by themselves |
 | `.cargo/**` | `config.toml` defines the `xtask` alias every hook runs |
 | `xtask/src/hook.rs` | what the hooks do |
 
@@ -186,7 +192,7 @@ its source in the ruleset's status picker.
 
 ## Why Python
 
-`CLAUDE.md`'s automation is Rust, in `xtask`. The trust tool is the
+`AGENTS.md`'s automation is Rust, in `xtask`. The trust tool is the
 exception because it runs inside a required, fail-closed check on GitHub's
 Linux runners, from the default branch. As `xtask` it would need a Rust
 toolchain and a C++ build (`nv-flip`) before every verdict, and minutes

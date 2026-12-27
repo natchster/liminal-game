@@ -69,7 +69,8 @@ engine  ←  jahamun  ←  game  ←  placers_kit  ←  placers_<theme> (10)  �
   lattice hash, value noise, fractal sums, smooth steps), painting a
   canvas (per-pixel fills, soft blots, colours, decals), placing (open and
   wall tiles, picks, shuffles, salts from a place) and building (geometry
-  from triangles, the Blender parts and their frames). They had been
+  from triangles, the prop parts (Marmor's and Blender's) and their
+  frames). They had been
   copied from crate to crate, up to a hundred times under ten names; a
   placer calls each by its kit name (an alias is left only in the few
   modules where a local of that name would hide it). Some painters are
@@ -107,7 +108,8 @@ engine  ←  jahamun  ←  game  ←  placers_kit  ←  placers_<theme> (10)  �
   cutscenes, the visual playtest, the bundle, the agents' hook).
 
 Beside the crates: `assets/src/` holds the sources the asset pipelines
-build from (the Blender scripts of the props and the bodies, the CC0
+build from (the Marmor and Blender scripts of the props, the Blender
+scripts of the bodies, the CC0
 photographs' sources and how they are prepared, the Jahamun Tunnel's
 bake, the cutscenes, the
 voices' personas and lines; `assets/README.md`),
@@ -130,6 +132,7 @@ voices' personas and lines; `assets/README.md`),
 | `entities` | The creatures: rigs, skinning, animation, AI, voices, and the pacing director (`director`); a body built from `bodies.bin` and posed by aiming bones (`body`); the brain every creature of the redesign shares (`brain`: modes, percepts, awareness, memory, orders; `docs/design/ENTITIES.md`) |
 | `anomalies` | The Showroom (a store that closes at night), the Borrowed House, the human rig they share |
 | `modes` | The Stairwell and the Loop: self-contained spaces with their own movement, entered from a level |
+| `world::corridor` | The way in's corridor on the Building's first floor: built from the set's photographs, its light and plant, the two fronts; its beats in `audio::asides` |
 | `player` | Movement, stamina, sanity, flashlight, items and actions |
 | `audio` | Sound effects and persistent beds (`sys`), the spatial soundscape, the ambient event driver |
 | `visuals` | Lighting (the place-based light map, pooled lights, fog; `occlusion`: the level's shape in it, for the corners), procedural wallpaper canvases over a photographed woodchip paper substrate (`textures`, `photo::WALLPAPER_PAPER`), sprites, the Building's photographed surfaces (its steel refreshed to the Metal016 photograph), the rooms', lobby carpet's and acoustic ceilings' photographed-and-procedural surfaces (`surfaces`: one JPEG for every kind and grime, `photo::ROOM_SURFACES`; `photo::carpet_tex`, `photo::ceiling_tex`), the props' and facilities' shared photographed materials (`photo::painted_steel_tex`, `photo::work_wood_tex`, `photo::murky_water_tex`, `photo::corrugated_kraft_tex`), the pool room's photographed tile surfaces (`photo::pool_bottom_tex`, `photo::pool_wall_tex`, `photo::pool_curb_tex`), the doors' painted surfaces (`photo::door_veneer_tex`, `photo::door_frame_tex`, `photo::door_enamel_push_tex`, `photo::door_enamel_pull_tex`, `photo::door_hermetic_tex`, `photo::door_hairline_tex`, `photo::door_lift_panel_tex`, `photo::door_interior_tex`, `photo::door_thermo_tex`, `photo::door_spray_tex`), the blast doors' five surfaces (`photo::blast_field_tex`, `photo::blast_coat_tex`, `photo::blast_steel_tex`, `photo::blast_rubber_tex`, `photo::blast_rust_tex`), the barricades' five surfaces (`photo::barricade_board_tex`, `photo::barricade_pallet_tex`, `photo::barricade_mattress_tex`, `photo::barricade_plywood_tex`, `photo::barricade_stud_tex`), the facility's runs (`photo::plant_galv_tex`, `photo::plant_mesh_tex`, `photo::station_enamel_tex`) and the photographed details laid over the matte kinds (`photo`: JPEGs decoded by `Canvas::from_jpeg`), the props' material pass (`prop_look`: muted colours, real highlights instead of glowing "shine", wear), the small things' contact shadows (`contact`), the low-sanity colour filter |
@@ -163,7 +166,12 @@ light map, the colour filter) and the HUD layers, and renders.
 one random stream seeded with `seed_for_level(run_seed, n)`. Levels 1–3 are
 the Building's floors (`level::building::generate_building`, then
 `world::building`; the dressing draws from a salted stream of its own, and
-nothing walks there); from level 4 the rooms are built as below, their
+nothing walks there); on the first floor of a run that came through the
+way in, the generator pads a block of building onto the arrival's back and
+cuts the way in's corridor into it (`level::building::CorridorPlan`),
+which `world::corridor` builds (the set's photographs lit by the engine,
+its plant, its signs, the shut door) and the floor keeps as its own; from
+level 4 the rooms are built as below, their
 layout, rot and creatures counted by `rooms_depth(n)` (the Lobby is depth 1):
 
 1. `generate_layout` (`level::archgen`): zones, walls, rooms, ceiling

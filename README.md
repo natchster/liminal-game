@@ -65,13 +65,16 @@ of the project and grows with it: hooks and rules that hold the game's
 invariants, a skill for each kind of content and each round of its review,
 read-only reviewers that each judge one kind of evidence, and gates that
 every change passes
-([`docs/engineering/AGENTS.md`](docs/engineering/AGENTS.md)). More than one
-model family works in it: GLM and Claude Code sessions write the game (a
-GLM session runs over ACP in Zed, its question tool `acp-ask`), and MiniMax
-Code's M4 is the other family's critic for the rounds of record — no family
-grades its own work. `.minimax/` holds the same skills, reviewers and hooks
-in MiniMax Code's formats, generated from `.claude/`. `CLAUDE.md` is the map
-an agent reads first.
+([`docs/engineering/TOOLING.md`](docs/engineering/TOOLING.md)). The project
+was started with Claude Code and has been de-Clauded since: no skill, hook
+or instruction names one model family as *the* agent. GLM, Kimi, MiniMax and
+DeepSeek sessions write the game in whichever harness they run (a GLM
+session over ACP in Zed, its question tool `acp-ask`; Kimi Code CLI reads
+`.agents/` and `AGENTS.md` as they are, MiniMax Code reads `AGENTS.md`), and
+MiniMax Code's M4 is the other families' critic for the rounds of record —
+no family grades its own work. `.minimax/` holds the same skills, reviewers
+and hooks in MiniMax Code's formats, generated from `.agents/`. `AGENTS.md`
+is the map an agent reads first.
 
 ### The game loop
 
@@ -85,7 +88,9 @@ what the place does next
 
 ### The pipelines
 
-Assets are built from sources in the repository, changes are made under hooks
+Assets are built from sources in the repository (the props from Marmor-Pipe
+and Blender scripts, the surfaces from CC0 photographs: `assets/README.md`),
+changes are made under hooks
 and checked on every stop, and playtests by bots, by a visual tour, by
 recordings and by people find what the gates cannot. What any of them finds
 becomes a check

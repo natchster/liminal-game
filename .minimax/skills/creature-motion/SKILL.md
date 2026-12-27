@@ -5,11 +5,11 @@ description: Make or change a creature's motion in The Backrooms - its clips (NV
 
 # A creature's motion: clips and the bridges between them
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -24,7 +24,7 @@ into the next by **bridges**, the motion between two clips made by NVIDIA
 MotionBricks, never two poses averaged (`docs/design/ENTITIES.md` §6). Read
 first: that section, `lab/README.md` (the pipeline),
 `docs/research/character-motion.md` (the models, their licences, and what
-joining MotionBricks to the game's clips found) and `.claude/rules/entities.md`.
+joining MotionBricks to the game's clips found) and `.agents/rules/entities.md`.
 
 Where each command runs: `motion.py` from `lab/motion` with its own
 interpreter (`cd lab/motion && .venv/bin/python motion.py …`); the lab's

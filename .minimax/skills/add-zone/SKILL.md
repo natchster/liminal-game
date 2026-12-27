@@ -5,11 +5,11 @@ description: Add or change a zone archetype or a zone purpose in The Backrooms (
 
 # Add or change a zone
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -31,7 +31,7 @@ layout passes.
    serves (`docs/design/PILLARS.md`).
 2. **Layout.** Implement the archetype's carving or the purpose's tables.
    Keep determinism: draws only from `rnd()` and its helpers, in a stable
-   order (`.claude/rules/world.md`).
+   order (`.agents/rules/world.md`).
 3. **Blockout checks** before any props or lights:
    - `cargo test --release -p backrooms --test level_sweep -- --nocapture`
      (walkable, reachable, repeatable); a new pocket kind is a bug;

@@ -1158,6 +1158,67 @@ impl Game {
             self.tunnel_look();
             return;
         }
+        // the way in's corridor on the Building's first floor (W23,
+        // `world::corridor`): a run that came through the way in, you at a
+        // stand in it: `corridor-N` the Nth tile of the passage (a corner's
+        // elbow) facing the next, `corridor-N-back` facing the way you came,
+        // `corridor-out` its mouth, the Building through the doorway, or
+        // `corridor@x,y,z,yaw[,pitch]`
+        if let Some(view) = name.strip_prefix("corridor") {
+            if !(self.came_by_way_in && self.level_num == 1 && self.way_in_corridor.is_some()) {
+                self.came_by_way_in = true;
+                self.init_level(1);
+            }
+            self.state = "playing".into();
+            self.hide_overlay();
+            self.level_card = None;
+            self.ui.msg.set_opacity(0.0);
+            let Some(c) = self.building.as_ref().and_then(|b| b.corridor.as_ref()).cloned() else { return };
+            let sides = c.sides();
+            let stand = |g: &Game, i: usize| -> (f64, f64, f64) {
+                let (x, z) = c.tiles[i.min(c.tiles.len() - 1)];
+                let (cx, cz) = (g.wx(x), g.wz(z));
+                let (mx, mz) = if sides[i.min(c.tiles.len() - 1)][0] / 2 == sides[i.min(c.tiles.len() - 1)][1] / 2 {
+                    (0.0, 0.0)
+                } else {
+                    let [a, b] = sides[i.min(c.tiles.len() - 1)];
+                    let (sx, sz) = if a < 2 { (a, b) } else { (b, a) };
+                    (if sx == 0 { 0.5 } else { -0.5 }, if sz == 2 { 0.5 } else { -0.5 })
+                };
+                (cx + mx, c.h as f64, cz + mz)
+            };
+            let (feet, yaw, pitch) = if let Some(v) = view.strip_prefix('@') {
+                let p: Vec<f64> = v.split(',').filter_map(|f| f.trim().parse().ok()).collect();
+                ([p[0], p[1], p[2]], p[3], p.get(4).copied().unwrap_or(0.0))
+            } else if view == "-out" {
+                let (mx, mz) = c.mouth();
+                ([self.wx(mx) + 0.5, c.h as f64, self.wz(mz)], -PI / 2.0, 0.0)
+            } else {
+                let (n, back) = match view.strip_prefix('-') {
+                    Some(b) => match b.strip_suffix("-back") {
+                        Some(k) => (k.parse::<usize>().unwrap_or(0), true),
+                        None => (b.parse::<usize>().unwrap_or(0), false),
+                    },
+                    None => (0, false),
+                };
+                let (fx, fy, fz) = stand(self, n);
+                let (tx, tz) = if back {
+                    let (x, z) = c.tiles[n.saturating_sub(1)];
+                    (self.wx(x), self.wz(z))
+                } else {
+                    let (x, z) = c.tiles[(n + 1).min(c.tiles.len() - 1)];
+                    (self.wx(x), self.wz(z))
+                };
+                ([fx, fy, fz], (-(tx - fx)).datan2(-(tz - fz)), 0.0)
+            };
+            self.player.pos.set(feet[0], feet[1] + EYE, feet[2]);
+            self.player.yaw = yaw;
+            self.player.pitch = pitch;
+            self.camera.position().set(feet[0], feet[1] + EYE, feet[2]);
+            self.camera.rotation().set(pitch, yaw, 0);
+            self.hand_snap();
+            return;
+        }
         // the Loop's pickups (`core_props::pickups`' parts, instanced): its
         // first almond water on a desk, its first cell on a cabinet, 1.25 m
         // off (out of reach: within 0.97 m it is taken)

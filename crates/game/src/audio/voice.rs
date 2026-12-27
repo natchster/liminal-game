@@ -6,7 +6,7 @@
 //! The first persona is you: the cry for help (`H`, `Game::cry_for_help`).
 //! Which line a cry is chosen from a stream of its own (the run's seed, the
 //! level and how many times you have cried), never the per-frame stream: a
-//! cry draws nothing that later frames see (`CLAUDE.md`, invariant 1).
+//! cry draws nothing that later frames see (`AGENTS.md`, invariant 1).
 
 use crate::base::rng::SplitMix64;
 
@@ -51,6 +51,7 @@ pub static WAVS: &[(&str, &str, &[u8])] = &[
     wav!("you", "somebody_help"),
     wav!("you_aside", "answered_hatch"),
     wav!("you_aside", "answered_note"),
+    wav!("you_aside", "arrive_corridor_still_going"),
     wav!("you_aside", "arrive_door_in_how"),
     wav!("you_aside", "arrive_door_in_real"),
     wav!("you_aside", "arrive_deep_how_far"),

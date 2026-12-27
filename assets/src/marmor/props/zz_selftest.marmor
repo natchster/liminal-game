@@ -1,0 +1,55 @@
+# The build's self-test: every shape of the kit once, the Blender
+# zz_selftest.py's parts in Marmor. Built with `cargo xtask assets props
+# --batch zz_selftest`; a full build leaves it out.
+
+T_rbox__frame_box = f_box(0.3, 0.2, 0.1)
+T_rbox = rbox(0.3, 0.2, 0.1, r=0.01, segs=3)
+
+T_cyl__frame_cyl = f_cyl(0.03, 0.03, 0.01)
+T_cyl = gcyl(0.03, 0.03, 0.01, segs=40)
+
+T_lathe__frame_cyl = f_cyl(0.04, 0.04, 0.2)
+T_lathe = revolve([(0, -0.1), (0.04, -0.1), (0.04, 0.03), (0.015, 0.07), (0.015, 0.1), (0, 0.1)], segs=28)
+
+# the game's torus: a ring in the game's XY plane, around Z
+T_torus__frame_torus = f_torus(0.004, 0.001)
+T_torus = torus(0.004, 0.001, segs=16, rings=8) | rot(90, 0, 0)   # budget=300
+
+# a swept pipe with rounded corners and flat caps (propkit's Chaikin path: a tangent arc at every corner)
+T_tube__frame_other = f_bounds(-0.1, -0.02, -0.02, 0.1, 0.1, 0.02)
+T_tube = tube(fillet_path([(-0.1, 0, 0), (-0.1, 0, 0.08), (0.1, 0, 0.08), (0.1, 0, 0)], r=0.03, segs=4), r=0.015, cap="flat")
+
+# a rounded plate: the outline in the game's XY plane, extruded along Z, its rims chamfered
+T_prism__frame_box = f_box(0.1, 0.1, 0.02)
+T_prism = extrude2d(rect_path(0.1, 0.1, r=0.02), -0.01, 0.01) | rot(90, 0, 0) | bevel(all, w=0.002, segs=1)
+
+# a crumpled sheet: a grid, 4 mm thick, its noise applied by the Blender pass
+T_slab__frame_box = f_box(0.21, 0.297, 0.004)
+T_slab = grid(0.21, 0.297, nx=10, ny=12) | rot(90, 0, 0) | solidify(0.004, offset=0)
+  | noisy(0.006, scale=18)
+
+T_cut__frame_box = f_box(0.1, 0.05, 0.1)
+T_cut = cut(rbox(0.1, 0.05, 0.1, r=0.004), gcyl(0.03, 0.03, 0.05, segs=24) | gmove(0, 0.03, 0))
+
+T_sphere__frame_sphere = f_sphere(0.05)
+T_sphere = sphere(0.05, segs=24)   # budget=800
+
+T_capsule__frame_cyl = f_capsule(0.02, 0.1)
+T_capsule = revolve([(0, -0.07), (0.01, -0.0673), (0.0173, -0.06), (0.02, -0.05), (0.02, 0.05), (0.0173, 0.06), (0.01, 0.0673), (0, 0.07)], segs=24)
+
+T_sub__frame_box = f_box(0.4, 0.15, 0.4)
+T_sub = rbox(0.4, 0.15, 0.4, r=0.03, segs=1) | subsurf(2)
+
+# a bent sheet, open: propkit's own `bend` (0.6 rad over the height, about the
+# game's x axis) written as a per-vertex formula in Marmor's frame (the game's
+# y is Marmor's z, the game's z is Marmor's -y); R = L / angle. The frame is
+# the bent sheet's own bounds (the sheet curls: its top ends at y 0.131, z 0.087)
+T_bend__frame_other = f_bounds(-0.105, -0.1485, 0, 0.105, 0.131, 0.0865)
+T_bend = grid(0.21, 0.297, nx=6, ny=12) | rot(90, 0, 0)
+  | set_position("(x, -(0.495 - (0.495 + y) * cos((z + 0.1485) / 0.297 * 0.6)), -0.1485 + (0.495 + y) * sin((z + 0.1485) / 0.297 * 0.6))")
+
+T_screw__frame_other = f_bounds(-0.003, 0, -0.003, 0.003, 0.0012, 0.003)
+T_screw = screw_head()
+
+T_vessel__frame_cyl = f_cyl(0.045, 0.035, 0.1)
+T_vessel = revolve([(0, -0.05), (0.035, -0.05), (0.04, 0), (0.045, 0.05), (0.041, 0.0514), (0.041, 0.05), (0.036, 0), (0, -0.046)], segs=28)

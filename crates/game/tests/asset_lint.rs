@@ -89,24 +89,53 @@ fn call_args(rest: &str) -> Vec<String> {
 }
 
 fn script_budgets() -> ScriptBudgets {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/src/blender/props");
     let mut out = ScriptBudgets { exact: Default::default(), patterns: vec![] };
-    // every family script, in its theme's folder (props/<theme>/<family>.py)
+    // every family script, in its theme's folder: the Blender families
+    // (assets/src/blender/props/<theme>/<family>.py) and the Marmor ones
+    // (assets/src/marmor/props/<theme>/<family>.marmor, a `# budget=N`
+    // comment on the part's lines)
     let mut scripts = vec![];
-    let mut stack = vec![dir];
-    while let Some(d) = stack.pop() {
-        for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                stack.push(p);
-            } else if p.extension().is_some_and(|x| x == "py") {
-                scripts.push(p);
+    for (root, ext) in [("../../assets/src/blender/props", "py"), ("../../assets/src/marmor/props", "marmor")] {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(root);
+        let mut stack = vec![dir];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    stack.push(p);
+                } else if p.extension().is_some_and(|x| x == ext) {
+                    scripts.push(p);
+                }
             }
         }
     }
-    assert!(scripts.len() > 60, "only {} family scripts under assets/src/blender/props", scripts.len());
+    assert!(scripts.len() > 60, "only {} family scripts under assets/src/{{blender,marmor}}/props", scripts.len());
     for path in scripts {
-        let text = std::fs::read_to_string(path).unwrap_or_default();
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        if path.extension().is_some_and(|x| x == "marmor") {
+            // the part a line belongs to is the last `Name = …` above it (`def` lines are not parts)
+            let mut current = String::new();
+            for line in text.lines() {
+                let t = line.trim_start();
+                if !t.starts_with('#')
+                    && !t.starts_with('|')
+                    && !t.starts_with("def ")
+                    && let Some((n, _)) = t.split_once('=')
+                {
+                    let n = n.trim();
+                    if n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && !n.starts_with('_') {
+                        current = n.to_string();
+                    }
+                }
+                if let Some(b) =
+                    line.split("budget=").nth(1).and_then(|r| r.split(|c: char| !c.is_ascii_digit()).next()).and_then(|n| n.parse().ok())
+                    && !current.is_empty()
+                {
+                    out.exact.insert(current.clone(), b);
+                }
+            }
+            continue;
+        }
         for line in text.lines().filter(|l| l.trim_start().starts_with("part('")) {
             let name = line.trim_start()[6..].split('\'').next().unwrap_or("");
             if let Some(b) =

@@ -93,10 +93,10 @@ canon keeps for play. Nothing here rests on these alone.
 - `PILLARS.md` 4: rules are learned, not told; the screen at rest is the
   place alone. 5: the same scare never repeats soon. 3: silence means
   something, so your own silence while something comes is part of it.
-- `CLAUDE.md` invariant 1: a choice made at an event draws from a stream
+- `AGENTS.md` invariant 1: a choice made at an event draws from a stream
   of its own, never the per-frame stream (`audio::voice::choose_cry` is
   the model). Invariant 2: your own voice is the one sound with no place
-  but you (`.claude/rules/audio.md`).
+  but you (`.agents/rules/audio.md`).
 - `entities::director`: the phases an aside must read (calm, build, peak,
   relax), `hush`, `tension`; the release after a close call is where the
   voice comes back.

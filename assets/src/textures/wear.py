@@ -81,6 +81,7 @@ MOULD = (36, 42, 24)
 PLASTER = (205, 198, 182)  # paint flaked off: the plaster under it
 CHIP = (150, 120, 90)      # a glazed tile's chipped corner: the biscuit under
 BACKING = (78, 62, 44)     # a carpet worn through: its backing
+SEAM = 32                  # px of the blend that makes a photograph meet itself
 GRAVEL = (150, 146, 136)   # a spall: the aggregate under the skin
 GRIME = (70, 62, 48)       # the dirt of a recess: grout, mortar, a seam
 
@@ -88,10 +89,14 @@ GRIME = (70, 62, 48)       # the dirt of a recess: grout, mortar, a seam
 # ---------------------------------------------------------------- helpers ---
 
 def room_photo(asset, w=ROOM, h=ROOM, sigma=200, strength=0.7):
-    """An ambientCG colour photograph, its slow light divided out, resized."""
+    """An ambientCG colour photograph, its slow light divided out, resized, and
+    made to meet itself at its edges (the photograph's vignette left its
+    border darker: a line at every repeat, the picture's fault `tiled`)."""
     import build
     img = T.delight(T.load(build.ambientcg(asset, "Color")), sigma, strength)
-    return np.clip(T.resize(img, w, h), 0.0, 1.0)
+    # (wider by the blend, then wrapped: the result is w x h again)
+    img = np.clip(T.resize(img, w + SEAM, h + SEAM), 0.0, 1.0)
+    return np.clip(T.periodic(img, SEAM), 0.0, 1.0)
 
 
 def match_mean(lin, target, sat=1.0, warm=1.0, iters=16):
@@ -168,8 +173,10 @@ def wrapped_mask(w, h, draw, blur=0.0):
 
 
 def line_mask(n, positions, width):
-    """A periodic Gaussian line profile along one axis at positions px."""
-    x = np.arange(n, dtype=np.float32)
+    """A periodic Gaussian line profile along one axis at positions px, each
+    centred on the boundary between two pixels (a line at 0 is the same line
+    at n: the repeat's joint is one line, not a dark half beside a pale one)."""
+    x = np.arange(n, dtype=np.float32) + 0.5
     d = np.full(n, 1e9, np.float32)
     for p in positions:
         dx = np.abs(x - p)
@@ -659,7 +666,11 @@ def room_tile(g, floor):
     # where the dirt of the grout lies: under each tile's lower edge (water
     # runs down the face and hangs there), more in some runs of joint than others
     horiz = ((yy % cell) >= cell - gh - 1) | ((yy % cell) < gh + 1)
-    joint_runs = np.repeat(np.repeat(rw.random((n + 1, n + 1)), cell, axis=0), cell, axis=1)[:h, :w]
+    # (a run of joint has the one tone down its whole length, on both sides of
+    # the line - and the joint at the texture's edge is the same joint at
+    # either side of it, or each repeat ended in a grout of two tones)
+    runs = rw.random((n, n))
+    joint_runs = runs[np.rint(yy / cell).astype(int) % n, np.rint(xx / cell).astype(int) % n]
     grout_dirt = (grout * (0.35 + 0.65 * joint_runs) * np.where(horiz, 1.0, 0.6)).astype(np.float32)
     if g >= 1:
         # the grout dirty: brown, unevenly; a few faces clouded with limescale
@@ -799,8 +810,11 @@ def floor_office(g):
             kt = (1.04 if (r + c) % 2 else 0.96) + rb.uniform(-0.025, 0.025)
             lin[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] = patch * kt * (1.0 + sheen)[..., None]
     yy, xx = np.mgrid[0:h, 0:w]
-    mx = np.minimum(xx % cell, cell - xx % cell)
-    my = np.minimum(yy % cell, cell - 1 - yy % cell)
+    # (the seam's centre on the boundary between two pixels: the texture's
+    # first column and its last sit alike against it, or the repeat showed a
+    # dark line on one side only)
+    mx = np.minimum((xx + 0.5) % cell, cell - (xx + 0.5) % cell)
+    my = np.minimum((yy + 0.5) % cell, cell - (yy + 0.5) % cell)
     df = np.minimum(mx, my).astype(np.float32)
     lin *= (1 - 0.34 * np.exp(-(df / 1.5) ** 2))[..., None]
     lin *= grain(rb, h, w, 0.5, 0.028)[..., None]

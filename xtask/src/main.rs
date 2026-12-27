@@ -5,8 +5,9 @@
 //! cargo xtask bundle --debug    debug build (faster to compile, slower to run)
 //! cargo xtask bundle --run      … and open the app
 //! cargo xtask check [--fast]    the quality gate: fmt, clippy, tests (terse report)
-//! cargo xtask clean [--write]   what neither cargo nor the tools left under target/ (listed; removed with --write)
-//! cargo xtask hook <event>      the Claude Code hooks (.claude/settings.json)
+//! cargo xtask clean [--build] [--write]   what neither cargo nor the tools left under target/, and
+//!                               the build's folders no build uses (listed; removed with --write)
+//! cargo xtask hook <event>      the agent harness hooks (through .agents/hooks/xtask-hook.sh)
 //! cargo xtask shots             golden frames and look statistics
 //! cargo xtask range [--look]    the generator's expressive range against its baseline
 //! cargo xtask ab prepare|score  blind A/B reviews of frames
@@ -35,6 +36,7 @@ mod drift;
 mod heatmap;
 mod hook;
 mod look;
+mod marmor;
 mod playtest;
 mod range;
 mod shots;
@@ -49,8 +51,10 @@ const USAGE: &str = "usage: cargo xtask <task>
   check [--fast] [--only STEP,…] [--skip STEP,…]
                              fmt, clippy, tests and shots with a terse report;
                              logs in target/xtask/check/
-  clean [--write]            what neither cargo nor the tools left under target/:
-                             scratch folders, a worktree; listed with its size
+  clean [--build] [--write]  what neither cargo nor the tools left under target/:
+                             scratch folders, a worktree; and the build's unit folders
+                             no build uses (--build: those alone). Listed with its
+                             size; a stop sweeps the scratch and the build's
   shots [--list] [--accept NAME,…|all --reason \"…\"] [--accept-look NAME,…|all --reason \"…\"]
                              render the golden shot list, compare frames (ꟻLIP)
                              and look statistics with crates/backrooms/tests/golden/
@@ -88,7 +92,7 @@ const USAGE: &str = "usage: cargo xtask <task>
                              tour's renders and detectors, a report and contact sheets
                              in target/xtask/playtest/visual/
   hook pre-edit|post-edit|stop|session
-                             Claude Code hooks; read the hook JSON on stdin";
+                             agent harness hooks; read the hook JSON on stdin";
 
 fn main() -> ExitCode {
     // nothing a task runs (a test, a shot, a bench, a build of the game)

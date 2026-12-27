@@ -958,7 +958,7 @@ impl Game {
     /// After death, what goes on while the camera is a death's cutscene's
     /// or held behind its card: the killer keeps moving (jaw, hands), and
     /// the shake draws what the death camera always drew (three a frame,
-    /// with a killer), so nothing after a death moves (CLAUDE.md invariant
+    /// with a killer), so nothing after a death moves (AGENTS.md invariant
     /// 1). → the shake (yaw, pitch, roll), also kept in `cut_shake`
     pub fn death_world(&mut self, dt: f64) -> (f64, f64, f64) {
         self.cut_shake = (0.0, 0.0, 0.0);

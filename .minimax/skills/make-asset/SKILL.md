@@ -5,11 +5,11 @@ description: Make or remake a prop (an asset) of The Backrooms from what it is a
 
 # Make or remake an asset
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -42,10 +42,23 @@ commands and gates. One asset at a time: its dossier is
    measured, never sampled, never committed). Measurements and the palette,
    each with its reference. `cargo xtask asset refs <name>` fetches them to
    `target/asset-refs/<name>/`; look at them.
-5. **Model** in its theme's Blender family (`assets/src/blender/props/<theme>/`,
-   `game/` for the game's own), the real thing at its real size
+5. **Model** in a Marmor family of its theme (`assets/src/marmor/props/<theme>/`,
+   `game/` for the game's own; the contract `assets/src/marmor/props/README.md`;
+   the Blender families not yet moved stay as they are), the real thing at
+   its real size
    (`docs/design/PROPS.md`, *How a prop is remodelled*); `cargo xtask
    assets props --write`; `REGEN=1 cargo test --release -p game --test asset_lint`.
+   A model of more than one part carries its own two traps, and both are
+   caught before anything else runs: **bake the transforms** — an object
+   placed at its corner and exported in its local vertices lands all
+   its copies at the origin (the cars' wheels sat inside the body this
+   way while their scenes looked right; `bake` must apply
+   `matrix_world`), and **audit the shipped file's part bounds** —
+   every part where it belongs, nothing below the ground, the drawn
+   width and length the real thing's (a subsurf can shrink or bloat the
+   cage by a sixth). Then the nine-view sheet of the shipped file
+   (`assess-asset`) reads as the thing itself from every side before
+   any scene sees it.
 6. **Surfaces**: painted in the canvas from its palette and its
    references' patterns (`canvas_tex`, its own stream), or built from a
    `free` photograph (`assets/src/textures/`); never from a `limited` one.

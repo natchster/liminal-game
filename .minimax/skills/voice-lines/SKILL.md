@@ -5,11 +5,11 @@ description: Write and make a voice persona's lines in The Backrooms (the line f
 
 # Write and make a persona's lines
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -53,13 +53,13 @@ hear: the evaluation screens every take, a person makes the last call.
    can be overruled: `--take id=K,…` (`--take K` sets every line). A new
    `use`: add it to `voice::USES` (xtask) and give the game the code that
    plays it, choosing from a stream of its own (never the per-frame stream;
-   `CLAUDE.md` invariant 1). The players of voice lines are `say_cry`
+   `AGENTS.md` invariant 1). The players of voice lines are `say_cry`
    (`crates/game/src/audio/sys.rs`: your cry, the persona `you`'s lines,
    `voice::CRY_PERSONA`) and the voice director of your asides
    (`crates/game/src/audio/asides.rs`: `you_aside`'s lines), both through
    `play_voice_line` (centred, into the soundscape's `world` bus). A voice
    that is someone else's comes from a place, like any sound
-   (`play_from`, `.claude/rules/audio.md`).
+   (`play_from`, `.agents/rules/audio.md`).
 
    **An aside** (what you say to yourself; `docs/design/VOICES.md`, *Your
    asides*) is never played directly: the game posts an event and the

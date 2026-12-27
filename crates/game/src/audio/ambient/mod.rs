@@ -564,7 +564,7 @@ impl Game {
         self.ghost_step_t = rand2(45.0, 110.0) * rand2(0.5, 1.0);
         // (the Stair Halls' chains: their shifts come minutes apart. A
         // stream of its own, not the per-frame one — a draw there moves
-        // every frame after it (CLAUDE.md, invariant 1))
+        // every frame after it (AGENTS.md, invariant 1))
         let mut cr = SplitMix64::new(self.current_seed, CHAIN_ARM_SALT);
         self.building_chain_t = cr.range(10.0, 35.0);
         let mut lr = SplitMix64::new(self.current_seed, LAUNDRY_ARM_SALT);

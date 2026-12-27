@@ -74,6 +74,10 @@ pub const OWED_TRIES: u32 = 3;
 /// What each line already said of a use leaves of its chance, whatever
 /// its subject (the subject's own decay is `Use::decay`)
 pub const USE_FADE: f64 = 0.85;
+/// How long into the way in's corridor your voice notices the passage going
+/// on and on (W23): a good piece of its length walked at a walk's pace, the
+/// turns past counting, s
+pub const CORRIDOR_SURPRISE: f64 = 25.0;
 /// How long after a sudden sound has begun the body is told of it, s: a
 /// catch of breath comes with the sound, where a word had to wait for the
 /// sound to finish
@@ -207,6 +211,7 @@ impl Use {
             // (and the Stairwell, entered from its floor; not the Loop, where
             // a word would point at its door)
             Use::Arrive => &[
+                "corridor",
                 "door_in",
                 "well",
                 "stair_halls",
@@ -480,7 +485,7 @@ fn mix(mut z: u64) -> u64 {
 /// The `n`th event of `u` in the run: its roll (answered when under the
 /// chance) and where in its moment it is said (0-1), from a stream of its
 /// own: the run's seed, the use, the count (rule 3; never the per-frame
-/// stream, `CLAUDE.md` invariant 1)
+/// stream, `AGENTS.md` invariant 1)
 pub fn roll(u: Use, run_seed: u32, n: u32) -> (f64, f64) {
     let mut r = SplitMix64::new(run_seed, mix(ROLL_SALT ^ ((u as u64 + 1) << 40) ^ n as u64));
     (r.next(), r.next())
@@ -594,8 +599,10 @@ impl Game {
                 // the first arrival of a run is always answered: your voice is
                 // met; an arrival fades by its place alone (a new place, late
                 // in a run, keeps its word: review B)
+                // (the way in's two are its own beats, always answered as the first
+                // arrival is: the word in its corridor, and the Building's)
                 let p = match u {
-                    Use::Arrive if said_of_use == 0 => 1.0,
+                    Use::Arrive if said_of_use == 0 || matches!(subject, "corridor" | "door_in") => 1.0,
                     Use::Arrive => chance(u, self.run_seed, said_about, 0),
                     _ => chance(u, self.run_seed, said_about, said_of_use),
                 };
@@ -632,6 +639,31 @@ impl Game {
         self.asides.arrival = Some((p.pos.x, p.pos.z, subject.to_string(), self.asides.clock));
     }
 
+    /// A floor begun in the way in's corridor (W23): its arrival waits for the
+    /// Building (`asides_arrive_here`), and nothing waiting from before is
+    /// said in the passage
+    pub fn asides_arrive_deferred(&mut self) {
+        self.asides.pending = None;
+        self.asides.floor += 1;
+        self.asides.floor_began = self.asides.clock;
+        let p = &self.player;
+        self.asides.anchor = Some((p.pos.x, p.pos.z, p.yaw, p.pitch));
+        self.asides.arrival = None;
+    }
+
+    /// The floor's arrival, armed where you stand on a floor already begun
+    /// (the way in's, when you step out of its corridor): it waits for your
+    /// first steps as a floor's does, and the floor's count does not move
+    pub fn asides_arrive_here(&mut self, subject: &str) {
+        self.asides.pending = None;
+        // (the floor's card and line come up now: nothing but a blow's grunt
+        // over them, as at any floor's beginning)
+        self.asides.floor_began = self.asides.clock;
+        let p = &self.player;
+        self.asides.anchor = Some((p.pos.x, p.pos.z, p.yaw, p.pitch));
+        self.asides.arrival = Some((p.pos.x, p.pos.z, subject.to_string(), self.asides.clock));
+    }
+
     /// You go into the Stairwell or the Loop: nothing waiting from the floor
     /// is said in there, nor the floor's arrival
     pub fn asides_leave_floor(&mut self) {
@@ -654,6 +686,37 @@ impl Game {
                 g.aside(u, subject);
             }
         });
+    }
+
+    /// Once a frame while you are in the way in's corridor (W23,
+    /// `docs/design/WAY_IN.md`, *The corridor*): your voice at the passage
+    /// going on and on (`CORRIDOR_SURPRISE` s in, said once, always: the
+    /// way in's own beat, as the first arrival is), and the Building's
+    /// arrival when you step out of it: the level card kept for it, the
+    /// floor's line, the arrival's own word
+    pub fn update_way_in_corridor(&mut self, dt: f64) {
+        let (tx, tz) = (self.tx(self.player.pos.x), self.tz(self.player.pos.z));
+        let inside = self.building.as_ref().and_then(|b| b.corridor.as_ref()).is_some_and(|c| c.has(tx, tz));
+        let Some(w) = self.way_in_corridor.as_mut() else { return };
+        w.since += dt;
+        if inside {
+            if !w.surprised && w.since >= CORRIDOR_SURPRISE {
+                w.surprised = true;
+                self.aside(Use::Arrive, "corridor");
+            }
+            return;
+        }
+        // out of the passage: the Building, and the floor's beginning - its
+        // quiet before the first siren counts from here, not from the door
+        // (the passage is the tunnel's: nothing comes for you in it)
+        let card = w.card.take();
+        self.way_in_corridor = None;
+        if let Some(card) = card {
+            self.show_level_card(&card);
+        }
+        self.scp_arrival();
+        self.reset_assembly();
+        self.asides_arrive_here("door_in");
     }
 
     /// Your nerve as it goes (`update_sanity_effects`): getting near its
@@ -713,7 +776,9 @@ impl Game {
         // startle's catch is a reflex that cuts in over a line of yours, but
         // not over the floor's own voice: this is the one hold that takes
         // it (every use but `Knocked`, the catch among them)
-        if p.use_ != Use::Knocked && self.asides.clock - self.asides.floor_began < ARRIVAL_AFTER {
+        // (not in the way in's corridor: its card and its line wait for the
+        // Building, and nothing of the floor's is up behind the door)
+        if p.use_ != Use::Knocked && self.way_in_corridor.is_none() && self.asides.clock - self.asides.floor_began < ARRIVAL_AFTER {
             return Some("card");
         }
         // rule 5 (a blow's grunt and a startle's catch cut in; a breath is
