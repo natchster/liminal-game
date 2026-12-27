@@ -191,6 +191,20 @@ pub struct FrameSettings {
     /// mirrored scene (the camera under the surface, its near plane on the water)
     /// at half resolution before the frame, and a water surface reflects it.
     pub planar: Option<[f32; 4]>,
+    /// The water's phase in turns (a wave-packed surface's parts are blended
+    /// by it in the vertex stage) and its ripples' drift in uv a second.
+    pub water_phase: f32,
+    pub water_drift: [f32; 2],
+    /// Ripples on the water, at most eight: (x, z, age 0..1, amplitude in
+    /// metres). A ring wave spreading from a thing that floats: the water's own
+    /// surface, bent in the water pass, not a thing drawn on it.
+    pub ripples: Vec<[f32; 4]>,
+    /// A room probe: a lat-long map of the place as lit (baked once by the
+    /// set, from the renderer's own frames), and the scale it was stored at
+    /// (its colour divided by it, so a blown panel keeps its height in eight
+    /// bits). Every glossy surface's reflection takes it in place of the
+    /// hemisphere in the PBR lighting; the legacy path does not read it.
+    pub probe: Option<(Arc<Texture>, f32)>,
     pub volumetric_fog: bool,
     /// Shadow map edge in pixels; clamped to 256..=4096 by the backend.
     pub shadow_resolution: u32,
@@ -213,6 +227,10 @@ impl Default for FrameSettings {
             ssao: true,
             ssr: true,
             planar: None,
+            water_phase: 0.0,
+            water_drift: [0.0, 0.0],
+            ripples: Vec::new(),
+            probe: None,
             volumetric_fog: true,
             shadow_resolution: 1024,
             shadow_softness: 1.5,

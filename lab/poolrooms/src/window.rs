@@ -225,7 +225,12 @@ pub fn walk_path(
 }
 
 /// Open the window and walk the set until Esc.
-pub fn run(set: Set, out: PathBuf) {
+pub fn run(mut set: Set, out: PathBuf) {
+    // the room probe first, on a renderer of its own: the window's glossy
+    // surfaces mirror the place from its first frame
+    if let Ok(mut r) = engine::gfx::Renderer::new() {
+        let _ = set.bake_probe(&mut r);
+    }
     engine::app::run(
         engine::app::AppConfig { title: "the Poolrooms".into(), width: 1280.0, height: 800.0, fullscreen: false },
         Window::new(set, out),
@@ -237,6 +242,8 @@ pub struct Window {
     pub set: Set,
     gfx: GfxRenderer,
     walker: Walker,
+    /// seconds since the last ripple the player's wading sent
+    wake: f64,
     blank: Obj,
     camera: Obj,
     scratch: Option<Retained<ProtocolObject<dyn MTLTexture>>>,
@@ -250,7 +257,7 @@ impl Window {
         let gfx = GfxRenderer::new().unwrap_or_else(|e| panic!("no graphics backend: {e:?}"));
         let camera = perspective_camera(60.0, 1.0, 0.1, 10.0);
         camera.set_pos(0.0, 0.0, 3.0);
-        Window { set, gfx, walker: Walker::new(START), blank: new_scene(), camera, scratch: None, shots: 0, time: 0.0, out }
+        Window { set, gfx, walker: Walker::new(START), wake: 0.0, blank: new_scene(), camera, scratch: None, shots: 0, time: 0.0, out }
     }
 
     /// A screenshot: the frame as it is, offscreen, to the output folder.
@@ -277,10 +284,19 @@ impl AppHandler for Window {
     fn frame(&mut self, ctx: &mut AppCtx, dt: f64) {
         let dt = dt.min(0.05);
         self.time += dt as f32;
-        self.set.animate(self.time);
         let drive = self.walker.drive();
         let run = self.walker.running();
+        let (px, pz) = (self.walker.x, self.walker.z);
         self.walker.step(dt, drive, run);
+        // wading in the pool, the water answers each step: a ripple under the player
+        self.wake += dt;
+        let (bx0, bx1, bz0, bz1) = set::POOL;
+        let wading = self.walker.x > bx0 && self.walker.x < bx1 && self.walker.z > bz0 && self.walker.z < bz1;
+        if wading && self.wake > 0.75 && ((self.walker.x - px).dhypot(self.walker.z - pz) > 1e-4 || run) {
+            self.wake = 0.0;
+            self.set.ripple_from(self.walker.x, self.walker.z);
+        }
+        self.set.animate(self.time);
         let Some(drawable) = ctx.drawable else { return };
         let (w, h) = (drawable.width(), drawable.height());
         // an empty frame on the scratch target: the loop presents after the

@@ -497,7 +497,16 @@ it; there is no second renderer path.
     plane, nothing below it drawn — into a G-buffer at half resolution, lit
     into the planar texture, which the water pass samples along the reflected
     view, bent by the ripples and softened at the frame's edge (the mirrored
-    frame misses what the camera's own holds). A light with `caustics`
+    frame misses what the camera's own holds). A surface whose mesh carries
+    its waves in two parts (`Material::water_wave`: the heights' cosine part
+    in `position.y`, the sine part in `normal.x`, the slopes in `normal.yz`
+    and `uv`) is blended in the G-buffer's vertex stage by the frame's water
+    phase (`FrameSettings::water_phase`), so it moves every frame from one
+    mesh; `FrameSettings::ripples` (eight: x, z, age, amplitude) are ring
+    waves bent into the water's normal in the water pass, the first crest at
+    a hull. A mesh with per-vertex colours (`Mesh::with_colors`,
+    `Material::vertex_colors`) multiplies the albedo: a thing modelled of
+    coloured parts. A light with `caustics`
     (`Light::with_caustics`) lays its web over what it reaches in the
     lighting pass: the map at the lit point's world xz over its repeat, on
     upward faces only, the grey leaving the light as it is (at most four a

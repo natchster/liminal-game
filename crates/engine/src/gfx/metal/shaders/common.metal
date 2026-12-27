@@ -42,7 +42,10 @@ struct FrameU {
     float4 filter_n;
     float4 filter_m[12];
     float4 caustic_rep;
+    float4 probe;
     float4 planar;
+    float4 water;
+    float4 ripples[8];
 };
 
 struct ObjectU {

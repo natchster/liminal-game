@@ -136,7 +136,7 @@ pub fn paint_kind(name: &'static str, srgb: [u8; 3], kind: Kind, seed: u64) -> A
         Kind::Chrome => (0.07, 1.0, 0.25),
         Kind::Brushed => (0.18, 1.0, 0.8),
         Kind::Enamel => (0.2, 0.0, 0.5),
-        Kind::Galvanized => (0.32, 1.0, 0.4),
+        Kind::Galvanized => (0.45, 1.0, 0.4),
         Kind::Rubber => (0.86, 0.0, 0.8),
         Kind::Foam => (0.92, 0.0, 1.4),
         Kind::Plastic => (0.18, 0.0, 0.25),
