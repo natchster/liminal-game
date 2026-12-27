@@ -1,0 +1,233 @@
+//! The Building's photographs: its kinds (`PHOTO_SURFACES`, one JPEG a
+//! kind, grime a tint on the material: `grime_tint`), the close-range detail
+//! laid over them (`arch_detail`, `detail_for`), the panes behind its
+//! windows' glass (`interior_tex`, `interior_leaf_tex`) and a window's view
+//! and dirt (`window_view_tex`, `glass_dirt_tex`). Built by
+//! `assets/src/textures/build.py` from CC0 photographs (`crates/game/assets/manifest/`).
+use super::*;
+
+/// The photographed surfaces: (kind, file, metres a repeat `[u, v]`).
+pub static PHOTO_SURFACES: [(&str, &[u8], [f64; 2]); 13] = [
+    // the Well's facade: twelve panels a tile wide and a storey high, their
+    // windows taken out (the game cuts each opening and stands a window in it)
+    ("panel", texture!("panel.jpg"), [16.0, 9.0]),
+    // the Stair Halls: rock-faced granite in courses of 0.75 m
+    ("ashlar", texture!("ashlar.jpg"), [8.0, 6.0]),
+    // the Well's parapets and cells: whitewashed poured concrete
+    ("poured", texture!("poured.jpg"), [4.0, 4.0]),
+    // the Works' walls, housings and cells: concrete cast against steel forms
+    ("formwork", texture!("formwork.jpg"), [4.0, 4.0]),
+    // the Well's decks
+    ("deck", texture!("deck.jpg"), [8.0, 8.0]),
+    // the Stair Halls' floors: granite slabs a metre by half a metre
+    ("stone", texture!("stone.jpg"), [4.0, 4.0]),
+    // the Works' floors: a factory slab, saw-cut every 4 m
+    ("factory", texture!("factory.jpg"), [8.0, 8.0]),
+    // the Works' ceiling: ribbed precast slabs
+    ("ribbed", texture!("ribbed.jpg"), [4.0, 1.6]),
+    // the Utility Halls' lining: concrete sprayed on (`docs/plan/FACILITY.md` F5)
+    ("shotcrete", texture!("shotcrete.jpg"), [2.0, 2.0]),
+    // a vault's liner plate (FACILITY F8): along its gallery, round its arch
+    ("liner", texture!("liner.jpg"), [0.912, 1.824]),
+    // the Habitable Zone's walls and columns: concrete painted two-tone, its
+    // band once at the floor (8 m: no hall is taller; F6)
+    ("twotone", texture!("twotone.jpg"), [4.0, 8.0]),
+    // the Electrical Station's old brick, salt risen from its foot to a tide
+    // line (4.5 m: no Station wall is taller; F11 (4))
+    ("station_brick", texture!("station_brick.jpg"), [6.0, 4.5]),
+    // the Building's painted steel: paint worn to pinpoint rust (2 m a
+    // repeat; X16, `MILESTONES.md` 16) — the Works' rails, posts, pipes and
+    // flanges, the lamp posts
+    ("steel", texture!("steel.jpg"), [2.0, 2.0]),
+];
+
+/// How much of the photograph's light each grime level keeps (as a print:
+/// a factor on its sRGB values).
+const GRIME_TONE: [f64; 4] = [1.1, 1.0, 0.84, 0.7];
+
+/// The material tint (linear) that darkens a photographed surface to grime
+/// `g`: a print's factor on sRGB values is about this one on linear light
+pub fn grime_tint(g: i32) -> f64 {
+    srgb_to_linear(GRIME_TONE[g.clamp(0, 3) as usize])
+}
+
+/// The photographed surface `kind` (None if there is no such surface)
+pub fn photo_tex(kind: &str) -> Option<Tex> {
+    let (_, bytes, _) = PHOTO_SURFACES.iter().find(|s| s.0 == kind)?;
+    Some(surface_tex(bytes, &format!("{kind}.jpg")))
+}
+
+/// Metres a repeat of the photographed surface `kind`
+pub fn photo_scale(kind: &str) -> Option<[f64; 2]> {
+    PHOTO_SURFACES.iter().find(|s| s.0 == kind).map(|s| s.2)
+}
+
+/// The details laid over the rooms' painted surfaces (rooms R5): grey height
+/// maps, mean ½, each a repeat of `metres` (`engine::ArchDetail`): (name,
+/// file, metres a repeat, how much it shades the colour, how much relief)
+static DETAILS: [(&str, &[u8], f64, f64, f64); 9] = [
+    // woodchip wallpaper: wood chips pressed into the paper (a coarse
+    // paper: at a fine one's 3 mm the chips were lost past an arm's length)
+    ("paper", texture!("paper.jpg"), 1.2, 0.3, 0.6),
+    // carpet: its loops and pile, as photographed (1.7 m a repeat)
+    ("carpet", texture!("carpet.jpg"), 1.7, 0.3, 0.5),
+    // an acoustic ceiling tile's face, a cell of the grid (kept for its
+    // name; the ceilings' tiles are in their own images now)
+    ("acoustic", texture!("acoustic.jpg"), 4.0 / 6.0, 0.35, 0.5),
+    // plaster laid by hand and painted (drywall, painted walls, plaster ceilings)
+    ("plaster", texture!("plaster.jpg"), 3.2, 0.22, 0.5),
+    // concrete's pores and pits (concrete walls, slab ceilings)
+    ("concrete", texture!("concrete.jpg"), 1.23, 0.28, 0.55),
+    // a worn concrete floor's skin, pits and scuffs
+    ("concrete_floor", texture!("concrete_floor.jpg"), 3.0, 0.28, 0.5),
+    // sprayed concrete's sand and aggregate standing out of the cement
+    ("shotcrete_grain", texture!("shotcrete_grain.jpg"), 1.0, 0.3, 0.6),
+    // rock-faced granite's grain: the pits and facets of a split face (the
+    // Stair Halls' ashlar walls and stone floors; X17)
+    ("granite", texture!("granite.jpg"), 0.9, 0.24, 0.55),
+    // painted steel's fine grain: the paint's orange peel, its pinpoint
+    // rust and hairline scratches (the Building's metalwork; X17)
+    ("steel_grain", texture!("steel_grain.jpg"), 0.6, 0.22, 0.5),
+];
+
+/// The detail over a surface of the rooms, by its kind (`surfaces`):
+/// a wall's, a floor's or a ceiling's (brick and glazed tile have none: their
+/// joints are in the image)
+pub fn detail_for(part: &str, kind: &str) -> Option<&'static str> {
+    match (part, kind) {
+        ("wall", "drywall" | "paint") | ("ceil", "plaster") => Some("plaster"),
+        ("wall", "concrete") | ("ceil", "slab") => Some("concrete"),
+        ("floor", "concrete") => Some("concrete_floor"),
+        ("wall" | "ceil", "shotcrete") => Some("shotcrete_grain"),
+        ("wall", "twotone") => Some("plaster"),
+        ("floor", "office") => Some("carpet"),
+        // the Building's photographed kinds, close up (X17, `MILESTONES.md`
+        // 17): its photographs' own repeats are metres, and at an arm's
+        // length they blur to blotches (F5) — the rooms' concrete detail on
+        // its concretes, a granite's grain and the steel's own on the rest
+        ("wall", "panel" | "poured" | "formwork") | ("ceil", "formwork" | "ribbed") => Some("concrete"),
+        ("floor", "factory" | "deck") => Some("concrete_floor"),
+        ("wall", "ashlar") | ("floor", "stone") => Some("granite"),
+        ("wall", "steel") => Some("steel_grain"),
+        _ => None,
+    }
+}
+
+/// The detail `name` (`DETAILS`) for a surface: decoded once (as data, no
+/// colour space: it is a height), repeating
+pub fn arch_detail(name: &str) -> Option<ArchDetail> {
+    thread_local! {
+        static CACHE: std::cell::RefCell<Vec<(&'static str, Tex)>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    let &(key, bytes, metres, tint, relief) = DETAILS.iter().find(|d| d.0 == name)?;
+    let map = CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        if let Some((_, t)) = c.iter().find(|(k, _)| *k == key) {
+            return t.clone();
+        }
+        let canvas = Canvas::from_jpeg(bytes).unwrap_or_else(|| panic!("assets/textures/{key}.jpg does not decode"));
+        let t = Tex::from_image(canvas.to_image());
+        {
+            let mut tt = t.t();
+            tt.wrap_s = Wrap::Repeat;
+            tt.wrap_t = Wrap::Repeat;
+            tt.anisotropy = 8;
+        }
+        c.push((key, t.clone()));
+        t
+    });
+    Some(ArchDetail { map, metres, tint, relief })
+}
+
+/// What is behind the glass of the Well's windows (`world::facade`): two rows
+/// of `INTERIOR_CELLS`, each a whole opening seen from outside with no bar in
+/// it (the photographed windows' panes laid onto the game's frame): above,
+/// rooms with no light on; below, the same lit from inside, grey (the
+/// material tints it)
+static INTERIOR: &[u8] = texture!("interior.jpg");
+
+/// How many cells a row of `INTERIOR` holds
+pub const INTERIOR_CELLS: usize = 8;
+
+/// The room `cell` (0..INTERIOR_CELLS) behind a window's glass, dark or lit;
+/// every cell shares one decoded image (and one upload)
+pub fn interior_tex(lit: bool, cell: usize) -> Tex {
+    thread_local! { static ROOMS: std::cell::RefCell<Option<Tex>> = const { std::cell::RefCell::new(None) }; }
+    let base = ROOMS.with(|l| {
+        l.borrow_mut()
+            .get_or_insert_with(|| {
+                let t = Tex::from_image(Canvas::from_jpeg(INTERIOR).expect("assets/textures/interior.jpg does not decode").to_image());
+                {
+                    let mut tt = t.t();
+                    tt.color_space = ColorSpace::Srgb;
+                    tt.anisotropy = 4;
+                }
+                t
+            })
+            .clone()
+    });
+    let t = base.duplicate();
+    t.set_repeat(1.0 / INTERIOR_CELLS as f64, 0.5);
+    // (the image's top row is the top of the texture: v from 0.5 to 1)
+    t.set_offset(cell.min(INTERIOR_CELLS - 1) as f64 / INTERIOR_CELLS as f64, if lit { 0.0 } else { 0.5 });
+    t
+}
+
+/// The right leaf of the room `cell` (`interior_tex`): the part of it from
+/// `1 - share` of its width to its edge, whole height, with no seam in it
+/// (for a window of one leaf)
+pub fn interior_leaf_tex(lit: bool, cell: usize, share: f64) -> Tex {
+    let t = interior_tex(lit, cell);
+    let n = INTERIOR_CELLS as f64;
+    t.set_repeat(share / n, 0.5);
+    t.set_offset((cell.min(INTERIOR_CELLS - 1) as f64 + 1.0 - share) / n, if lit { 0.0 } else { 0.5 });
+    t
+}
+
+/// What the windows of the rooms look out on (`docs/design/WINDOWS.md`): a farm
+/// track running away into fog, half the turn round it (`Patch::WindowView`)
+static WINDOW_VIEW: &[u8] = texture!("view.jpg");
+
+/// The dirt on the windows' glass: how much, grey (`Patch::Glass`)
+static GLASS_DIRT: &[u8] = texture!("glass.jpg");
+
+/// The windows' view, decoded once (every window shares it and its upload)
+pub fn window_view_tex() -> Tex {
+    thread_local! { static VIEW: std::cell::RefCell<Option<Tex>> = const { std::cell::RefCell::new(None) }; }
+    VIEW.with(|l| {
+        l.borrow_mut()
+            .get_or_insert_with(|| {
+                let t = Tex::from_image(Canvas::from_jpeg(WINDOW_VIEW).expect("assets/textures/view.jpg does not decode").to_image());
+                {
+                    let mut tt = t.t();
+                    tt.color_space = ColorSpace::Srgb;
+                    tt.anisotropy = 4;
+                }
+                t
+            })
+            .clone()
+    })
+}
+
+/// The dirt on a pane of the windows' glass: one decoded image, each pane
+/// its own part of it (`u0`, `v0`, how much of it across)
+pub fn glass_dirt_tex(u0: f64, v0: f64, size: f64) -> Tex {
+    thread_local! { static DIRT: std::cell::RefCell<Option<Tex>> = const { std::cell::RefCell::new(None) }; }
+    let base = DIRT.with(|l| {
+        l.borrow_mut()
+            .get_or_insert_with(|| {
+                let t = Tex::from_image(Canvas::from_jpeg(GLASS_DIRT).expect("assets/textures/glass.jpg does not decode").to_image());
+                {
+                    let mut tt = t.t();
+                    tt.wrap_s = Wrap::Repeat;
+                    tt.wrap_t = Wrap::Repeat;
+                }
+                t
+            })
+            .clone()
+    });
+    let t = base.duplicate();
+    t.set_repeat(size, size);
+    t.set_offset(u0, v0);
+    t
+}

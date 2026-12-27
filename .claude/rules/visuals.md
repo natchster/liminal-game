@@ -33,7 +33,7 @@ paths:
   built before (the fingerprints start each placement as a level does,
   `kit::level_begins`, and run it on a fresh thread too, and fail on that). Never draw on a canvas from two threads at once (CoreGraphics
   rasterizes differently then); a pure per-pixel loop may use `par_rows`. The Building's surfaces
-  are photographs (`visuals/photo.rs`, built by `assets/src/textures/`) and
+  are photographs (`visuals/photo/`, a family a module, built by `assets/src/textures/`) and
   draw nothing; a new one comes from a CC0 photograph listed in
   `sources.json` (the manifest allows MIT, CC0, CC BY 4.0 only), graded to
   the surface it replaces. The rooms keep their painted surfaces, with a

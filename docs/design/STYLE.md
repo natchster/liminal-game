@@ -44,7 +44,7 @@ saturated, nothing is lit from the player. A place is lit by its own fixtures
   where its water dried, and the ruined level shows failure (flaked paint, a
   spall, a tear) rather than only darkness; each level's albedo is graded to
   the old canvas surface's mean, so a place keeps its light.
-- **Photographs** (the Building's surfaces, `visuals/photo.rs`): real
+- **Photographs** (the Building's surfaces, `visuals/photo/`): real
   Soviet-era places, CC0 only, made seamless and taken off their slow
   light (the relief keeps its own shading), each graded to the mean colour
   of the canvas surface it replaced, so a floor keeps its light. Their
