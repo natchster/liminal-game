@@ -301,6 +301,8 @@ pub struct FrameU {
     pub style: [f32; 4],
     pub filter_n: [f32; 4],
     pub filter_m: [[f32; 4]; 12],
+    /// The caustic webs' world repeats, a slot a component.
+    pub caustic_rep: [f32; 4],
 }
 
 impl FrameU {
@@ -358,6 +360,10 @@ impl FrameU {
                 filter_m[k * 3 + r] = [m[r * 4], m[r * 4 + 1], m[r * 4 + 2], m[r * 4 + 3]];
             }
         }
+        let mut caustic_rep = [1.0f32; 4];
+        for (k, (_, rep)) in frame.lights.caustics.iter().enumerate().take(4) {
+            caustic_rep[k] = rep.max(0.01);
+        }
 
         FrameU {
             inv_view_proj: cols(&cam.inv_view_proj),
@@ -394,6 +400,7 @@ impl FrameU {
             style: [if legacy { 1.0 } else { 0.0 }, frame.materials.len() as f32, 0.0, 0.0],
             filter_n: [nf as f32, 0.0, 0.0, 0.0],
             filter_m,
+            caustic_rep,
         }
     }
 }
@@ -410,8 +417,8 @@ mod tests {
     fn uniform_layouts_match_the_shader_field_widths() {
         // 4 col-major matrices (256) + 12 float4s (192) + 2 uint4s (32) + 4 shadow
         // matrices (256) + 12 shadow float4s (192) + 11 float4s and 12 filter rows
-        // (176 + 192 = 368) = 1296.
-        assert_eq!(std::mem::size_of::<FrameU>(), 1296);
+        // (176 + 192 = 368) + the caustic repeats (16) = 1312.
+        assert_eq!(std::mem::size_of::<FrameU>(), 1312);
         assert_eq!(std::mem::size_of::<ObjectU>(), 144);
         assert_eq!(std::mem::size_of::<MaterialU>(), 352);
         assert_eq!(std::mem::size_of::<BlurU>(), 16);

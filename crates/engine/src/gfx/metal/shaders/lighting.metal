@@ -11,7 +11,15 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
     depth2d<float> shadow1 [[texture(6)]],
     depth2d<float> shadow2 [[texture(7)]],
     depth2d<float> shadow3 [[texture(8)]],
-    sampler shadow_cmp [[sampler(0)]]) {
+    texture2d<float> caustic0 [[texture(9)]],
+    texture2d<float> caustic1 [[texture(10)]],
+    texture2d<float> caustic2 [[texture(11)]],
+    texture2d<float> caustic3 [[texture(12)]],
+    sampler shadow_cmp [[sampler(0)]],
+    sampler caustic_s0 [[sampler(1)]],
+    sampler caustic_s1 [[sampler(2)]],
+    sampler caustic_s2 [[sampler(3)]],
+    sampler caustic_s3 [[sampler(4)]]) {
     uint2 px = min(uint2(in.pos.xy), uint2(f.counts2.y - 1u, f.counts2.z - 1u));
     float depth = depth_tex.read(px);
     if (depth >= 0.999999) {
@@ -79,6 +87,20 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
             if (shadows_on && slot >= 0 && slot < 4) {
                 float sh = sample_shadow_map(slot, P, f.shadow_vp[slot], f.shadow_info.x, f.shadow_info.y, shadow0, shadow1, shadow2, shadow3, shadow_cmp, bias);
                 att *= sh;
+            }
+        }
+        // light thrown through water: the web laid over what this light reaches, on
+        // upward faces, the grey of the map leaving the light as it is
+        if (l.extra.z >= 0.0 && l.extra.w > 0.0) {
+            int cs = int(l.extra.z + 0.5);
+            if (cs < 4) {
+                float2 cuv = P.xz / f.caustic_rep[cs];
+                float c;
+                if (cs == 0) c = dot(caustic0.sample(caustic_s0, cuv).rgb, float3(1.0 / 3.0));
+                else if (cs == 1) c = dot(caustic1.sample(caustic_s1, cuv).rgb, float3(1.0 / 3.0));
+                else if (cs == 2) c = dot(caustic2.sample(caustic_s2, cuv).rgb, float3(1.0 / 3.0));
+                else c = dot(caustic3.sample(caustic_s3, cuv).rgb, float3(1.0 / 3.0));
+                att *= 1.0 + (c - 0.5) * 2.0 * l.extra.w * smoothstep(0.4, 0.85, N.y);
             }
         }
         float3 radiance = l.color_intensity.rgb * att;

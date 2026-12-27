@@ -274,6 +274,9 @@ pub struct LightFrame {
     pub local: Vec<GpuLight>,
     pub suns: Vec<GpuSun>,
     pub shadows: Vec<ShadowFrame>,
+    /// The caustic webs the local lights throw (at most four): the map and its
+    /// world repeat; a light's `extra.z` names its slot, -1 none.
+    pub caustics: Vec<(Arc<Texture>, f32)>,
 }
 
 /// One visible draw, with matrices already converted to f32.
@@ -358,6 +361,18 @@ pub struct FrameStats {
     pub particles: u32,
     pub passes: u32,
     pub programs: u32,
+}
+
+/// The slot a light's caustic web takes (-1 none): at most four a frame.
+fn caustic_slot(lights: &mut LightFrame, l: &Light) -> f32 {
+    match &l.caustics {
+        Some(tex) if lights.caustics.len() < 4 => {
+            let k = lights.caustics.len();
+            lights.caustics.push((tex.clone(), l.caustic_repeat));
+            k as f32
+        }
+        _ => -1.0,
+    }
 }
 
 fn normalize(v: Vec3) -> Vec3 {
@@ -709,12 +724,13 @@ impl Scene {
                         continue;
                     }
                     let p = l.position;
+                    let cslot = caustic_slot(&mut lights, l);
                     lights.local.push(GpuLight {
                         pos_radius: [p.x as f32, p.y as f32, p.z as f32, l.range.max(0.01)],
                         color_intensity,
                         dir_outer: [0.0, -1.0, 0.0, 1.0],
                         spot_shadow: [1.0, 0.0, -1.0, 0.0],
-                        extra: [l.decay, l.cutoff, 0.0, 0.0],
+                        extra: [l.decay, l.cutoff, cslot, l.caustic_strength],
                     });
                 }
                 LightKind::Spot { direction, inner_deg, outer_deg } => {
@@ -742,12 +758,13 @@ impl Scene {
                     } else {
                         -1.0
                     };
+                    let cslot = caustic_slot(&mut lights, l);
                     lights.local.push(GpuLight {
                         pos_radius: [p.x as f32, p.y as f32, p.z as f32, l.range.max(0.01)],
                         color_intensity,
                         dir_outer: [d.x as f32, d.y as f32, d.z as f32, cos_outer],
                         spot_shadow: [cos_inner, 1.0, slot, 0.0],
-                        extra: [l.decay, l.cutoff, 0.0, 0.0],
+                        extra: [l.decay, l.cutoff, cslot, l.caustic_strength],
                     });
                 }
             }
