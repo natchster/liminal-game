@@ -110,7 +110,20 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    reads "the column inverted beneath itself". Materials repeat where a map
    does: a 16-tile map over 2.4 m, a macro detail, an accent course and a
    scattered accent tile by the tile's place in the grid; wear in zones
-   (where feet and water go), not sprinkled evenly.
+   (where feet and water go), not sprinkled evenly. **Props carry the
+   walls' standard**: no flat `paint` on a thing a viewer can name —
+   `paint_kind` (the kit's) by what it is (chrome, brushed, enamel,
+   galvanized, rubber, foam, plastic, glass), the colour under a slow
+   mottling, dirt pooled in the relief's broad recesses (the height
+   smoothed, or it speckles), a gloss that answers the room's probe
+   (`FrameSettings::probe`, baked from the hall's heart); a rail 4 cm
+   through, a hand's grip. **Nothing is zero-thickness**: a sign is a box,
+   a clock a case with its dial proud, a board a plate, a band a course with
+   its return, an opening a reveal showing the wall's depth in the wall's
+   own tile, a depth marker a tile 4 mm proud, flotsam a body; the shell may
+   be planes (it is closed) but every edge a viewer can see is a face. Judge
+   props on a before/after crop: "flat coloured blocks" before, "painted
+   metal, bevels catching a rim" after.
 5. **Light from the place**: every light from a fixture a viewer could name
    (a skylight, a tube, a sign), never from nowhere; a key with shadows (at
    most four spots cast), a fill, a rim; fog the colour of the place's air

@@ -239,6 +239,21 @@ mirror reflections"), the arch and the dark corridor 7. What it still names:
 the columns' rhythm and the accent scatter without zones, floors too clean,
 the reflections reading only where the water is near.
 
+**The props to the walls' standard, and nothing zero-thickness**
+(2026-12-27, later still). "The props on floor, walls and ceiling keep the
+old look": they had flat colours where the walls had maps. Every prop is
+`paint_kind` now — the kit's chrome, brushed, enamel, galvanized, rubber,
+foam, plastic — with the colour under a slow mottling, dirt pooled in the
+relief's broad recesses and a gloss that answers the room's probe; the rails
+a hand's grip, 4 cm through. And thickness everywhere it shows: the sign's
+sheets 8 mm, the clock a case with its dial proud, the rules board a plate,
+the depth markers tiles set proud, the cobalt course a projecting box, the
+arch's trim a course with its return, both arches a 25 cm reveal in the
+wall's own tile. Judged on before/after crops: the arch "clearly better — a
+wall with real thickness", the sign "a folded plastic sheet with an edge,
+where two paper faces were", the ceiling "the skylight frames and mullions
+read as painted metal". The rules are the skill's (`make-set`, step 4).
+
 **The photograph test.** The vision pass, asked to judge the stills as a
 photograph of a real abandoned bath on a scale of ten, gives the wide shot a
 5 after this sitting (a 4 before the camera was lowered to 1.15 m so the
