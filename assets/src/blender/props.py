@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import propkit
-from propkit import finish, budget_for
+from propkit import finish, budget_for, pack
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def opt(name, default=None):
@@ -83,31 +83,6 @@ for path in files:
     spec = importlib.util.spec_from_file_location('props_' + b, path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-
-# ------------------------------------------------------------- packing ---
-def pack(pos, nrm, tris):
-    lo = [min(p[k] for p in pos) for k in range(3)]
-    hi = [max(p[k] for p in pos) for k in range(3)]
-    v = bytearray()
-    for p in pos:
-        for k in range(3):
-            s = hi[k] - lo[k]
-            q = 0 if s < 1e-9 else round((p[k] - lo[k]) / s * 65534 - 32767)
-            v += struct.pack('<h', max(-32767, min(32767, q)))
-    m = bytearray()
-    for n in nrm:
-        n = n.normalized() if n.length > 1e-9 else Vector((0, 1, 0))
-        for k in range(3):
-            m += struct.pack('<b', max(-127, min(127, round(n[k] * 127))))
-    ind = bytearray()
-    for t in tris:
-        for i in t:
-            ind += struct.pack('<H', i)
-    r6 = lambda a: [round(x, 6) for x in a]
-    return dict(n=len(pos), t=len(tris), min=r6(lo), max=r6(hi),
-                v=base64.b64encode(bytes(v)).decode(), m=base64.b64encode(bytes(m)).decode(),
-                i=base64.b64encode(bytes(ind)).decode())
-
 
 def check_frame(name, frame, lo, hi):
     """How far the part strays outside / falls short of its frame, relative

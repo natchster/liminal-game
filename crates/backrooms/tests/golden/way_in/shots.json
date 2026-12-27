@@ -1,6 +1,24 @@
 {
   "machine": "Mac16,11 macOS 27.0",
   "shots": {
+    "corridor_door": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "corridor_in": {
+      "size": [
+        480,
+        300
+      ]
+    },
+    "corridor_mouth": {
+      "size": [
+        480,
+        300
+      ]
+    },
     "tunnel_note": {
       "size": [
         480,

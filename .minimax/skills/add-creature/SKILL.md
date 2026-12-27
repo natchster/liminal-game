@@ -5,11 +5,11 @@ description: Add or change a creature in The Backrooms: brief against canon and 
 
 # Add or change a creature
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -19,7 +19,7 @@ description: Add or change a creature in The Backrooms: brief against canon and 
 > `verifier` child `.minimax/agents/<name>/agent.md` as its brief.
 
 The plan and the rules every creature keeps are in `docs/design/ENTITIES.md`
-(design 1–9) and `.claude/rules/entities.md`; read both first.
+(design 1–9) and `.agents/rules/entities.md`; read both first.
 
 1. **Brief.** Write the creature into `docs/design/LORE.md` (*Things that live
    here*) and its design into `docs/design/ENTITIES.md` (design 1): one sense it

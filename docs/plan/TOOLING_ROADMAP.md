@@ -15,14 +15,14 @@ end; [SOURCES.md](../research/SOURCES.md) covers the research behind the game it
 
 | Milestone | Items | State |
 |---|---|---|
-| M1 | 0.1 `CLAUDE.md`, 0.2 path rules, 0.4 `cargo xtask check` | done |
+| M1 | 0.1 `AGENTS.md`, 0.2 path rules, 0.4 `cargo xtask check` | done |
 | M2 | 0.5 hooks: refuse parent-folder and fixture edits, rustfmt after edits, the fast check on stop, progress after compaction | done |
 | M3 | 1.1 golden frames (`cargo xtask shots`, 31 frames, exact then ꟻLIP), 1.2 look statistics (per frame and set-wide anchors), 1.3 material lint (`tests/materials.rs`); `--fresh` reproducible headless renders | done; prop turntable sheets move to 3.1, goldens are kept in the repository at 480×300 (no Git LFS here) |
 | M4 | 1.7 audio gates (`tests/loudness.rs`: EBU R128 integrated loudness and range against a recording, −1 dBTP true peak, one-shot repetition) | done; the 30-minute whole-mix measurement is left for when the mix gets music or voices |
 | M5 | 1.5 level sweep through the collision geometry (`tests/level_sweep.rs`, proptest), 1.10 structural tests (`tests/structure.rs`) | done; the sweep found that barricades can lock a pickup away (about 1 level in 20), reported as an open issue until `tail_barricades` checks pickups too |
 | M6 | 0.3 `LORE.md` (the canon, with delivery channels), `PILLARS.md`, `STYLE.md` (with look bands checked by `cargo xtask shots`); 0.6 content ledger `docs/plan/content/` (kept in step by `tests/structure.rs`); 0.7 scorecard `docs/plan/QUALITY.md` | done; the bands start wide (one view per purpose) until the range report tightens them |
 | M7 | 1.6 expressive range (`cargo xtask range`: 72 levels measured by `backrooms --metrics`, energy distance + permutation test, spread checks, scatter plots, a MAP-Elites seed archive; `--look` measures 631 zone views per purpose) | done; the `STYLE.md` bands are now measured percentiles, which showed that darkness follows region light rather than purpose |
-| M8 | Phase 2: eight skills (`.claude/skills/`), five read-only reviewers (`.claude/agents/`, `art-critic` with project memory), `cargo xtask ab` (blind pairs in both orders, scoring with ties, a verdict log) | done; `drift-sweep` comes with 5.2 |
+| M8 | Phase 2: eight skills (`.agents/skills/`), five read-only reviewers (`.agents/agents/`, `art-critic` with project memory), `cargo xtask ab` (blind pairs in both orders, scoring with ties, a verdict log) | done; `drift-sweep` comes with 5.2 |
 | M9 | 4.4 playtest kit (`docs/research/PLAYTEST.md`, `docs/research/playtests/TEMPLATE.md`); 4.5 calibration (`cargo xtask calibrate`, known-answer pairs, accuracy and Cohen's kappa logged) | done; first results: kappa 1.00 on strong damage, 0.45 on mild (mild over-saturation 0/3); human verdicts still to come |
 | M10 | 3.1 Blender sources in `assets/src/` and `cargo xtask assets` (rebuild + compare, `--write`); 3.2 `crates/game/assets/manifest/` with a licence/generator allowlist; 1.4 mesh lint and parts table (`crates/game/tests/asset_lint.rs`) | done for props; found and fixed an unrepeatable build (`noise_vector`); 123 parts frozen; the old creatures' meshes are kept as stored (their scripts need rig dumps nothing here writes) |
 | M11 | 1.8 `cargo xtask bench` (`backrooms --bench`, budgets in `docs/engineering/PERF.md`, `perf/history.csv` with change-point detection); 1.9 replays (`game::replay`, `tests/replay.rs`: per-frame state hashes, first divergent frame) | done; dhat heap tests left out (the process's peak memory is not a gate yet) |
@@ -114,7 +114,7 @@ by measurements and by agents.
 
 Days of work; everything later builds on it.
 
-**0.1 `CLAUDE.md` (under 200 lines).** A map, not a manual: what the
+**0.1 `AGENTS.md` (under 200 lines).** A map, not a manual: what the
 workspace is, the commands (`cargo xtask check`, `REGEN=1`, `--ignored
 rerecord`, `--dump-level --views`, `--showcase`, `listen.rs`, `pacing.rs`),
 and the invariants that have already cost time when broken:
@@ -128,7 +128,7 @@ Everything else stays in `ARCHITECTURE.md` and `DEVELOPMENT.md`, linked from
 it. The docs recommend under 200 lines because longer files lower adherence.
 *Done when:* a fresh session can build, test and re-record from it alone.
 
-**0.2 Path-scoped rules (`.claude/rules/*.md` with `paths:`).** These load
+**0.2 Path-scoped rules (`.agents/rules/*.md` with `paths:`).** These load
 only when matching files are touched:
 
 | Rule file | Applies to | What it holds |
@@ -173,7 +173,7 @@ only when matching files are touched:
 Output is terse, with one grep-able `ERROR` line per failure; a long log
 wastes the agent's context (Carlini). Every later gate plugs into it.
 
-**0.5 Hooks (`.claude/settings.json`).**
+**0.5 Hooks (each harness's wiring to `cargo xtask hook`, `docs/engineering/TOOLING.md`).**
 
 | Hook | What it does |
 |---|---|
@@ -333,7 +333,7 @@ changes later.
 Ongoing; one skill per content type, each written once the gates it relies
 on exist.
 
-**Skills (`.claude/skills/<name>/SKILL.md`).** Each one:
+**Skills (`.agents/skills/<name>/SKILL.md`).** Each one:
 - stays under 500 lines, with detail in linked files;
 - ends with an evidence step and a ledger update;
 - has `disable-model-invocation: true` if it re-records or accepts
@@ -351,7 +351,7 @@ on exist.
 | `regen-fixtures` | The only sanctioned way to re-record fixtures or accept goldens. It summarises the diff and writes the reason into the commit message. |
 | `drift-sweep` | Run every gate, the range report and the bench history, rewrite `QUALITY.md`, and list the regressions (5.2). |
 
-**Reviewer subagents (`.claude/agents/`).** All are read-only, and none sees
+**Reviewer subagents (`.agents/agents/`).** All are read-only, and none sees
 the author's reasoning:
 
 | Reviewer | Sees | Checks | Notes |
@@ -554,7 +554,7 @@ S = up to a day, M = 2–5 days, L = 1–3 weeks.
 
 | # | Item | Effort | Why this order |
 |---|---|---|---|
-| 1 | 0.1 `CLAUDE.md`, 0.2 path rules, 0.4 `xtask check` | S + S + M | Everything else plugs into them |
+| 1 | 0.1 `AGENTS.md`, 0.2 path rules, 0.4 `xtask check` | S + S + M | Everything else plugs into them |
 | 2 | 0.5 hooks | S | Makes the check run without being asked |
 | 3 | 1.1 golden frames, 1.2 look statistics | M + S | Protects the realism and creature work just done |
 | 4 | 1.7 audio gates | S | Protects the place-based sound just done |

@@ -1,7 +1,7 @@
 //! `cargo xtask session start|list|end|prune`: a worktree a session.
 //!
 //! ```text
-//! cargo xtask session start NAME [--from REF]   a worktree under .claude/worktrees/NAME, on a branch of its name,
+//! cargo xtask session start NAME [--from REF]   a worktree under .agents/worktrees/NAME, on a branch of its name,
 //!                                              its target/ a clone of the main checkout's
 //! cargo xtask session list                      every worktree: its branch, ahead of and behind origin/main, dirty, last edit
 //! cargo xtask session end [--write] [--no-check]   in the worktree: onto origin/main, the fast check; with --write,
@@ -76,8 +76,8 @@ fn start(args: &[String]) -> Result<(), String> {
         return Err("usage: cargo xtask session start NAME [--from REF] — NAME in lower-case letters, digits and dashes".into());
     };
     let from = opt(args, "--from").map(String::from).or_else(base);
-    // beside the other sessions, under the main checkout's `.claude/worktrees/` (run from a worktree or the main one)
-    let dir = main_checkout()?.join(".claude/worktrees").join(name);
+    // beside the other sessions, under the main checkout's `.agents/worktrees/` (run from a worktree or the main one)
+    let dir = main_checkout()?.join(".agents/worktrees").join(name);
     if dir.exists() {
         return Err(format!("{} exists already: a session of that name is under way (`cargo xtask session list`)", dir.display()));
     }

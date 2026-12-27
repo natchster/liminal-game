@@ -5,11 +5,11 @@ description: Add or change an anomaly level in The Backrooms (the Stairwell, Sho
 
 # Add or change an anomaly
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,

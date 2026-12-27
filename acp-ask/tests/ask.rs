@@ -37,7 +37,7 @@ fn multi_select() -> Input {
 }
 
 #[test]
-fn tool_definition_matches_claudes() {
+fn tool_definition_is_claude_codes() {
     let definition = tool_definition();
     assert_eq!(definition["name"], TOOL_NAME);
     let questions = &definition["inputSchema"]["properties"]["questions"];

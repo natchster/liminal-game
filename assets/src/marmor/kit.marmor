@@ -1,0 +1,37 @@
+# kit.marmor — the shape kit of the Marmor prop families, prepended to every
+# family by `cargo xtask assets props` (xtask/src/marmor.rs). The contract is
+# props/README.md. Marmor-Pipe is built Z-up; the game is +Y up, +X right,
+# +Z toward the viewer:
+#
+#     game (x, y, z)  =  Marmor (x, z, -y)
+#
+# so up is +Z here and the game's "toward the viewer" is -Y. Every `g…` def
+# takes the game's coordinates; a primitive's own axes are Marmor's (a `cyl`
+# stands on +Z, a `revolve` turns about +Z, a `torus` lies in XY).
+
+# ---------------------------------------------------------- transforms ---
+# (a part first, so they work as pipe ops: `box(…) | gmove(0, 0.2, 0)`)
+def gmove(p, dx, dy, dz) = p | move(dx, -dz, dy)
+# a game rotation, one axis at a time: about X -> about X, about Y (up) -> about Z, about Z -> about -Y
+def grot(p, rx, ry, rz) = p | rot(rx, -rz, ry)
+
+# ------------------------------------------------------------- frames ---
+# The primitive a part replaces, in the game's dimensions (w = x, h = up,
+# d = z): the part must fill its bounds. Assign one to `<part>__frame_<kind>`.
+def f_box(w, h, d) = box(w, d, h)
+def f_cyl(rt, rb, h) = cyl(r=max(rt, rb), h=h)
+def f_cone(r, h) = cyl(r=r, h=h)
+def f_capsule(r, len) = box(2 * r, 2 * r, len + 2 * r)
+def f_sphere(r) = sphere(r)
+def f_torus(R, r) = torus(R, r) | rot(90, 0, 0)
+def f_bounds(lx, ly, lz, hx, hy, hz) = box(hx - lx, hz - lz, hy - ly) | gmove((lx + hx) / 2, (ly + hy) / 2, (lz + hz) / 2)
+
+# ------------------------------------------------------------- shapes ---
+# Hard surfaces in the game's dimensions: w along x, h up, d along z.
+def rbox(w, h, d, r=0.005, segs=2) = box(w, d, h) | bevel(all, w=r, segs=segs)
+def chamfer(w, h, d, r) = rbox(w, h, d, r=r, segs=1)
+# a turned thing standing on +Y: a cylinder (rb = rt) or a frustum, centred, as propkit's `cyl`
+def gcyl(rt, rb, h, segs=32) = cone(r0=rb, r1=rt, h=h, segs=segs)
+# a slotted screw head lying on +Y (its base at y = 0), as propkit's
+def screw_head(r=0.003, h=0.0012) = revolve([(0, 0), (r, 0), (r, h * 0.35), (r * 0.7, h * 0.85), (0, h)], segs=10)
+  | cut(box(r * 2.4, r * 0.35, h) | gmove(0, h * 0.9, 0))

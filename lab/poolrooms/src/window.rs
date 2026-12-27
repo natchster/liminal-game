@@ -90,7 +90,21 @@ impl Walker {
         let (cx0, cx1, _, cd) = (set::CORRIDOR.0, set::CORRIDOR.1, set::CORRIDOR.2, set::CORRIDOR.3);
         self.x = self.x.clamp(hx0 + BODY, hx1 - BODY);
         let in_corridor = self.x > cx0 + BODY && self.x < cx1 - BODY;
-        self.z = self.z.clamp(if in_corridor { hz0 - cd + BODY } else { hz0 + BODY }, hz1 - BODY);
+        let in_arch = self.x > set::ARCH.0 + BODY && self.x < set::ARCH.1 - BODY;
+        self.z = self.z.clamp(
+            if in_arch {
+                set::HALL2.2 + BODY
+            } else if in_corridor {
+                hz0 - cd + BODY
+            } else {
+                hz0 + BODY
+            },
+            hz1 - BODY,
+        );
+        // in the second hall the walls are its own
+        if self.z < hz0 - BODY {
+            self.x = self.x.clamp(set::HALL2.0 + BODY, set::HALL2.1 - BODY);
+        }
         // the columns: pushed out of each along its nearest face
         for [sx0, sx1, sz0, sz1] in set::solids() {
             let (nx, nz) = (self.x.clamp(sx0, sx1), self.z.clamp(sz0, sz1));
@@ -130,7 +144,7 @@ impl Walker {
 /// The scripted walk for `--walk`: (x, z) points in order; the walker steers
 /// for the next one. In by the door, along the deck, down the stair, into
 /// the water and along it, back up, across to the ladder and the way out.
-pub const PATH: [(f64, f64); 21] = [
+pub const PATH: [(f64, f64); 27] = [
     (7.4, 5.6),
     (4.0, 4.6),
     (0.0, 4.6),
@@ -152,6 +166,12 @@ pub const PATH: [(f64, f64); 21] = [
     (5.6, -5.2),
     (5.6, -1.0),
     (4.6, 0.6),
+    (3.5, -1.2),
+    (3.5, -8.8),
+    (1.6, -12.4),
+    (5.6, -12.8),
+    (3.5, -8.8),
+    (3.5, -1.6),
 ];
 
 /// Walk the scripted path headless: `every` seconds a frame, written under

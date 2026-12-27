@@ -27,7 +27,7 @@ use engine::gfx::scene::{Light, Material, Mesh, MeshVertex, ParticleSystem, Wate
 use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
 use engine::math::Mat4;
 use engine_demo::kit::{cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_z, translate, v3};
-use engine_demo::meshes::{Props, box_mesh, face, face_at};
+use engine_demo::meshes::{Props, box_mesh, cylinder_mesh, face, face_at};
 use engine_demo::rng::Rng;
 use engine_demo::textures::{Surface, Surfaces, tex_mat};
 use std::f64::consts::TAU;
@@ -51,6 +51,16 @@ const COLUMNS: [(f64, f64, f64); 6] =
 const SKYLIGHTS: [(f64, f64, f64, f64); 3] = [(-4.05, -0.5, 1.0, 1.7), (1.55, -0.5, 1.0, 1.7), (6.9, -0.5, 1.0, 1.7)];
 /// The corridor out of the back wall: x0, x1, its height and how far it goes.
 pub const CORRIDOR: (f64, f64, f64, f64) = (-5.2, -2.8, 2.7, 3.0);
+/// The arch in the back wall to a second hall: x0, x1 and the height its
+/// semicircle springs from (the hall's own reference images: one room opening
+/// into another, the further one into the dark).
+pub const ARCH: (f64, f64, f64) = (1.9, 5.1, 2.4);
+/// The second hall beyond the arch: x0, x1, z0, z1, its height; and the dark
+/// arch at its far wall: x0, x1, spring.
+pub const HALL2: (f64, f64, f64, f64, f64) = (-1.0, 8.0, -16.0, -7.0, 5.2);
+pub const ARCH2: (f64, f64, f64) = (4.2, 6.2, 2.2);
+/// Round columns on the near deck, where the reference has cylinders: (x, z).
+const ROUND_COLUMNS: [(f64, f64); 2] = [(-3.6, 4.5), (2.6, 4.5)];
 
 /// The four tiles, measured from the references (tile.rs): a glazed wall tile
 /// near-white with a spread of three per cent; a deck mopped dry and dirtier
@@ -59,7 +69,7 @@ pub const WALL_SPEC: TileSpec = TileSpec {
     face: [236, 233, 228],
     grout: [180, 184, 180],
     variation: 0.03,
-    stains: 0.26,
+    stains: 0.2,
     blotches: 0.07,
     chips: 0.04,
     cracks: 0.05,
@@ -75,7 +85,7 @@ pub const DECK_SPEC: TileSpec = TileSpec {
     grout: [176, 178, 174],
     variation: 0.03,
     stains: 0.0,
-    blotches: 0.2,
+    blotches: 0.12,
     chips: 0.03,
     cracks: 0.03,
     missing: 0.012,
@@ -125,7 +135,7 @@ pub struct Shot {
     pub fov: f64,
 }
 
-pub const SHOTS: [Shot; 8] = [
+pub const SHOTS: [Shot; 12] = [
     Shot {
         name: "pool_wide",
         note: "the hall from the door side, low: the water across the frame, the columns, three skylights and their shafts",
@@ -182,6 +192,34 @@ pub const SHOTS: [Shot; 8] = [
         target: [-0.6, 4.5, -1.6],
         fov: 72.0,
     },
+    Shot {
+        name: "pool_arch",
+        note: "the arch to the second hall: its own sun through its skylight, a further arch into the dark",
+        eye: [0.4, 1.6, 2.6],
+        target: [3.5, 1.9, -7.4],
+        fov: 56.0,
+    },
+    Shot {
+        name: "pool_from_dark",
+        note: "from the dark corridor into the lit hall, as a camera exposes for the bright room",
+        eye: [-4.0, 1.6, -9.2],
+        target: [-1.2, 0.4, 2.0],
+        fov: 64.0,
+    },
+    Shot {
+        name: "pool_deck",
+        note: "along the near deck: the bench, a round column, the channel drain, the hose on the wall",
+        eye: [-7.8, 1.25, 5.8],
+        target: [-2.5, 0.3, 3.2],
+        fov: 58.0,
+    },
+    Shot {
+        name: "pool_round",
+        note: "a round column against the light, the tubes, the vents and the conduit above",
+        eye: [0.2, 1.5, 6.6],
+        target: [2.6, 2.2, 4.5],
+        fov: 52.0,
+    },
 ];
 
 /// The built set: its scene, what moves in it and the frame it is seen in.
@@ -210,7 +248,10 @@ pub fn ground(x: f64, z: f64) -> f64 {
 
 /// What a body cannot walk through: the columns, as (x0, x1, z0, z1).
 pub fn solids() -> Vec<[f64; 4]> {
-    COLUMNS.iter().map(|(x, z, _)| [x - 0.3, x + 0.3, z - 0.3, z + 0.3]).collect()
+    let mut s: Vec<[f64; 4]> = COLUMNS.iter().map(|(x, z, _)| [x - 0.3, x + 0.3, z - 0.3, z + 0.3]).collect();
+    s.extend(ROUND_COLUMNS.iter().map(|(x, z)| [x - 0.35, x + 0.35, z - 0.35, z + 0.35]));
+    s.push([HALL.0, HALL.0 + 0.5, -3.5, 1.5]); // the bench along the left wall
+    s
 }
 
 /// A material from a painted surface; one repeat every `repeat` metres.
@@ -406,6 +447,237 @@ fn wet_floor_sign(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
     c.add(face([-0.14, -0.21, 0.0], [0.28, 0.0, 0.0], [0.0, 0.42, 0.0], 1.0), &yellow, front);
     // seen from -Z, +X is on the viewer's left: the back quad's u runs the other way
     c.add(face([0.14, -0.21, 0.0], [-0.28, 0.0, 0.0], [0.0, 0.42, 0.0], 1.0), &yellow, back);
+}
+
+/// What a public bath's ceiling carries besides its light: round vents, the
+/// sprinkler heads, a conduit run with its junction boxes, a horn speaker.
+fn ceiling_fixtures(c: &mut Ctx) {
+    let dark = paint("vent_dark", [58, 60, 58], 0.7, 0.1);
+    let rim = paint("vent_rim", [206, 208, 204], 0.5, 0.1);
+    for (x, z) in [(-7.6, -3.0), (-7.6, 3.0), (1.4, -5.6), (7.6, 2.4), (-1.0, 5.9)] {
+        c.add(cylinder_mesh(0.3, 0.03, 24, 1.0), &dark, translate(x, H - 0.015, z));
+        c.add(cylinder_mesh(0.34, 0.012, 24, 1.0), &rim, translate(x, H - 0.006, z));
+    }
+    let chrome = paint("sprinkler", [190, 192, 196], 0.22, 1.0);
+    for (x, z) in [(-7.9, -5.8), (-4.2, -5.8), (-0.6, -5.8), (3.2, -5.8), (7.0, -5.8), (-7.9, 5.9), (6.2, 5.9), (2.0, 1.8)] {
+        c.add(cylinder_mesh(0.015, 0.1, 8, 1.0), &chrome, translate(x, H - 0.05, z));
+        c.add(cylinder_mesh(0.035, 0.01, 8, 1.0), &chrome, translate(x, H - 0.1, z));
+    }
+    let steel = paint("conduit", [150, 152, 150], 0.45, 0.7);
+    c.add(cylinder_mesh(0.02, 17.6, 10, 1.0), &steel, child(&translate(0.0, H - 0.1, -6.6), rot_z(90.0)));
+    for x in [-3.0, 5.0] {
+        c.bx([0.18, 0.12, 0.12], &steel, translate(x, H - 0.11, -6.6));
+    }
+    c.bx([0.22, 0.18, 0.28], &paint("speaker", [176, 178, 172], 0.6, 0.1), translate(HALL.1 - 0.5, H - 0.3, HALL.2 + 0.5));
+    c.add(cylinder_mesh(0.012, 0.22, 8, 1.0), &steel, translate(HALL.1 - 0.5, H - 0.1, HALL.2 + 0.5));
+}
+
+/// The deck's own things: a channel drain along the near side, a hose bib with
+/// its coiled hose on the left wall, the wall clock, the rules board.
+fn deck_fixtures(c: &mut Ctx) {
+    let (hx0, hx1, _, hz1) = HALL;
+    let dark = paint("channel_dark", [40, 44, 42], 0.8, 0.0);
+    let steel = paint("channel_steel", [170, 172, 168], 0.35, 0.8);
+    let (cz, x0, x1) = (hz1 - 3.05, -3.0, 4.0);
+    c.bx([(x1 - x0) as f32, 0.02, 0.14], &dark, translate((x0 + x1) * 0.5, -0.004, cz));
+    let bar = cylinder_mesh(0.007, 0.14, 6, 1.0);
+    for i in 0..=70 {
+        c.add(bar.clone(), &steel, child(&translate(x0 + (x1 - x0) * i as f64 / 70.0, 0.008, cz), rot_x(90.0)));
+    }
+    for dz in [-0.085, 0.085] {
+        c.bx([(x1 - x0) as f32, 0.016, 0.02], &steel, translate((x0 + x1) * 0.5, 0.0, cz + dz));
+    }
+    // the hose bib at the left wall, and the hose coiled beside it
+    let chrome = paint("hose_bib", [188, 190, 194], 0.25, 0.9);
+    c.add(cylinder_mesh(0.02, 0.16, 10, 1.0), &chrome, child(&translate(hx0 + 0.08, 0.65, 2.0), rot_z(90.0)));
+    c.add(cylinder_mesh(0.045, 0.012, 12, 1.0), &chrome, child(&translate(hx0 + 0.13, 0.65, 2.0), rot_z(90.0)));
+    let hose = {
+        use engine::canvas::Canvas;
+        use engine::gfx::scene::Texture;
+        let mut cv = Canvas::new(256, 256);
+        cv.clear_rect(0, 0, 256, 256);
+        cv.set_line_width(16.0);
+        cv.set_stroke_style("#2c4a30");
+        cv.begin_path();
+        cv.arc(128.0, 128.0, 92.0, 0.0, TAU);
+        cv.stroke();
+        cv.set_stroke_style("#35583a");
+        cv.begin_path();
+        cv.arc(134.0, 124.0, 70.0, 0.0, TAU);
+        cv.stroke();
+        cv.set_stroke_style("#2c4a30");
+        cv.begin_path();
+        cv.arc(124.0, 132.0, 48.0, 0.0, TAU);
+        cv.stroke();
+        cv.set_line_width(10.0);
+        cv.set_stroke_style("#243c28");
+        cv.begin_path();
+        cv.move_to(128.0, 36.0);
+        cv.quadratic_curve_to(200.0, 60.0, 190.0, 200.0);
+        cv.stroke();
+        Arc::new(Texture::rgba8(256, 256, cv.pixels(), true).with_mipmaps())
+    };
+    let hose_m = Arc::new(Material::new("hose_coil").base_color_map(hose).roughness(0.7).double_sided(true));
+    c.add(face([hx0 as f32 + 0.012, 0.72, 2.24], [0.0, 0.0, -0.48], [0.0, 0.48, 0.0], 1.0 / 0.48), &hose_m, Mat4::new());
+    // the clock on the back wall, stopped at twenty to five
+    let clock = {
+        use engine::canvas::Canvas;
+        use engine::gfx::scene::Texture;
+        let mut cv = Canvas::new(256, 256);
+        cv.set_fill_style("#202426");
+        cv.begin_path();
+        cv.arc(128.0, 128.0, 124.0, 0.0, TAU);
+        cv.fill();
+        cv.set_fill_style("#f2f0ea");
+        cv.begin_path();
+        cv.arc(128.0, 128.0, 112.0, 0.0, TAU);
+        cv.fill();
+        cv.set_stroke_style("#202426");
+        for i in 0..12 {
+            let a = TAU * i as f64 / 12.0;
+            cv.set_line_width(if i % 3 == 0 { 7.0 } else { 4.0 });
+            cv.begin_path();
+            cv.move_to(128.0 + 96.0 * a.dsin(), 128.0 - 96.0 * a.dcos());
+            cv.line_to(128.0 + 108.0 * a.dsin(), 128.0 - 108.0 * a.dcos());
+            cv.stroke();
+        }
+        let (h, m) = (TAU * (4.0 + 40.0 / 60.0) / 12.0, TAU * 40.0 / 60.0);
+        cv.set_line_cap("round");
+        cv.set_line_width(10.0);
+        cv.begin_path();
+        cv.move_to(128.0, 128.0);
+        cv.line_to(128.0 + 58.0 * h.dsin(), 128.0 - 58.0 * h.dcos());
+        cv.stroke();
+        cv.set_line_width(6.0);
+        cv.begin_path();
+        cv.move_to(128.0, 128.0);
+        cv.line_to(128.0 + 88.0 * m.dsin(), 128.0 - 88.0 * m.dcos());
+        cv.stroke();
+        cv.set_fill_style("#b8302a");
+        cv.begin_path();
+        cv.arc(128.0, 128.0, 7.0, 0.0, TAU);
+        cv.fill();
+        Arc::new(Texture::rgba8(256, 256, cv.pixels(), true).with_mipmaps())
+    };
+    let clock_m = Arc::new(Material::new("clock").base_color_map(clock).roughness(0.4).double_sided(true));
+    c.add(face([-1.17, 2.43, HALL.2 as f32 + 0.012], [0.34, 0.0, 0.0], [0.0, 0.34, 0.0], 1.0 / 0.34), &clock_m, Mat4::new());
+    // the rules board by the door, on the right wall
+    let rules = {
+        use engine::canvas::Canvas;
+        use engine::gfx::scene::Texture;
+        let mut cv = Canvas::new(512, 640);
+        cv.set_fill_style("#f4f2ec");
+        cv.fill_rect(0, 0, 512, 640);
+        cv.set_stroke_style("#1c2a30");
+        cv.set_line_width(10.0);
+        cv.stroke_rect(14.0, 14.0, 484.0, 612.0);
+        cv.set_fill_style("#1c2a30");
+        cv.set_text_align("center");
+        cv.set_font("bold 64px Helvetica");
+        cv.fill_text("POOL RULES", 256.0, 96.0);
+        cv.set_font("34px Helvetica");
+        cv.set_text_align("left");
+        for (i, l) in [
+            "Shower before entering",
+            "No running on the deck",
+            "No diving in the shallow end",
+            "No food or drink on the deck",
+            "No glass in the pool hall",
+            "Children under 12 with an adult",
+            "The bath closes at nine",
+        ]
+        .iter()
+        .enumerate()
+        {
+            cv.fill_text(*l, 56.0, 176.0 + i as f64 * 62.0);
+        }
+        Arc::new(Texture::rgba8(512, 640, cv.pixels(), true).with_mipmaps())
+    };
+    let rules_m = Arc::new(Material::new("rules_board").base_color_map(rules).roughness(0.5).double_sided(true));
+    c.add(face([hx1 as f32 - 0.012, 1.25, 2.3], [0.0, 0.0, -0.6], [0.0, 0.75, 0.0], 1.0), &rules_m, Mat4::new());
+}
+
+/// The second hall beyond the arch (`HALL2`): the same tile, taller, its own
+/// skylight with a sun (the fourth shadow map) and a soft sky fill; at its far
+/// wall a second arch into the dark, as the reference's halls open one into
+/// another and the last into black.
+#[allow(clippy::too_many_arguments)]
+fn second_hall(
+    c: &mut Ctx,
+    wall: &Arc<Material>,
+    deck: &Arc<Material>,
+    plaster: &Arc<Material>,
+    sky: &Arc<Material>,
+    beam: &Arc<Material>,
+    mullion: &Arc<Material>,
+) {
+    let (x0, x1, z0, z1, h2) = HALL2;
+    let (ax0, ax1, spring) = ARCH;
+    let dark = paint("hall2_dark", [26, 30, 30], 0.9, 0.0);
+    // the floor and the walls
+    c.flat(deck, x0, x1, z0, z1, 0.0);
+    c.quad(wall, [x0, 0.0, z0], [0.0, 0.0, z1 - z0], [0.0, h2, 0.0]);
+    c.quad(wall, [x1, 0.0, z1], [0.0, 0.0, z0 - z1], [0.0, h2, 0.0]);
+    // the shared wall, its face into this hall, round the arch
+    let (acx, ar) = ((ax0 + ax1) * 0.5, (ax1 - ax0) * 0.5);
+    c.quad(wall, [ax0, 0.0, z1], [x0 - ax0, 0.0, 0.0], [0.0, h2, 0.0]);
+    c.quad(wall, [x1, 0.0, z1], [ax1 - x1, 0.0, 0.0], [0.0, h2, 0.0]);
+    for i in 0..16 {
+        let (sx0, sx1) = (ax0 + (ax1 - ax0) * i as f64 / 16.0, ax0 + (ax1 - ax0) * (i + 1) as f64 / 16.0);
+        let y0 = spring + (ar * ar - (sx0 + 0.002 - acx).dpowi(2)).sqrt();
+        let y1 = spring + (ar * ar - (sx1 - 0.002 - acx).dpowi(2)).sqrt();
+        c.add(
+            face_at([sx1 as f32, y1 as f32, z1 as f32], [(sx0 - sx1) as f32, (y0 - y1) as f32, 0.0], [0.0, h2 as f32, 0.0], 1.0),
+            wall,
+            Mat4::new(),
+        );
+    }
+    // the far wall with its arch into the dark: strips above a second semicircle,
+    // and what lies beyond it a short tunnel that ends in black
+    let (bx0, bx1, bs) = ARCH2;
+    let (bcx, br) = ((bx0 + bx1) * 0.5, (bx1 - bx0) * 0.5);
+    c.quad(wall, [x1, 0.0, z0], [bx0 - x1, 0.0, 0.0], [0.0, h2, 0.0]);
+    c.quad(wall, [bx1, 0.0, z0], [x0 - bx1, 0.0, 0.0], [0.0, h2, 0.0]);
+    for i in 0..16 {
+        let (sx0, sx1) = (bx0 + (bx1 - bx0) * i as f64 / 16.0, bx0 + (bx1 - bx0) * (i + 1) as f64 / 16.0);
+        let y0 = bs + (br * br - (sx0 + 0.002 - bcx).dpowi(2)).sqrt();
+        let y1 = bs + (br * br - (sx1 - 0.002 - bcx).dpowi(2)).sqrt();
+        c.add(
+            face_at([sx1 as f32, y1 as f32, z0 as f32], [(sx0 - sx1) as f32, (y0 - y1) as f32, 0.0], [0.0, (h2 - y1) as f32, 0.0], 1.0),
+            wall,
+            Mat4::new(),
+        );
+    }
+    c.flat(&dark, bx0, bx1, z0 - 2.5, z0, 0.0);
+    c.ceil(&dark, bx0, bx1, z0 - 2.5, z0, bs + br);
+    c.quad(&dark, [bx0, 0.0, z0], [0.0, 0.0, -2.5], [0.0, bs + br, 0.0]);
+    c.quad(&dark, [bx1, 0.0, z0 - 2.5], [0.0, 0.0, 2.5], [0.0, bs + br, 0.0]);
+    c.quad(&dark, [bx0, 0.0, z0 - 2.5], [bx1 - bx0, 0.0, 0.0], [0.0, bs + br, 0.0]);
+    // the ceiling, round a skylight 2.6 m square at the hall's heart
+    let (sx, sz, hw, hl) = ((x0 + x1) * 0.5, (z0 + z1) * 0.5, 1.3, 1.3);
+    c.ceil(plaster, x0, x1, z1 - 0.0, sz + hl, h2);
+    c.ceil(plaster, x0, x1, sz - hl, z0, h2);
+    c.ceil(plaster, x0, sx - hw, sz - hl, sz + hl, h2);
+    c.ceil(plaster, sx + hw, x1, sz - hl, sz + hl, h2);
+    let top = h2 + 0.6;
+    c.quad(&paint("hall2_well_w", [240, 244, 246], 0.8, 0.0), [sx - hw, h2, sz + hl], [0.0, 0.0, -2.0 * hl], [0.0, 0.6, 0.0]);
+    c.quad(&paint("hall2_well_e", [240, 244, 246], 0.8, 0.0), [sx + hw, h2, sz - hl], [0.0, 0.0, 2.0 * hl], [0.0, 0.6, 0.0]);
+    c.quad(&paint("hall2_well_n", [240, 244, 246], 0.8, 0.0), [sx - hw, h2, sz - hl], [2.0 * hw, 0.0, 0.0], [0.0, 0.6, 0.0]);
+    c.quad(&paint("hall2_well_s", [240, 244, 246], 0.8, 0.0), [sx + hw, h2, sz + hl], [-2.0 * hw, 0.0, 0.0], [0.0, 0.6, 0.0]);
+    c.ceil(sky, sx - hw, sx + hw, sz - hl, sz + hl, top);
+    for mz in [sz - hl * 0.5, sz, sz + hl * 0.5] {
+        c.bx([(2.0 * hw) as f32, 0.08, 0.09], mullion, translate(sx, top - 0.07, mz));
+    }
+    c.bx([0.09, 0.08, (2.0 * hl) as f32], mullion, translate(sx, top - 0.07, sz));
+    c.bx([(2.0 * hw + 0.24) as f32, 0.08, 0.12], beam, translate(sx, h2 - 0.04, sz - hl - 0.06));
+    c.bx([(2.0 * hw + 0.24) as f32, 0.08, 0.12], beam, translate(sx, h2 - 0.04, sz + hl + 0.06));
+    c.bx([0.12, 0.08, (2.0 * hl) as f32], beam, translate(sx - hw - 0.06, h2 - 0.04, sz));
+    c.bx([0.12, 0.08, (2.0 * hl) as f32], beam, translate(sx + hw + 0.06, h2 - 0.04, sz));
+    c.light(
+        Light::spot(v3(sx - 0.4, h2 - 0.3, sz - 0.3), v3(sx + 1.6, 0.0, sz + 1.4), [1.0, 0.93, 0.82], 55.0, 18.0, 13.0, 24.0)
+            .with_shadow(true),
+    );
+    c.light(Light::spot(v3(sx, h2 - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.96, 1.0], 12.0, 18.0, 50.0, 80.0));
 }
 
 /// A floor drain in the deck: its rim, plate and bars, flush with the tile.
@@ -673,8 +945,43 @@ pub fn build(seed: u64) -> Set {
     // the walls; the back one with the corridor's opening
     let (cx0, cx1, ch, cd) = CORRIDOR;
     c.quad(&wall, [hx0, 0.0, hz0], [cx0 - hx0, 0.0, 0.0], [0.0, H, 0.0]);
-    c.quad(&wall, [cx1, 0.0, hz0], [hx1 - cx1, 0.0, 0.0], [0.0, H, 0.0]);
+    c.quad(&wall, [cx1, 0.0, hz0], [ARCH.0 - cx1, 0.0, 0.0], [0.0, H, 0.0]);
+    c.quad(&wall, [ARCH.1, 0.0, hz0], [hx1 - ARCH.1, 0.0, 0.0], [0.0, H, 0.0]);
     c.quad(&wall, [cx0, ch, hz0], [cx1 - cx0, 0.0, 0.0], [0.0, H - ch, 0.0]);
+    // the arch to the second hall: the wall above its semicircle in strips
+    let (ax0, ax1, spring) = ARCH;
+    let (acx, ar) = ((ax0 + ax1) * 0.5, (ax1 - ax0) * 0.5);
+    const STRIPS: usize = 16;
+    for i in 0..STRIPS {
+        let (x0, x1) = (ax0 + (ax1 - ax0) * i as f64 / STRIPS as f64, ax0 + (ax1 - ax0) * (i + 1) as f64 / STRIPS as f64);
+        let y0 = spring + (ar * ar - (x0 + 0.002 - acx).dpowi(2)).sqrt();
+        let y1 = spring + (ar * ar - (x1 - 0.002 - acx).dpowi(2)).sqrt();
+        c.add(
+            face_at([x0 as f32, y0 as f32, hz0 as f32], [(x1 - x0) as f32, (y1 - y0) as f32, 0.0], [0.0, (H - y1) as f32, 0.0], 1.0),
+            &wall,
+            Mat4::new(),
+        );
+    }
+    // a trim of darker tile round the arch, as the baths lay a border
+    let border = surface_mat("arch_border", &coping_tile, 1.2, [0.78, 0.84, 0.86], 0.45, &mottle);
+    for i in 0..24 {
+        let (t0, t1) = (TAU * i as f64 / 48.0, TAU * (i + 1) as f64 / 48.0);
+        let (x0, y0) = (acx + ar * t0.dcos(), spring + ar * t0.dsin());
+        let (x1, y1) = (acx + ar * t1.dcos(), spring + ar * t1.dsin());
+        c.add(
+            face_at(
+                [x0 as f32, y0 as f32, (hz0 + 0.006) as f32],
+                [(x1 - x0) as f32, (y1 - y0) as f32, 0.0],
+                [-0.16 * t0.dsin() as f32, 0.16 * t0.dcos() as f32, 0.0],
+                1.0,
+            ),
+            &border,
+            Mat4::new(),
+        );
+    }
+    for (x, d) in [(ax0 - 0.16, 1.0), (ax1, -1.0)] {
+        c.quad(&border, [x, 0.0, hz0 + 0.006], [0.16 * d, 0.0, 0.0], [0.0, spring, 0.0]);
+    }
     c.quad(&wall, [hx1, 0.0, hz1], [hx0 - hx1, 0.0, 0.0], [0.0, H, 0.0]);
     c.quad(&wall, [hx0, 0.0, hz1], [0.0, 0.0, hz0 - hz1], [0.0, H, 0.0]);
     c.quad(&wall, [hx1, 0.0, hz0], [0.0, 0.0, hz1 - hz0], [0.0, H, 0.0]);
@@ -806,6 +1113,25 @@ pub fn build(seed: u64) -> Set {
         c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.96, 1.0], 11.0, 18.0, 50.0, 80.0));
     }
 
+    // the second hall beyond the arch: taller, its own skylight and sun (the
+    // fourth shadow), a second arch at its far wall into the dark
+    second_hall(&mut c, &wall, &deck, &plaster, &sky, &beam, &mullion);
+
+    // the round columns on the near deck, in the wall's tile, a plinth and a cap
+    for (x, z) in ROUND_COLUMNS {
+        let h = H - 0.35;
+        c.add(cylinder_mesh(0.35, h as f32, 24, 1.0), &wall, translate(x, 0.15 + h * 0.5, z));
+        c.add(cylinder_mesh(0.42, 0.15, 24, 1.0), &trim, translate(x, 0.075, z));
+        c.add(cylinder_mesh(0.42, 0.2, 24, 1.0), &trim, translate(x, H - 0.1, z));
+    }
+
+    // a tiled bench along the left wall, where a bather would sit
+    c.bx([0.5, 0.45, 5.0], &trim, translate(HALL.0 + 0.25, 0.225, -1.0));
+    c.bx([0.52, 0.04, 5.04], &border, translate(HALL.0 + 0.26, 0.47, -1.0));
+
+    ceiling_fixtures(&mut c);
+    deck_fixtures(&mut c);
+
     // the way out with its tube; the trash can; the mop bucket; the sign; the drains; the ladder; the duck
     let tube_levels: Vec<Arc<Material>> = [0.6f32, 1.6, 2.8, 4.2, 5.6].iter().map(|s| glow("tube", [214, 236, 228], *s)).collect();
     let (tube, tube_light) = exit(&mut c, 6.0, hz0 + 0.07, 0.0, &tube_levels[4]);
@@ -844,9 +1170,9 @@ pub fn build(seed: u64) -> Set {
     );
 
     let environment = Environment {
-        ambient_sky: [0.40, 0.46, 0.52],
+        ambient_sky: [0.42, 0.52, 0.66],
         ambient_ground: [0.7, 0.72, 0.72],
-        ambient_intensity: 0.26,
+        ambient_intensity: 0.3,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.2, 0.23, 0.25],
         fog_density: 0.006,
@@ -857,7 +1183,7 @@ pub fn build(seed: u64) -> Set {
         light_map: None,
     };
     let post = PostSettings {
-        exposure: 0.92,
+        exposure: 0.86,
         bloom_intensity: 0.25,
         bloom_threshold: 1.1,
         vignette: 0.28,

@@ -35,6 +35,7 @@ after the first*), not yet a milestone.
 | [`queue/visual-playtest.md`](queue/visual-playtest.md) | VP0–VP7, the visual playtest and its findings (`VISUAL_PLAYTEST.md`) |
 | [`queue/cutscenes.md`](queue/cutscenes.md) | C0–C8, the cutscenes (`CUTSCENES.md`) |
 | [`queue/asides.md`](queue/asides.md) | A1–A10, your asides (`VOICES.md`) |
+| [`queue/marmor.md`](queue/marmor.md) | MM0–MM7, the prop families in Marmor (`PROPS.md`) |
 | [`queue/concurrency.md`](queue/concurrency.md) | C1–C7, several sessions at once (`CONCURRENCY.md`) |
 
 The engine's water and light (`STYLE.md`, *The photograph test at eight*),

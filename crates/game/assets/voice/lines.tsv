@@ -11,11 +11,12 @@ you	please_help_hoarse	cry		9	99	0.6	exhaustion	Please. Somebody. Help.
 you	somebody_help	cry		4	99	0.7	desperation	Somebody help me, please!
 you_aside	answered_hatch	answered	hatch	1	3	0.45	wary	Someone's in there.
 you_aside	answered_note	answered	note	1	3	0.4	wary	Somebody slid that out.
+you_aside	arrive_corridor_still_going	arrive	corridor	1	1	0.6	startled	It's still going. It can't still be going.
 you_aside	arrive_deep_how_far	arrive	deep	10	99	0.4	dread	How far down am I?
 you_aside	arrive_deep_nobody	arrive	deep	10	99	0.4	dread	Nobody's coming. Are they.
 you_aside	arrive_deep_tired	arrive	deep	10	99	0.35	resolve	I'm so tired.
-you_aside	arrive_door_in_how	arrive	door_in	1	1	0.55	shaken	How is this here?
-you_aside	arrive_door_in_real	arrive	door_in	1	1	0.5	shaken	It's real. It's all real.
+you_aside	arrive_door_in_how	arrive	door_in	1	1	0.7	shaken	It goes up and up. There's no top.
+you_aside	arrive_door_in_real	arrive	door_in	1	1	0.78	shaken	No. No, that's not possible. That's not possible.
 you_aside	arrive_halls_should	arrive	stair_halls	2	2	0.4	wary	None of this should be standing.
 you_aside	arrive_halls_walls	arrive	stair_halls	2	2	0.4	wary	Where are the walls?
 you_aside	arrive_house_lives	arrive	house	5	99	0.4	wary	Does someone live here?

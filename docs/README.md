@@ -1,7 +1,7 @@
 # The docs
 
 Sorted by kind; a doc, or a section of one, goes where its kind is (the
-rule is in `CLAUDE.md`, and `crates/backrooms/tests/structure.rs` holds it):
+rule is in `AGENTS.md`, and `crates/backrooms/tests/structure.rs` holds it):
 
 | Folder | Holds | Not |
 |---|---|---|
@@ -44,7 +44,7 @@ a study's, never a design's (`tests/structure.rs` fails on one).
 | [`engineering/BUILD.md`](engineering/BUILD.md) | building and running: the requirements, the bundle, where the game keeps things, every command-line option (`tests/structure.rs` holds the list to the `args/` modules that read it) |
 | [`engineering/ARCHITECTURE.md`](engineering/ARCHITECTURE.md) | crates, modules, one frame, level build, creatures and pacing, rendering, audio |
 | [`engineering/DEVELOPMENT.md`](engineering/DEVELOPMENT.md) | conventions, determinism rules, adding a placer, tests and fixtures, headless tools |
-| [`engineering/AGENTS.md`](engineering/AGENTS.md) | this tooling itself: the hooks, rules, skills and reviewers under `.claude/`, written for this game and grown with it |
+| [`engineering/TOOLING.md`](engineering/TOOLING.md) | this tooling itself: the hooks, rules, skills and reviewers under `.agents/` (and MiniMax Code's copies under `.minimax/`), the harnesses that run them, written for this game and grown with it |
 | [`engineering/VOICES.md`](engineering/VOICES.md) | the voice pipeline: the toolchain, how lines are made, the evaluation of words, tone and emotion, the files the game embeds |
 | [`engineering/PERF.md`](engineering/PERF.md) | the performance budgets `cargo xtask bench` holds the game to, and what each speed-up found |
 | [`engineering/VISUAL_PLAYTEST.md`](engineering/VISUAL_PLAYTEST.md) | the visual playtest: a tour of the edges of the walkable floor (looked at, along, up and down), its detectors (gaps, flicker, clipping, out of place), its report and its reviewer; run by hand, and after any major change on the places it touched |

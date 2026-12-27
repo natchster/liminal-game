@@ -123,8 +123,8 @@ pub struct Answered {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outcome {
     Answered(Answered),
-    /// The user dismissed the form without choosing. Claude Code aborts the
-    /// tool call here.
+    /// The user dismissed the form without choosing: abort the tool call
+    /// here, as Claude Code does for the same tool.
     Cancelled,
 }
 

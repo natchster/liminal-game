@@ -11,6 +11,17 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "bash",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "backrooms-commit-guard",
+            "command": "sh \"${MINIMAX_HOOKS_DIR:-${MINIMAX_PROJECT_DIR}/.minimax}/hooks/minimax-hook.sh\" pre-bash",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [

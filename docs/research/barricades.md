@@ -422,7 +422,7 @@ Built at real sizes, fitted to the measured opening. Each fills the opening to w
    - Make `way_to_the_door` (`player.rs:345-372`) avoid barricades too, so the place's answer to a cry never points into one.
    - Change only these runtime fields, not `Game::bfs`. The build calls `bfs` for creature ecology and placement (`entities/mod.rs:334`, `corner.rs:337-340`, `glass.rs:736-740`, `reader.rs:616-617`) and for the ambient reach (`ambient/mod.rs:620`). Changing it would shift levels.
 
-6. **Light.** No change: the light map is per tile and place-based (CLAUDE.md invariant 2). A barricade added to the solids (the alternative in item 2) would darken its own corners through `visuals/occlusion.rs:58-80` if its kind counts as "full". That is optional and physically right.
+6. **Light.** No change: the light map is per tile and place-based (AGENTS.md invariant 2). A barricade added to the solids (the alternative in item 2) would darken its own corners through `visuals/occlusion.rs:58-80` if its kind counts as "full". That is optional and physically right.
 
 7. **Level sweep** (`crates/backrooms/tests/level_sweep.rs`).
    - With a slab, the barricade tile has free cells on both sides. `pockets()` (`:214-262`) would then file the far side as "no way in on the tile grid" and fail.
@@ -431,7 +431,7 @@ Built at real sizes, fitted to the measured opening. Each fills the opening to w
    - Keep the exit-reached and pickup checks, and set `PICKUPS_BEHIND_BARRICADES = false` once the choice checks pickups.
    - Update `docs/engineering/DEVELOPMENT.md:204-218` and `docs/plan/QUALITY.md:36`.
 
-8. **Draws and determinism** (CLAUDE.md invariant 1; `.claude/rules/world.md`).
+8. **Draws and determinism** (AGENTS.md invariant 1; `.agents/rules/world.md`).
    - **Today's level-stream draws in `tail_barricades`:**
      - 2 per try (up to 30 a try loop, 4 loops).
      - Per built barricade: the filing cabinet (per drawer: `rnd()<0.6`, then the redrawn `irand(2,4)` bound, plus `irand` colour and 2 × `rand2` per folder, plus a content `rnd`; then dent `rnd` (+2), sticker `rnd` (+`irand` +2)), `rand1` yaw, the book stack, the cardboard stack, 2 × `rand2`, and the cone's 3 × `rand2`.
@@ -454,7 +454,7 @@ Built at real sizes, fitted to the measured opening. Each fills the opening to w
 9. **Cost.**
    - Today's cabinet alone is 56 meshes, most of them invisible drawer interiors.
    - Merge each barricade's static pieces by material into one mesh each, as the vending machine does (`core_props/vending/model.rs:1-10`): about 4–6 draws a barricade.
-   - Use the existing materials (`g.mats.wood`, `metal`, `dark`, `chrome`, `cardboard`) and lambert colours. Add no texture reads to global shader patches (CLAUDE.md invariant 6).
+   - Use the existing materials (`g.mats.wood`, `metal`, `dark`, `chrome`, `cardboard`) and lambert colours. Add no texture reads to global shader patches (AGENTS.md invariant 6).
    - New materials must pass `tests/materials.rs` (albedo 0.008–0.87, saturation ≤ 0.985; `STYLE.md:17-26`).
 
 10. **Ledger, tools and docs.**

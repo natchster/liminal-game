@@ -222,6 +222,171 @@ pub struct BuildingPlan {
     /// the places off the walks (G4): a room cut into the building beside a
     /// walk, off the way, its doorway open toward the walk (`door`)
     pub rooms: Vec<RoomPlan>,
+    /// the way in's corridor (`docs/design/WAY_IN.md`, *The corridor*): on
+    /// the first floor of a run that came through the way in, cut into a
+    /// block of building padded onto the arrival's back; none elsewhere
+    pub corridor: Option<CorridorPlan>,
+}
+
+/// The way in's corridor, W23: behind the Jahamun door, a narrow service
+/// passage of the tunnel's own back-of-house, turning and turning and never
+/// branching, that opens onto the arrival's platform beside the door. Its
+/// tiles are floor (`Ground::floor` at the arrival's height), each a 4 m
+/// square the passage's own walls narrow to 2 m (`corridor_boxes`); the
+/// first is behind the door, the last has the Building on its +x side.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CorridorPlan {
+    /// the passage's tiles in order, the door's first and the mouth's last
+    pub tiles: Vec<(i32, i32)>,
+    /// the floor's height (the arrival's)
+    pub h: f32,
+    /// the passage's width, and its ceiling's height over the floor
+    pub width: f64,
+    pub height: f64,
+}
+
+/// Columns of building padded onto the arrival's back (-x) for the corridor
+/// to be cut into; the arrival's platform moves that many tiles over
+pub const CORRIDOR_PAD: i32 = 4;
+/// The corridor's lanes end here (z): its path runs the padding's length
+/// this far along the bore
+pub const CORRIDOR_LAST: i32 = 12;
+/// The corridor's passage: 2 m between walls 2.6 m high (a real
+/// 피난연결통로's door is 1.35 x 2.0 m at least; the technical rooms of the
+/// tunnel are this tall)
+pub const CORRIDOR_W: f64 = 2.0;
+pub const CORRIDOR_H: f64 = 2.6;
+
+impl CorridorPlan {
+    /// The tile behind the door (the first)
+    pub fn entry(&self) -> (i32, i32) {
+        self.tiles[0]
+    }
+
+    /// The tile that opens onto the Building (the last)
+    pub fn mouth(&self) -> (i32, i32) {
+        *self.tiles.last().expect("a corridor has tiles")
+    }
+
+    /// Whether (x, z) is one of its tiles
+    pub fn has(&self, x: i32, z: i32) -> bool {
+        self.tiles.contains(&(x, z))
+    }
+
+    /// The tiles' neighbours on the path, in order: for the tile at `i`,
+    /// the sides (a `DIRS` index each) the passage enters and leaves by
+    /// (the first has the door for its first, the last the mouth for its
+    /// second: both on its +x side)
+    pub fn sides(&self) -> Vec<[usize; 2]> {
+        let side = |a: (i32, i32), b: (i32, i32)| DIRS.iter().position(|&d| (a.0 + d[0], a.1 + d[1]) == b).expect("adjacent tiles");
+        (0..self.tiles.len())
+            .map(|i| {
+                let a = i.checked_sub(1).map_or(0, |k| side(self.tiles[i], self.tiles[k]));
+                let b = self.tiles.get(i + 1).map_or(0, |&t| side(self.tiles[i], t));
+                [a, b]
+            })
+            .collect()
+    }
+}
+
+/// The corridor's path: in from the door at the padding's inner column, a
+/// lane along the bore to its far side, then lanes back and forth across the
+/// padding (8 m of straight, a turn, 4 m, a turn: every 4 m a corner),
+/// further along the bore each time, until the last lane runs on to the
+/// inner column and comes back along it to the platform. No branch: every
+/// tile has the two neighbours it was laid for. The same every run (the
+/// place, not a draw).
+pub fn corridor_path() -> Vec<(i32, i32)> {
+    let p = CORRIDOR_PAD;
+    let mut t: Vec<(i32, i32)> = vec![];
+    // the lane behind the door, in to the bore's far side
+    for x in (1..=p).rev() {
+        t.push((x, 1));
+    }
+    for z in 2..=CORRIDOR_LAST {
+        let (x0, x1) = if z % 2 == 0 { (1, p - 1) } else { (p - 1, 1) };
+        let step = if x1 > x0 { 1 } else { -1 };
+        let mut x = x0;
+        while x != x1 {
+            t.push((x, z));
+            x += step;
+        }
+        t.push((x1, z));
+        // the last lane runs on to the inner column, where it turns back
+        if z == CORRIDOR_LAST && x1 != p {
+            t.push((p, z));
+        }
+    }
+    // back along the inner column to the platform
+    for z in (2..CORRIDOR_LAST).rev() {
+        t.push((p, z));
+    }
+    t
+}
+
+/// The passage's walls as solids: in each tile of the corridor, what is not
+/// the passage (its two half-strips, from the sides it is open on to the
+/// tile's middle), from the floor to the top of the building over it (a
+/// body never climbs them). Boxes as `build_ground_solids` takes them, their
+/// owner the tile they stand in (`w` the grid's width).
+pub fn corridor_boxes(c: &CorridorPlan, w: i32, cell: f64) -> Vec<[f32; 8]> {
+    let mut out = vec![];
+    let sides = c.sides();
+    let half = (CORRIDOR_W / cell / 2.0) as f32;
+    for (i, &(x, z)) in c.tiles.iter().enumerate() {
+        let (x0, z0, x1, z1) = (x as f32, z as f32, x as f32 + 1.0, z as f32 + 1.0);
+        let (xm, zm) = (x as f32 + 0.5, z as f32 + 0.5);
+        let strips: Vec<[f32; 4]> = sides[i]
+            .iter()
+            .map(|&d| match d {
+                0 => [xm, zm - half, x1, zm + half],
+                1 => [x0, zm - half, xm, zm + half],
+                2 => [xm - half, zm, xm + half, z1],
+                _ => [xm - half, z0, xm + half, zm],
+            })
+            .collect();
+        let mut walls: Vec<[f32; 4]> = vec![[x0, z0, x1, z1]];
+        for r in &strips {
+            let mut next = vec![];
+            for b in walls {
+                // `b` less the rectangle `r`: what lies outside it, each way
+                let (ix0, iz0, ix1, iz1) = (r[0].max(b[0]), r[1].max(b[1]), r[2].min(b[2]), r[3].min(b[3]));
+                if ix0 >= ix1 || iz0 >= iz1 {
+                    next.push(b);
+                    continue;
+                }
+                if b[0] < ix0 {
+                    next.push([b[0], b[1], ix0, b[3]]);
+                }
+                if ix1 < b[2] {
+                    next.push([ix1, b[1], b[2], b[3]]);
+                }
+                if b[1] < iz0 {
+                    next.push([ix0, b[1], ix1, iz0]);
+                }
+                if iz1 < b[3] {
+                    next.push([ix0, iz1, ix1, b[3]]);
+                }
+            }
+            walls = next;
+        }
+        for b in walls {
+            out.push([b[0], b[1], b[2], b[3], c.h, MASS_TOP, (z * w + x) as f32, crate::level::archgen::BOX_WALL as f32]);
+        }
+    }
+    out
+}
+
+/// The corridor cut into the padding (`cut_corridor`): its tiles floor at
+/// the arrival's height. The padding is the block of building on the
+/// arrival's back (x 1..=`CORRIDOR_PAD`), whole before this.
+fn cut_corridor(grid: &mut Grid, spawn: (i32, i32)) -> CorridorPlan {
+    let h = grid.get(spawn.0, spawn.1).h0;
+    let tiles = corridor_path();
+    for &(x, z) in &tiles {
+        grid.set(x, z, Ground::floor(h));
+    }
+    CorridorPlan { tiles, h, width: CORRIDOR_W, height: CORRIDOR_H }
 }
 
 /// A place off a walk (G4, `place_rooms`): a tile of the building cut into
@@ -656,11 +821,14 @@ struct Floor {
 
 /// The squares, the platforms and walks, the door, the line to its light
 /// and the cells, on lattice `lat`.
-fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f64) -> Floor {
+fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f64, pad: i32) -> Floor {
     let n = p.n;
-    let w = side_for(n);
+    let w = side_for(n) + pad;
     let node_id = |i: i32, j: i32| (j * n + i) as usize;
-    let node_xy = |i: i32, j: i32| (PLAT / 2 + i * PITCH, PLAT / 2 + j * PITCH);
+    let node_xy = |i: i32, j: i32| (PLAT / 2 + pad + i * PITCH, PLAT / 2 + j * PITCH);
+    // the arrival's tile, and the padding on its back: a block of building
+    // the corridor is cut into (`CORRIDOR_PAD`), whole here
+    let spawn = (1 + pad, 1);
     let Lattice { wa, wb, present, edges, storey, exit_node } = lat;
     let nn = (n * n) as usize;
 
@@ -685,6 +853,9 @@ fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f6
     }
     // everything inside the border starts as void; the squares that are building stand in it
     grid.fill(1, 1, w - 2, w - 2, Ground::void());
+    if pad > 0 {
+        grid.fill(1, 1, pad, w - 2, Ground::mass(VOID_DEPTH, MASS_TOP));
+    }
     let sq_rect = |i: i32, j: i32| {
         let (x, z) = node_xy(i, j);
         (x + PLAT, z + PLAT, x + PITCH - 1, z + PITCH - 1)
@@ -757,7 +928,7 @@ fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f6
     // ---- 8. the Works' terraces: a square of floor where it meets its walks level ----
     if style == Style::Works {
         let (xe, ze) = node_xy((exit_node as i32) % n, (exit_node as i32) / n);
-        let way_of = |grid: &Grid| grid_walk(grid, &[(1, 1)])[grid.idx(xe, ze)];
+        let way_of = |grid: &Grid| grid_walk(grid, &[spawn])[grid.idx(xe, ze)];
         let way0 = way_of(&grid);
         for j in 0..nsq {
             for i in 0..nsq {
@@ -831,7 +1002,7 @@ fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f6
             out
         };
         let mut best: Option<(usize, Vec<(i32, i32)>, Vec<(i32, i32)>)> = None;
-        let near_spawn = grid_walk(&grid, &[(1, 1)]);
+        let near_spawn = grid_walk(&grid, &[spawn]);
         for z in 1..w - 1 {
             for x in 1..w - 1 {
                 if !(0..=3).contains(&near_spawn[grid.idx(x, z)]) {
@@ -890,7 +1061,8 @@ fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f6
     // booth that stands out over the void beside the walk)
     // a cell: a mass tile (not on the border) with one floor neighbour, and building on its other three sides
     let cell_at = |grid: &Grid, cells: &[Cell], x: i32, z: i32| -> Option<usize> {
-        if x < 1 || z < 1 || x > w - 2 || z > w - 2 || grid.get(x, z).kind != GROUND_MASS || (x, z) == door_wall {
+        // (nor in the padding: the corridor's)
+        if x <= pad || z < 1 || x > w - 2 || z > w - 2 || grid.get(x, z).kind != GROUND_MASS || (x, z) == door_wall {
             return None;
         }
         let mut door = None;
@@ -920,8 +1092,8 @@ fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f6
         let d = if from.is_empty() { vec![-1; (w * w) as usize] } else { grid_walk(&grid, &from) };
         // the floor tile farthest from a cell (the arrival first)
         let mut far: Option<((i32, i32), i32)> = None;
-        if from.is_empty() && !unserved.contains(&(1, 1)) {
-            far = Some(((1, 1), i32::MAX));
+        if from.is_empty() && !unserved.contains(&spawn) {
+            far = Some((spawn, i32::MAX));
         } else {
             for z in 0..w {
                 for x in 0..w {
@@ -958,7 +1130,7 @@ fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f6
         // door (a floor where only that would do is laid again), and over the
         // void rather than on a walk
         if best.is_none() {
-            let reach0 = grid_walk(&grid, &[(1, 1)]).iter().filter(|&&v| v >= 0).count();
+            let reach0 = grid_walk(&grid, &[spawn]).iter().filter(|&&v| v >= 0).count();
             // (the cell, the floor it brings in reach, the walk it takes, its distance, the floor with it)
             let mut booth: Option<(Cell, usize, usize, i32, Vec<Ground>)> = None;
             for z in 1..w - 1 {
@@ -980,7 +1152,7 @@ fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f6
                                 && bz >= 1
                                 && bx <= w - 2
                                 && bz <= w - 2
-                                && (bx, bz) != (1, 1)
+                                && (bx, bz) != spawn
                                 && (bx, bz) != exit
                                 && !kept.contains(&(bx, bz))
                                 && !cells
@@ -997,7 +1169,7 @@ fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f6
                             g2.set(bx, bz, Ground::mass(VOID_DEPTH, top));
                         }
                         // nothing may be cut off, and the floor it serves stays in reach
-                        let reach1 = grid_walk(&g2, &[(1, 1)]);
+                        let reach1 = grid_walk(&g2, &[spawn]);
                         let all = (0..g2.g.len()).all(|i| !g2.g[i].walkable() || reach1[i] >= 0);
                         if !all || reach1.iter().filter(|&&v| v >= 0).count() + lost != reach0 {
                             continue;
@@ -1033,20 +1205,31 @@ fn lay_floor(style: Style, p: &Params, lat: Lattice, rng: &mut dyn FnMut() -> f6
 }
 
 pub fn generate_building(level: i32, rng: &mut dyn FnMut() -> f64) -> (Layout, BuildingPlan) {
+    generate_building_with(level, rng, false)
+}
+
+/// `generate_building`, and (the way in's, W23) the corridor behind the
+/// arrival on the first floor: a block of building (`CORRIDOR_PAD` columns)
+/// is padded onto the arrival's back and the passage cut into it
+/// (`corridor_path`). Only a run that came through the way in has it, so no
+/// other floor's tiles move.
+pub fn generate_building_with(level: i32, rng: &mut dyn FnMut() -> f64, corridor: bool) -> (Layout, BuildingPlan) {
     let style = Style::of_level(level).unwrap_or(Style::Well);
     let p = params(style);
-    let w = side_for(p.n);
+    let pad = if corridor { CORRIDOR_PAD } else { 0 };
+    let w = side_for(p.n) + pad;
+    let spawn = (1 + pad, 1);
 
     // ---- 1–11. the platforms, the walks, their heights (a lattice that
     // keeps the bands), the floor laid on them, the door and the cells: laid
     // again on a new lattice while some floor has no cell in reach (where
     // the arrival's corner leaves no building to cut one into) ----
-    let mut floor = lay_floor(style, &p, good_lattice(style, &p, rng), rng);
+    let mut floor = lay_floor(style, &p, good_lattice(style, &p, rng), rng, pad);
     for _ in 1..FLOOR_TRIES {
         if floor.served {
             break;
         }
-        floor = lay_floor(style, &p, good_lattice(style, &p, rng), rng);
+        floor = lay_floor(style, &p, good_lattice(style, &p, rng), rng, pad);
     }
     let Floor { mut grid, exit, exit_side, door_wall, cells, nodes: nodes_out, kept, .. } = floor;
 
@@ -1101,7 +1284,11 @@ pub fn generate_building(level: i32, rng: &mut dyn FnMut() -> f64) -> (Layout, B
     // ---- 12b. places off the walks (G4): rooms cut into the building
     // beside a walk, off the way; chosen with no draw, so the floor is as it
     // was but for them ----
-    let places = place_rooms(&mut grid, exit, &cells, &kept);
+    let places = place_rooms(&mut grid, exit, &cells, &kept, spawn, pad);
+
+    // ---- 12c. the way in's corridor (W23): cut into the padding on the
+    // arrival's back, with no draw, the same every run
+    let corridor = corridor.then(|| cut_corridor(&mut grid, spawn));
 
     // ---- 13. the layout: tiles, districts as zones ----
     let tiles: Vec<u8> = grid.g.iter().map(|g| u8::from(!g.walkable())).collect();
@@ -1157,7 +1344,7 @@ pub fn generate_building(level: i32, rng: &mut dyn FnMut() -> f64) -> (Layout, B
         rooms,
         ground: grid.g,
     };
-    let plan = BuildingPlan { style, spawn: (1, 1), exit, exit_side, cells, nodes: nodes_out, view_line: kept, rooms: places };
+    let plan = BuildingPlan { style, spawn, exit, exit_side, cells, nodes: nodes_out, view_line: kept, rooms: places, corridor };
     (layout, plan)
 }
 
@@ -1176,11 +1363,11 @@ pub const ROOM_HEADROOM: f32 = BOOTH_TOP;
 /// tile, and within a cell's reach (`CELL_REACH`: a room adds a tile of
 /// floor that must be served too); the farthest from the way first, no two
 /// within `ROOM_GAP`, none beside a cell; at most `ROOMS`. No draw.
-fn place_rooms(grid: &mut Grid, exit: (i32, i32), cells: &[Cell], view_line: &[(i32, i32)]) -> Vec<RoomPlan> {
+fn place_rooms(grid: &mut Grid, exit: (i32, i32), cells: &[Cell], view_line: &[(i32, i32)], spawn: (i32, i32), pad: i32) -> Vec<RoomPlan> {
     let w = grid.w;
-    let ds = grid_walk(grid, &[(1, 1)]);
+    let ds = grid_walk(grid, &[spawn]);
     let de = grid_walk(grid, &[exit]);
-    let path = de[grid.idx(1, 1)];
+    let path = de[grid.idx(spawn.0, spawn.1)];
     let way: Vec<(i32, i32)> = (0..w)
         .flat_map(|z| (0..w).map(move |x| (x, z)))
         .filter(|&(x, z)| {
@@ -1194,7 +1381,8 @@ fn place_rooms(grid: &mut Grid, exit: (i32, i32), cells: &[Cell], view_line: &[(
     for z in 1..w - 1 {
         for x in 1..w - 1 {
             let g = grid.get(x, z);
-            if g.kind != GROUND_MASS || view_line.contains(&(x, z)) {
+            // (not in the padding: the corridor's)
+            if g.kind != GROUND_MASS || x <= pad || view_line.contains(&(x, z)) {
                 continue;
             }
             let beside: Vec<usize> = (0..4).filter(|&d| grid.walkable(x + DIRS[d][0], z + DIRS[d][1])).collect();
@@ -1202,7 +1390,7 @@ fn place_rooms(grid: &mut Grid, exit: (i32, i32), cells: &[Cell], view_line: &[(
             let (wx, wz) = (x + DIRS[d][0], z + DIRS[d][1]);
             let walk = grid.get(wx, wz);
             let i = grid.idx(wx, wz);
-            if walk.kind != GROUND_FLOOR || (wx, wz) == (1, 1) || (wx, wz) == exit || cells.iter().any(|c| c.tile == (wx, wz)) {
+            if walk.kind != GROUND_FLOOR || (wx, wz) == spawn || (wx, wz) == exit || cells.iter().any(|c| c.tile == (wx, wz)) {
                 continue;
             }
             if off_way[i] < 1 || to_cell[i] < 0 || to_cell[i] > CELL_REACH - 1 {
@@ -1424,7 +1612,13 @@ pub fn navigation(l: &Layout, p: &BuildingPlan) -> Navigation {
         }
     }
     let dc = walk_from(l, &p.cells.iter().map(|c| c.tile).collect::<Vec<_>>());
-    let cell_reach = (0..l.tiles.len()).filter(|&i| l.tiles[i] == 0).map(|i| if dc[i] < 0 { i32::MAX } else { dc[i] }).max().unwrap_or(0);
+    // (the corridor's tiles are the way in's own: no cell is cut for them)
+    let corridor: Vec<(i32, i32)> = p.corridor.iter().flat_map(|c| c.tiles.iter().copied()).collect();
+    let cell_reach = (0..l.tiles.len())
+        .filter(|&i| l.tiles[i] == 0 && !corridor.contains(&((i % l.w as usize) as i32, (i / l.w as usize) as i32)))
+        .map(|i| if dc[i] < 0 { i32::MAX } else { dc[i] })
+        .max()
+        .unwrap_or(0);
     Navigation {
         walkable,
         path,
@@ -1459,6 +1653,8 @@ pub fn ascii(l: &Layout, p: &BuildingPlan) -> String {
                 'E'
             } else if p.cells.iter().any(|c| c.tile == (x, z)) {
                 'C'
+            } else if p.corridor.as_ref().is_some_and(|c| c.has(x, z)) {
+                'c'
             } else {
                 match g.kind {
                     GROUND_MASS => '#',
@@ -1478,4 +1674,108 @@ pub fn ascii(l: &Layout, p: &BuildingPlan) -> String {
         s.push('\n');
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::base::config::WALK;
+    use crate::base::rng::SplitMix64;
+
+    fn rng() -> impl FnMut() -> f64 {
+        let mut r = SplitMix64::new(4242, 0xC011_0A7E);
+        move || r.next()
+    }
+
+    #[test]
+    fn the_corridor_turns_and_turns_and_never_branches() {
+        let t = corridor_path();
+        let mut seen = std::collections::HashSet::new();
+        for (k, &(x, z)) in t.iter().enumerate() {
+            assert!(seen.insert((x, z)), "a tile twice: ({x}, {z})");
+            assert!((1..=CORRIDOR_PAD).contains(&x) && (1..=CORRIDOR_LAST).contains(&z), "out of the padding: ({x}, {z})");
+            if k > 0 {
+                let (px, pz) = t[k - 1];
+                assert_eq!((x - px).abs() + (z - pz).abs(), 1, "not adjacent at {k}");
+            }
+        }
+        // in behind the door, out onto the platform beside it
+        assert_eq!(t[0], (CORRIDOR_PAD, 1));
+        assert_eq!(*t.last().unwrap(), (CORRIDOR_PAD, 2));
+        // a walk of 40-60 s at the walk's pace, a turn every few seconds
+        let len = t.len() as f64 * 4.0;
+        let secs = len / WALK;
+        assert!((40.0..=60.0).contains(&secs), "{len} m, {secs:.0} s");
+        let sides = CorridorPlan { tiles: t.clone(), h: 0.0, width: CORRIDOR_W, height: CORRIDOR_H }.sides();
+        let corners = sides.iter().filter(|[a, b]| a != b && (a ^ 1) != *b).count();
+        assert!(corners >= 16, "{corners} corners");
+        // every tile open on just the two sides it was laid for: a straight
+        // run or a corner, never a tee
+        for [a, b] in &sides {
+            assert_ne!(a, b);
+        }
+    }
+
+    #[test]
+    fn the_corridors_walls_leave_the_passage_open_and_shut_all_else() {
+        let c = CorridorPlan { tiles: corridor_path(), h: 0.0, width: CORRIDOR_W, height: CORRIDOR_H };
+        let boxes = corridor_boxes(&c, 32, 4.0);
+        let sides = c.sides();
+        for (i, &(x, z)) in c.tiles.iter().enumerate() {
+            let (xm, zm) = (x as f32 + 0.5, z as f32 + 0.5);
+            for d in &sides[i] {
+                // a point down the middle of the passage, a little in from the open side
+                let (px, pz) = match d {
+                    0 => (x as f32 + 0.75, zm),
+                    1 => (x as f32 + 0.25, zm),
+                    2 => (xm, z as f32 + 0.75),
+                    _ => (xm, z as f32 + 0.25),
+                };
+                assert!(
+                    !boxes.iter().any(|b| px > b[0] && px < b[2] && pz > b[1] && pz < b[3]),
+                    "the passage at ({x}, {z}) side {d} is walled up"
+                );
+            }
+            // the tile's four corners are wall (the tile is not all passage)
+            for (u, v) in [(0.125, 0.125), (0.875, 0.125), (0.125, 0.875), (0.875, 0.875)] {
+                let (cx, cz) = (x as f32 + u, z as f32 + v);
+                assert!(boxes.iter().any(|b| cx > b[0] && cx < b[2] && cz > b[1] && cz < b[3]), "({x}, {z}) corner ({u}, {v}) open");
+            }
+        }
+    }
+
+    #[test]
+    fn a_run_through_the_way_in_finds_the_corridor_cut_into_its_first_floor() {
+        let (l, p) = generate_building_with(1, &mut rng(), true);
+        let c = p.corridor.as_ref().expect("the corridor");
+        assert_eq!(l.w, side_for(PLATFORMS) + CORRIDOR_PAD);
+        assert_eq!(p.spawn, (1 + CORRIDOR_PAD, 1));
+        let h = l.ground[(p.spawn.1 * l.w + p.spawn.0) as usize].h0;
+        for &(x, z) in &c.tiles {
+            let g = l.ground[(z * l.w + x) as usize];
+            assert!(g.walkable() && (g.h0 - h).abs() < 1e-6, "({x}, {z}): {g:?}");
+            assert_eq!(l.tiles[(z * l.w + x) as usize], 0);
+        }
+        // the mouth opens onto the arrival's platform, level with it
+        let (mx, mz) = c.mouth();
+        let out = l.ground[(mz * l.w + mx + 1) as usize];
+        assert!(out.walkable() && (out.h0 - h).abs() < 1e-6, "{out:?}");
+        // the padding is building, else the corridor's tiles
+        for z in 0..l.h {
+            for x in 1..=CORRIDOR_PAD {
+                if !c.has(x, z) {
+                    assert_eq!(l.ground[(z * l.w + x) as usize].kind, GROUND_MASS, "({x}, {z})");
+                }
+            }
+        }
+        // the floor's measures hold with it
+        let nav = navigation(&l, &p);
+        assert!(nav.cell_reach <= CELL_REACH, "{}", nav.cell_reach);
+        assert!(nav.door_seen);
+        // and a floor laid without it is the floor it was
+        let (l0, p0) = generate_building(1, &mut rng());
+        assert_eq!(l0.w, side_for(PLATFORMS));
+        assert!(p0.corridor.is_none());
+        assert_eq!(p0.spawn, (1, 1));
+    }
 }

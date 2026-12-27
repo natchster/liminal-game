@@ -37,9 +37,13 @@
   tool (`.github/trust/trust.py`, Python's standard library): it decides a
   required check on GitHub's runners with nothing built (`docs/engineering/TRUST.md`),
   and its tests are the check's `trust` step.
-* **Agent guidance.** `CLAUDE.md` is the short map for coding agents (commands,
-  invariants, definition of done); `.claude/rules/*.md` hold rules that load
-  only when files under their `paths:` are touched. Keep both short, and move
+* **Agent guidance.** `AGENTS.md` is the short map for coding agents (commands,
+  invariants, definition of done), read by every harness in the mix (Zed's
+  ACP agent for GLM, Kimi Code CLI, MiniMax Code, and whatever runs a
+  DeepSeek model); `.agents/rules/*.md` hold rules that a harness loads
+  only when files under their `paths:` are touched, and a session reads by
+  hand where nothing loads them (`docs/engineering/TOOLING.md`, *Rules*).
+  Keep both short, and move
   a rule into a test or lint when it can be checked mechanically.
 * **Docs by kind.** `docs/` holds an index and four folders: `design/` (the
   game), `research/` (what it rests on, playtests included), `plan/` (the
@@ -48,16 +52,16 @@
   `tests/structure.rs` keeps the root to the index and the folders, and
   every `docs/…` path named in the repository pointing at a file that
   exists (`docs/README.md`).
-* **Skills and reviewers** (the inventory: `docs/engineering/AGENTS.md`; all written
-  for this game and changed with it). `.claude/skills/<name>/SKILL.md` are
+* **Skills and reviewers** (the inventory: `docs/engineering/TOOLING.md`; all written
+  for this game and changed with it). `.agents/skills/<name>/SKILL.md` are
   the content playbooks (zones, props, creatures and their motion, anomalies, sounds, pacing,
   voices, blind visual review, re-recording, the drift sweep, GitHub issues
   under the maintainer trust, and a set apart from the game on the gfx layer,
   `make-set`); a new one is
   followed end to end by a fresh agent before it is committed;
-  `.claude/agents/*.md` are read-only
+  `.agents/agents/*.md` are read-only
   reviewers (`art-critic` with a checked-in memory of people's verdicts in
-  `.claude/agent-memory/art-critic/`, `lore-keeper`, `level-analyst`,
+  `.agents/agent-memory/art-critic/`, `lore-keeper`, `level-analyst`,
   `audio-analyst`, `code-reviewer`). `tests/structure.rs` checks that the
   paths they name exist. A reviewer's brief is not tied to one model: the
   `mcode-critic` skill runs the art critic and the inspector on MiniMax's
@@ -87,9 +91,10 @@
   item, A/B by ranking); each session is a file in `docs/research/playtests/` from
   `TEMPLATE.md`, and its findings go into the verdict log, the critic's
   memory, `QUALITY.md` and the ledger.
-* **Hooks.** `.claude/settings.json` wires Claude Code's hooks to
-  `cargo xtask hook <event>` (through `.claude/hooks/xtask-hook.sh`, which
-  calls the built binary directly so edits never wait on cargo's build lock):
+* **Hooks.** Each harness wires its hook events to `cargo xtask hook <event>`
+  through `.agents/hooks/xtask-hook.sh` (which calls the built binary
+  directly so edits never wait on cargo's build lock; the wiring of each:
+  `docs/engineering/TOOLING.md`, *Hooks*). Where a harness runs them:
   * before an edit: anything outside this repository, and the recorded
     fixtures, reference levels and goldens, are refused — the fixtures change
     only through REGEN / rerecord / accept — and so are the protected paths
@@ -111,18 +116,22 @@
     three times in a row. A session with no uncommitted edits of its own is
     never stopped by others' work; one that has some is checked with all
     that lies beside them, and told which files are not its own. One check
-    runs at a time in a checkout (`docs/engineering/AGENTS.md`, *Hooks*).
-    The stop also sweeps `target/scratch/` of what is a week old, and a stop
-    that passes names what else lies under `target/` that neither cargo nor
-    the tools put there (`CLAUDE.md`, *The target folder*);
-  * after compaction: recent commits, uncommitted files and the roadmap's
-    progress table are re-injected (`CLAUDE.md` itself is re-read anyway).
+    runs at a time in a checkout (`docs/engineering/TOOLING.md`, *Hooks*).
+    The stop also sweeps `target/scratch/` of what is a week old and the
+    build's unit folders no build uses, and a stop that passes names what
+    else lies under `target/` that neither cargo nor the tools put there
+    (`AGENTS.md`, *The target folder*);
+  * on resume, after compaction: recent commits, uncommitted files and the
+    roadmap's progress table are re-injected (`AGENTS.md` itself is re-read
+    anyway). Where no hook runs (Zed's ACP agent, MiniMax Code's 10-second
+    cap), the session reads the rule its change touches and runs `cargo
+    xtask check --fast` itself before it says it is done.
 * **The target folder.** `target/` holds what cargo and the game's tools
   write, and nothing else: three worktrees with a `target/` of their own and
   a season of scratch folders once held 30 GB beside the build's 60.
   Whatever a session makes to look at goes under `target/scratch/<name>/`
   and is removed when done (the stop hook sweeps what is a week old); a
-  worktree goes in `.claude/worktrees/`, not under `target/`, and is removed
+  worktree goes in `.agents/worktrees/`, not under `target/`, and is removed
   once its branch is merged. `cargo xtask session start NAME` makes one on a
   branch of its name from `origin/main`, its `target/` a clone of the main
   checkout's (APFS `clonefile` through `std::fs::copy`: 24 s for 42 GB, no
@@ -133,8 +142,20 @@
   (ahead, behind, dirty, idle, merged), `session end` (run there) rebases
   onto `origin/main`, runs the fast check and, with `--write`, removes the
   worktree once its commits are on `origin/main`, and `session prune` lists
-  the merged, clean and week-idle ones (`--write` removes them). `cargo xtask clean` lists what else lies there
-  with its size, and `--write` removes it (a registered worktree with `git
+  the merged, clean and week-idle ones (`--write` removes them).
+  The build grows the same way, and the stop hook
+  sweeps it too: cargo writes a unit (a crate's lib, a binary, a test) into
+  `target/<profile>/build/<package>/<hash>/` and never removes one a later
+  build superseded — a dependency added, a lock updated, a profile setting
+  changed, and every unit downstream is built again into a new folder (a
+  season of them held 20 GB beside the build's own). What is in use is read,
+  not guessed: each unit's fingerprint records the hash of every unit it
+  depends on, so a unit is in use while a unit in use depends on it, and a
+  binary, a test or a check nothing depends on while a build wrote it within
+  a month; `cargo xtask clean` lists the rest with its size, together with
+  an incremental cache no build has touched as long (`--build`: those
+  alone, to thin the build and touch nothing else). It also lists what
+  else lies there, and `--write` removes it all (a registered worktree with `git
   worktree remove`, which refuses one with uncommitted work; a repository of
   its own is left and named); `xtask/src/clean.rs` holds the folders the
   tools write, and a test fails on a `target/` folder the repository names
@@ -152,7 +173,7 @@
   (`entities/hound.rs`, `entities/smiler.rs`, `entities/watcher.rs`,
   `entities/corner.rs`, `entities/reader.rs`, `entities/glass.rs`) is free functions
   (`think`, `animate`, `voice`, `call`, `place`) taking `&mut Game`,
-  dispatched by kind from `entities/creature.rs` (`.claude/rules/entities.md`):
+  dispatched by kind from `entities/creature.rs` (`.agents/rules/entities.md`):
   a kind is its data and its own rules, not more methods on `Game`. Its
   `pose` takes no `Game` at all (its motion, what drives it, its mind:
   `entities::motion`), so the lab (`lab/viewer`) can call the same function.
@@ -579,8 +600,8 @@ Levels must be a pure function of `(run_seed, level)`:
 
 A photographed surface laid in world space repeats every few metres, and
 where its two edges differ the repeat shows a line - a border of the
-texture, the picture's fault `tiled` (the triage kinds: `.claude/skills/
-triage-shot`). Two rules hold it:
+texture, the picture's fault `tiled` (the triage kinds: `.agents/skills/
+triage-shot`). Three rules hold it:
 
 - **The texture meets itself** where it is made: `assets/src/textures/
   wear.py` `room_photo` blends each photograph periodic before anything is
@@ -595,6 +616,11 @@ triage-shot`). Two rules hold it:
   an axis a surface lays out once down a wall (a skirting, a band at the
   floor, a storey's windows) is named there with its reason. A new surface
   goes into one of those two tables, or the test does not see it.
+- **The game lays it so it does not wrap where it must not**: a texture whose
+  width is a passage's is mapped once across the passage, never at a world
+  scale that wraps it (the corridor's floor, `world::corridor::floor_strip`,
+  its `#[cfg(test)]` holds the strip's two ends together); a wall that runs
+  to a front stops short of it, or two coplanar faces fight along the jamb.
 - **A tone that drifts**: every instanced surface piece the rooms lay
   (floor tiles, ceiling tiles, wall pieces) takes `world::arch::
   surface_tint_at`, a value noise over a 5 m lattice, a few parts in a
@@ -605,11 +631,13 @@ triage-shot`). Two rules hold it:
 
 ## Assets
 
-The embedded meshes are built from the bpy scripts in `assets/src/blender/`,
-the photographed textures from the scripts in `assets/src/textures/` (see
+The embedded meshes are built from the Marmor-Pipe scripts in
+`assets/src/marmor/` and the bpy scripts in `assets/src/blender/`, the
+photographed textures from the scripts in `assets/src/textures/` (see
 `assets/README.md`):
 
-* `cargo xtask assets props [--batch …]` builds the props in Blender headless
+* `cargo xtask assets props [--batch …]` builds the props, the Marmor
+  families (`assets/src/marmor/props/<theme>/<family>.marmor`) and Blender's,
   and compares every part with `crates/game/assets/prop_meshes.bin` by its
   decoded geometry; `--write` (a full build) replaces the file, keeping the
   bytes of unchanged parts. The build repeats exactly: every part's
@@ -617,6 +645,29 @@ the photographed textures from the scripts in `assets/src/textures/` (see
   `propkit.noise3` (`mathutils.noise.noise_vector` differs in every Blender
   process). 123 *frozen* parts, built before that, keep their stored shapes
   until a deliberate `--rebuild-frozen` with re-recorded prop fixtures.
+* The Marmor families (`xtask/src/marmor.rs`; the contract
+  `assets/src/marmor/props/README.md`): the kit (`assets/src/marmor/kit.marmor`)
+  prepended, every part's shading appended (what `propkit.finish` gives:
+  `smooth(35)` with Blender's weighted normals), `marmor eval --strict`, and
+  the `.glb` (Y-up: the game's own frame) packed as the batch JSON is; a
+  `<part>__frame_<kind>` part holds the frame's bounds, and a part whose last
+  op is `noisy(…)` is exported clean and displaced by
+  `assets/src/marmor/noise.py` in Blender with propkit's own Perlin and
+  `finish`, so a ported part keeps its shape. **Why Marmor** (2026-12-26, on
+  the pilot family, Blender 5.2.2 LTS against Marmor 0.7.0 on an Apple
+  Silicon Mac): the same geometry (the fin and the cap byte-identical in
+  their packed corners, the seat within 10° of normal on a rim bevel, the
+  noisy slab's positions identical to the OBJ's micrometre), 150 ms against
+  638 ms per family build (Blender's startup; its kernel is fast per op: a
+  bevel 1 ms, a boolean 2 ms, a finished part 4–15 ms), strict (every part a
+  watertight solid; overlapping shells refused, so propkit's free `+` becomes
+  `join` or a union, with its triangles), and deterministic (byte-identical
+  across runs). The creatures keep Blender (MakeHuman, cloth, bone heat:
+  simulation, which Marmor does not do), and the props' noise with them.
+  Marmor is built once from its pinned tag (`marmor.rs`, `TAG`) into
+  `target/marmor/` (`$MARMOR` or the path first), as MakeHuman's files are
+  fetched; the families move one at a time (`docs/plan/PROPS.md`, *The
+  Marmor migration*).
 * `cargo xtask assets textures [--write]` builds the Building's photographed
   surfaces (`crates/game/assets/textures/`) with
   `assets/src/textures/build.py` from the CC0 photographs listed in its

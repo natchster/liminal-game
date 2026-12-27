@@ -144,7 +144,7 @@ built game, and writes the sample `target/replays/recorded_77_L3.ocreplay`.
 
 ## What makes it repeat
 
-- **Levels** are a pure function of (run seed, level) (`CLAUDE.md`,
+- **Levels** are a pure function of (run seed, level) (`AGENTS.md`,
   invariant 1).
 - **Time is integer ticks** of 1/65,536 s (`CLOCK_TICKS_PER_SECOND`). The
   window's interval is turned into ticks where it enters

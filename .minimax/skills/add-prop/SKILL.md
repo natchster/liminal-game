@@ -5,11 +5,11 @@ description: Add or change a prop placer in The Backrooms. Covers theme and purp
 
 # Add or change a prop
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 
 1. **Where it belongs.** Pick its theme (the theme crates' `RUN`, written
@@ -24,13 +24,13 @@ description: Add or change a prop placer in The Backrooms. Covers theme and purp
 3. **Build it.** Follow `docs/engineering/DEVELOPMENT.md`, *Adding a placer*: a
    `place_things(g, dist)` in its own module of its theme's crate
    (`crates/placers/placers_<theme>/src/things.rs`), registered in its
-   `register()` and to the crate's `RUN` (its key: the place among all the
-   passes, spaced by ten; then `cargo xtask placers write`). Finer parts come
-   from the Blender meshes (`pg("Name__part", …)`, `assets/props.rs`);
-   adding a new part means rebuilding `prop_meshes.bin` from its script, a
-   family in its theme's folder (`assets/src/blender/props/<theme>/`: one it
-   belongs with, or a new one named for what it holds), its notes in
-   `docs/research/props-remodelling/<family>.md`.
+   `register()`, added to `THEMED_ORDER` and `PLACER_THEME`. Finer parts come
+   from the prop meshes (`pg("Name__part", …)`, `assets/props.rs`); adding
+   a new part means rebuilding `prop_meshes.bin` from its script: a Marmor
+   family in its theme's folder (`assets/src/marmor/props/<theme>/`: one it
+   belongs with, or a new one named for what it holds; the contract
+   `assets/src/marmor/props/README.md`, the worked example the pilot), its
+   notes in `docs/research/props-remodelling/<family>.md`.
    Noise, canvas fills, tile picks and parts put on a group are in
    `placers_kit` (`noise`, `paint`, `place`, `geometry`): use them; a copy
    pasted from another placer is what that crate was made to end.

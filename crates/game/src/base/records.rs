@@ -29,6 +29,8 @@ pub struct Panel {
     pub rot: f64,
     pub dead: bool,
     pub switched_off: bool,
+    /// An LED bar: it holds its light, and never stutters as a tube does
+    pub steady: bool,
     /// Ceiling height of the panel (0 = unset → `WALL_H`)
     pub y: f64,
     /// Per-panel brightness breathing: LFO frequency, phase and weather phase offset

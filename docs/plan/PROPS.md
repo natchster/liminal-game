@@ -218,3 +218,51 @@ own painter (`canvas_tex`), so no floor moves but for its writing.
 | G2-G4 | done together (one mesh): `core_props::graffiti` (media, plan, painter, `bake`), `design/PROPS.md` 4; looked at in the census (seed 4242, levels 5-8): dried blood on the wallpaper in its light, lipstick on brick in shadow, a pencil in the paper's grain, no patch's edge even with the contrast stretched |
 | Review | blind A/B (art-critic, four cameras of seed 4242 levels 6, 7 and 9 where both builds have writing, both orders): the new writing preferred 4 of 4. It found lines running into each other (they sloped either way), words run together (crowding closed the spaces) and gaps inside words (every letter a W's width): one slope a writing, each letter its own width, the spaces kept, lines 1.9 capitals apart (`a_sheet_of_the_writing`, an ignored test, paints the hand alone) |
 
+
+## The Marmor migration (2026-12-26)
+
+The owner's brief: "Look into Marmor as Blender replacement for the game
+engine. Compare Blender (installed) vs Marmor for prop modeling and judge
+both speed and quality. If this is good, update all skills to use it and
+AGENTS.md and readme to install it if not present." Then: "Replace where
+possible, rewrite everything needed for props. Do not replace for
+creatures."
+
+The comparison, on the pilot family (`core/radiators_and_overturned_chairs`,
+five parts) built the same way in both, Blender 5.2.2 LTS against Marmor
+0.7.0 on an Apple Silicon Mac, twelve alternating fresh-process runs:
+quality the same (the fin and the cap byte-identical in their packed
+corners, the seat within 10° of normal on a rim bevel, the noisy slab's
+positions identical to the OBJ's micrometre), 638 ms against 150 ms per
+family build (Blender's startup; the README's 72× was a slow Windows box),
+the kernel strict (every part a watertight solid, overlapping shells
+refused: propkit's free `+` becomes `join` or a union, with its triangles)
+and deterministic. What it cannot do is simulation: the creatures (MakeHuman,
+cloth, bone heat) and the Jahamun set's Cycles light stay in Blender, and
+the props' noise with them (propkit's Perlin, run once per build). The
+numbers are in `docs/engineering/DEVELOPMENT.md`, *Assets*; the contract in
+`assets/src/marmor/props/README.md`.
+
+The decisions taken with the owner: join first and union where Marmor
+refuses; match Blender's Perlin (through Blender, since Marmor's expression
+language has no tables); Marmor built once from its pinned tag, no binary
+downloaded; this session the infrastructure, the pilot and the queue, the
+families one theme at a time after.
+
+| Milestone | What |
+|---|---|
+| MM0 | The evaluation on the pilot family: speed, quality, determinism, what stays in Blender |
+| MM1 | The pipeline: `xtask/src/marmor.rs` (the kit prepended, the shading appended, `marmor eval --strict`, the `.glb` packed as the batch JSON is, frames as `__frame_` parts, budgets, the noise pass in Blender), `assets/src/marmor/` (the kit, `noise.py`, the contract), `asset_lint` and the structure test over both trees, the docs, the skills, Marmor's install |
+| MM2 | The pilot ported (its `.py` deleted) and `zz_selftest.marmor` (every shape of the kit, a noisy part) |
+| MM3 | `core`: the fixtures, the vents and sockets, the litter, the marks (nine families) |
+| MM4 | `industrial` and `office`: pipes, boxes, lockers, boards, gadgets, the things on floors |
+| MM5 | `domestic` and `bathroom`: the household things, the fitted parts, the lathes and vessels |
+| MM6 | `toys`, `party`, `nature`, `occult`, `victorian`: the soft things (subsurf, noise, the slabs), the most bespoke warps |
+| MM7 | `game`: the vending machine, the windows, the barricades, the Showroom; then propkit's `.py` runner retired, the Blender `props/README.md` folded into the Marmor one, Blender kept for the creatures, the set and the noise |
+| review | Code and design review of MM0–MM7: every moved family in the census shots, the goldens, the triangle budgets, the noise moved last |
+
+| Progress | |
+|---|---|
+| MM0 | done (2026-12-26): the comparison above; the pilot's five parts built in both and compared corner by corner |
+| MM1 | done (2026-12-26): `xtask/src/marmor.rs`, `assets/src/marmor/{kit.marmor,noise.py,props/README.md}`, `asset_lint`'s budgets and `prop_sources_live_by_theme` over both trees, `DEVELOPMENT.md`, `BUILD.md`, `TOOLING.md`, the READMEs, the `add-prop` and `make-asset` skills |
+| MM2 | done (2026-12-26): `core/radiators_and_overturned_chairs.marmor` (the body unioned: 2712 triangles against 1384, its budget raised to 2800 with the reason; the fin and the cap as before); `zz_selftest.marmor` (14 parts, the noisy slab through Blender: 283 of its 286 positions int16-exact) |

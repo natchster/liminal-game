@@ -156,7 +156,7 @@ fn report(out: &Path, seeds: &[String], levels: &str, budget: &str, args: &[Stri
     writeln!(
         md,
         "`cargo xtask playtest visual {}`: seeds {}, levels {levels}, {budget} views a floor at most. What to do with it: \
-         `.claude/skills/visual-playtest/SKILL.md`; what each detector means: `docs/engineering/VISUAL_PLAYTEST.md`. Detectors find; \
+         `.agents/skills/visual-playtest/SKILL.md`; what each detector means: `docs/engineering/VISUAL_PLAYTEST.md`. Detectors find; \
          a person (or the `visual-inspector`) judges: reproduce a finding with `--shots-at` before fixing it.\n",
         args.join(" "),
         seeds.join(", ")

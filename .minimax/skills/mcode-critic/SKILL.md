@@ -5,11 +5,11 @@ description: Run MiniMax Code's CLI (mcode) headless, on MiniMax-M4, as a second
 
 # The MiniMax critic
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -18,7 +18,7 @@ description: Run MiniMax Code's CLI (mcode) headless, on MiniMax-M4, as a second
 > only what the step names; when `task` does not know a name, give a
 > `verifier` child `.minimax/agents/<name>/agent.md` as its brief.
 
-A reviewer under `.claude/agents/` is a brief; any model can hold it.
+A reviewer under `.agents/agents/` is a brief; any model can hold it.
 MiniMax Code — mcode — is a coding agent of another model family whose
 CLI runs one task headless, so from this session it is the second
 reviewer `visual-review` step 3 asks for (same-model judges share blind
@@ -89,10 +89,10 @@ frames leave the machine either way, and people have the last word.
    can move between runs (one frame read 19.6 and 23.7 by two), so a
    band broken by one run only is a question, not a fault.
 3. **The brief, the addendum, the folder.** The brief is a reviewer's
-   file under `.claude/agents/`, its body below the front matter:
+   file under `.agents/agents/`, its body below the front matter:
 
    ```sh
-   awk 'n==2{print} /^---$/{n++}' .claude/agents/art-critic.md > "$brief"
+   awk 'n==2{print} /^---$/{n++}' .agents/agents/art-critic.md > "$brief"
    ```
 
    The addendum is the block below, saved verbatim to a file and passed
@@ -110,8 +110,8 @@ frames leave the machine either way, and people have the last word.
 
    | The critic | Its brief | The scratch folder holds |
    |---|---|---|
-   | art critic | `.claude/agents/art-critic.md` | the pairs (pairNN.png and questions.md), `docs/design/STYLE.md`, `docs/design/PILLARS.md`, `.claude/agent-memory/art-critic/MEMORY.md` |
-   | inspector | `.claude/agents/visual-inspector.md` | report.md and the floors of `target/xtask/playtest/visual/`, `docs/engineering/VISUAL_PLAYTEST.md`, `docs/design/STYLE.md`, `docs/design/PILLARS.md` |
+   | art critic | `.agents/agents/art-critic.md` | the pairs (pairNN.png and questions.md), `docs/design/STYLE.md`, `docs/design/PILLARS.md`, `.agents/agent-memory/art-critic/MEMORY.md` |
+   | inspector | `.agents/agents/visual-inspector.md` | report.md and the floors of `target/xtask/playtest/visual/`, `docs/engineering/VISUAL_PLAYTEST.md`, `docs/design/STYLE.md`, `docs/design/PILLARS.md` |
 
    Copy the named docs in at the same relative paths, and the memory
    with them: read-only by construction, and people's verdicts are
@@ -139,6 +139,11 @@ frames leave the machine either way, and people have the last word.
         neighbouring things, a repeat that shows within one glance,
         grime that repeats identically, a texture too
         low-resolution for how close it is, a seam in a photograph;
+        a big surface whose photograph shows again and again in rows,
+        each repeat framed by a seam or a border (count the stains:
+        two alike on one floor is a fault); a floor running into a
+        wall with no edge (no skirting, kerb or line), which shows
+        the repeat the more;
       - light: whether it belongs to the place - one direction, a
         falloff, contact shadows where things stand, real darkness
         kept, nothing glowing that should not, no flat wash that
@@ -207,7 +212,7 @@ frames leave the machine either way, and people have the last word.
    detector's flag; the addendum's tiling and flatness hunt is where it
    earns its keep (its first run found the concrete blotch grid on the
    far walls, which no detector measures). Treat it exactly as the
-   Claude inspector: a filter, never the gate; reproduce each finding
+   session's own `visual-inspector`: a filter, never the gate; reproduce each finding
    with `--shots-at` before acting on it; record what it found in the
    playtest's record; never tell it what changed or what you hope it
    finds.
@@ -218,5 +223,5 @@ frames leave the machine either way, and people have the last word.
    and the inspector's findings in the playtest's record
    (`docs/research/playtests/visual/`). When a person disagrees with
    the critic, their verdict and reason go to
-   `.claude/agent-memory/art-critic/MEMORY.md`: one memory, one taste,
+   `.agents/agent-memory/art-critic/MEMORY.md`: one memory, one taste,
    both critics corrected by it.

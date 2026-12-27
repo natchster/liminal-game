@@ -8,7 +8,7 @@ what is open are the session's and people's, this file the subsystem's own
 
 ## Evidence
 
-Blender sources in `assets/src/`; `cargo xtask assets props` rebuilds 2,423 of 2,546 prop parts exactly (repeatable since noise3 and seeding); the Building's nine photographed textures rebuilt from their CC0 photographs by `cargo xtask assets textures` (each source checked by its SHA-1); `crates/game/assets/manifest/` (sources, licence, generator, fingerprint) checked for meshes and textures; mesh lint over every part and the parts table
+prop sources in Marmor (`assets/src/marmor/`, the pilot moved; `docs/plan/PROPS.md`, *The Marmor migration*) and Blender (`assets/src/blender/`) under `assets/src/`; `cargo xtask assets props` rebuilds 2,423 of 2,546 prop parts exactly (repeatable since noise3 and seeding); the Building's nine photographed textures rebuilt from their CC0 photographs by `cargo xtask assets textures` (each source checked by its SHA-1); `crates/game/assets/manifest/` (sources, licence, generator, fingerprint) checked for meshes and textures; mesh lint over every part and the parts table
 
 ## Open
 

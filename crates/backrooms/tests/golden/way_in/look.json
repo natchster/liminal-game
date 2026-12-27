@@ -1,4 +1,22 @@
 {
+  "corridor_door": {
+    "colourfulness": 25.47,
+    "contrast": 0.2568,
+    "luminance": 0.5897,
+    "shadow": 0.0167
+  },
+  "corridor_in": {
+    "colourfulness": 26.87,
+    "contrast": 0.2656,
+    "luminance": 0.5963,
+    "shadow": 0.0169
+  },
+  "corridor_mouth": {
+    "colourfulness": 7.68,
+    "contrast": 0.0599,
+    "luminance": 0.1567,
+    "shadow": 0.2795
+  },
   "tunnel_note": {
     "colourfulness": 24.88,
     "contrast": 0.2885,

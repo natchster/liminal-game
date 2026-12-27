@@ -1,5 +1,5 @@
-//! `AskUserQuestion` for an ACP agent: the same tool the model sees in Claude
-//! Code, answered through the same client UI Claude gets in Zed.
+//! `AskUserQuestion` for an ACP agent: the tool as Claude Code defines it for
+//! the model, answered through the form UI Zed gives it — no system dialog.
 //!
 //! One question round is three steps on the agent's connection (see the
 //! crate's README for the messages):

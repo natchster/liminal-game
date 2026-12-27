@@ -111,7 +111,7 @@ fifth commit and at the end, a code review and what it finds fixed.
 | R6 | **The skill** `record-gameplay`: one level or several, by a bot or a person, verified, frames rendered from a replay; the ledger | followed end to end by a fresh agent |
 | S1 | **The save format documented**: V0 as it is | `SAVES.md` |
 | S2 | **Save V1 = the container**: a new file, V0's code removed, the default save at startup, named saves, a save from any frame of a replay ("take control here") | a replay's start = its save; a save at frame N then frames N… = the run unbroken |
-| S3 | **The tools from saves**: the playtest, the shots and the reviews start from a save file | the docs (`VISUAL_PLAYTEST.md`, `DEVELOPMENT.md`, `CLAUDE.md`) |
+| S3 | **The tools from saves**: the playtest, the shots and the reviews start from a save file | the docs (`VISUAL_PLAYTEST.md`, `DEVELOPMENT.md`, `AGENTS.md`) |
 
 ## Progress
 

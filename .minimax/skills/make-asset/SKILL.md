@@ -5,11 +5,11 @@ description: Make or remake a prop (an asset) of The Backrooms from what it is a
 
 # Make or remake an asset
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -42,8 +42,10 @@ commands and gates. One asset at a time: its dossier is
    measured, never sampled, never committed). Measurements and the palette,
    each with its reference. `cargo xtask asset refs <name>` fetches them to
    `target/asset-refs/<name>/`; look at them.
-5. **Model** in its theme's Blender family (`assets/src/blender/props/<theme>/`,
-   `game/` for the game's own), the real thing at its real size
+5. **Model** in a Marmor family of its theme (`assets/src/marmor/props/<theme>/`,
+   `game/` for the game's own; the contract `assets/src/marmor/props/README.md`;
+   the Blender families not yet moved stay as they are), the real thing at
+   its real size
    (`docs/design/PROPS.md`, *How a prop is remodelled*); `cargo xtask
    assets props --write`; `REGEN=1 cargo test --release -p game --test asset_lint`.
    A model of more than one part carries its own two traps, and both are

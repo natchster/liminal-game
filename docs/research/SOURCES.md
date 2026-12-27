@@ -712,6 +712,25 @@ light and materials).
   1.0, photogrammetry of rough concrete): the Utility Halls' sprayed
   concrete and its grain (`shotcrete`, `shotcrete_grain`; F5).
 
+
+## 23. The tunnel's back-of-house
+
+Gathered on 2026-12-26 for the way in's corridor ([`../design/WAY_IN.md`](../design/WAY_IN.md),
+*The corridor*); the note is kept whole in [`jahamun-corridor.md`](jahamun-corridor.md),
+every claim linked.
+
+**The emergency connecting passage of a Korean road tunnel** (MOLIT's
+[방재시설 설치 및 관리지침](http://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000025080);
+the [door sizes](https://tunnel-life.tistory.com/entry/%ED%84%B0%EB%84%90-%EB%B9%84%EC%83%81%EA%B5%AC-%ED%94%BC%EB%82%9C%EC%97%B0%EA%B2%B0%ED%86%B5%EB%A1%9C-%EA%B7%B8-%EB%AC%B8%EC%9D%84-%EC%97%B4%EB%A9%B4-%EC%96%B4%EB%94%94%EB%A1%9C-%EC%9D%B4%EC%96%B4%EC%A7%88%EA%B9%8C-%EC%8A%A4%EA%B8%B0%EB%A1%9C%EC%95%B4%ED%84%B0%EB%84%90%EC%83%9D%ED%99%9C)).
+- Says: a twin-bore tunnel links its bores every 250–300 m with a passage
+  whose pedestrian door is 1.35 × 2.0 m at least, lit by emergency lighting
+  and marked by a guide light; the tunnel's technical rooms carry the
+  lighting's switchboards and the fire main's hydrant (0.35 MPa, 190 L/min).
+- Used for: the corridor behind the changed door (W23): concrete, the
+  plant's trays and pipes ending where the way turns, the hydrant cabinet
+  and the switchboard with their names, the dead bar; the one thing wrong
+  is its length.
+
 ## 24. The wear of the rooms
 
 Gathered on 2026-12-26 for "Make rooms wear better"

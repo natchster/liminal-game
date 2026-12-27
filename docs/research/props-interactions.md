@@ -87,7 +87,7 @@ binding is `Act::Interact` = `KeyE`, `Mouse0` (`crates/game/src/session/input.rs
 | Where | What breaks | Rule (source) |
 |---|---|---|
 | `tail.rs:226` `"[E] LIGHT SWITCH  (bad wiring)"`; `tail.rs:153` "THE SWITCH FLIPPED ON ITS OWN" | The prompt tells you a hidden property; the toast narrates | Rules are learned, not told (`PILLARS.md:94-96`); no narrator (`LORE.md:63-64`) |
-| `tail.rs:146-149` (switch), `core_props/mod.rs:359` drawer `sfx_clank()`, `placers_p00/src/lib.rs:136` blip, vacuum `tail.rs:819-852`, payphone `mod.rs:1075-1084`, shaft `tail.rs:1172` `sfx_chime` | One-shots played on the stereo mix, not from the prop (`play_from`) | Every sound comes from somewhere (`PILLARS.md:73-74`; `CLAUDE.md:84-86`; `.claude/rules/audio.md`) |
+| `tail.rs:146-149` (switch), `core_props/mod.rs:359` drawer `sfx_clank()`, `placers_p00/src/lib.rs:136` blip, vacuum `tail.rs:819-852`, payphone `mod.rs:1075-1084`, shaft `tail.rs:1172` `sfx_chime` | One-shots played on the stereo mix, not from the prop (`play_from`) | Every sound comes from somewhere (`PILLARS.md:73-74`; `AGENTS.md:84-86`; `.agents/rules/audio.md`) |
 | Vacuum `tail.rs:816-855` | A dice table (60/30/10); "THE VACUUM LIKES YOU" states an effect; the kick sets creatures straight to `hunt` (`tail.rs:841-851`) instead of leaving a noise for the brain | Rules, not dice (`VENDING.md:71-72`); price in what the game has, warn before you punish (`VENDING.md:67-70`); fairness: two tells before a strike (`ENTITIES.md:435-437`) |
 | Payphone `mod.rs:1047-1105` | Dice; "SOMEONE SCREAMED. THEY HEARD." states the effect; every creature set to `hunt` at once (`mod.rs:1092-1099`) | Same as above; the payphone's own channel is "a whisper, where to look, or worse; never why" (`LORE.md:58-59`) |
 | Shaft peer `tail.rs:1185-1188` | "YOU SHOULD NOT HAVE LOOKED." and others are a narrator; a flat −12 nerve | `LORE.md:63-64`; nerve is spent by them, the dark only so far (`LORE.md:456-457`) |
@@ -127,7 +127,7 @@ Each line has its source. A new interaction should pass every box.
   it", `LORE.md:871-872`).
 - [ ] **When it adds canon, `LORE.md` is updated in the same commit, written from the code's real gates**
   (`LORE.md:7-8`; memory "canon-from-the-code"), and a `lore-keeper` round reviews it
-  (`.claude/agents/lore-keeper.md`).
+  (`.agents/agents/lore-keeper.md`).
 
 **Pillars**
 - [ ] **The Lobby and the `empty` purpose stay sparse.** "Clutter belongs to purposes deeper down"
@@ -144,7 +144,7 @@ Each line has its source. A new interaction should pass every box.
   and choose props where using them means something. There are about 26 verbs a level now.
 - [ ] **Sound.** "every sound comes from somewhere: a prop, a fixed signature spot, a fixture" (`PILLARS.md:73-74`);
   "the mix holds its level; nothing piles up at a level's start" (`PILLARS.md:75-76`); the hush must quiet
-  it (`PILLARS.md:77-81`; `.claude/rules/audio.md`).
+  it (`PILLARS.md:77-81`; `.agents/rules/audio.md`).
 - [ ] **Never a game's signpost.** "what guides you was made by someone or is the place itself, never a game's
   signpost … with no glow, chime or line" (`PILLARS.md:115-118`). No prop may point at the door.
 - [ ] **Pacing is left alone.** "calm, build, peak, relief" (`PILLARS.md:129-130`); "the same scare never repeats
@@ -180,7 +180,7 @@ Each line has its source. A new interaction should pass every box.
   `SECRETS.md:186-194`). No verb on ordinary tiles, vents or Building radiators.
 
 **Code invariants**
-- [ ] **Determinism** (`CLAUDE.md:73-83`; `docs/engineering/DEVELOPMENT.md:76-103`; `.claude/rules/world.md`): build-time
+- [ ] **Determinism** (`AGENTS.md:73-83`; `docs/engineering/DEVELOPMENT.md:76-103`; `.agents/rules/world.md`): build-time
   choices come from `rnd()` (and a new draw shifts every later placer, which means re-recording), or better,
   from a salted stream of its own (`with_own_stream` / `SplitMix64`; vending: "one draw from the build's stream
   and the rest from a stream of its own", `VENDING.md:152`; window wear "from a stream of its own (salted by
@@ -192,7 +192,7 @@ Each line has its source. A new interaction should pass every box.
   `SECRETS.md:274-277`; memory "sounds-draw-the-frame-stream"). Use `play_from(x, y, z, ref, gain, occlude, f)`
   (`audio/ambient/mod.rs:436-456`). Held sounds need `Soundscape::note`, not `tone`; a listen test must fail
   with the sound at gain 0 (memory "audio-tone-is-a-pluck").
-- [ ] **Light belongs to places** (`CLAUDE.md:84-86`; `.claude/rules/visuals.md`). A prop that lights its tile
+- [ ] **Light belongs to places** (`AGENTS.md:84-86`; `.agents/rules/visuals.md`). A prop that lights its tile
   goes into `build_light_map` (`visuals/lighting.rs:324-400`: panels switched off, exit, vending, her lamp) and
   rebuilds it on change. No lamp cones; never tie light to the player.
 - [ ] **Register verbs after settling.** An interactable pins wall faces within 1.35 m during `settle_props`
@@ -202,7 +202,7 @@ Each line has its source. A new interaction should pass every box.
   moves (vending moves its four every frame, `vending/rules.rs:172-181`).
 - [ ] **One binding table.** Everything goes through E / left click (`session/input.rs:62`; `UI.md:95-100`).
   No new keys; "using anything never stops a run" (`UI.md:97`).
-- [ ] **Gates and evidence** (`CLAUDE.md:105-112`): each rule held by a test that fails when broken (vending's
+- [ ] **Gates and evidence** (`AGENTS.md:105-112`): each rule held by a test that fails when broken (vending's
   and windows' pattern); `listen` / `loudness`; placer smoke tests exercise every interactable
   (`DEVELOPMENT.md:116-117`, `debug/testkit.rs:122-131`); goldens and reference levels re-recorded only for an
   intended change; a `docs/plan/content/` entry (kind "prop with rules", as `props/vending`, `props/windows`).

@@ -81,6 +81,11 @@ const FIGURES: &[(&str, &str, &[&str])] = &[
     // her note read where it hangs (W11): the lean-in's end, her pencil
     // legible at half a metre
     ("way_in", "tunnel_note", &["--seed", "4242", "--play", "--frames", "90", "--screen", "tunnel-note"]),
+    // the corridor behind the door (W23): its shut door and plate seen from
+    // inside, its first lane with the plant, and the Building through its mouth
+    ("way_in", "corridor_door", &["--seed", "4242", "--play", "--frames", "90", "--screen", "corridor-1-back"]),
+    ("way_in", "corridor_in", &["--seed", "4242", "--play", "--frames", "90", "--screen", "corridor-0"]),
+    ("way_in", "corridor_mouth", &["--seed", "4242", "--play", "--frames", "90", "--screen", "corridor-out"]),
     // the way out (W13): the walkway under the morning coming up, and the
     // arch from inside as the haze thins
     ("cutscenes", "tunnel_out_morning", &["--cutscene", "tunnel_out", "--stage", "way_out:4242", "--cut-at", "52.0"]),

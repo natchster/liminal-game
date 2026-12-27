@@ -1,4 +1,10 @@
-# Prop parts: the modelling contract
+# Prop parts in Blender: the modelling contract
+
+**Families are moving to Marmor** (`assets/src/marmor/props/README.md`;
+`docs/plan/PROPS.md`, *The Marmor migration*): a family ported is deleted
+here, and the same contract holds there, in Marmor-Pipe. The pilot,
+`radiators_and_overturned_chairs`, is ported. A new part goes into a Marmor
+family of its theme; a Blender family is edited only to fix what is in it.
 
 Every prop in the game is built by a *placer* (a `place_xxx(g, dist)` in
 its theme's crate, `crates/placers/placers_<theme>/src/xxx.rs`, about 440
@@ -24,8 +30,9 @@ at the end says which others it serves. There are two kinds of family:
   budget)` and used as modelled. Their brief is `docs/design/PROPS.md`,
   "How a prop is remodelled".
 
-The pilot family `core/radiators_and_overturned_chairs.py` (radiator,
-overturned chair) is the worked example of fitted parts. Read it first.
+The worked example of fitted parts is the pilot, now
+`assets/src/marmor/props/core/radiators_and_overturned_chairs.marmor` (its
+Blender original is in the git history, before 2026-12-26).
 
 ## Files per family
 
@@ -196,6 +203,8 @@ what was left and why) are a record of that work, in
 `docs/research/props-remodelling/`. *Was* is the batch it was made in,
 which older notes and commits name.
 
+(The pilot, `radiators_and_overturned_chairs` (`b00`), is in Marmor now.)
+
 **bathroom**: bathrooms and dressing tables
 
 | File | Also | Notes | Was |
@@ -212,7 +221,6 @@ which older notes and commits name.
 | [`everyday_litter.py`](core/everyday_litter.py) | — | [notes](../../../../docs/research/props-remodelling/everyday_litter.md) | `r08` |
 | [`floor_marks_and_dust.py`](core/floor_marks_and_dust.py) | — | [notes](../../../../docs/research/props-remodelling/floor_marks_and_dust.md) | `r11a` |
 | [`marks_on_the_rooms_surfaces.py`](core/marks_on_the_rooms_surfaces.py) | game | [notes](../../../../docs/research/props-remodelling/marks_on_the_rooms_surfaces.md) | `r07` |
-| [`radiators_and_overturned_chairs.py`](core/radiators_and_overturned_chairs.py) | industrial |  | `b00` |
 | [`vents_sockets_signs_and_litter.py`](core/vents_sockets_signs_and_litter.py) | — | [notes](../../../../docs/research/props-remodelling/vents_sockets_signs_and_litter.md) | `b01` |
 | [`wall_and_ceiling_fixtures.py`](core/wall_and_ceiling_fixtures.py) | — | [notes](../../../../docs/research/props-remodelling/wall_and_ceiling_fixtures.md) | `b02` |
 | [`wall_hole_pipe_run_posters_and_hooks.py`](core/wall_hole_pipe_run_posters_and_hooks.py) | domestic, industrial, party | [notes](../../../../docs/research/props-remodelling/wall_hole_pipe_run_posters_and_hooks.md) | `r06` |

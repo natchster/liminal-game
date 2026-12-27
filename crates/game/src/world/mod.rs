@@ -28,6 +28,7 @@ pub mod build;
 pub mod building;
 pub mod building_dress;
 pub mod cell_knock;
+pub mod corridor;
 pub mod drops;
 pub mod facade;
 pub mod far_figures;
@@ -518,6 +519,10 @@ impl Game {
                 Some(p) => crate::level::building::cell_front_boxes(p, &self.ground, self.w, CELL),
                 None => vec![],
             };
+            // (the way in's corridor: the walls that narrow its tiles to a passage)
+            if let Some(c) = self.building.as_ref().and_then(|p| p.corridor.as_ref()) {
+                extra.extend(crate::level::building::corridor_boxes(c, self.w, CELL));
+            }
             // (the lamp posts stop a body as a real post does, their boxes
             // where `building_lamps` stands them: `MILESTONES.md` 15)
             if let Some(p) = &self.building {

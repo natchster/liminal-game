@@ -19,4 +19,5 @@ and its evidence; after the last, a code and design review.
 | W14 | Through the door: the shock, the slam, the door that will not open - done |
 | W15 | The cars on the road, remade: the lofted bodies, both lanes, the whole road, the Doppler'd pass - done |
 | W16 | The cars modelled in the local Blender: the wells, the spoked rims, the kit's colormap, the lamp-wash - done |
+| W23 | The corridor behind the door: turning, never branching, 40–60 s; the door shut; one set with the Building; the tunnel's technical rooms; the voice surprised in it and shocked at the Building |
 | review W | Code and design review of W8–W14 |

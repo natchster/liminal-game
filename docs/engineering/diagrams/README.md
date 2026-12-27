@@ -10,7 +10,7 @@ reader that cannot see it, no script and nothing fetched.
 
 What they draw is told at length in [`../ARCHITECTURE.md`](../ARCHITECTURE.md)
 (*One frame*, *Building a level*, *Creatures and pacing*),
-[`../DEVELOPMENT.md`](../DEVELOPMENT.md) and [`../AGENTS.md`](../AGENTS.md).
+[`../DEVELOPMENT.md`](../DEVELOPMENT.md) and [`../TOOLING.md`](../TOOLING.md).
 Their monospaced lines name code: the game crate's modules and functions,
 xtask's commands, the skills. `tests/structure.rs`
 (`the_diagrams_name_code_that_exists`) fails when one of those names is

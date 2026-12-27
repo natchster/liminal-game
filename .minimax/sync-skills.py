@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate `.minimax/skills/` from `.claude/skills/` (The Backrooms).
+"""Generate `.minimax/skills/` from `.agents/skills/` (The Backrooms).
 
 MiniMax Code reads `.minimax/skills/<name>/SKILL.md` in preference to
-`.claude/skills/<name>/SKILL.md` (same names, the higher-priority root), so
-each skill is copied here with the few steps that name Claude Code's own
-mechanics rewritten for MiniMax Code. `.claude/` is the source and is never
-written: change a skill there, run this, commit both.
+`.agents/skills/<name>/SKILL.md` (same names, the higher-priority root), so
+each skill is copied here with the few steps that call a reviewer or the
+hooks rewritten for MiniMax Code's own mechanics. `.agents/` is the source
+and is never written: change a skill there, run this, commit both.
 
     python3 .minimax/sync-skills.py           # write the copies
     python3 .minimax/sync-skills.py --check   # exit 1 when a copy is stale
@@ -19,17 +19,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / ".claude" / "skills"
+SOURCE = ROOT / ".agents" / "skills"
 TARGET = ROOT / ".minimax" / "skills"
 
-MARK = "Generated from `.claude/skills/` by"
+MARK = "Generated from `.agents/skills/` by"
 
 NOTE = """\
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 """
 
@@ -57,7 +57,7 @@ REVIEWERS = ("lore-keeper", "art-critic", "placement-critic", "visual-inspector"
 REWRITES = {
     "add-cutscene": [
         (
-            "Brief the `lore-keeper` before you build it (by brief: a general-purpose agent given `.claude/agents/lore-keeper.md`): the idea in three lines, the",
+            "Brief the `lore-keeper` before you build it (by brief: a general-purpose agent given `.agents/agents/lore-keeper.md`): the idea in three lines, the",
             'Brief\n   the `lore-keeper` before you build it (`task` with `agent_name:\n   "lore-keeper"`): the idea in three lines, the',
         ),
     ],
@@ -73,17 +73,17 @@ REWRITES = {
     ],
     "implement-issue": [
         (
-            "to another way. `--mark` tells the pre-edit hook this session works on the issue (it adds or removes only this issue's entry). An issue the",
-            "to another way. `--mark` tells the pre-edit hook this session works on\n   the issue (where `.minimax/hooks.json` is enabled; it adds or removes\n   only this issue's entry). An issue the",
+            "to another way. `--mark` notes, for the pre-edit hook (where the harness runs it), the issue this session works on (it adds or removes only this issue's entry). An issue the",
+            "to another way. `--mark` notes, for the pre-edit hook (where `.minimax/hooks.json` is enabled), the issue this session works on\n   (it adds or removes only this issue's entry). An issue the",
         ),
         (
-            "OFF-LIMITS, do not change them (the pre-edit hook refuses while the marker stands, and the trust gate refuses the pull request). If the issue",
+            "OFF-LIMITS, do not change them (the pre-edit hook refuses while the marker stands where the harness runs it, and the trust gate refuses the pull request). If the issue",
             "OFF-LIMITS, do not change them (the trust gate refuses the pull request,\n   and the pre-edit hook refuses the edit while the marker stands, where\n   `.minimax/hooks.json` is enabled; where it is not, nothing refuses the\n   edit: the rule is yours to keep). If the issue",
         ),
     ],
     "make-asset": [
         (
-            "Have `lore-keeper` read it (general-purpose agent with `.claude/agents/lore-keeper.md` as its brief when the agents cannot be loaded) and fix what it finds.",
+            "Have `lore-keeper` read it (general-purpose agent with `.agents/agents/lore-keeper.md` as its brief when the agents cannot be loaded) and fix what it finds.",
             'Have `lore-keeper` read it\n   (`task` with `agent_name: "lore-keeper"`) and fix what it finds.',
         ),
         (
@@ -91,7 +91,7 @@ REWRITES = {
             "start an `explore` child (it has web\n   search) for photographs and documents of the thing and of places with it\n   in, both licences: `free` (CC0, public domain, CC BY with attribution:\n   may be",
         ),
         (
-            "Give them to a fresh agent playtester (general-purpose, `.claude/agents/placement-critic.md` as its brief: it sees only the frames) and, when there are people, to the session script",
+            "Give them to a fresh agent playtester (general-purpose, `.agents/agents/placement-critic.md` as its brief: it sees only the frames) and, when there are people, to the session script",
             'Give them to a fresh `placement-critic`\n   (`task` with `agent_name: "placement-critic"`: it sees only the frames)\n   and, when there are people, to the session script',
         ),
         (
@@ -101,7 +101,7 @@ REWRITES = {
     ],
     "visual-playtest": [
         (
-            "Brief a fresh general-purpose agent with the body of `.claude/agents/visual-inspector.md` (below its front matter) as its instructions; the project's agents do not load from the session root.",
+            "Brief a fresh general-purpose agent with the body of `.agents/agents/visual-inspector.md` (below its front matter) as its instructions; the project's agents do not load from the session root.",
             'Start a fresh `visual-inspector` with `task`\n   (`agent_name: "visual-inspector"`).',
         ),
         (
@@ -111,12 +111,12 @@ REWRITES = {
     ],
     "visual-review": [
         (
-            "a fresh reviewer of the session's own family — the `glm-vision` reviewer for a GLM session, the `art-critic` subagent for a Claude Code session — answers the pairs; score its answers under that name.",
+            "a fresh reviewer of the session's own family answers the pairs — the `glm-vision` reviewer in a GLM session, the `art-critic` reviewer (`.agents/agents/`) in a harness with subagents (Kimi Code CLI, MiniMax Code), and in any other (a DeepSeek session in a harness without them) the session's own eyes under the art critic's brief; score its answers under that name.",
             'a fresh\n     `art-critic` with `task` (`agent_name: "art-critic"`) answers the\n     pairs; score its answers under that name.',
         ),
         (
-            "add any disagreement with the reviewer, with their reason, to `.claude/agent-memory/art-critic/MEMORY.md`.",
-            "add any disagreement with the\n   reviewer, with their reason, to `.claude/agent-memory/art-critic/MEMORY.md`\n   (the reviewer is read-only: you write it).",
+            "add any disagreement with the reviewer, with their reason, to `.agents/agent-memory/art-critic/MEMORY.md`.",
+            "add any disagreement with the\n   reviewer, with their reason, to `.agents/agent-memory/art-critic/MEMORY.md`\n   (the reviewer is read-only: you write it).",
         ),
     ],
 }
@@ -143,14 +143,14 @@ def front_matter(text, skill):
 
 
 def generate(name):
-    """The MiniMax copy of `.claude/skills/<name>/SKILL.md`."""
+    """The MiniMax copy of `.agents/skills/<name>/SKILL.md`."""
     source = (SOURCE / name / "SKILL.md").read_text(encoding="utf-8")
     head, body = front_matter(source, name)
     note = NOTE
     if any(reviewer in source for reviewer in REVIEWERS):
         note += ">\n" + NOTE_REVIEWERS
     if name == "regen-fixtures":
-        # Claude Code's `disable-model-invocation` is not read by MiniMax Code
+        # `disable-model-invocation` is not read by MiniMax Code
         head = [line for line in head if not line.startswith("disable-model-invocation:")]
         head = [line + " Only the user starts it; never choose it yourself." if line.startswith("description:") else line for line in head]
         note += ">\n" + NOTE_REGEN
@@ -198,7 +198,7 @@ def main(argv):
         if stale:
             print("stale: " + ", ".join(stale) + "\nrun `python3 .minimax/sync-skills.py`", file=sys.stderr)
             return 1
-        print(f"{len(names)} skills in step with .claude/skills")
+        print(f"{len(names)} skills in step with .agents/skills")
         return 0
     print(f"{len(names)} skills written to .minimax/skills" + (f"; changed: {', '.join(stale)}" if stale else ""))
     return 0

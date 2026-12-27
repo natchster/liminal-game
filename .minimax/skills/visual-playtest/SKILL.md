@@ -5,11 +5,11 @@ description: Run the visual playtest of The Backrooms on an area, a level or a s
 
 # The visual playtest
 
-> **MiniMax Code.** Generated from `.claude/skills/` by
+> **MiniMax Code.** Generated from `.agents/skills/` by
 > `.minimax/sync-skills.py`: edit the original, run the script, commit both.
 > Nothing runs the stop check here: run `cargo xtask check --fast` yourself
 > before you say you are done. The edit hooks (`.minimax/hooks.json`) act
-> only where the user has enabled them in Settings, and `.claude/rules/*.md`
+> only where the user has enabled them in Settings, and `.agents/rules/*.md`
 > do not load by path: read the rule your change touches.
 >
 > Start a reviewer with `task` (`agent_name`: `lore-keeper`, `art-critic`,
@@ -35,7 +35,7 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
 1. **When.** Run it by hand when asked, and after any major change. A major
    change touches level generation, the architecture, a placer or core
    prop, materials, textures, lighting or the camera. Run it on every level
-   or place the change touched (`CLAUDE.md`, *Definition of done*).
+   or place the change touched (`AGENTS.md`, *Definition of done*).
    - The Building is levels 1–3, the rooms are 4 and beyond.
    - A change to one zone or prop: that place, with an area. A change to a
      level's generation: that level on three seeds. A change to everything:
@@ -103,7 +103,17 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
      tile that looks wrong.
    - The all-views sheets are how *out of place* is found: stretched or
      smeared photographs, a toy among real things, light that does not
-     match its neighbours. No detector measures that.
+     match its neighbours, and the picture's two faults of a repeated
+     surface - `tiled` (the same stain or wear mark again and again on one
+     floor, wall or ceiling, in rows: name the mark you see twice; a
+     surface's designed pattern - a tile grid, ceiling panels, a carpet
+     tile, a wallpaper's print - is not tiled unless its wear repeats with
+     it) and `seamed` (a line where a texture's repeat meets itself: its
+     border every few metres; courses that do not line up round a corner; a
+     floor with no edge where an edge belongs - tiled or glazed floors,
+     plastered walls: concrete and brick meet a concrete floor raw). No
+     detector measures that; `crates/game/tests/surface_seams.rs` holds the
+     textures to it, the sheets show whether the game laid them so.
 6. **The inspector.** Start a fresh `visual-inspector` with `task`
    (`agent_name: "visual-inspector"`).
    - Two tiers of eyes. A quick look — a `--quick` tour, a small area, a
@@ -168,7 +178,7 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
    - **Gap**: build the geometry that should be there (a ceiling's seam, a
      wall over a partition, a window's panorama).
    - **Flicker or coplanar**: move one face off the plane (a few mm, in
-     the placer or the Blender part), or give a decal `polygon_offset`.
+     the placer or its prop part), or give a decal `polygon_offset`.
      Polygon offset is for decals, never for two solids.
    - **Clip**: either the thing's geometry or what stops the body.
      - On the rooms, what stops the body is `circle_hits_wall`.
@@ -180,7 +190,7 @@ It is never part of `cargo xtask check`. While a check runs, edit only docs.
      Never make every prop solid; move the thing off the edge if it stands
      where a body must pass.
    - **Plain, unlit, glow**: fix the material's look. Give it a picture,
-     wear and a plausible albedo (`.claude/rules/visuals.md`, `add-prop`).
+     wear and a plausible albedo (`.agents/rules/visuals.md`, `add-prop`).
      Glowing is right only for a lamp, a lit window or a screen (where the
      place is lit, such a thing is `selflit`, listed only). The flag is
      easy to clear without changing the look (any wear clears it), so a

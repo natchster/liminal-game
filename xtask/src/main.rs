@@ -5,8 +5,9 @@
 //! cargo xtask bundle --debug    debug build (faster to compile, slower to run)
 //! cargo xtask bundle --run      … and open the app
 //! cargo xtask check [--fast]    the quality gate: fmt, clippy, tests (terse report)
-//! cargo xtask clean [--write]   what neither cargo nor the tools left under target/ (listed; removed with --write)
-//! cargo xtask hook <event>      the Claude Code hooks (.claude/settings.json)
+//! cargo xtask clean [--build] [--write]   what neither cargo nor the tools left under target/, and
+//!                               the build's folders no build uses (listed; removed with --write)
+//! cargo xtask hook <event>      the agent harness hooks (through .agents/hooks/xtask-hook.sh)
 //! cargo xtask placers write|check   the game's placer tables from the theme crates' RUN
 //! cargo xtask session start NAME | list | end [--write] | prune [--write]   a worktree a session
 //! cargo xtask shots             golden frames and look statistics
@@ -38,6 +39,7 @@ mod heatmap;
 mod hook;
 mod look;
 mod manifest;
+mod marmor;
 mod placers;
 mod playtest;
 mod range;
@@ -54,8 +56,10 @@ const USAGE: &str = "usage: cargo xtask <task>
   check [--fast] [--only STEP,…] [--skip STEP,…]
                              fmt, clippy, tests and shots with a terse report;
                              logs in target/xtask/check/
-  clean [--write]            what neither cargo nor the tools left under target/:
-                             scratch folders, a worktree; listed with its size
+  clean [--build] [--write]  what neither cargo nor the tools left under target/:
+                             scratch folders, a worktree; and the build's unit folders
+                             no build uses (--build: those alone). Listed with its
+                             size; a stop sweeps the scratch and the build's
   shots [--list] [--accept NAME,…|all --reason \"…\"] [--accept-look NAME,…|all --reason \"…\"]
                              render the golden shot list, compare frames (ꟻLIP)
                              and look statistics with crates/backrooms/tests/golden/
@@ -93,11 +97,11 @@ const USAGE: &str = "usage: cargo xtask <task>
                              tour's renders and detectors, a report and contact sheets
                              in target/xtask/playtest/visual/
   hook pre-edit|pre-bash|post-edit|stop|session
-                             Claude Code hooks; read the hook JSON on stdin
+                             agent harness hooks (through .agents/hooks/xtask-hook.sh); read the hook JSON on stdin
   placers write|check       the game's placer tables (THEMED_ORDER, PLACER_THEME) from
                              the theme crates' RUN; check refuses a stale copy
   session start NAME [--from REF] | list | end [--write] [--no-check] | prune [--write]
-                             a worktree a session under .claude/worktrees/ (its target/ a clone);
+                             a worktree a session under .agents/worktrees/ (its target/ a clone);
                              the fast check there; removed once merged";
 
 fn main() -> ExitCode {

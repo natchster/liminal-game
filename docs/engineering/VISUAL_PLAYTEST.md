@@ -5,7 +5,7 @@ has framed it: standing as close as a body can to every edge of the
 walkable floor (a wall, a parapet, the void, a step), looking at it, along
 it, up and down, standing and crouched. It is run by hand on an area, a
 level or a set of levels (never by `cargo xtask check`), and after any
-major change on every level or place that change touched (`CLAUDE.md`,
+major change on every level or place that change touched (`AGENTS.md`,
 definition of done). Its findings are fixed and the place toured again.
 
 ## The work

@@ -7,7 +7,7 @@ it lies, which the game reads and agents use to make places. The canon is
 [`LORE.md`](LORE.md), the rules [`PILLARS.md`](PILLARS.md), the look
 [`STYLE.md`](STYLE.md); how a prop is modelled as the real thing is
 [`PROPS.md`](PROPS.md) (*How a prop is remodelled*). The skill that walks it
-is `make-asset` (`.claude/skills/make-asset/`).
+is `make-asset` (`.agents/skills/make-asset/`).
 
 ## The work
 
@@ -47,7 +47,8 @@ the templates), and the game's code that makes it:
 | `placement.toml` | **The rules** for where it lies (below): each with its reason. The game reads them (`crates/game/assets/placement.json`, written by `cargo xtask asset write`) |
 | `playtest.md` | **"Why could this be here?"**: what people and the agent playtester answered, beside the brief's story; each difference, and the rule it became |
 
-Its model is a Blender family (`assets/src/blender/props/<theme>/`,
+Its model is a prop family of its theme (`assets/src/marmor/props/<theme>/`,
+in Marmor; the Blender families not yet moved, `assets/src/blender/props/`;
 `PROPS.md`), at its real size; its surfaces are painted in the canvas from
 its palette and the patterns of its references, or built from a free
 photograph as the Building's are (`assets/src/textures/`), never from a
@@ -63,7 +64,8 @@ limited one.
    `cargo xtask asset refs <name>` fetches them into
    `target/asset-refs/<name>/` to look at (a free one is checked by its
    checksum).
-3. **Model and surfaces.** The real thing at its real size (Blender), its
+3. **Model and surfaces.** The real thing at its real size (a Marmor
+   family; Blender for the families not yet moved), its
    surfaces from its palette and patterns (the canvas) or a free
    photograph; the look settle and the material lint pass it as they pass
    every prop.
@@ -74,7 +76,7 @@ limited one.
 5. **Placement rules**, from the brief's story.
 6. **The playtest question.** Frames of it where the rules put it
    (`cargo xtask asset sheet <name>`) go to people (`PLAYTEST.md`) and to
-   a fresh agent playtester (the `placement-critic`, `.claude/agents/`) asking
+   a fresh agent playtester (the `placement-critic`, `.agents/agents/`) asking
    only: *why could this be here?* Their answers are written beside the
    brief's story in `playtest.md`; where they differ (a reason nobody gave,
    one nobody meant, a place where nobody could say why), the rules change:
