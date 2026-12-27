@@ -114,30 +114,26 @@ pub struct Car {
     crossed: bool,
 }
 
-/// The place of every part of one name in a loaded car, as (y0, y1, z1,
-/// x_mid): where the model keeps that thing — the lamp housings' own
-/// place, for the lit boxes the game adds to them
-fn parts_bounds_yz(parts: &[crate::assets::CarPart], name: &str) -> Option<(f64, f64, f64, f64)> {
-    let mut y0 = f64::MAX;
-    let mut y1 = f64::MIN;
-    let mut z1 = f64::MIN;
+/// Where a loaded car keeps the parts of one name, as (y, x_outer): the
+/// height its geometry gathers at (the mean over its vertices - the lit
+/// lenses, not a housing's stray trim below them) and the furthest it
+/// reaches from the middle; the place the game's lit boxes sit by
+fn parts_place(parts: &[crate::assets::CarPart], name: &str) -> Option<(f64, f64)> {
+    let mut sy = 0.0f64;
     let mut xa = 0.0f64;
-    let mut any = false;
+    let mut n = 0usize;
     for p in parts {
         if p.name != name {
             continue;
         }
-        any = true;
         let pos = p.geo.0.borrow().position.clone();
         for i in (0..pos.len()).step_by(3) {
-            let (x, y, z) = (pos[i] as f64, pos[i + 1] as f64, pos[i + 2] as f64);
-            y0 = y0.min(y);
-            y1 = y1.max(y);
-            z1 = z1.max(z);
-            xa = xa.max(x.abs());
+            sy += pos[i + 1] as f64;
+            xa = xa.max(pos[i].abs() as f64);
+            n += 1;
         }
     }
-    any.then_some((y0, y1, z1, xa))
+    (n > 0).then(|| (sy / n as f64, xa))
 }
 
 impl Car {
@@ -183,35 +179,25 @@ impl Car {
         };
         let g = group();
         let nose = -len / 2.0;
-        // the body, the glasshouse and the wheels: the model made in the
-        // local Blender (`assets/src/jahamun/cars.py`, W16) — the cage of
-        // sections under a subsurf, the wheel wells cut through the width,
-        // the glasshouse its own cage, the wheels lathe-built with their
-        // rims and spokes — each part its own mesh, the game painting and
-        // lighting them (the paint's flake and grime a texture on the
-        // body's own UVs, the glass dark and high-gloss, the tyres black,
-        // the rims metallic)
-        let tail_lamp: Option<(f64, f64, f64, f64)> = {
-            let pp = crate::assets::car_parts(crate::assets::car_bin(match kind {
-                Kind::Sedan => "sedan",
-                Kind::Suv => "suv",
-                Kind::Taxi => "taxi",
-            }));
-            parts_bounds_yz(&pp, "lamp")
-        };
+        // the body, the glasshouse and the wheels: the open model imported
+        // in the local Blender (`assets/src/jahamun/import_cars2.py`, W21)
+        // and turned to the game's frame (W24) - each part its own mesh,
+        // the game painting and lighting them (the glass dark and
+        // high-gloss, the tyres black, the rims metallic)
+        let parts_car = crate::assets::car_parts(crate::assets::car_bin(match kind {
+            Kind::Sedan => "sedan",
+            Kind::Suv => "suv",
+            Kind::Taxi => "taxi",
+        }));
         {
-            let parts_car = crate::assets::car_parts(crate::assets::car_bin(match kind {
-                Kind::Sedan => "sedan",
-                Kind::Suv => "suv",
-                Kind::Taxi => "taxi",
-            }));
             let parts: Vec<(String, Geo)> = parts_car.iter().map(|p| (p.name.clone(), p.geo.clone())).collect();
             // (the paint a flat night tint: the models' own scan UVs vary in
             // scale, so a grain map reads uneven on them)
             let paint = phong!({ color: paint_hex, specular: 0xe2e6ea, shininess: 110.0, emissive: Color::rgb_linear(0.05, 0.052, 0.056) });
             let glass = phong!({ color: 0x1a232c, specular: 0xd8e2ea, shininess: 200.0, emissive: Color::rgb_linear(0.02, 0.022, 0.026) });
             let tyre = phong!({ color: 0x1e2126, specular: 0x30363c, shininess: 40.0, emissive: Color::rgb_linear(0.03, 0.031, 0.034) });
-            // the lamp housings: a dark bezel the game's lit lamps sit in;
+            // the lamp housings: a dark bezel the game's lit lamps sit in
+            // (the tail lamps' own housings the same, their red the game's);
             // the plate: a pale slab; the chrome: the brightwork; the
             // interior: dark shapes behind the glass
             let lamp_house = phong!({ color: 0x15171b, specular: 0x585f66, shininess: 90.0 });
@@ -224,10 +210,11 @@ impl Car {
                     "body" => paint.clone(),
                     "glass" => glass.clone(),
                     "tyre" => tyre.clone(),
-                    // the lamp housings (the game's lit lamps sit in them),
-                    // the plate, the chrome (the brightwork, the badges),
-                    // and the interior seen through the glass
-                    "lamp" => lamp_house.clone(),
+                    // the lamp housings (the game's lit lamps sit in them;
+                    // the tail lamps their own part since W25), the plate,
+                    // the chrome (the brightwork, the badges), and the
+                    // interior seen through the glass
+                    "lamp" | "tail" => lamp_house.clone(),
                     "plate" => plate.clone(),
                     "chrome" => chrome.clone(),
                     "interior" => interior.clone(),
@@ -247,15 +234,22 @@ impl Car {
         // under each), the tail lamps' red at the tail. (The car is drawn
         // nose toward -z: the light ahead of it. The bars stand proud of
         // the body's faces, at the ends' own planes.)
-        // the tail lamps at the model's own housings: the 'lamp' parts'
-        // bounds say where the real car keeps them (the K5's band across
-        // the tail, the Sportage's clusters) - the lit boxes sit in them,
-        // proud of their faces, the red where the model puts it
-        // the lit boxes proud of the body's own tail face (the model's
-        // lamp housings sit recessed into it - at their own z the body
-        // overhangs the light), their height and side from the housings
-        let (ty, tx) = tail_lamp.map(|b| ((b.0 + b.1) / 2.0, b.3)).unwrap_or((0.68, w - 0.36));
+        // the tail lamps where the model keeps them: its own `tail` part
+        // (the K5 names its light_rear objects; W22 took the headlamps'
+        // bounds for them, chrome having taken the tail lamps first). The
+        // lit boxes sit at the height the part's geometry gathers at, their
+        // outer edge at its outermost, proud of the body's own tail face
+        // (the housings sit recessed into it - at their own z the body
+        // overhangs the light). A model that names no tail lamps (the
+        // Sportage's are in its body's own materials) has no measure of
+        // them: its boxes keep the headlamps' height, flush with the flank
+        let (ty, x_outer) = match parts_place(&parts_car, "tail") {
+            Some((y, x)) => (y, x),
+            None => (parts_place(&parts_car, "lamp").expect("every model names its headlamps").0, w),
+        };
         let tz = -nose + 0.02;
+        // (the box 0.34 across: its centre a half in from the lamp's outer edge)
+        let tx = x_outer - 0.17;
         for sx in [-1.0, 1.0] {
             let h = mesh(box_geo!(0.38, 0.07, 0.09), basic_mat!({ color: 0xd8c8a4, fog: false }));
             h.position().set(sx * (w - 0.34), 0.62, nose - 0.045);

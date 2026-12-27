@@ -1,8 +1,9 @@
 """Import the open car models (W21) and make the game's cars of them: the
 parts merged by material, grouped as the game draws them (the body, the
-glass, the tyres, the rims, the chrome, the lamps, the plate), scaled and
-oriented to the game's frame, decimated to the game's budget, and exported
-in the CARM format with the per-part base colours the model carries.
+glass, the tyres, the rims, the chrome, the lamps, the tail lamps, the
+plate), scaled and oriented to the game's frame, decimated to the game's
+budget, and exported in the CARM format with the per-part base colours the
+model carries.
 
 Sources (CC-BY, Sketchfab via Objaverse, downloaded to
 target/carmodels2/):
@@ -51,6 +52,11 @@ def part_of(mat_name, mat, ob_name=''):
         return ('tyre', (0.02, 0.02, 0.025), 0.05, 0.35, (0.0, 0.0, 0.0))
     if 'glass' in n or 'window' in n or (alpha < 0.9):
         return ('glass', (0.06, 0.09, 0.12), 0.9, 0.05, (0.01, 0.012, 0.016))
+    # (the tail lamps before the brightwork: the K5's are its own
+    # light_rear_chrome objects, and chrome first took them - the game's red
+    # boxes then had only the headlamps' bounds to sit by)
+    if ('light' in n or 'lamp' in n) and ('rear' in n or 'tail' in n):
+        return ('tail', (0.05, 0.05, 0.06), 0.7, 0.1, (0.10, 0.095, 0.085))
     if 'chrome' in n or 'metal' in n:
         return ('chrome', (0.55, 0.57, 0.60), 1.0, 0.06, (0.03, 0.03, 0.032))
     if 'light' in n or 'lamp' in n or 'head' in n or 'tail' in n:
@@ -156,7 +162,7 @@ for (key, obs_mis) in sorted(groups.items()):
     if game_part in ('body', 'glass', 'tyre'):
         mod = ob.modifiers.new('dec', 'DECIMATE')
         mod.ratio = 1.0
-    elif game_part in ('rim', 'chrome', 'lamp', 'plate'):
+    elif game_part in ('rim', 'chrome', 'lamp', 'tail', 'plate'):
         mod = ob.modifiers.new('dec', 'DECIMATE')
         mod.ratio = 0.75
     elif game_part == 'interior':
