@@ -80,7 +80,22 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    (`--tiles`) and measure them before a scene reads them: a flat map is
    caught by its numbers, not by a render. A map's placement is proven with a
    stripe test — the rows above a line white, below black — before its
-   feature is looked for.
+   feature is looked for. **Built, not low-poly**: a judge that says "low-poly"
+   means sharp boxes and flat faces — chamfer every box (the `Ctx::bx` of the
+   Poolrooms: `meshes::chamfer_box`, a tile's thickness, the meshes kept by
+   their dimensions), give a column a tile bead at each corner and a trim cap,
+   a wall a cobalt course a tile tall at the hand's height and a shelf niche
+   with something left in it, a ceiling its coffers and a shadowed soffit
+   under each beam, and the place's small hardware (vents, sprinklers, a
+   conduit with its drops and flanges, a hose on a bracket with volume, a
+   clock, a rules board, a drain in its recess with grit). **Vibrant is
+   contrast, not saturation**: a cool white room with one warm thing (a
+   wooden bench, two folded towels, yellow kickboards), a cobalt band and a
+   scattered accent tile to carry the eye, a lane rope's floats and a duck
+   with its ducklings for scale and a smile; the sun's pools the brightest
+   thing in the frame and the foreground's shaded face lifted by the water's
+   bounce. A prop that reads at a distance is a metre across or coloured
+   against its ground; a coil of hose smaller than a fist is a squiggle.
 5. **Light from the place**: every light from a fixture a viewer could name
    (a skylight, a tube, a sign), never from nowhere; a key with shadows (at
    most four spots cast), a fill, a rim; fog the colour of the place's air
