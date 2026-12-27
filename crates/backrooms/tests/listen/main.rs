@@ -818,6 +818,34 @@ fn the_body_speaks_over_the_room() {
 /// certain, at the same moment of the same sound) and once without it
 /// (`weighed` true: the key weighed, so nothing is posted). The recording,
 /// what the director said when, and how far away the sound is.
+/// `f` on every job, four at a time on threads of their own, a queue among
+/// them: a thread a job had held thirty built floors with their sound
+/// buffers at once, 12 GB for one test (measured 2026-12-27), where four
+/// hold a third of that and take the same CPU on cores the suite's pool
+/// shares anyway. What each gave, in the jobs' order.
+fn four_at_a_time<T: Send, R: Send>(jobs: Vec<T>, f: impl Fn(T) -> R + Sync) -> Vec<R> {
+    use std::collections::VecDeque;
+    use std::sync::{Arc, Mutex};
+    let f = &f;
+    let queue = Arc::new(Mutex::new(jobs.into_iter().enumerate().collect::<VecDeque<_>>()));
+    let n = queue.lock().unwrap().len();
+    let out = Arc::new(Mutex::new((0..n).map(|_| None).collect::<Vec<Option<R>>>()));
+    std::thread::scope(|sc| {
+        for _ in 0..4 {
+            let (queue, out) = (queue.clone(), out.clone());
+            std::thread::Builder::new()
+                .stack_size(256 << 20)
+                .spawn_scoped(sc, move || {
+                    while let Some((k, job)) = queue.lock().unwrap().pop_front() {
+                        out.lock().unwrap()[k] = Some(f(job));
+                    }
+                })
+                .unwrap();
+        }
+    });
+    out.lock().unwrap().drain(..).map(|r| r.expect("every job ran")).collect()
+}
+
 fn startled_run(weighed: bool, (seed, level, which, back): (u32, i32, usize, f64)) -> (Vec<f32>, Vec<(f64, String)>, f64) {
     seed_native(4242);
     let mut r = start(seed, level);
@@ -898,18 +926,11 @@ fn the_body_answers_over_the_sound_that_startled_it() {
     }
     assert!(!jobs.is_empty(), "no sudden sound on any of the floors");
     // (every floor beside every other: without the body, with it)
-    let results: Vec<_> = std::thread::scope(|s| {
-        let runs: Vec<_> = jobs
-            .iter()
-            .flat_map(|&(seed, level, which, back, _, _)| {
-                [true, false].into_iter().map(move |weighed| (weighed, (seed, level, which, back)))
-            })
-            .map(|(weighed, job)| {
-                std::thread::Builder::new().stack_size(256 << 20).spawn_scoped(s, move || startled_run(weighed, job)).unwrap()
-            })
-            .collect();
-        runs.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+    let runs: Vec<_> = jobs
+        .iter()
+        .flat_map(|&(seed, level, which, back, _, _)| [true, false].into_iter().map(move |weighed| (weighed, (seed, level, which, back))))
+        .collect();
+    let results: Vec<_> = four_at_a_time(runs, |(weighed, job)| startled_run(weighed, job));
     // (what, the band it is made in, when it sounds after the catch began)
     let parts: [(&str, (f64, f64), (f64, f64)); 4] = [
         ("the catch", (500.0, 3000.0), (0.0, 0.4)),
