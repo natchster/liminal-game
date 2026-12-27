@@ -80,7 +80,14 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    never inside a skylight's well (it lit the well's walls to paper white,
    which read as blown windows). The volumetric fog marches 16 steps over
    `fog_max_distance`: keep that near the room's far wall or a shaft becomes
-   a blob.
+   a blob. Water is `Material::water(WaterSettings)`: a surface seen through,
+   the bottom's tiles bent and absorbed by depth, the web thrown on the
+   bottom, a sheen of what the screen holds — and it needs a basin a bent ray
+   can reach (a pool whose floor lies under the room's floor has nothing to
+   show through it). Ripples a third of a metre across bend the bottom
+   tightly; long swells smear it. The game's pipeline has the same water
+   (`Patch::Water`); `poolrooms --legacy` renders a set through it, side by
+   side with the deferred path.
 6. **Motion that is seen**: each moving thing a pure function of `time` and
    a seed (the particles: `ParticleSystem::dust` in a shaft, `steam` over
    water; a light's intensity, a fan's turn or a wave's mesh written from

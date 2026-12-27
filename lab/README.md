@@ -125,6 +125,7 @@ cargo run --release -p poolrooms                       # the window: walk it
 cargo run --release -p poolrooms -- --shots            # eight stills, 1600x900, a contact sheet, a manifest
 cargo run --release -p poolrooms -- --walk --every 0.8 # headless: a frame every 0.8 s along the scripted walk
 cargo run --release -p poolrooms -- --tiles            # the painted maps themselves, and a sheet of them
+cargo run --release -p poolrooms -- --shots --legacy    # the same stills through the game's legacy pipeline (its water pass)
 cargo run --release -p poolrooms -- --list             # the shots
 ```
 

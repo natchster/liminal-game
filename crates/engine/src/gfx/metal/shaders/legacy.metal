@@ -739,6 +739,44 @@ fragment float4 legacy_forward_fs(LegacyFIn in [[stage_in]], bool front [[front_
         float3 fogCol = mix(F.fog.rgb, F.ll_fog_lit.rgb, llFogK);
         col.rgb = mix(col.rgb, fogCol, fogFactor);
     }
+    // Water seen through: the lit scene behind the surface is read where a ray
+    // bent by the surface meets the bottom's plane (the depth behind), absorbed
+    // along that path and filled with the water's colour; the pixel's own scene
+    // is taken out of what the blend would keep, so the blend lands the bent
+    // sample. (The scene texture is the lit buffer, bound when reflections are.)
+    if (!opaque && patch == 0 && M.patch[0].x > 0.5 && diffuseColor.a > 0.05 && scene_tex.get_width() > 1) {
+        float2 suv = fragPos.xy * F.viewport.zw;
+        uint2 px = min(uint2(fragPos.xy), uint2(F.counts2.y - 1u, F.counts2.z - 1u));
+        float db = depth_tex.read(px);
+        float3 bottom = world_from_uv_depth(F.inv_view_proj, suv, db);
+        float3 Pw = in.llPos;
+        float3 Vw = normalize(F.eye_time.xyz - Pw);
+        float3 wN = inverseTransformDirection(normalize(in.normal), F.view);
+        if (dot(wN, Vw) < 0.0) wN = -wN;
+        float3 refr = refract(-Vw, wN, 1.0 / max(M.patch[0].y, 1.01));
+        if (dot(refr, refr) < 1e-6) refr = -Vw;
+        // the bottom's plane taken for the basin's; a ray that would run far
+        // through it (a grazing view) meets a wall first, and is not bent: the
+        // scene straight behind is taken, absorbed along the straight path
+        float t = refr.y < -1e-4 ? (bottom.y - Pw.y) / refr.y : 1.0e4;
+        float3 Q = Pw + refr * min(t, 2.5);
+        float4 qc = F.proj * (F.view * float4(Q, 1.0));
+        float2 quv = qc.w > 0.0 ? float2(qc.x / qc.w * 0.5 + 0.5, 0.5 - qc.y / qc.w * 0.5) : suv;
+        float4 sc = F.proj * (F.view * float4(Pw, 1.0));
+        float ds = sc.z / sc.w;
+        uint2 qp = min(uint2(quv * float2(F.counts2.y, F.counts2.z)), uint2(F.counts2.y - 1u, F.counts2.z - 1u));
+        bool bent = t <= 2.5 && quv.x > 0.0 && quv.x < 1.0 && quv.y > 0.0 && quv.y < 1.0 && depth_tex.read(qp) > ds;
+        if (!bent) {
+            quv = suv;
+            t = length(bottom - Pw);
+        }
+        float3 behind = scene_tex.sample(lin_samp, quv).rgb;
+        float3 here = scene_tex.sample(lin_samp, suv).rgb;
+        float3 trans = exp(-max(M.patch[1].rgb, 0.0) * t);
+        float3 body = behind * trans + M.patch[2].rgb * M.patch[1].w * (1.0 - trans);
+        col.rgb += (body - here) * (1.0 - diffuseColor.a) / diffuseColor.a;
+        col.rgb = max(col.rgb, 0.0);
+    }
     return col;
 }
 

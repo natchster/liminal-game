@@ -505,7 +505,12 @@ it; there is no second renderer path.
     transparents, sprites, points and lines over that scene with depth testing
     against the opaque depth, Lambert/Phong draws reading their per-draw light
     list from buffer 6 and translucent Phong surfaces (the pool's water) taking
-    the same screen-space reflection; `legacy_composite_fs` applies an FXAA
+    the same screen-space reflection; a material with `WaterSettings` (the
+    facade's `Patch::Water`) is water seen through in that pass — the lit
+    scene behind it read where a ray bent by its normal meets the bottom's
+    plane (the opaque depth behind), absorbed along the path per channel, the
+    blend adjusted by what it would otherwise keep so it lands the bent
+    sample, a grazing ray unbent; `legacy_composite_fs` applies an FXAA
     edge resolve, the grade and CSS colour filter; mipmapped linear textures
     are sampled with at least 8× anisotropy;
     `overlay.metal` draws the HUD layers with per-op blend modes computed in

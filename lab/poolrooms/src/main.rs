@@ -18,6 +18,7 @@ mod set;
 mod tile;
 mod window;
 
+use engine::gfx::frame::FrameStyle;
 use engine::gfx::{ImageRgba, Renderer};
 use engine::png::write_rgba;
 use engine_demo::sheet::contact_sheet;
@@ -34,6 +35,9 @@ struct Options {
     time: f32,
     every: f64,
     mode: Mode,
+    /// render the stills through the legacy pipeline (the game's) instead of
+    /// the deferred PBR one: the water pass of each, side by side
+    legacy: bool,
 }
 
 #[derive(PartialEq)]
@@ -54,6 +58,7 @@ fn parse() -> Result<Options, String> {
         time: 2.0,
         every: 0.5,
         mode: Mode::Window,
+            legacy: false,
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -74,6 +79,7 @@ fn parse() -> Result<Options, String> {
             "--walk" => o.mode = Mode::Walk,
             "--list" => o.mode = Mode::List,
             "--tiles" => o.mode = Mode::Tiles,
+            "--legacy" => o.legacy = true,
             "--help" | "-h" => {
                 println!(
                     "{}",
@@ -127,6 +133,9 @@ fn renderer() -> Result<Renderer, String> {
 fn shots(opts: &Options) -> Result<(), String> {
     let t0 = Instant::now();
     let mut set = set::build(opts.seed);
+    if opts.legacy {
+        set.settings.style = FrameStyle::Legacy;
+    }
     let mut renderer = renderer()?;
     let target = renderer.create_target(opts.width, opts.height).map_err(|e| format!("{e:?}"))?;
     println!(
