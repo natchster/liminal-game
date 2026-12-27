@@ -170,7 +170,10 @@
   less CPU, a profiler's lines kept); the test pool is the larger share (a
   test process 0.7 GB, the heaviest 2 GB, fourteen at once 10.2 GB), and it
   is bounded by memory as above; the release link with thin LTO stays under
-  3.1 GB. Several sessions build and check at once in one checkout: the
+  3.1 GB. Water that mirrors the room (`FrameSettings::planar`, the plane's
+  equation; the Poolrooms set it, the game's water does not yet) costs a
+  second G-buffer and lighting at half resolution: a frame's passes 22 to 25,
+  its time a tenth more. Several sessions build and check at once in one checkout: the
   memory they take is the sum, and `target/` on disk grows by 12 GB a
   profile (a bare `cargo clean` once found 83 GB and 170k files: thin it).
 * **Layering.** `engine` never depends on `game`; `game` never touches the

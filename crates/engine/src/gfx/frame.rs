@@ -186,6 +186,11 @@ pub struct FrameSettings {
     pub shadows: bool,
     pub ssao: bool,
     pub ssr: bool,
+    /// A flat water to mirror: a world plane `[nx, ny, nz, d]` (n unit, pointing
+    /// to the camera's side; `dot(n, p) + d = 0` on it). The backend renders the
+    /// mirrored scene (the camera under the surface, its near plane on the water)
+    /// at half resolution before the frame, and a water surface reflects it.
+    pub planar: Option<[f32; 4]>,
     pub volumetric_fog: bool,
     /// Shadow map edge in pixels; clamped to 256..=4096 by the backend.
     pub shadow_resolution: u32,
@@ -207,6 +212,7 @@ impl Default for FrameSettings {
             shadows: true,
             ssao: true,
             ssr: true,
+            planar: None,
             volumetric_fog: true,
             shadow_resolution: 1024,
             shadow_softness: 1.5,
@@ -428,6 +434,102 @@ fn view_matrix(eye: Vec3, f: Vec3, up_hint: Vec3) -> Mat4 {
 }
 
 /// Right-handed perspective projection onto clip depth 0..1, column-major.
+/// The camera's matrices from its axes (column-major, clip depth 0..1).
+fn camera_frame(camera: &Camera, f: Vec3, right: Vec3, up: Vec3, aspect: f64) -> CameraFrame {
+    let view = view_matrix(camera.eye, f, camera.up);
+    let proj = perspective_matrix(camera.fov_y, aspect, camera.near, camera.far, camera.zoom);
+    let view_proj = Mat4::mul(&proj, &view);
+    let inv_view = view.inverted();
+    let inv_proj = proj.inverted();
+    let inv_view_proj = view_proj.inverted();
+    let tan_half = ((camera.fov_y.to_radians() * 0.5).dtan() / camera.zoom.max(1e-9)) as f32;
+    CameraFrame {
+        eye: [camera.eye.x as f32, camera.eye.y as f32, camera.eye.z as f32],
+        right: [right.x as f32, right.y as f32, right.z as f32],
+        up: [up.x as f32, up.y as f32, up.z as f32],
+        view: view.to_f32(),
+        proj: proj.to_f32(),
+        inv_view: inv_view.to_f32(),
+        inv_proj: inv_proj.to_f32(),
+        view_proj: view_proj.to_f32(),
+        inv_view_proj: inv_view_proj.to_f32(),
+        fov_y: camera.fov_y as f32,
+        near: camera.near as f32,
+        far: camera.far as f32,
+        tan_half_fov: tan_half,
+        aspect: aspect as f32,
+    }
+}
+
+impl CameraFrame {
+    /// This camera mirrored in a world plane `[nx, ny, nz, d]` (n unit, pointing to
+    /// this camera's side; `dot(n, p) + d = 0` on it), its near plane laid on the
+    /// plane (oblique clipping, Lengyel 2005): what a flat water reflects, seen
+    /// from under its surface, with nothing below the surface drawn. The winding
+    /// is the mirror's: a backend draws the reflection without culling.
+    pub fn mirrored(&self, plane: [f64; 4]) -> CameraFrame {
+        let [nx, ny, nz, d] = plane;
+        let f64m = |m: &Mat4f| Mat4 { e: std::array::from_fn(|i| m[i] as f64) };
+        let view = f64m(&self.view);
+        let proj = f64m(&self.proj);
+        // the reflection about the plane: p' = p - 2 (n.p + d) n
+        let m = Mat4 {
+            e: [
+                1.0 - 2.0 * nx * nx, -2.0 * nx * ny, -2.0 * nx * nz, 0.0,
+                -2.0 * ny * nx, 1.0 - 2.0 * ny * ny, -2.0 * ny * nz, 0.0,
+                -2.0 * nz * nx, -2.0 * nz * ny, 1.0 - 2.0 * nz * nz, 0.0,
+                -2.0 * d * nx, -2.0 * d * ny, -2.0 * d * nz, 1.0,
+            ],
+        };
+        let view2 = Mat4::mul(&view, &m);
+        let inv2 = view2.inverted();
+        let eye2 = (inv2.e[12], inv2.e[13], inv2.e[14]);
+        // the plane in the mirrored camera's space: the view's rows are its axes
+        let e = &view2.e;
+        let (ncx, ncy, ncz) = (e[0] * nx + e[4] * ny + e[8] * nz, e[1] * nx + e[5] * ny + e[9] * nz, e[2] * nx + e[6] * ny + e[10] * nz);
+        let dcam = nx * eye2.0 + ny * eye2.1 + nz * eye2.2 + d;
+        // the far clip corner furthest on the plane's kept side, in camera space
+        let ip = proj.inverted();
+        let corner = |sx: f64, sy: f64| {
+            let qw = ip.e[3] * sx + ip.e[7] * sy + ip.e[11] + ip.e[15];
+            ((ip.e[0] * sx + ip.e[4] * sy + ip.e[8] + ip.e[12]) / qw, (ip.e[1] * sx + ip.e[5] * sy + ip.e[9] + ip.e[13]) / qw, (ip.e[2] * sx + ip.e[6] * sy + ip.e[10] + ip.e[14]) / qw)
+        };
+        let mut best = f64::NEG_INFINITY;
+        for (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
+            let (qx, qy, qz) = corner(sx, sy);
+            best = best.max(ncx * qx + ncy * qy + ncz * qz + dcam);
+        }
+        // the new z row is the plane's equation scaled so that corner keeps its
+        // depth: clip depth 0 on the plane (this engine's 0..1 convention; Lengyel's
+        // factor of 2 is the -1..1 one), 1 at the corner, the kept side positive
+        let lam = 1.0 / best;
+        let mut proj2 = proj;
+        proj2.e[2] = lam * ncx;
+        proj2.e[6] = lam * ncy;
+        proj2.e[10] = lam * ncz;
+        proj2.e[14] = lam * dcam;
+        let view_proj2 = Mat4::mul(&proj2, &view2);
+        let lin = |v: [f32; 3]| (m.e[0] * v[0] as f64 + m.e[4] * v[1] as f64 + m.e[8] * v[2] as f64, m.e[1] * v[0] as f64 + m.e[5] * v[1] as f64 + m.e[9] * v[2] as f64, m.e[2] * v[0] as f64 + m.e[6] * v[1] as f64 + m.e[10] * v[2] as f64);
+        let (r2, u2) = (lin(self.right), lin(self.up));
+        CameraFrame {
+            eye: [eye2.0 as f32, eye2.1 as f32, eye2.2 as f32],
+            right: [r2.0 as f32, r2.1 as f32, r2.2 as f32],
+            up: [u2.0 as f32, u2.1 as f32, u2.2 as f32],
+            view: view2.to_f32(),
+            proj: proj2.to_f32(),
+            inv_view: inv2.to_f32(),
+            inv_proj: proj2.inverted().to_f32(),
+            view_proj: view_proj2.to_f32(),
+            inv_view_proj: view_proj2.inverted().to_f32(),
+            fov_y: self.fov_y,
+            near: self.near,
+            far: self.far,
+            tan_half_fov: self.tan_half_fov,
+            aspect: self.aspect,
+        }
+    }
+}
+
 fn perspective_matrix(fov_y_deg: f64, aspect: f64, near: f64, far: f64, zoom: f64) -> Mat4 {
     let f = zoom / (fov_y_deg.to_radians() * 0.5).dtan();
     let mut m = Mat4::IDENTITY;
@@ -536,29 +638,15 @@ impl Scene {
         let right = normalize(right);
         let up = cross(right, f);
         let aspect = camera.aspect.unwrap_or(width as f64 / height.max(1) as f64);
-        let view = view_matrix(camera.eye, f, camera.up);
-        let proj = perspective_matrix(camera.fov_y, aspect, camera.near, camera.far, camera.zoom);
-        let view_proj = Mat4::mul(&proj, &view);
-        let inv_view = view.inverted();
-        let inv_proj = proj.inverted();
-        let inv_view_proj = view_proj.inverted();
-        let tan_half = ((camera.fov_y.to_radians() * 0.5).dtan() / camera.zoom.max(1e-9)) as f32;
-        let cam = CameraFrame {
-            eye: [camera.eye.x as f32, camera.eye.y as f32, camera.eye.z as f32],
-            right: [right.x as f32, right.y as f32, right.z as f32],
-            up: [up.x as f32, up.y as f32, up.z as f32],
-            view: view.to_f32(),
-            proj: proj.to_f32(),
-            inv_view: inv_view.to_f32(),
-            inv_proj: inv_proj.to_f32(),
-            view_proj: view_proj.to_f32(),
-            inv_view_proj: inv_view_proj.to_f32(),
-            fov_y: camera.fov_y as f32,
-            near: camera.near as f32,
-            far: camera.far as f32,
-            tan_half_fov: tan_half,
-            aspect: aspect as f32,
-        };
+        let cam = camera_frame(camera, f, right, up, aspect);
+        let view_proj = Mat4 { e: std::array::from_fn(|i| cam.view_proj[i] as f64) };
+        // what the water mirrors is drawn too: an item is kept that the camera or
+        // its mirror in the plane sees (the ceiling over a low camera is the
+        // reflection's, though the frame never looks at it)
+        let mirrored_vp = settings.planar.map(|plane| {
+            let m = cam.mirrored(plane.map(f64::from));
+            Mat4 { e: std::array::from_fn(|i| m.view_proj[i] as f64) }
+        });
 
         // Items: keep visible instances whose bounds sphere is inside the frustum
         // (unless the caller already culled them). Transparent and non-triangle
@@ -578,7 +666,10 @@ impl Scene {
                 )
             };
             let (center, radius) = world_sphere(&inst.model, local_c, local_r);
-            if !inst.ignore_frustum && !sphere_visible(&view_proj, center, radius) {
+            if !inst.ignore_frustum
+                && !sphere_visible(&view_proj, center, radius)
+                && !mirrored_vp.as_ref().is_some_and(|m| sphere_visible(m, center, radius))
+            {
                 continue;
             }
             let item = DrawItem {
@@ -798,6 +889,53 @@ pub fn material_is_forward(m: &Material) -> bool {
         || !matches!(m.blending, BlendMode::None)
         || matches!(m.shading, ShadingModel::Sprite | ShadingModel::Points | ShadingModel::Line)
         || matches!(m.primitive, Primitive::Points | Primitive::Lines | Primitive::LineStrip | Primitive::Sprite)
+}
+
+#[cfg(test)]
+mod mirrored_tests {
+    use super::*;
+
+    /// A point's clip depth (z / w, 0..1 between the near and far planes) under a camera.
+    fn depth(cam: &CameraFrame, p: [f64; 3]) -> f64 {
+        let v = &cam.view_proj;
+        let x = v[0] * p[0] as f32 + v[4] * p[1] as f32 + v[8] * p[2] as f32 + v[12];
+        let y = v[1] * p[0] as f32 + v[5] * p[1] as f32 + v[9] * p[2] as f32 + v[13];
+        let z = v[2] * p[0] as f32 + v[6] * p[1] as f32 + v[10] * p[2] as f32 + v[14];
+        let w = v[3] * p[0] as f32 + v[7] * p[1] as f32 + v[11] * p[2] as f32 + v[15];
+        let _ = (x, y);
+        (z / w) as f64
+    }
+
+    #[test]
+    fn the_mirrored_camera_lays_its_near_plane_on_the_water() {
+        let camera = Camera::look_at(Vec3::new(0.0, 1.6, 5.0), Vec3::new(0.0, 0.2, 0.0), 60.0, 0.1, 100.0);
+        let f = normalize(sub(camera.target, camera.eye));
+        let right = normalize(cross(f, camera.up));
+        let up = cross(right, f);
+        let cam = camera_frame(&camera, f, right, up, 16.0 / 9.0);
+        let plane = [0.0, 1.0, 0.0, 0.22]; // the water at y = -0.22, its normal up, to the camera's side
+        let m = cam.mirrored(plane);
+        // the mirrored eye is under the surface, straight below the real one
+        assert!((m.eye[1] as f64 - (2.0 * -0.22 - 1.6)).abs() < 1e-5 && (m.eye[2] as f64 - 5.0).abs() < 1e-5);
+        // on the plane: the near plane; above it: in the frustum; below it: clipped
+        let on = depth(&m, [0.0, -0.22, 0.0]);
+        let above = depth(&m, [0.0, 1.0, 0.0]);
+        let below = depth(&m, [0.0, -1.2, 0.0]);
+        assert!(on.abs() < 1e-4, "a point on the plane at clip depth {on}");
+        assert!(above > 1e-4 && above <= 1.0, "a point above the plane at clip depth {above}");
+        assert!(below < -1e-4, "a point below the plane at clip depth {below}");
+        // and a point on the plane projects where the real camera projects it
+        let suv = |c: &CameraFrame, p: [f64; 3]| {
+            let v = &c.view_proj;
+            let x = v[0] * p[0] as f32 + v[4] * p[1] as f32 + v[8] * p[2] as f32 + v[12];
+            let y = v[1] * p[0] as f32 + v[5] * p[1] as f32 + v[9] * p[2] as f32 + v[13];
+            let w = v[3] * p[0] as f32 + v[7] * p[1] as f32 + v[11] * p[2] as f32 + v[15];
+            (x / w, y / w)
+        };
+        let a = suv(&cam, [1.3, -0.22, -2.0]);
+        let b = suv(&m, [1.3, -0.22, -2.0]);
+        assert!((a.0 - b.0).abs() < 1e-4 && (a.1 - b.1).abs() < 1e-4, "the plane projects the same through both: {a:?} against {b:?}");
+    }
 }
 
 #[cfg(test)]

@@ -220,6 +220,25 @@ convince" — with what it still names written there: a planar mirror and
 light-focused caustics (the engine's next), decals of decay (the set's
 next), and a lens, which the look refuses.
 
+**The POOLS recipe and a mirror** (2026-12-27, later). The look the judge
+kept asking for — "WOW HDR vibrant, spacious, well-lit, worn" — is the game
+*POOLS*' (Jared Pike's Dream Pools descended): its screenshots, judged by
+the same pass, name it: warm cream tile with a warm grout, dark teal water,
+light blown to white through the openings, the hall mirrored in the water
+and streaked by the ripples, one loud accent a view. The set took it (cream
+tile 16 tiles a side, a teal door and a red ring on the cream, glass-block
+light, blown skylight panels, a lounger) and the engine gained the mirror:
+`FrameSettings::planar`, the scene mirrored about the water's plane into a
+half-resolution G-buffer and lit, sampled by the water pass along the
+reflected view. A crop of the water then read "convincingly as a mirror of
+the hall in water: the teal column inverted beneath itself, the skylight
+patch mirrored, streaked by ripples." The judge on the halves after: **6.5
+overall** ("mostly HDR-vibrant"), the ladder-and-waterline shot **8** ("the
+strongest: rust waterline stains, blue floats, genuine ripple-streaked
+mirror reflections"), the arch and the dark corridor 7. What it still names:
+the columns' rhythm and the accent scatter without zones, floors too clean,
+the reflections reading only where the water is near.
+
 **The photograph test.** The vision pass, asked to judge the stills as a
 photograph of a real abandoned bath on a scale of ten, gives the wide shot a
 5 after this sitting (a 4 before the camera was lowered to 1.15 m so the

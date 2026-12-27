@@ -68,6 +68,7 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     depth2d<float> shadow1 [[texture(5)]],
     depth2d<float> shadow2 [[texture(6)]],
     depth2d<float> shadow3 [[texture(7)]],
+    texture2d<float> planar_tex [[texture(8)]],
     sampler samp0 [[sampler(0)]],
     sampler samp1 [[sampler(1)]],
     sampler shadow_cmp [[sampler(2)]])
@@ -130,14 +131,31 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     float3 trans = exp(-max(m.surf.rgb, 0.0) * t);
     // the focused light reaches the eye through the water as the bottom's does,
     // but half as far: a web read evenly over a floor of changing depth
-    float3 body = behind * trans + m.specular.rgb * m.misc.w * (1.0 - trans) + caustic_light * sqrt(trans);
+    // the water's own colour is light scattered in it: it follows the light that
+    // reaches the bottom, and does not glow in a dark room
+    float lit = 0.25 + 1.5 * dot(behind, float3(1.0 / 3.0));
+    float3 body = behind * trans + m.specular.rgb * (m.misc.w * lit) * (1.0 - trans) + caustic_light * sqrt(trans);
 
-    // the sheen in front: what the screen holds along the mirror ray, the sky where it leaves it
+    // the sheen in front. A planar reflection (the scene mirrored in the water,
+    // drawn from under its surface) is read where this pixel lies on the screen,
+    // bent by the ripple's normal: a point on the plane projects the same through
+    // the camera and its mirror. Without one, what the screen holds along the
+    // mirror ray, and the sky where it leaves it.
     float3 R = reflect(-V, N);
-    float4 hit = water_trace(S, R, suv, ds, f, depth_tex, scene_tex, scene_samp);
     float3 env = env_color(R, f.ambient_sky.rgb, f.ambient_ground.rgb, f.fog.rgb) * f.ambient_sky.w;
-    float3 sheen = mix(env, hit.rgb, hit.a);
-    float F = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
+    float3 sheen;
+    if (f.planar.x > 0.5) {
+        float2 puv = suv + float2(N.x, -N.z) * f.planar.y;
+        float edge = smoothstep(0.0, 0.015, puv.x) * (1.0 - smoothstep(0.985, 1.0, puv.x)) * smoothstep(0.0, 0.015, puv.y) * (1.0 - smoothstep(0.985, 1.0, puv.y));
+        puv = clamp(puv, 0.001, 0.999);
+        sheen = mix(env, planar_tex.sample(scene_samp, puv).rgb, edge);
+    } else {
+        float4 hit = water_trace(S, R, suv, ds, f, depth_tex, scene_tex, scene_samp);
+        sheen = mix(env, hit.rgb, hit.a);
+    }
+    // a still pool mirrors more than its Fresnel says (the Poolrooms photographs
+    // show the columns in the water at any angle): the base raised, the curve eased
+    float F = 0.1 + 0.9 * pow(1.0 - NdotV, 3.5);
     float3 color = mix(body, sheen, F);
 
     // the lamps' glints on the ripples (specular only: the body has no diffuse)

@@ -491,7 +491,13 @@ it; there is no second renderer path.
     particles drawn as additive billboards with soft depth
     fade, half-resolution volumetric fog raymarch with shadow shafts,
     combine, bloom extract/blur, composite with ACES tonemap and
-    contrast/saturation/temperature/vignette. A light with `caustics`
+    contrast/saturation/temperature/vignette. A planar reflection when
+    `FrameSettings.planar` names a water plane (its equation, `a b c d`;
+    the game sets none): the scene mirrored about it — the camera under the
+    plane, nothing below it drawn — into a G-buffer at half resolution, lit
+    into the planar texture, which the water pass samples along the reflected
+    view, bent by the ripples and softened at the frame's edge (the mirrored
+    frame misses what the camera's own holds). A light with `caustics`
     (`Light::with_caustics`) lays its web over what it reaches in the
     lighting pass: the map at the lit point's world xz over its repeat, on
     upward faces only, the grey leaving the light as it is (at most four a

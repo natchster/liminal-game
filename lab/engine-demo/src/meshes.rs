@@ -87,6 +87,108 @@ pub fn box_mesh(sx: f32, sy: f32, sz: f32, density: f32) -> Arc<Mesh> {
     Arc::new(Mesh::from_vertices(verts, idx))
 }
 
+/// A quad from four corners (in order round it), turned to face `out`: the
+/// order is reversed when its own normal points the other way. UVs in metres
+/// times `density` along the first edges.
+fn push_quad_facing(verts: &mut Vec<MeshVertex>, idx: &mut Vec<u32>, p: [[f32; 3]; 4], out: [f32; 3], density: f32) {
+    let sub = |a: [f32; 3], b: [f32; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+    let facing = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] >= 0.0;
+    let q = if facing { p } else { [p[0], p[3], p[2], p[1]] };
+    let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
+    let normal = if facing { [n[0] / len, n[1] / len, n[2] / len] } else { [-n[0] / len, -n[1] / len, -n[2] / len] };
+    let u = sub(q[1], q[0]);
+    let v = sub(q[3], q[0]);
+    let lu = (u[0] * u[0] + u[1] * u[1] + u[2] * u[2]).sqrt() * density;
+    let lv = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt() * density;
+    let base = verts.len() as u32;
+    for (k, (tu, tv)) in [(0.0, 0.0), (lu, 0.0), (lu, lv), (0.0, lv)].into_iter().enumerate() {
+        verts.push(MeshVertex { position: q[k], normal, uv: [tu, tv] });
+    }
+    idx.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+}
+
+fn sub3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+
+/// A box with every edge and corner chamfered by `c`: the six faces inset,
+/// twelve strips at forty-five degrees, eight corners. A sharp-edged box
+/// reads as a block; a chamfer a tile's thickness wide catches the light as
+/// a built thing's edge does.
+pub fn chamfer_box(sx: f32, sy: f32, sz: f32, c: f32, density: f32) -> Arc<Mesh> {
+    let h = [sx * 0.5, sy * 0.5, sz * 0.5];
+    let c = c.min(sx.min(sy).min(sz) * 0.3);
+    let (mut verts, mut idx) = (Vec::new(), Vec::new());
+    let unit = |v: [f32; 3]| {
+        let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+        [v[0] / l, v[1] / l, v[2] / l]
+    };
+    // the six faces, each inset by the chamfer
+    for a in 0..3 {
+        for s in [-1.0f32, 1.0] {
+            let (b, d) = ((a + 1) % 3, (a + 2) % 3);
+            let mut p = [[0.0f32; 3]; 4];
+            for (k, (sb, sd)) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].into_iter().enumerate() {
+                p[k][a] = s * h[a];
+                p[k][b] = sb * (h[b] - c);
+                p[k][d] = sd * (h[d] - c);
+            }
+            let mut n = [0.0; 3];
+            n[a] = s;
+            push_quad_facing(&mut verts, &mut idx, p, n, density);
+        }
+    }
+    // the twelve edges: a strip between the two faces it joins
+    for a in 0..3 {
+        for b in a + 1..3 {
+            let d = 3 - a - b;
+            for sa in [-1.0f32, 1.0] {
+                for sb in [-1.0f32, 1.0] {
+                    let mut p1 = [0.0f32; 3];
+                    let mut p2 = [0.0f32; 3];
+                    p1[a] = sa * h[a];
+                    p1[b] = sb * (h[b] - c);
+                    p2[a] = sa * (h[a] - c);
+                    p2[b] = sb * h[b];
+                    let t = h[d] - c;
+                    let (mut e1, mut e2, mut e3, mut e4) = (p1, p2, p2, p1);
+                    e1[d] = -t;
+                    e2[d] = -t;
+                    e3[d] = t;
+                    e4[d] = t;
+                    let mut n = [0.0; 3];
+                    n[a] = sa;
+                    n[b] = sb;
+                    push_quad_facing(&mut verts, &mut idx, [e1, e2, e3, e4], unit(n), density);
+                }
+            }
+        }
+    }
+    // the eight corners: a triangle where three chamfers meet
+    for sa in [-1.0f32, 1.0] {
+        for sb in [-1.0f32, 1.0] {
+            for sc in [-1.0f32, 1.0] {
+                let p = [
+                    [sa * h[0], sb * (h[1] - c), sc * (h[2] - c)],
+                    [sa * (h[0] - c), sb * h[1], sc * (h[2] - c)],
+                    [sa * (h[0] - c), sb * (h[1] - c), sc * h[2]],
+                ];
+                let n = unit([sa, sb, sc]);
+                let cr = cross(sub3(p[1], p[0]), sub3(p[2], p[0]));
+                let facing = cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] >= 0.0;
+                let q = if facing { [p[0], p[1], p[2]] } else { [p[0], p[2], p[1]] };
+                let base = verts.len() as u32;
+                for (k, uv) in [(0.0, 0.0), (c * density, 0.0), (0.0, c * density)].into_iter().enumerate() {
+                    verts.push(MeshVertex { position: q[k], normal: n, uv: [uv.0, uv.1] });
+                }
+                idx.extend_from_slice(&[base, base + 1, base + 2]);
+            }
+        }
+    }
+    Arc::new(Mesh::from_vertices(verts, idx))
+}
+
 /// A capped cylinder along Y centred on the origin, smooth sides and flat caps.
 pub fn cylinder_mesh(radius: f32, height: f32, segments: u32, density: f32) -> Arc<Mesh> {
     let h = height * 0.5;
