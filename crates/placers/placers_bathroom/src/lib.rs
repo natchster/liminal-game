@@ -37,6 +37,44 @@ mod towel_bars;
 mod washcloths;
 
 /// Every bathroom placer, by its registered name.
+/// Where the theme's placers run among all the themes' (`world::placer_tables`,
+/// written by `cargo xtask placers write` from these): the key is the pass's
+/// place, every theme's keys spaced by ten, so a new placer takes a free key
+/// between its neighbours and moves no other. A key is one theme's alone.
+pub const RUN: &[(u32, &str)] = &[
+    (330, "place_restroom_signs"),
+    (630, "place_paper_towel_dispensers"),
+    (1010, "place_small_hand_mirrors"),
+    (1020, "place_small_lipsticks"),
+    (1030, "place_small_hairbrushes"),
+    (1430, "place_spilled_pill_bottles"),
+    (1970, "place_paper_towel_dispensers"),
+    (1980, "place_spray_bottles"),
+    (1990, "place_soap_dispensers"),
+    (2080, "place_air_fresheners"),
+    (2310, "place_hand_towel_bars"),
+    (2340, "place_sink_faucets"),
+    (2350, "place_soap_bars"),
+    (2390, "place_hair_dryers"),
+    (2400, "place_toilet_paper_dispensers"),
+    (2410, "place_shampoo_shelves"),
+    (2420, "place_towel_bars"),
+    (2430, "place_toothbrush_holders"),
+    (2440, "place_washcloths"),
+    (2460, "place_shower_caps"),
+    (2470, "place_cotton_swabs"),
+    (2500, "place_hand_towel_dispensers"),
+    (2530, "place_air_fresheners"),
+    (2640, "place_perfume_bottles"),
+    (2650, "place_makeup_brushes"),
+    (2680, "place_smudge_mirrors"),
+    (3090, "place_bird_baths"),
+    (3380, "place_nail_polishes"),
+    (3400, "place_perfumes"),
+    (3430, "place_standing_mirrors"),
+    (3550, "place_hairdryers"),
+];
+
 pub fn register(r: &mut Vec<(&'static str, PlacerFn)>) {
     r.push(("place_air_fresheners", air_fresheners::place_air_fresheners));
     r.push(("place_bird_baths", bird_baths::place_bird_baths));

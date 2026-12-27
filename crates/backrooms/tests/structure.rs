@@ -159,14 +159,33 @@ fn level_builds_take_no_clock_or_foreign_randomness() {
     );
 }
 
+/// The game's two placer tables (`world::placer_tables`: `THEMED_ORDER`, the
+/// `themed` passes in call order, and `PLACER_THEME`, every placer's theme) are
+/// what the theme crates say (each `placers_<theme>/src/lib.rs`'s `RUN`: a
+/// placer at its key, its theme the crate's), written by
+/// `cargo xtask placers write` and never by hand: every placer in the order
+/// has its theme, a key is one placer's, and a stale copy fails here
+/// (`docs/plan/CONCURRENCY.md`, C6).
 #[test]
-fn every_themed_placer_has_a_theme() {
-    let themes: std::collections::BTreeSet<&str> = game::world::tables::PLACER_THEME.iter().map(|(n, _)| *n).collect();
-    let missing: Vec<&str> = game::world::tables::THEMED_ORDER.iter().copied().filter(|n| !themes.contains(n)).collect();
-    assert!(
-        missing.is_empty(),
-        "placers in THEMED_ORDER without an entry in PLACER_THEME (crates/game/src/world/tables.rs): {missing:?} — add one, or the zone purposes cannot place them"
+fn the_placer_tables_are_what_the_theme_crates_say() {
+    let (order, themes) = placers::run_tables();
+    assert_eq!(
+        order,
+        game::world::tables::THEMED_ORDER,
+        "THEMED_ORDER is not what the theme crates' RUN say: run `cargo xtask placers write` and commit the file"
     );
+    assert_eq!(
+        themes,
+        game::world::tables::PLACER_THEME,
+        "PLACER_THEME is not what the theme crates' registrations say: run `cargo xtask placers write` and commit the file"
+    );
+    let registered: std::collections::BTreeSet<&str> = {
+        let mut r = vec![];
+        placers::register_all(&mut r);
+        r.iter().map(|(n, _)| *n).collect()
+    };
+    let named: std::collections::BTreeSet<&str> = themes.iter().map(|(n, _)| *n).collect();
+    assert_eq!(registered, named, "every registered placer is in its theme's RUN, and RUN names only registered placers");
 }
 
 #[test]

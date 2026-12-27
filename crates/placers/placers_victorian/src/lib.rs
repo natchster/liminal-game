@@ -51,6 +51,56 @@ mod wall_barometers;
 mod wingback_armchairs;
 
 /// Every victorian placer, by its registered name.
+/// Where the theme's placers run among all the themes' (`world::placer_tables`,
+/// written by `cargo xtask placers write` from these): the key is the pass's
+/// place, every theme's keys spaced by ten, so a new placer takes a free key
+/// between its neighbours and moves no other. A key is one theme's alone.
+pub const RUN: &[(u32, &str)] = &[
+    (580, "place_wall_barometers"),
+    (1300, "place_ancient_portraits"),
+    (1310, "place_ancient_book_stacks"),
+    (1370, "place_rocking_chairs"),
+    (1460, "place_deer_head_mounts"),
+    (1570, "place_family_portraits"),
+    (3100, "place_mounted_antlers"),
+    (3110, "place_mounted_fish"),
+    (3120, "place_cuckoo_clocks"),
+    (3130, "place_candle_lanterns"),
+    (3140, "place_horseshoes"),
+    (3780, "place_grandfather_clocks"),
+    (3800, "place_gentle_rockers"),
+    (3850, "place_pet_portraits"),
+    (3870, "place_ornate_music_boxes"),
+    (3890, "place_record_stacks"),
+    (3910, "place_turntables"),
+    (3990, "place_tripod_telescopes"),
+    (4000, "place_birdcages"),
+    (4010, "place_ornate_cuckoo_clocks"),
+    (4020, "place_fireplaces"),
+    (4040, "place_wingback_armchairs"),
+    (4050, "place_chair_arm_books"),
+    (4060, "place_ottomans"),
+    (4070, "place_inkwell_letters"),
+    (4080, "place_silver_trays"),
+    (4090, "place_antique_maps"),
+    (4100, "place_fire_tool_sets"),
+    (4110, "place_botanical_prints"),
+    (4130, "place_tarnished_mirrors"),
+    (4140, "place_sheet_covered_furniture"),
+    (4150, "place_victorian_hall_stands"),
+    (4160, "place_servant_hall_bell_racks"),
+    (4170, "place_correspondence_cards"),
+    (4180, "place_miniature_portrait_clusters"),
+    (4200, "place_peacock_feather_vases"),
+    (4230, "place_bellows_cameras"),
+    (4240, "place_brass_sconces"),
+    (4270, "place_ornate_wall_mirrors"),
+    (4290, "place_open_journals"),
+    (4310, "place_small_globes"),
+    (4320, "place_small_phonographs"),
+    (4360, "place_small_trophies"),
+];
+
 pub fn register(r: &mut Vec<(&'static str, PlacerFn)>) {
     r.push(("place_ancient_book_stacks", ancient_book_stacks::place_ancient_book_stacks));
     r.push(("place_ancient_portraits", ancient_portraits::place_ancient_portraits));

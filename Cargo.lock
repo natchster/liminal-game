@@ -2668,6 +2668,7 @@ dependencies = [
  "base64",
  "miniz_oxide 0.9.1",
  "nv-flip",
+ "placers",
  "png",
  "serde_json",
  "toml",

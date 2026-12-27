@@ -12,8 +12,8 @@ description: Add or change a prop placer in The Backrooms. Covers theme and purp
 > only where the user has enabled them in Settings, and `.claude/rules/*.md`
 > do not load by path: read the rule your change touches.
 
-1. **Where it belongs.** Pick its theme (`PLACER_THEME` in
-   `crates/game/src/world/tables.rs`) from the purposes that would have left
+1. **Where it belongs.** Pick its theme (the theme crates' `RUN`, written
+   into `PLACER_THEME` in `crates/game/src/world/placer_tables.rs`) from the purposes that would have left
    it behind (`docs/design/STYLE.md`, Purposes). Quote the pillar rule it serves;
    the Lobby and `empty` zones stay sparse.
 2. **Real reference.** Look up what the object is made of and its real
@@ -24,7 +24,8 @@ description: Add or change a prop placer in The Backrooms. Covers theme and purp
 3. **Build it.** Follow `docs/engineering/DEVELOPMENT.md`, *Adding a placer*: a
    `place_things(g, dist)` in its own module of its theme's crate
    (`crates/placers/placers_<theme>/src/things.rs`), registered in its
-   `register()`, added to `THEMED_ORDER` and `PLACER_THEME`. Finer parts come
+   `register()` and to the crate's `RUN` (its key: the place among all the
+   passes, spaced by ten; then `cargo xtask placers write`). Finer parts come
    from the Blender meshes (`pg("Name__part", …)`, `assets/props.rs`);
    adding a new part means rebuilding `prop_meshes.bin` from its script, a
    family in its theme's folder (`assets/src/blender/props/<theme>/`: one it

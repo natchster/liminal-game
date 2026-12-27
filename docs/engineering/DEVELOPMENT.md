@@ -295,8 +295,14 @@ Levels must be a pure function of `(run_seed, level)`:
    (`mod things;`, `r.push(("place_things", things::place_things))`). A
    helper it shares with others of its theme goes in `shared.rs`; with
    another theme's, in `placers_kit`.
-3. Add the name to `THEMED_ORDER` in `crates/game/src/world/tables.rs` at the
-   point where it should run, and its theme to `PLACER_THEME`.
+3. Add `(key, "place_things")` to the theme crate's `RUN` (in `lib.rs`) at
+   the point where it should run: the key is its place among all the themes'
+   passes, every key spaced by ten, so a new placer takes a free key between
+   its neighbours and moves no other; its theme is the crate's. Then
+   `cargo xtask placers write` writes the game's two tables
+   (`crates/game/src/world/placer_tables.rs`: `THEMED_ORDER`, `PLACER_THEME`),
+   which are never edited by hand (`tests/structure.rs` holds them to the
+   crates).
 4. `cargo test -p placers_<theme>` runs the crate's smoke tests (12 seeds × 24
    repetitions, every animator and interactable exercised).
 5. `REGEN=place_things cargo test --release -p placers --test fingerprints`

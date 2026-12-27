@@ -24,6 +24,29 @@ mod twine_balls;
 mod watering_cans;
 
 /// Every nature placer, by its registered name.
+/// Where the theme's placers run among all the themes' (`world::placer_tables`,
+/// written by `cargo xtask placers write` from these): the key is the pass's
+/// place, every theme's keys spaced by ten, so a new placer takes a free key
+/// between its neighbours and moves no other. A key is one theme's alone.
+pub const RUN: &[(u32, &str)] = &[
+    (2330, "place_potted_plants"),
+    (2380, "place_flower_stems"),
+    (2610, "place_mushrooms"),
+    (2620, "place_moss_patches"),
+    (2630, "place_spider_webs"),
+    (2990, "place_hanging_plants"),
+    (3000, "place_trowels"),
+    (3010, "place_watering_cans"),
+    (3020, "place_garden_hoses"),
+    (3030, "place_garden_shovels"),
+    (3040, "place_kneeling_pads"),
+    (3050, "place_twine_balls"),
+    (3060, "place_pressed_flowers"),
+    (3070, "place_garden_aprons"),
+    (3200, "place_herb_bundles"),
+    (4540, "place_dead_potted_plants"),
+];
+
 pub fn register(r: &mut Vec<(&'static str, PlacerFn)>) {
     r.push(("place_dead_potted_plants", dead_potted_plants::place_dead_potted_plants));
     r.push(("place_flower_stems", flower_stems::place_flower_stems));

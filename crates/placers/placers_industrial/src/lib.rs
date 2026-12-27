@@ -39,6 +39,46 @@ mod wooden_buckets;
 mod wooden_crates;
 
 /// Every industrial placer, by its registered name.
+/// Where the theme's placers run among all the themes' (`world::placer_tables`,
+/// written by `cargo xtask placers write` from these): the key is the pass's
+/// place, every theme's keys spaced by ten, so a new placer takes a free key
+/// between its neighbours and moves no other. A key is one theme's alone.
+pub const RUN: &[(u32, &str)] = &[
+    (120, "place_rusted_pipes"),
+    (140, "place_radiators"),
+    (220, "place_junction_boxes"),
+    (250, "place_cardboard_boxes"),
+    (370, "place_mops"),
+    (430, "place_rolled_carpets"),
+    (470, "place_extension_cords"),
+    (1490, "place_rusted_tin_cans"),
+    (1550, "place_mop_buckets"),
+    (1620, "place_caution_tapes"),
+    (1630, "place_biohazard_signs"),
+    (1650, "place_rusted_nails"),
+    (1660, "place_rust_stain_streaks"),
+    (1860, "place_fire_hose_reels"),
+    (1890, "place_hard_hats"),
+    (1900, "place_safety_vests"),
+    (2040, "place_wall_pipe_leaks"),
+    (2110, "place_fuse_boxes"),
+    (2120, "place_hanging_light_bulbs"),
+    (2150, "place_ceiling_pipes"),
+    (2210, "place_wall_drain_grates"),
+    (2280, "place_safety_glasses"),
+    (2670, "place_emergency_lanterns"),
+    (3080, "place_tool_pegboards"),
+    (3160, "place_wooden_buckets"),
+    (3170, "place_wooden_crates"),
+    (3680, "place_cleaning_mop_buckets"),
+    (4410, "place_overturned_buckets"),
+    (4490, "place_floor_drain_grates"),
+    (4510, "place_fallen_ceiling_tiles"),
+    (4530, "place_traffic_cones"),
+    (4580, "place_wooden_crates"),
+    (4590, "place_small_ladders"),
+];
+
 pub fn register(r: &mut Vec<(&'static str, PlacerFn)>) {
     r.push(("place_biohazard_signs", biohazard_signs::place_biohazard_signs));
     r.push(("place_cardboard_boxes", cardboard_boxes::place_cardboard_boxes));

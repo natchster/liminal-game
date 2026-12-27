@@ -51,6 +51,59 @@ mod toy_drums;
 mod worn_teddy_bears;
 
 /// Every toys placer, by its registered name.
+/// Where the theme's placers run among all the themes' (`world::placer_tables`,
+/// written by `cargo xtask placers write` from these): the key is the pass's
+/// place, every theme's keys spaced by ten, so a new placer takes a free key
+/// between its neighbours and moves no other. A key is one theme's alone.
+pub const RUN: &[(u32, &str)] = &[
+    (680, "place_plush_bears"),
+    (690, "place_rubber_balls"),
+    (700, "place_drawing_papers"),
+    (710, "place_children_shoes"),
+    (720, "place_building_blocks"),
+    (730, "place_toy_cars"),
+    (740, "place_small_dolls"),
+    (750, "place_small_pinwheels"),
+    (760, "place_small_yo_yos"),
+    (770, "place_toy_drums"),
+    (790, "place_childrens_books"),
+    (950, "place_small_maracas"),
+    (960, "place_small_xylophones"),
+    (970, "place_music_sheets"),
+    (980, "place_small_metronomes"),
+    (1100, "place_hopscotch_chalks"),
+    (1120, "place_small_toy_planes"),
+    (1130, "place_small_skateboards"),
+    (1150, "place_magnetic_letters"),
+    (1170, "place_small_toy_microphones"),
+    (1180, "place_small_toy_pianos"),
+    (1190, "place_small_toy_swords"),
+    (1330, "place_doll_heads"),
+    (1380, "place_baby_crib_fragments"),
+    (1390, "place_doll_body_parts"),
+    (1400, "place_worn_teddy_bears"),
+    (1470, "place_overturned_tricycles"),
+    (1530, "place_coloring_books"),
+    (1590, "place_crayon_graffiti"),
+    (1710, "place_childrens_tea_sets"),
+    (1960, "place_deflated_balls"),
+    (2600, "place_rubber_balls"),
+    (2820, "place_lego_bricks"),
+    (2830, "place_teddy_bears"),
+    (2840, "place_toy_cars"),
+    (2850, "place_puzzle_pieces"),
+    (2860, "place_action_figures"),
+    (2870, "place_building_blocks"),
+    (2880, "place_baby_rattles"),
+    (2910, "place_sippy_cups"),
+    (2930, "place_baby_bottles"),
+    (2950, "place_stuffed_rabbits"),
+    (2960, "place_stuffed_elephants"),
+    (3390, "place_child_drawings"),
+    (4210, "place_broken_whole_dolls"),
+    (4220, "place_hobby_horses"),
+];
+
 pub fn register(r: &mut Vec<(&'static str, PlacerFn)>) {
     r.push(("place_action_figures", action_figures::place_action_figures));
     r.push(("place_baby_bottles", baby_bottles::place_baby_bottles));

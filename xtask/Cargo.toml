@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 serde_json = { workspace = true }
+placers = { workspace = true }
 nv-flip = { workspace = true }
 png = { workspace = true }
 miniz_oxide = { workspace = true }

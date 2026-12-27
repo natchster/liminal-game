@@ -7,6 +7,7 @@
 //! cargo xtask check [--fast]    the quality gate: fmt, clippy, tests (terse report)
 //! cargo xtask clean [--write]   what neither cargo nor the tools left under target/ (listed; removed with --write)
 //! cargo xtask hook <event>      the Claude Code hooks (.claude/settings.json)
+//! cargo xtask placers write|check   the game's placer tables from the theme crates' RUN
 //! cargo xtask session start NAME | list | end [--write] | prune [--write]   a worktree a session
 //! cargo xtask shots             golden frames and look statistics
 //! cargo xtask range [--look]    the generator's expressive range against its baseline
@@ -37,6 +38,7 @@ mod heatmap;
 mod hook;
 mod look;
 mod manifest;
+mod placers;
 mod playtest;
 mod range;
 mod session;
@@ -92,6 +94,8 @@ const USAGE: &str = "usage: cargo xtask <task>
                              in target/xtask/playtest/visual/
   hook pre-edit|pre-bash|post-edit|stop|session
                              Claude Code hooks; read the hook JSON on stdin
+  placers write|check       the game's placer tables (THEMED_ORDER, PLACER_THEME) from
+                             the theme crates' RUN; check refuses a stale copy
   session start NAME [--from REF] | list | end [--write] [--no-check] | prune [--write]
                              a worktree a session under .claude/worktrees/ (its target/ a clone);
                              the fast check there; removed once merged";
@@ -125,6 +129,7 @@ fn main() -> ExitCode {
         Some("voice") => voice::voice(rest),
         Some("cutscene") => cutscene::cutscene(rest),
         Some("playtest") => playtest::playtest(rest),
+        Some("placers") => placers::placers(rest),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);

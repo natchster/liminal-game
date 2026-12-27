@@ -28,8 +28,9 @@ paths:
     (their second half: `--test core_props_tail -- --ignored rerecord`)
 - **Zones have one purpose each** (`world/purpose.rs`); themed placers only
   see floor whose purpose welcomes their theme (`THEME_COMPAT`,
-  `PURPOSE_EMPTY`). A new placer goes into `THEMED_ORDER` and
-  `PLACER_THEME` in `world/tables.rs`, and lives in its theme's crate, a
+  `PURPOSE_EMPTY`). A new placer goes into its theme crate's `RUN`
+  (then `cargo xtask placers write` makes `THEMED_ORDER` and `PLACER_THEME`
+  in `world/placer_tables.rs`, never edited by hand), and lives in its theme's crate, a
   module of its own (`crates/placers/placers_<theme>/src/<name>.rs`).
 - **Walls are not all on the grid.** A partition may lean (`world::angled`):
   in `g.solids` it is a staircase of `BOX_ANGLED` steps inside the drawn
