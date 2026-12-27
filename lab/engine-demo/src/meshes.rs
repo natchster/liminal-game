@@ -4,6 +4,7 @@
 use engine::dmath::DMath;
 use engine::geometry::{sphere_geometry, torus_geometry};
 use engine::gfx::scene::{Mesh, MeshVertex};
+use engine::math::Mat4;
 use game::assets::props::prop_part_as_modelled;
 use std::collections::HashMap;
 use std::f64::consts::TAU;
@@ -234,6 +235,65 @@ pub fn cylinder_mesh(radius: f32, height: f32, segments: u32, density: f32) -> A
 pub fn sphere_mesh(radius: f32, segments: u32, rings: u32) -> Arc<Mesh> {
     let geo = sphere_geometry(radius as f64, segments as f64, rings as f64, 0.0, TAU, 0.0, std::f64::consts::PI);
     Arc::new(Mesh::from_geo(&geo))
+}
+
+/// A flat ring (an annulus) in the XZ plane facing up, from `r_in` to `r_out`:
+/// the ring a thing leaves on water. Scaled in x and z it expands; its width
+/// scales with it, as a ripple's does.
+pub fn ring_mesh(r_in: f32, r_out: f32, segments: u32) -> Arc<Mesh> {
+    let seg = segments.max(8) as usize;
+    let mut verts = Vec::with_capacity(seg * 2);
+    let mut idx = Vec::with_capacity(seg * 6);
+    for i in 0..seg {
+        let (c, s) = ((TAU * i as f64 / seg as f64).dcos(), (TAU * i as f64 / seg as f64).dsin());
+        for r in [r_in, r_out] {
+            verts.push(MeshVertex { position: [(r as f64 * c) as f32, 0.0, (r as f64 * s) as f32], normal: [0.0, 1.0, 0.0], uv: [i as f32 / seg as f32, if r == r_in { 0.0 } else { 1.0 }] });
+        }
+    }
+    for i in 0..seg {
+        let a = (i * 2) as u32;
+        let b = ((i + 1) % seg * 2) as u32;
+        idx.extend_from_slice(&[a, a + 1, b + 1, a, b + 1, b]);
+    }
+    Arc::new(Mesh::from_vertices(verts, idx))
+}
+
+/// Several meshes as one, each placed by a matrix and given a colour: a
+/// thing modelled from primitives (a rubber duck of ellipsoids) that moves
+/// as one instance. Colours are sRGB bytes; the mesh carries them per vertex,
+/// so one material with `vertex_colors` draws the whole thing.
+pub fn merge_coloured(parts: Vec<(Arc<Mesh>, Mat4, [u8; 3])>) -> Arc<Mesh> {
+    let (mut verts, mut idx, mut colors) = (Vec::new(), Vec::new(), Vec::new());
+    for (mesh, m, col) in parts {
+        let base = verts.len() as u32;
+        let e = &m.e;
+        // column-major: a point by the matrix, a normal by its upper-left 3x3 (re-normalised)
+        let point = |p: [f32; 3]| -> [f32; 3] {
+            let (x, y, z) = (p[0] as f64, p[1] as f64, p[2] as f64);
+            [(e[0] * x + e[4] * y + e[8] * z + e[12]) as f32, (e[1] * x + e[5] * y + e[9] * z + e[13]) as f32, (e[2] * x + e[6] * y + e[10] * z + e[14]) as f32]
+        };
+        let normal = |n: [f32; 3]| -> [f32; 3] {
+            let (x, y, z) = (n[0] as f64, n[1] as f64, n[2] as f64);
+            // the inverse-transpose of the upper 3x3, for a scale-rotation matrix
+            let (a, b, c, d, f, g, h, i, j) = (e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10]);
+            let det = a * (f * j - g * i) - b * (d * j - g * h) + c * (d * i - f * h);
+            if det.abs() < 1e-12 {
+                return n;
+            }
+            let (nx, ny, nz) = ((f * j - g * i) * x - (b * j - c * i) * y + (b * g - c * f) * z, -(d * j - g * h) * x + (a * j - c * h) * y - (a * g - c * d) * z, (d * i - f * h) * x - (a * i - c * h) * y + (a * f - b * d) * z);
+            let l = (nx * nx + ny * ny + nz * nz).sqrt().max(1e-12);
+            [(nx / l) as f32, (ny / l) as f32, (nz / l) as f32]
+        };
+        for v in &mesh.vertices {
+            verts.push(MeshVertex { position: point(v.position), normal: normal(v.normal), uv: v.uv });
+            colors.push([col[0] as f32 / 255.0, col[1] as f32 / 255.0, col[2] as f32 / 255.0, 1.0]);
+        }
+        idx.extend(mesh.indices.iter().map(|i| base + i));
+    }
+    let mut mesh = Mesh::from_vertices(verts, idx);
+    mesh.colors = Some(colors);
+    mesh.color_size = 4;
+    Arc::new(mesh)
 }
 
 /// A torus around Y built by the engine's geometry generator.

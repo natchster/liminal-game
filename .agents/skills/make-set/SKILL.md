@@ -110,7 +110,30 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    own tile, a depth marker a tile 4 mm proud, flotsam a body; the shell may
    be planes (it is closed) but every edge a viewer can see is a face. Judge
    props on a before/after crop: "flat coloured blocks" before, "painted
-   metal, bevels catching a rim" after.
+   metal, bevels catching a rim" after. **Fluids are always moving, always
+   interactive, and nothing is drawn on them**: a water surface's mesh
+   carries its waves in two parts (`Material::water_wave`, the Poolrooms'
+   `water_mesh`), blended in the vertex stage by the frame's phase
+   (`FrameSettings::water_phase`) so it moves every frame — never a mesh a
+   phase, which steps; everything that floats rides the analytic height
+   (`water_height`), a third of its body under, tilted by the slope; a ripple
+   is the water's own surface (`FrameSettings::ripples`: a ring wave bent
+   into the normal, its first crest at the hull), never a ring mesh or a
+   quad, which reads as a decal. **A wave material goes only on a wave
+   mesh**: a flat sheet with it glitches its floor (give the still sheet its
+   own material). **What wanders needs clear water**: a box inside the basin
+   away from columns, ladders, lane ropes, treads and walls, its path
+   sampled over a period against the solids (a duckling on its mother's back
+   is a lag without a step behind). **"Strange rectangles" triage**: boxes
+   hovering over the water (make them leaves on the surface), square ring
+   quads (the ring wave), the planar mirror's crisp skylight reflections
+   (capillaries and a planar bend of a fifth fragment them), a sheet with a
+   wave material. **Water reads by its mirror**: dark teal (an absorption
+   that takes the bottom down over a metre and a half) so what it mirrors
+   shows; a capillary layer over the ripples; the hall mirrored about the
+   plane. **No prop of solid colour**: every named thing `paint_kind`;
+   decals only for stains, films and foam; a fake shadow box never (the
+   occlusion grounds it).
 5. **Light from the place**: every light from a fixture a viewer could name
    (a skylight, a tube, a sign), never from nowhere; a key with shadows (at
    most four spots cast), a fill, a rim; fog the colour of the place's air

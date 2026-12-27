@@ -29,7 +29,7 @@ use engine::math::Mat4;
 use engine_demo::kit::{
     Kind, cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_y, rot_z, translate, v3,
 };
-use engine_demo::meshes::{Props, box_mesh, chamfer_box, cylinder_mesh, face, face_at, sphere_mesh, torus_mesh};
+use engine_demo::meshes::{Props, box_mesh, chamfer_box, cylinder_mesh, face, face_at, merge_coloured, sphere_mesh, torus_mesh};
 use engine_demo::rng::Rng;
 use engine_demo::textures::{Surface, Surfaces, tex_mat};
 use std::f64::consts::TAU;
@@ -153,7 +153,7 @@ pub struct Shot {
     pub fov: f64,
 }
 
-pub const SHOTS: [Shot; 15] = [
+pub const SHOTS: [Shot; 16] = [
     Shot {
         name: "pool_wide",
         note: "the hall from the door side, low: the water across the frame, the columns, three skylights and their shafts",
@@ -253,6 +253,13 @@ pub const SHOTS: [Shot; 15] = [
         fov: 50.0,
     },
     Shot {
+        name: "pool_ducks",
+        note: "kneeling at the water by the duck and its ducklings: the waves they ride, the ripples they spread",
+        eye: [-1.9, 0.42, 2.9],
+        target: [-3.0, -0.2, 1.8],
+        fov: 38.0,
+    },
+    Shot {
         name: "pool_columns_recede",
         note: "low behind the left deck columns, their plinths receding toward the arch and the dark",
         eye: [-5.6, 0.8, 6.4],
@@ -269,9 +276,11 @@ pub struct Set {
     /// the material each takes at a phase of the ripples' drift
     water: [usize; 3],
     phases: [Vec<Arc<Material>>; 3],
-    waves: Vec<[Arc<Mesh>; 3]>,
-    duck: usize,
-    duck_at: (f64, f64),
+    /// the duck and its three ducklings, each on the mother's path a lag behind
+    family: Vec<Floating>,
+    /// a ripple's ring and the duck it spreads from: two a duck, half a period apart
+    /// what else floats: the ducklings, the lane's floats, the flotsam
+    floaters: Vec<Floater>,
     /// the tube's glowing body, its light and its levels of brightness
     tube: usize,
     tube_light: usize,
@@ -403,11 +412,8 @@ fn column(
     c.bx([0.84, 0.2, 0.84], trim, translate(x, H - 0.1, z));
     if floor < 0.0 {
         // the waterline itself is in the shaft's map (scum, limescale, the wet gloss
-        // above it); here only the pale ring of disturbed water round it
-        let foam = paint("water_ring", [214, 236, 232], 0.5, 0.0);
-        for (dx, dz, w, d) in [(0.0, 0.4, 1.0, 0.14), (0.0, -0.4, 1.0, 0.14), (0.4, 0.0, 0.14, 1.0), (-0.4, 0.0, 0.14, 1.0)] {
-            c.flat(&foam, x + dx - w * 0.5, x + dx + w * 0.5, z + dz - d * 0.5, z + dz + d * 0.5, WATER_Y + 0.006);
-        }
+        // above it); the ring of disturbed water at its foot is a ripple of the
+        // set's, lapping on the waves (`Set::ripples`)
     }
 }
 
@@ -551,7 +557,7 @@ fn ceiling_fixtures(c: &mut Ctx) {
 /// its coiled hose on the left wall, the wall clock, the rules board.
 fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: &Arc<Texture>, seed: u64) {
     let (hx0, hx1, _, hz1) = HALL;
-    let dark = paint("channel_dark", [40, 44, 42], 0.8, 0.0);
+    let dark = kind_mat("channel_dark", [40, 44, 42], Kind::Enamel);
     let steel = kind_mat("channel_steel", [170, 172, 168], Kind::Galvanized);
     let (cz, x0, x1) = (hz1 - 4.0, -7.0, 4.0);
     // the slot itself four centimetres down and dark, a steel frame flush with the
@@ -571,8 +577,11 @@ fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: 
     c.add(rail.clone(), &steel, child(&translate((x0 + x1) * 0.5, -0.004, cz - 0.07), rot_z(90.0)));
     c.add(rail, &steel, child(&translate((x0 + x1) * 0.5, -0.004, cz + 0.07), rot_z(90.0)));
     // what the slot has caught: leaves and grit, from the seed
-    let litter =
-        [paint("litter_a", [96, 78, 44], 0.9, 0.0), paint("litter_b", [70, 64, 50], 0.9, 0.0), paint("litter_c", [120, 104, 60], 0.9, 0.0)];
+    let litter = [
+        kind_mat("litter_a", [96, 78, 44], Kind::Rubber),
+        kind_mat("litter_b", [70, 64, 50], Kind::Rubber),
+        kind_mat("litter_c", [120, 104, 60], Kind::Rubber),
+    ];
     let mut lr = Rng::new(seed ^ 0xd2a1);
     for _ in 0..14 {
         let lx = lr.range(x0 + 0.2, x1 - 0.2);
@@ -721,7 +730,7 @@ fn second_hall(
 ) {
     let (x0, x1, z0, z1, h2) = HALL2;
     let (ax0, ax1, spring) = ARCH;
-    let dark = paint("hall2_dark", [26, 30, 30], 0.9, 0.0);
+    let dark = kind_mat("hall2_dark", [26, 30, 30], Kind::Enamel);
     // the floor and the walls
     // every wall's normal is u x v: each faces into the hall
     c.flat(deck, x0, x1, z0, z1, 0.0);
@@ -782,10 +791,10 @@ fn second_hall(
     c.ceil(plaster, x0, sx - hw, sz - hl, sz + hl, h2);
     c.ceil(plaster, sx + hw, x1, sz - hl, sz + hl, h2);
     let top = h2 + 0.6;
-    c.quad(&paint("hall2_well_w", [240, 244, 246], 0.8, 0.0), [sx - hw, h2, sz + hl], [0.0, 0.0, -2.0 * hl], [0.0, 0.6, 0.0]);
-    c.quad(&paint("hall2_well_e", [240, 244, 246], 0.8, 0.0), [sx + hw, h2, sz - hl], [0.0, 0.0, 2.0 * hl], [0.0, 0.6, 0.0]);
-    c.quad(&paint("hall2_well_n", [240, 244, 246], 0.8, 0.0), [sx - hw, h2, sz - hl], [2.0 * hw, 0.0, 0.0], [0.0, 0.6, 0.0]);
-    c.quad(&paint("hall2_well_s", [240, 244, 246], 0.8, 0.0), [sx + hw, h2, sz + hl], [-2.0 * hw, 0.0, 0.0], [0.0, 0.6, 0.0]);
+    c.quad(&kind_mat("hall2_well_w", [240, 244, 246], Kind::Enamel), [sx - hw, h2, sz + hl], [0.0, 0.0, -2.0 * hl], [0.0, 0.6, 0.0]);
+    c.quad(&kind_mat("hall2_well_e", [240, 244, 246], Kind::Enamel), [sx + hw, h2, sz - hl], [0.0, 0.0, 2.0 * hl], [0.0, 0.6, 0.0]);
+    c.quad(&kind_mat("hall2_well_n", [240, 244, 246], Kind::Enamel), [sx - hw, h2, sz - hl], [2.0 * hw, 0.0, 0.0], [0.0, 0.6, 0.0]);
+    c.quad(&kind_mat("hall2_well_s", [240, 244, 246], Kind::Enamel), [sx + hw, h2, sz + hl], [-2.0 * hw, 0.0, 0.0], [0.0, 0.6, 0.0]);
     c.ceil(sky, sx - hw, sx + hw, sz - hl, sz + hl, top);
     for mz in [sz - hl * 0.5, sz, sz + hl * 0.5] {
         c.bx([(2.0 * hw) as f32, 0.08, 0.09], mullion, translate(sx, top - 0.07, mz));
@@ -805,7 +814,7 @@ fn second_hall(
 /// A floor drain in the deck: its rim, plate and bars, flush with the tile.
 fn drain(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
     let steel = kind_mat("drain_steel", [124, 128, 126], Kind::Galvanized);
-    let dark = paint("drain_dark", [72, 76, 74], 0.8, 0.0);
+    let dark = kind_mat("drain_dark", [72, 76, 74], Kind::Enamel);
     // the parts are modelled in a wall's plane (facing +Z): laid flat, they face up
     let base = pose_tilt(x, 0.004, z, yaw_deg, -90.0, 0.0);
     c.part("FloorDrainGrates__plate", &dark, base);
@@ -921,66 +930,151 @@ fn depth_marker(c: &mut Ctx, text: &'static str, x: f64, z: f64) {
 
 /// A rubber duck on the water, facing local +Z: body, head and bill (each
 /// part modelled about its own centre, so placed by hand).
-fn duck(c: &mut Ctx, x: f64, y: f64, z: f64) -> usize {
-    duck_at(c, x, y, z, 1.6)
+/// A rubber duck modelled from ellipsoids, as the Poolrooms float them (a
+/// third of a metre long): a plump body, a breast, a tail tip raised, a round
+/// head, a broad flat bill, two eyes, a wing each side — one mesh with its
+/// colours per vertex, so it moves as one thing and no head comes off the
+/// body when it bobs.
+fn rubber_duck() -> Arc<Mesh> {
+    let ell = |semi: [f64; 3], at: [f64; 3], tilt_deg: f64, col: [u8; 3]| -> (Arc<Mesh>, Mat4, [u8; 3]) {
+        let mut s = Mat4::new();
+        s.make_scale(semi[0], semi[1], semi[2]);
+        let m = Mat4::mul(&Mat4::mul(&translate(at[0], at[1], at[2]), &rot_x(tilt_deg)), &s);
+        (sphere_mesh(1.0, 28, 18), m, col)
+    };
+    let (yellow, wing, orange, black) = ([246, 198, 40], [232, 180, 36], [238, 122, 38], [22, 22, 24]);
+    let sphere = |r: f64, at: [f64; 3]| -> (Arc<Mesh>, Mat4, [u8; 3]) {
+        let mut s = Mat4::new();
+        s.make_scale(r, r, r);
+        (sphere_mesh(1.0, 20, 14), Mat4::mul(&translate(at[0], at[1], at[2]), &s), black)
+    };
+    merge_coloured(vec![
+        ell([0.11, 0.095, 0.15], [0.0, 0.095, 0.0], 0.0, yellow),
+        ell([0.085, 0.085, 0.08], [0.0, 0.135, 0.085], 0.0, yellow),
+        ell([0.04, 0.055, 0.05], [0.0, 0.15, -0.16], 35.0, yellow),
+        ell([0.07, 0.075, 0.07], [0.0, 0.255, 0.09], 0.0, yellow),
+        ell([0.05, 0.014, 0.045], [0.0, 0.24, 0.165], 0.0, orange),
+        ell([0.018, 0.05, 0.085], [0.108, 0.10, -0.01], 0.0, wing),
+        ell([0.018, 0.05, 0.085], [-0.108, 0.10, -0.01], 0.0, wing),
+        sphere(0.014, [0.045, 0.285, 0.13]),
+        sphere(0.014, [-0.045, 0.285, 0.13]),
+    ])
 }
 
-/// The duck at a scale (the ducklings at 0.9), with the rings it leaves.
-fn duck_at(c: &mut Ctx, x: f64, y: f64, z: f64, scale: f64) -> usize {
-    let yellow = kind_mat("duck_yellow", [244, 196, 40], Kind::Rubber);
-    let orange = kind_mat("duck_bill", [236, 120, 40], Kind::Plastic);
-    let mut s = Mat4::new();
-    s.make_scale(scale, scale, scale);
-    let root = Mat4::mul(&translate(x, y, z), &s);
-    c.part("RubberDucks__head", &yellow, child(&root, translate(0.0, 0.036, 0.018)));
-    c.part("RubberDucks__bill", &orange, child(&root, translate(0.0, 0.05, 0.042)));
-    c.part("RubberDucks__body", &yellow, root);
-    // the rings of disturbed water round it, two, the outer fainter
-    let (ring, faint) = (paint("duck_ring", [206, 232, 228], 0.5, 0.0), paint("duck_ring_faint", [168, 206, 202], 0.5, 0.0));
-    for (dx, dz, w, d) in [(0.0, 0.17, 0.4, 0.04), (0.0, -0.17, 0.4, 0.04), (0.17, 0.0, 0.04, 0.4), (-0.17, 0.0, 0.04, 0.4)] {
-        c.flat(&ring, x + dx - w * 0.5, x + dx + w * 0.5, z + dz - d * 0.5, z + dz + d * 0.5, WATER_Y + 0.035);
-    }
-    for (dx, dz, w, d) in [(0.0, 0.3, 0.66, 0.03), (0.0, -0.3, 0.66, 0.03), (0.3, 0.0, 0.03, 0.66), (-0.3, 0.0, 0.03, 0.66)] {
-        c.flat(&faint, x + dx - w * 0.5, x + dx + w * 0.5, z + dz - d * 0.5, z + dz + d * 0.5, WATER_Y + 0.033);
-    }
-    c.scene.instances.len() - 1
+/// The water's height at a point and a time, on the waves the mesh is cut from:
+/// what everything on the water rides.
+pub fn water_height(x: f64, z: f64, t: f64) -> f64 {
+    let phase = TAU * WAVE_CYCLES * t / WATER_PERIOD as f64;
+    WAVES.iter().map(|(l, (kx, kz), a, _)| a * (TAU * (x * kx + z * kz) / l - phase).dsin()).sum()
 }
 
-/// The water's periods: the ripples' phases close a loop over it.
+/// The water's slope at a point and a time: (dh/dx, dh/dz).
+pub fn water_slope(x: f64, z: f64, t: f64) -> (f64, f64) {
+    let e = 0.02;
+    (
+        (water_height(x + e, z, t) - water_height(x - e, z, t)) / (2.0 * e),
+        (water_height(x, z + e, t) - water_height(x, z - e, t)) / (2.0 * e),
+    )
+}
+
+/// A duck on the water: its instance, its scale, the point it wanders round,
+/// and the duck it follows (a duckling behind its mother, a beat behind).
+/// A thing that rides the water where it lies: its instance, its place, how
+/// far it sits over the surface, its yaw, the roll it is modelled with (a
+/// lane's float lies on its side), its scale, and which waver wobbles it.
+struct Floater {
+    inst: usize,
+    x: f64,
+    z: f64,
+    lift: f64,
+    yaw: f64,
+    roll0: f64,
+    scale: f64,
+    /// how flat it is (a leaf 0.08, a float 1)
+    flat: f64,
+    wob: f64,
+}
+
+struct Floating {
+    instance: usize,
+    scale: f64,
+    home: (f64, f64),
+    phase: f64,
+    follows: Option<usize>,
+    lag: f64,
+}
+
+/// Where a duck of the family is at a time: the mother a slow wander round her
+/// home, a duckling on her path a lag behind. (A function of time alone, so a
+/// replay holds.)
+fn duck_at(family: &[Floating], i: usize, t: f64) -> (f64, f64) {
+    let f = &family[i];
+    match f.follows {
+        Some(m) => {
+            // behind her where she wanders, a fixed step back and a step to one side each
+            // (her wander is slow: a lag alone would keep them on her back)
+            let (x, z) = duck_at(family, m, t - f.lag);
+            let k = f.lag / 0.5;
+            (x + 0.15 * k + dz_wobble(i, t) * 0.03, z + if i % 2 == 0 { 0.09 } else { -0.09 } + dz_wobble(i + 7, t) * 0.03)
+        }
+        None => {
+            // her wander stays inside a box of clear water: the column at (-1.5, 1.6)
+            // is 0.9 m off, the lane rope at z 0.6 a metre, the stair's foot at x -3.95
+            let p = f.phase;
+            (f.home.0 + 0.25 * (t * 0.11 + p).dsin() + 0.1 * (t * 0.07 + p * 1.7).dsin(), f.home.1 + 0.2 * (t * 0.09 + p).dcos())
+        }
+    }
+}
+
+/// A duckling's wander about its place in the line.
+fn dz_wobble(i: usize, t: f64) -> f64 {
+    (t * 0.5 + i as f64 * 1.3).dsin()
+}
+
+/// The water's period: the waves' cycles and the web's phases close a loop over it.
 const WATER_PERIOD: f32 = 12.0;
-const WATER_PHASES: usize = 48;
-/// Three waves that make the water's surface: (wavelength m, direction as
-/// (kx, kz) normalised, amplitude m, cycles over the period).
+/// Four waves that make the water's surface: (wavelength m, direction as
+/// (kx, kz) normalised, amplitude m, cycles over the period). One rate for
+/// them all: a wave's visible speed is its wavelength's (the long ones run
+/// ahead), and one phase moves the whole surface, so the mesh carries its two
+/// parts and the vertex stage blends them (`Material::water_wave`) instead of
+/// a mesh a phase — the surface moves every frame, and what floats on it rides
+/// the same heights.
 const WAVES: [(f64, (f64, f64), f64, f32); 4] =
-    [(1.7, (0.94, 0.34), 0.012, 9.0), (1.1, (-0.42, 0.91), 0.008, 14.0), (0.7, (0.57, -0.82), 0.005, 22.0), (2.9, (0.2, 0.98), 0.014, 5.0)];
+    [(1.7, (0.94, 0.34), 0.012, 9.0), (1.1, (-0.42, 0.91), 0.008, 9.0), (0.7, (0.57, -0.82), 0.005, 9.0), (2.9, (0.2, 0.98), 0.014, 9.0)];
+const WAVE_CYCLES: f64 = 9.0;
 
-/// The water over a rectangle as a grid of 25 cm, its vertices on the waves at
-/// a phase of the period, normals from the waves' slopes. A phase a quarter
-/// of a second; the same phase always gives the same surface.
-fn water_mesh(x0: f64, x1: f64, z0: f64, z1: f64, phase: usize) -> Arc<Mesh> {
-    let t = phase as f64 / WATER_PHASES as f64 * WATER_PERIOD as f64;
+/// The water over a rectangle as a grid of 25 cm, its vertices carrying the
+/// waves in two parts (what `Material::water_wave` blends by the frame's
+/// phase): `position.y` the heights' cosine part (the mesh is drawn about the
+/// water's level, the instance set there), `normal.x` their sine part,
+/// `normal.yz` the sine part's slopes, `uv` the cosine part's slopes.
+fn water_mesh(x0: f64, x1: f64, z0: f64, z1: f64) -> Arc<Mesh> {
     let (nx, nz) = (((x1 - x0) / 0.25).round() as usize, ((z1 - z0) / 0.25).round() as usize);
-    let height = |x: f64, z: f64| -> f64 {
-        WAVES
-            .iter()
-            .map(|(l, (kx, kz), a, cycles)| {
-                let w = TAU * (x * kx + z * kz) / l - TAU * *cycles as f64 * t / WATER_PERIOD as f64;
-                a * w.dsin()
-            })
-            .sum::<f64>()
+    // (the heights' cosine and sine parts at a point, and their slopes)
+    let parts = |x: f64, z: f64| -> (f64, f64, f64, f64, f64, f64) {
+        let (mut yc, mut ys, mut cx, mut sx, mut cz, mut sz) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        for (l, (kx, kz), a, _) in WAVES {
+            let th = TAU * (x * kx + z * kz) / l;
+            let (s, c) = (th.dsin(), th.dcos());
+            yc += a * s;
+            ys += a * c;
+            cx += a * (TAU * kx / l) * c;
+            sx -= a * (TAU * kx / l) * s;
+            cz += a * (TAU * kz / l) * c;
+            sz -= a * (TAU * kz / l) * s;
+        }
+        (yc, ys, cx, sx, cz, sz)
     };
     let (mut verts, mut idx) = (Vec::with_capacity((nx + 1) * (nz + 1)), Vec::with_capacity(nx * nz * 6));
     for j in 0..=nz {
         for i in 0..=nx {
             let (x, z) = (x0 + (x1 - x0) * i as f64 / nx as f64, z1 + (z0 - z1) * j as f64 / nz as f64);
-            let e = 0.02;
-            let (hx, hz) = ((height(x + e, z) - height(x - e, z)) / (2.0 * e), (height(x, z + e) - height(x, z - e)) / (2.0 * e));
-            let n = [-hx, 1.0, -hz];
-            let len = (n[0] * n[0] + 1.0 + n[2] * n[2]).sqrt();
+            let (yc, ys, cx, sx, cz, sz) = parts(x, z);
             verts.push(MeshVertex {
-                position: [x as f32, (WATER_Y + height(x, z)) as f32, z as f32],
-                normal: [(n[0] / len) as f32, (1.0 / len) as f32, (n[2] / len) as f32],
-                uv: [x as f32, -z as f32],
+                position: [x as f32, yc as f32, z as f32],
+                normal: [ys as f32, sx as f32, sz as f32],
+                uv: [cx as f32, cz as f32],
             });
         }
     }
@@ -1058,27 +1152,41 @@ pub fn build(seed: u64) -> Set {
     // behind the surface, bent, absorbed by its depth (the deep end darker
     // because the ray is longer), with the web thrown on the bottom at the
     // bent place; the three sheets share one water
-    let water_mat = |name: &'static str, _tint: [f32; 3], p: usize| {
+    // a material a phase of the caustic web (the web's sequence is the one thing
+    // that steps); the waves are the mesh's two parts, blended by the frame's
+    // phase, and the ripples' drift is the frame's too
+    let water_mat = |name: &'static str, _tint: [f32; 3], k: usize| {
         Arc::new(
             Material::new(name)
                 .water(WaterSettings {
-                    caustic: Some(webs[p * CAUSTIC_PHASE / WATER_PHASES].clone()),
+                    caustic: Some(webs[k % CAUSTIC_PHASE].clone()),
+                    // the POOLS water: dark teal over a metre and a half, so what it
+                    // mirrors shows against it
+                    absorption: [0.9, 0.2, 0.28],
                     scatter: [0.03, 0.33, 0.36],
                     scatter_amount: 0.6,
                     ..WaterSettings::pool()
                 })
-                .normal_map(water_surf.normal.clone(), 0.35)
-                .roughness(0.28)
-                .uv(
-                    [1.0 / WATER_REPEAT as f32, 1.0 / WATER_REPEAT as f32],
-                    [p as f32 / WATER_PHASES as f32, 2.0 * p as f32 / WATER_PHASES as f32],
-                )
+                .water_wave()
+                .normal_map(water_surf.normal.clone(), 0.22)
+                .roughness(0.34)
+                .uv([1.0 / WATER_REPEAT as f32, 1.0 / WATER_REPEAT as f32], [0.0, 0.0])
                 .double_sided(true),
         )
     };
-    let mid: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water", [1.0, 1.0, 1.0], p)).collect();
-    let deep: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water_deep", [1.0, 1.0, 1.0], p)).collect();
-    let shallow: Vec<Arc<Material>> = (0..WATER_PHASES).map(|p| water_mat("water_shallow", [1.12, 1.16, 1.14], p)).collect();
+    // the second hall's still sheet: water, but on a flat quad, so never the
+    // wave-packed material (a wave decode on a plain quad glitches its floor)
+    let sheet = Arc::new(
+        Material::new("hall2_sheet")
+            .water(WaterSettings { caustic: Some(webs[0].clone()), ..WaterSettings::pool() })
+            .normal_map(water_surf.normal.clone(), 0.35)
+            .roughness(0.28)
+            .uv([1.0 / WATER_REPEAT as f32, 1.0 / WATER_REPEAT as f32], [0.0, 0.0])
+            .double_sided(true),
+    );
+    let mid: Vec<Arc<Material>> = (0..CAUSTIC_PHASE).map(|k| water_mat("water", [1.0, 1.0, 1.0], k)).collect();
+    let deep: Vec<Arc<Material>> = (0..CAUSTIC_PHASE).map(|k| water_mat("water_deep", [1.0, 1.0, 1.0], k)).collect();
+    let shallow: Vec<Arc<Material>> = (0..CAUSTIC_PHASE).map(|k| water_mat("water_shallow", [1.12, 1.16, 1.14], k)).collect();
 
     let (hx0, hx1, hz0, hz1) = HALL;
     let (px0, px1, pz0, pz1) = POOL;
@@ -1119,27 +1227,40 @@ pub fn build(seed: u64) -> Set {
     ] {
         c.quad(&meniscus, o, u, [0.0, 0.018, 0.0]);
     }
+    let mut floaters: Vec<Floater> = Vec::new();
     // what floats: specks of dust and a leaf or two, on the surface, from the seed
     let mut fr = Rng::new(seed ^ 0xf10a);
+    let leaf_mesh = sphere_mesh(1.0, 10, 6);
     for i in 0..16 {
         let (fx, fz) = (fr.range(px0 + 0.4, px1 - 0.4), fr.range(pz0 + 0.4, pz1 - 0.4));
         let s = fr.range(0.02, 0.055);
         let col = [[96, 84, 60], [120, 110, 92], [72, 66, 52], [140, 120, 70]][i % 4];
-        c.bx([(2.0 * s) as f32, 0.004, (1.4 * s) as f32], &paint("flotsam", col, 0.9, 0.0), translate(fx, WATER_Y + 0.045, fz));
+        // a leaf or a seed: a flattened sphere, lying on the water, not a box over it
+        let inst = c.add(leaf_mesh.clone(), &kind_mat("flotsam_leaf", col, Kind::Rubber), translate(fx, WATER_Y, fz));
+        floaters.push(Floater {
+            inst,
+            x: fx,
+            z: fz,
+            lift: 0.002,
+            yaw: fr.f() * 360.0,
+            roll0: 0.0,
+            scale: s,
+            flat: 0.08,
+            wob: fr.f() * 20.0,
+        });
     }
 
     // the second hall's floor lies under three centimetres of water, as the
     // reference's halls do: a still sheet, its sheen and the sun's reflection
-    c.flat(&deep[0], HALL2.0, HALL2.1, HALL2.2, HALL2.3, 0.03);
+    c.flat(&sheet, HALL2.0, HALL2.1, HALL2.2, HALL2.3, 0.03);
 
     // the water in three depths: the shallow sheet over the stair, the mid
     // water, the deep end; each a mesh a phase of the waves
     let regions = [(px0, STAIR_END), (STAIR_END, 0.3), (0.3, px1)];
-    let waves: Vec<[Arc<Mesh>; 3]> =
-        (0..WATER_PHASES).map(|p| std::array::from_fn(|r| water_mesh(regions[r].0, regions[r].1, pz0, pz1, p))).collect();
-    let water_shallow = c.add(waves[0][0].clone(), &shallow[0], Mat4::new());
-    let water_mid = c.add(waves[0][1].clone(), &mid[0], Mat4::new());
-    let water_deep = c.add(waves[0][2].clone(), &deep[0], Mat4::new());
+    // drawn about the water's level: the mesh's heights are the waves' parts alone
+    let water_shallow = c.add(water_mesh(regions[0].0, regions[0].1, pz0, pz1), &shallow[0], translate(0.0, WATER_Y, 0.0));
+    let water_mid = c.add(water_mesh(regions[1].0, regions[1].1, pz0, pz1), &mid[0], translate(0.0, WATER_Y, 0.0));
+    let water_deep = c.add(water_mesh(regions[2].0, regions[2].1, pz0, pz1), &deep[0], translate(0.0, WATER_Y, 0.0));
 
     // the walls; the back one with the corridor's opening
     let (cx0, cx1, ch, cd) = CORRIDOR;
@@ -1215,7 +1336,7 @@ pub fn build(seed: u64) -> Set {
     c.quad(&wall, [hx1, 0.0, hz0], [0.0, 0.0, hz1 - hz0], [0.0, H, 0.0]);
     // a cobalt course a tile tall at the hand's height, a centimetre proud, as a
     // bath's walls carry their colour: round the four walls, broken at the openings
-    let band = paint("band_aqua", [176, 206, 208], 0.3, 0.0);
+    let band = kind_mat("band_aqua", [176, 206, 208], Kind::Enamel);
     let (by0, by1) = (2.1, 2.25);
     let (bh, ax0, ax1) = (by1 - by0, ARCH.0, ARCH.1);
     let (bym, bt) = ((by0 + by1) * 0.5, 0.01);
@@ -1251,11 +1372,13 @@ pub fn build(seed: u64) -> Set {
     );
     let (rz, rx0, rx1) = (0.6, px0 + 0.3, px1 - 0.3);
     c.add(cylinder_mesh(0.006, (rx1 - rx0) as f32, 6, 1.0), &cord, child(&translate((rx0 + rx1) * 0.5, WATER_Y + 0.02, rz), rot_z(90.0)));
-    let float_mesh = cylinder_mesh(0.065, 0.18, 12, 1.0);
+    let float_mesh = cylinder_mesh(0.045, 0.12, 12, 1.0);
     let n = (((rx1 - rx0) / 0.2) as usize).max(1);
     for i in 0..n {
         let fx = rx0 + (rx1 - rx0) * (i as f64 + 0.5) / n as f64;
-        c.add(float_mesh.clone(), if i % 2 == 0 { &float_a } else { &float_b }, child(&translate(fx, WATER_Y + 0.02, rz), rot_z(90.0)));
+        let inst =
+            c.add(float_mesh.clone(), if i % 2 == 0 { &float_a } else { &float_b }, child(&translate(fx, WATER_Y + 0.02, rz), rot_z(90.0)));
+        floaters.push(Floater { inst, x: fx, z: rz, lift: 0.02, yaw: 0.0, roll0: 90.0, scale: 1.0, flat: 1.0, wob: i as f64 });
     }
     // a wooden bench on the near deck facing the water, two towels folded on
     // it: the one warm thing in a cool room
@@ -1323,7 +1446,7 @@ pub fn build(seed: u64) -> Set {
     c.ceil(&plaster, cx0, cx1, hz0 - cd, hz0, ch);
     c.quad(&wall_dark, [cx0, 0.0, hz0], [0.0, 0.0, -cd], [0.0, ch, 0.0]);
     c.quad(&wall_dark, [cx1, 0.0, hz0 - cd], [0.0, 0.0, cd], [0.0, ch, 0.0]);
-    c.quad(&paint("corridor_end", [40, 44, 44], 0.8, 0.0), [cx0, 0.0, hz0 - cd], [cx1 - cx0, 0.0, 0.0], [0.0, ch, 0.0]);
+    c.quad(&kind_mat("corridor_end", [40, 44, 44], Kind::Enamel), [cx0, 0.0, hz0 - cd], [cx1 - cx0, 0.0, 0.0], [0.0, ch, 0.0]);
     c.light(Light::spot(
         v3((cx0 + cx1) * 0.5, ch - 0.1, hz0 - 1.6),
         v3((cx0 + cx1) * 0.5, 0.0, hz0 - 1.9),
@@ -1495,7 +1618,6 @@ pub fn build(seed: u64) -> Set {
     // a tiled bench along the left wall, where a bather would sit
     c.bx([0.46, 0.38, 5.0], &trim, translate(HALL.0 + 0.23, 0.25, -1.0));
     c.bx([0.52, 0.04, 5.04], &kind_mat("bench_seat", [92, 100, 98], Kind::Enamel), translate(HALL.0 + 0.26, 0.46, -1.0));
-    c.bx([0.44, 0.06, 4.96], &paint("bench_shadow", [60, 62, 60], 0.9, 0.0), translate(HALL.0 + 0.22, 0.03, -1.0));
 
     ceiling_fixtures(&mut c);
     deck_fixtures(&mut c, &deck_tile, &wall_tile, &mottle, seed);
@@ -1539,12 +1661,28 @@ pub fn build(seed: u64) -> Set {
     for dz in [-0.22, 0.22] {
         rust_patch(&mut c, &coping_tile, "rust_ladder", [3.1, 0.006, 0.3 + dz - 0.15], [0.0, 0.0, 0.3], [0.3, 0.0, 0.0], 0.3, 0.3);
     }
-    let duck_pos = (-3.2, 1.0);
-    let duck = duck(&mut c, duck_pos.0, WATER_Y + 0.012, duck_pos.1);
-    // three ducklings behind it
-    for (dx, dz) in [(0.45, -0.3), (0.8, -0.1), (1.1, -0.35)] {
-        duck_at(&mut c, duck_pos.0 + dx, WATER_Y + 0.008, duck_pos.1 + dz, 0.9);
+    // a rubber duck modelled of ellipsoids in one mesh (its colours per vertex),
+    // the mother and three ducklings that trail her a lag behind
+    let duck_pos = (-3.0, 1.8);
+    let duck_mesh = rubber_duck();
+    // a vinyl's gloss: the room's probe on it
+    let duck_m = Arc::new(Material::new("rubber_duck").vertex_colors().roughness(0.15));
+    let mut family = Vec::new();
+    for (k, (scale, lag)) in [(0.45, 0.0), (0.32, 0.7), (0.32, 1.2), (0.32, 1.7)].iter().enumerate() {
+        let mut m = Mat4::new();
+        m.make_scale(*scale, *scale, *scale);
+        let inst = c.add(duck_mesh.clone(), &duck_m, child(&translate(duck_pos.0, WATER_Y, duck_pos.1), m));
+        family.push(Floating {
+            instance: inst,
+            scale: *scale,
+            home: duck_pos,
+            phase: 0.0,
+            follows: if k == 0 { None } else { Some(0) },
+            lag: *lag,
+        });
     }
+    // the ripples they spread are the frame's (`settings.ripples`): ring waves bent into
+    // the water's own surface, its first crest at each hull, not rings drawn on it
     // what moves besides: dust in the shafts, haze over the water
     c.scene.add_particles(
         ParticleSystem::dust(v3(-1.5, 2.6, -0.5), v3(5.5, 1.6, 3.2), 340, seed as u32 ^ 0x00d0_57ee)
@@ -1594,9 +1732,8 @@ pub fn build(seed: u64) -> Set {
         settings,
         water: [water_deep, water_mid, water_shallow],
         phases: [deep, mid, shallow],
-        waves,
-        duck,
-        duck_at: duck_pos,
+        family,
+        floaters,
         tube,
         tube_light,
         tube_levels,
@@ -1618,23 +1755,71 @@ impl Set {
         Ok(())
     }
 
+    /// A ripple from the player wading: the water's surface answers a step.
+    pub fn ripple_from(&mut self, x: f64, z: f64) {
+        let r = self.settings.ripples.clone();
+        if r.len() < 8 {
+            self.settings.ripples.push([x as f32, z as f32, 0.0, 0.03]);
+        }
+    }
+
     pub fn animate(&mut self, time: f32) {
         self.settings.time = time;
-        let p = ((time * WATER_PHASES as f32 / WATER_PERIOD).max(0.0) as usize) % WATER_PHASES;
+        // the water's phase in turns, and its ripples' drift: every frame its own
+        let t = time.max(0.0) as f64;
+        self.settings.water_phase = ((t * WAVE_CYCLES / WATER_PERIOD as f64).rem_euclid(1.0)) as f32;
+        self.settings.water_drift = [0.021, 0.013];
+        // the web's sequence is the one thing that steps: eight phases over the period
+        let k = ((t * CAUSTIC_PHASE as f64 / WATER_PERIOD as f64) as usize) % CAUSTIC_PHASE;
         for (i, w) in self.water.iter().enumerate() {
-            self.scene.instances[*w].material = self.phases[i][p].clone();
-            self.scene.instances[*w].mesh = self.waves[p][i].clone();
+            self.scene.instances[*w].material = self.phases[i][k].clone();
         }
-        let (dx, dz) = self.duck_at;
-        self.scene.instances[self.duck].model = pose_tilt(
-            dx + waver(time, 5) * 0.05,
-            WATER_Y + 0.012 + waver(time, 3) * 0.012,
-            dz + waver(time, 9) * 0.05,
-            40.0 + waver(time, 11) * 8.0,
-            waver(time, 13) * 6.0,
-            waver(time, 17) * 6.0,
-        );
-        let k = (p * CAUSTIC_PHASE / WATER_PHASES).min(CAUSTIC_PHASE - 1);
+        // the family on the water: each where its path has it, on the height under
+        // it, tilted by the slope, facing the way it goes
+        let family = std::mem::take(&mut self.family);
+        for (i, f) in family.iter().enumerate() {
+            let (x, z) = duck_at(&family, i, t);
+            let (x0, z0) = duck_at(&family, i, t - 0.25);
+            let (sx, sz) = water_slope(x, z, t);
+            // the duck is modelled facing +Z: its heading turns that way
+            let yaw = ((x - x0).atan2(z - z0).to_degrees() + waver(time, 40 + i as u32) * 5.0).rem_euclid(360.0);
+            let mut m = rot_y(yaw);
+            m.multiply(&rot_x(sz.atan().to_degrees()));
+            m.multiply(&rot_z(-sx.atan().to_degrees()));
+            let mut sc = Mat4::new();
+            sc.make_scale(f.scale, f.scale, f.scale);
+            m.multiply(&sc);
+            // a third of the body under the surface: it floats in the water, not on it
+            self.scene.instances[f.instance].model = Mat4::mul(&translate(x, WATER_Y + water_height(x, z, t) - 0.035 * f.scale, z), &m);
+        }
+        // and two ring waves from each, half a period apart, sent from where it was
+        // (eight ripples a frame: the ducks' and the player's, the player's kept and
+        // aged here)
+        let mut ripples: Vec<[f32; 4]> = self
+            .settings
+            .ripples
+            .iter()
+            .filter(|r| r[3] > 0.029)
+            .map(|r| [r[0], r[1], r[2] + self.settings.time.max(0.0) as f32 * 0.0 + 0.0167, r[3]])
+            .filter(|r| r[2] < 1.0)
+            .collect();
+        for k in 0..family.len() {
+            let age = (t * 0.67 + 0.5 * (k % 2) as f64) % 1.0;
+            let (x, z) = duck_at(&family, k, t - age * 1.5);
+            ripples.push([x as f32, z as f32, age as f32, (0.02 * family[k].scale / 0.45) as f32]);
+        }
+        self.settings.ripples = ripples;
+        self.family = family;
+        for f in &self.floaters {
+            let (sx, sz) = water_slope(f.x, f.z, t);
+            let mut m = rot_y(f.yaw + waver(time, f.wob as u32) * 6.0);
+            m.multiply(&rot_x(sz.atan().to_degrees()));
+            m.multiply(&rot_z(f.roll0 - sx.atan().to_degrees()));
+            let mut sc = Mat4::new();
+            sc.make_scale(f.scale, f.flat.max(0.02), f.scale * 0.7);
+            m.multiply(&sc);
+            self.scene.instances[f.inst].model = Mat4::mul(&translate(f.x, WATER_Y + water_height(f.x, f.z, t) + f.lift, f.z), &m);
+        }
         for i in &self.caustic_lights {
             if let Some(c) = self.scene.lights[*i].caustics.as_mut() {
                 *c = self.webs[k].clone();

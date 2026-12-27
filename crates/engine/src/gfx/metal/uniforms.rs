@@ -72,11 +72,13 @@ impl MaterialU {
         u.base_color = [m.base_color[0], m.base_color[1], m.base_color[2], 1.0];
         u.emissive =
             [m.emissive[0] * m.emissive_strength, m.emissive[1] * m.emissive_strength, m.emissive[2] * m.emissive_strength, m.normal_scale];
-        u.params = [m.roughness, m.metallic, m.occlusion, 0.0];
+        u.params = [m.roughness, m.metallic, m.occlusion, if m.water_wave { 1.0 } else { 0.0 }];
         u.uv = [m.uv_scale[0], m.uv_scale[1], m.uv_offset[0], m.uv_offset[1]];
         if m.detail_map.is_some() {
             u.map_t1 = [m.detail_scale, m.detail_strength, 0.0, 0.0];
         }
+        // a thing modelled of coloured parts draws its per-vertex colours
+        u.map_t1[2] = if m.vertex_colors { 1.0 } else { 0.0 };
         if let Some(w) = &m.water {
             // the water pass reads them: misc (ior, the caustic's repeat and
             // strength, the scatter's share), surf (absorption, a caustic map),
@@ -306,6 +308,15 @@ pub struct FrameU {
     /// A planar reflection of the frame: x on (1) or off, y how far a ripple
     /// bends its sample on the screen.
     pub planar: [f32; 4],
+    /// The room probe: its scale (0: none, the hemisphere stands in).
+    pub probe: [f32; 4],
+    /// The water's phase in turns (`x`: a wave-packed surface's parts are
+    /// blended by it in the vertex stage) and its ripples' drift in uv a
+    /// second (`yz`).
+    pub water: [f32; 4],
+    /// Ripples on the water (x, z, age, amplitude), eight at most; a zero
+    /// amplitude is none.
+    pub ripples: [[f32; 4]; 8],
 }
 
 impl FrameU {
@@ -431,7 +442,16 @@ impl FrameU {
             filter_n: [nf as f32, 0.0, 0.0, 0.0],
             filter_m,
             caustic_rep,
-            planar: [if settings.planar.is_some() { 1.0 } else { 0.0 }, 0.022, 0.0, 0.0],
+            planar: [if settings.planar.is_some() { 1.0 } else { 0.0 }, 0.22, 0.0, 0.0],
+            probe: [settings.probe.as_ref().map_or(0.0, |(_, s)| *s), 0.0, 0.0, 0.0],
+            water: [settings.water_phase, settings.water_drift[0], settings.water_drift[1], 0.0],
+            ripples: {
+                let mut r = [[0.0f32; 4]; 8];
+                for (k, v) in settings.ripples.iter().take(8).enumerate() {
+                    r[k] = *v;
+                }
+                r
+            },
         }
     }
 }
@@ -449,7 +469,7 @@ mod tests {
         // 4 col-major matrices (256) + 12 float4s (192) + 2 uint4s (32) + 4 shadow
         // matrices (256) + 12 shadow float4s (192) + 11 float4s and 12 filter rows
         // (176 + 192 = 368) + the caustic repeats and the planar flag (32) = 1328.
-        assert_eq!(std::mem::size_of::<FrameU>(), 1328);
+        assert_eq!(std::mem::size_of::<FrameU>(), 1488);
         assert_eq!(std::mem::size_of::<ObjectU>(), 144);
         assert_eq!(std::mem::size_of::<MaterialU>(), 352);
         assert_eq!(std::mem::size_of::<BlurU>(), 16);

@@ -71,14 +71,17 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     texture2d<float> planar_tex [[texture(8)]],
     sampler samp0 [[sampler(0)]],
     sampler samp1 [[sampler(1)]],
-    sampler shadow_cmp [[sampler(2)]])
+    sampler shadow_cmp [[sampler(2)]],
+    texture2d<float> probe_tex [[texture(9)]],
+    sampler probe_samp [[sampler(4)]])
 {
     uint2 px = min(uint2(in.pos.xy), uint2(f.counts2.y - 1u, f.counts2.z - 1u));
     float2 suv = (float2(px) + 0.5) * f.viewport.zw;
     float3 S = in.world_pos;
     float3 V = normalize(f.eye_time.xyz - S);
-    // the ripples in world space, laid as the G-buffer lays a normal map
-    float2 uv = in.uv * m.uv.xy + m.uv.zw;
+    // the ripples in world space, laid as the G-buffer lays a normal map, and
+    // drifting: the frame's drift in uv a second, so they move every frame
+    float2 uv = in.uv * m.uv.xy + m.uv.zw + f.water.yz * f.eye_time.w;
     float3 N = normalize(in.world_normal);
     if (dot(N, V) < 0.0) N = -N;
     float3 nm = nrm_tex.sample(samp0, uv).xyz * 2.0 - 1.0;
@@ -93,6 +96,34 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     float3 B = dp2perp * du1.y + dp1perp * du2.y;
     float invmax = rsqrt(max(dot(T, T), dot(B, B)) + 1e-12);
     N = normalize(float3x3(T * invmax, B * invmax, N) * nm);
+    // the ring waves: a thing that floats sends a ring outward, a crest then a
+    // trough, fading as it goes — the surface's own shape, bent into the normal
+    // here, so the mirror and the refraction break round it as they do on water
+    float2 rn = 0.0;
+    for (int k = 0; k < 8; k++) {
+        float4 rp = f.ripples[k];
+        if (rp.w <= 0.0) continue;
+        float2 d = S.xz - rp.xy;
+        float dist = length(d) + 1e-4;
+        // the ring's front travels 0.7 m over its age; a wavelength of 28 cm behind
+        // it, two crests, fading with distance and age
+        float front = 0.08 + 0.7 * rp.z;
+        float behind = front - dist;
+        if (behind < 0.0 || behind > 0.6) continue;
+        float envelope = exp(-dist * 2.2) * exp(-behind * 4.0) * (1.0 - rp.z * 0.7);
+        float phase = behind * 6.28318530718 / 0.28;
+        float slope = cos(phase) * envelope * rp.w * 6.28318530718 / 0.28;
+        rn += d / dist * slope;
+    }
+    if (rn.x != 0.0 || rn.y != 0.0) {
+        N = normalize(N + float3(rn.x, 0.0, rn.y) * 0.9);
+    }
+    // the capillaries over the ripples: the same map a quarter the wavelength,
+    // drifting the other way, a third the strength, so a light's reflection
+    // fragments into shimmer instead of a continuous band
+    float3 nm2 = nrm_tex.sample(samp0, uv * 4.3 + float2(-f.water.z, f.water.y) * f.eye_time.w * 1.7).xyz * 2.0 - 1.0;
+    nm2.xy *= m.emissive.a * 0.35;
+    N = normalize(float3x3(T * invmax, B * invmax, N) * nm2);
     float NdotV = max(dot(N, V), 1e-4);
 
     // the bottom behind the surface, and where the bent ray meets its plane
@@ -143,12 +174,18 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     // mirror ray, and the sky where it leaves it.
     float3 R = reflect(-V, N);
     float3 env = env_color(R, f.ambient_sky.rgb, f.ambient_ground.rgb, f.fog.rgb) * f.ambient_sky.w;
+    if (f.probe.x > 0.0) {
+        float2 puv = float2(atan2(R.z, R.x) * (1.0 / (2.0 * PI_F)) + 0.5, acos(clamp(R.y, -1.0, 1.0)) * (1.0 / PI_F));
+        env = probe_tex.sample(probe_samp, puv).rgb * f.probe.x;
+    }
     float3 sheen;
     if (f.planar.x > 0.5) {
         float2 puv = suv + float2(N.x, -N.z) * f.planar.y;
         float edge = smoothstep(0.0, 0.015, puv.x) * (1.0 - smoothstep(0.985, 1.0, puv.x)) * smoothstep(0.0, 0.015, puv.y) * (1.0 - smoothstep(0.985, 1.0, puv.y));
         puv = clamp(puv, 0.001, 0.999);
-        sheen = mix(env, planar_tex.sample(scene_samp, puv).rgb, edge);
+        // a mip or two down: the micro-ripples blur the mirror a little, so a
+        // reflected skylight is a soft patch of light, not a crisp white panel
+        sheen = mix(env, planar_tex.sample(scene_samp, puv, bias(2.0)).rgb, edge);
     } else {
         float4 hit = water_trace(S, R, suv, ds, f, depth_tex, scene_tex, scene_samp);
         sheen = mix(env, hit.rgb, hit.a);

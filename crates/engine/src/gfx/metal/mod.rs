@@ -497,6 +497,9 @@ pub struct MetalBackend {
     meshes: HashMap<u64, GpuMesh>,
     white: MTex,
     flat_normal: MTex,
+    /// a vertex colour of white, bound where a mesh carries none (the G-buffer's
+    /// vertex stage reads one at buffer 4 always)
+    white_v4: Buf,
     lights_buf: Buf,
     lights_cap: usize,
     suns_buf: Buf,
@@ -540,6 +543,8 @@ impl MetalBackend {
         ds.setDepthWriteEnabled(true);
         let depth_rw = device.newDepthStencilStateWithDescriptor(&ds).ok_or_else(|| GfxError::Pipeline("depth state".into()))?;
         let white = one_pixel(&device, [255, 255, 255, 255])?;
+        let white_v4 = alloc_buffer(&device, 16)?;
+        write_f32(&white_v4, &[1.0, 1.0, 1.0, 1.0]);
         let flat_normal = one_pixel(&device, [128, 128, 255, 255])?;
         let shadow_cmp = make_shadow_sampler(&device)?;
         let lin_clamp = make_sampler_state(&device, SamplerKey { addr: 0, mips: false, nearest: false, mip_nearest: false, aniso: 1 })?;
@@ -568,6 +573,7 @@ impl MetalBackend {
             textures: HashMap::new(),
             meshes: HashMap::new(),
             white,
+            white_v4,
             flat_normal,
             lights_buf,
             lights_cap: 16,
@@ -871,6 +877,7 @@ impl Backend for MetalBackend {
         for (t, _) in frame.lights.caustics.iter().take(4) {
             caustic_tex.push(self.gpu_texture(t)?);
         }
+        let probe_tex: Option<(MTex, Sampler)> = frame.settings.probe.as_ref().map(|(t, _)| self.gpu_texture(t)).transpose()?;
         self.flush_mips()?;
 
         // Upload the light lists, the tile grid capacity and the particle buffer.
@@ -992,7 +999,12 @@ impl Backend for MetalBackend {
                     unsafe {
                         enc.setVertexBuffer_offset_atIndex(Some(&m.verts), 0, 0);
                         enc.setVertexBytes_length_atIndex(bytes_ptr(&d.object), OBJECT_U_SIZE, 1);
+                        enc.setVertexBytes_length_atIndex(bytes_ptr(&d.material), MATERIAL_U_SIZE, 3);
                         enc.setFragmentBytes_length_atIndex(bytes_ptr(&d.material), MATERIAL_U_SIZE, 0);
+                        match &m.colors {
+                            Some(cb) => enc.setVertexBuffer_offset_atIndex(Some(cb), 0, 4),
+                            None => enc.setVertexBuffer_offset_atIndex(Some(&self.white_v4), 0, 4),
+                        }
                     }
                     for i in 0..4 {
                         unsafe {
@@ -1050,6 +1062,16 @@ impl Backend for MetalBackend {
                     }
                 }
                 enc.setFragmentSamplerState_atIndex(Some(&*self.shadow_cmp), 0);
+                match &probe_tex {
+                    Some((t, s)) => {
+                        enc.setFragmentTexture_atIndex(Some(&**t), 13);
+                        enc.setFragmentSamplerState_atIndex(Some(&**s), 5);
+                    }
+                    None => {
+                        enc.setFragmentTexture_atIndex(Some(&*self.white), 13);
+                        enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 5);
+                    }
+                }
                 enc.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
                 Ok(())
             })?;
@@ -1093,7 +1115,12 @@ impl Backend for MetalBackend {
                 unsafe {
                     enc.setVertexBuffer_offset_atIndex(Some(&m.verts), 0, 0);
                     enc.setVertexBytes_length_atIndex(bytes_ptr(&d.object), OBJECT_U_SIZE, 1);
+                    enc.setVertexBytes_length_atIndex(bytes_ptr(&d.material), MATERIAL_U_SIZE, 3);
                     enc.setFragmentBytes_length_atIndex(bytes_ptr(&d.material), MATERIAL_U_SIZE, 0);
+                    match &m.colors {
+                        Some(cb) => enc.setVertexBuffer_offset_atIndex(Some(cb), 0, 4),
+                        None => enc.setVertexBuffer_offset_atIndex(Some(&self.white_v4), 0, 4),
+                    }
                 }
                 for i in 0..4 {
                     unsafe {
@@ -1255,6 +1282,16 @@ impl Backend for MetalBackend {
                 enc.setFragmentTexture_atIndex(Some(&*p.hdr_copy), 2);
                 enc.setFragmentTexture_atIndex(Some(&*p.depth_copy), 3);
                 enc.setFragmentTexture_atIndex(Some(&*p.planar), 8);
+                match &probe_tex {
+                    Some((t, s)) => {
+                        enc.setFragmentTexture_atIndex(Some(&**t), 9);
+                        enc.setFragmentSamplerState_atIndex(Some(&**s), 4);
+                    }
+                    None => {
+                        enc.setFragmentTexture_atIndex(Some(&*self.white), 9);
+                        enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 4);
+                    }
+                }
                 for i in 0..4 {
                     enc.setFragmentTexture_atIndex(Some(&*self.shadow_maps[i]), 4 + i);
                 }

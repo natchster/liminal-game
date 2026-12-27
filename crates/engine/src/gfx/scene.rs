@@ -410,6 +410,14 @@ pub struct Material {
     pub detail_map: Option<Arc<Texture>>,
     pub detail_scale: f32,
     pub detail_strength: f32,
+    /// A water surface whose mesh carries its waves in two parts (the cosine
+    /// part of the heights in `position.y`, the sine part in `normal.x`, the
+    /// parts' slopes in `normal.yz` and `uv`), blended in the vertex stage by
+    /// the frame's water phase (`FrameSettings::water_phase`): the surface
+    /// moves every frame from one mesh, and what floats on it rides the same
+    /// heights. The mesh is drawn about the water's level, the instance set
+    /// there.
+    pub water_wave: bool,
 }
 
 /// A body of water as the water pass draws it: the scene behind the surface
@@ -508,6 +516,7 @@ impl Material {
             portal: None,
             water: None,
             detail_map: None,
+            water_wave: false,
             detail_scale: 1.0,
             detail_strength: 0.0,
         }
@@ -527,6 +536,20 @@ impl Material {
     pub fn water(mut self, settings: WaterSettings) -> Self {
         self.transparent = true;
         self.water = Some(settings);
+        self
+    }
+
+    /// The mesh carries its colours per vertex (`Mesh::with_colors`, a thing
+    /// modelled of coloured parts): they multiply the albedo.
+    pub fn vertex_colors(mut self) -> Self {
+        self.vertex_colors = true;
+        self
+    }
+
+    /// The surface's mesh carries its waves in two parts, blended by the
+    /// frame's water phase.
+    pub fn water_wave(mut self) -> Self {
+        self.water_wave = true;
         self
     }
 

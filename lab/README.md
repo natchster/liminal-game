@@ -254,6 +254,27 @@ wall with real thickness", the sign "a folded plastic sheet with an edge,
 where two paper faces were", the ceiling "the skylight frames and mullions
 read as painted metal". The rules are the skill's (`make-set`, step 4).
 
+**Moving water, a modelled duck, nothing drawn on the water** (2026-12-27,
+night). The water stepped (a mesh a phase, four a second); it moves every
+frame now: the mesh carries its waves in two parts and the vertex stage
+blends them by the frame's phase (`Material::water_wave`,
+`FrameSettings::water_phase`), the ripples drift, and only the caustic web's
+sequence steps. Darker, POOLS' teal, so the mirror shows; a capillary layer
+and a planar bend fragment the light. The duck is modelled of ellipsoids in
+one mesh, colours per vertex — a broad flat bill, eyes, wings, an upturned
+tail — with three ducklings trailing her on the waves, sunk a third, tilted
+by the slope; their ripples are ring waves in the water's own surface
+(`FrameSettings::ripples`). What the freshest screenshot named: ducks
+clipping through the lane rope (a clear box of water now), the floor behind
+the arch glitching (the still sheet had the wave material), props of solid
+colour (kinds; a fake shadow box gone), rectangles on the water (flotsam
+boxes hovering, square ring quads, crisp mirrored skylights). Judged: the
+water 6.5 ("genuine depth and a believable mirror") and 5 ("the light
+patches continuous bands"), the ducks' read good but their waterline 3 ("dry
+on top") — R28. The skill carries the rules: fluids always moving and
+interactive, nothing drawn on them, a wave material only on a wave mesh,
+wanderers in clear water, the rectangles' triage.
+
 **The photograph test.** The vision pass, asked to judge the stills as a
 photograph of a real abandoned bath on a scale of ten, gives the wide shot a
 5 after this sitting (a 4 before the camera was lowered to 1.15 m so the
