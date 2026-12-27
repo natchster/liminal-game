@@ -577,7 +577,12 @@ the photographed textures from the scripts in `assets/src/textures/` (see
   `assets/src/textures/build.py` from the CC0 photographs listed in its
   `sources.json` (each checked by its SHA-1) and compares them; `--write`
   replaces them and records their fingerprints. It needs a Python with
-  Pillow, NumPy and SciPy (`$PYTHON`).
+  Pillow, NumPy and SciPy (`$PYTHON`). A family's recipes are a module of
+  their own under `assets/src/textures/recipes/` (`plant.py` was the first:
+  `from build import *`, then the family's functions and
+  `TEXTURES.update({...})`), loaded by `build.py` last; a new family is a
+  new file there, never a line in `build.py`, which holds the engine and the
+  families not yet moved (`docs/plan/CONCURRENCY.md`, C6).
 * `cargo xtask assets creatures [--only …] [--write]` builds the creatures'
   bodies (`crates/game/assets/bodies.bin`: each a skeleton and the meshes
   bound to it) with `assets/src/creatures/build.py`, which runs every

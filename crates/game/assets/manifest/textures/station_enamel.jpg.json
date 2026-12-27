@@ -8,8 +8,9 @@
   "rebuild": "cargo xtask assets textures [--write] (build.py; Pillow, NumPy and SciPy); the photographs and their SHA-1s are in assets/src/textures/sources.json",
   "sources": [
     "assets/src/textures/build.py",
+    "assets/src/textures/recipes/plant.py",
+    "assets/src/textures/sources.json",
     "assets/src/textures/texlib.py",
-    "assets/src/textures/wear.py",
-    "assets/src/textures/sources.json"
+    "assets/src/textures/wear.py"
   ]
 }
