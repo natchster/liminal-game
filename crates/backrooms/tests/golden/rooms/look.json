@@ -1,45 +1,45 @@
 {
   "4242_L10_showroom": {
-    "colourfulness": 13.12,
-    "contrast": 0.0956,
-    "luminance": 0.2215,
-    "shadow": 0.0323
+    "colourfulness": 12.44,
+    "contrast": 0.0915,
+    "luminance": 0.223,
+    "shadow": 0.0259
   },
   "4242_L10_spawn": {
-    "colourfulness": 23.6,
-    "contrast": 0.076,
-    "luminance": 0.2584,
-    "shadow": 0.0542
+    "colourfulness": 23.2,
+    "contrast": 0.0755,
+    "luminance": 0.2506,
+    "shadow": 0.0625
   },
   "4242_L13_empty": {
-    "colourfulness": 3.79,
-    "contrast": 0.0441,
-    "luminance": 0.046,
-    "shadow": 0.9951
+    "colourfulness": 3.95,
+    "contrast": 0.0446,
+    "luminance": 0.0474,
+    "shadow": 0.995
   },
   "4242_L13_living_quarters": {
-    "colourfulness": 13.22,
-    "contrast": 0.0618,
-    "luminance": 0.111,
-    "shadow": 0.6369
+    "colourfulness": 12.18,
+    "contrast": 0.0639,
+    "luminance": 0.1095,
+    "shadow": 0.6371
   },
   "4242_L13_maintenance": {
     "colourfulness": 7.24,
     "contrast": 0.0438,
-    "luminance": 0.112,
-    "shadow": 0.6437
+    "luminance": 0.1118,
+    "shadow": 0.6502
   },
   "4242_L13_office_wing": {
-    "colourfulness": 5.33,
-    "contrast": 0.0469,
-    "luminance": 0.0711,
-    "shadow": 0.9482
+    "colourfulness": 5.55,
+    "contrast": 0.047,
+    "luminance": 0.0667,
+    "shadow": 0.9496
   },
   "4242_L13_overgrown_atrium": {
-    "colourfulness": 5.86,
+    "colourfulness": 5.96,
     "contrast": 0.0512,
-    "luminance": 0.0455,
-    "shadow": 0.9734
+    "luminance": 0.0483,
+    "shadow": 0.9732
   },
   "4242_L13_party_room": {
     "colourfulness": 11.2,
@@ -48,147 +48,147 @@
     "shadow": 0.9647
   },
   "4242_L13_play_area": {
-    "colourfulness": 4.92,
-    "contrast": 0.0464,
-    "luminance": 0.0705,
-    "shadow": 0.9893
+    "colourfulness": 5.25,
+    "contrast": 0.0478,
+    "luminance": 0.0739,
+    "shadow": 0.9794
   },
   "4242_L13_service_tunnels": {
-    "colourfulness": 13.4,
-    "contrast": 0.0706,
-    "luminance": 0.1181,
-    "shadow": 0.5958
+    "colourfulness": 9.43,
+    "contrast": 0.0687,
+    "luminance": 0.1205,
+    "shadow": 0.6373
   },
   "4242_L13_shrine": {
-    "colourfulness": 9.21,
-    "contrast": 0.0509,
-    "luminance": 0.0855,
-    "shadow": 0.9586
+    "colourfulness": 11.01,
+    "contrast": 0.0462,
+    "luminance": 0.0625,
+    "shadow": 0.974
   },
   "4242_L13_spawn": {
-    "colourfulness": 17.54,
-    "contrast": 0.0701,
-    "luminance": 0.2,
-    "shadow": 0.1342
+    "colourfulness": 12.98,
+    "contrast": 0.066,
+    "luminance": 0.1759,
+    "shadow": 0.1373
   },
   "4242_L13_storage_hall": {
-    "colourfulness": 7.83,
-    "contrast": 0.0503,
-    "luminance": 0.0683,
-    "shadow": 0.9662
+    "colourfulness": 4.16,
+    "contrast": 0.0455,
+    "luminance": 0.0474,
+    "shadow": 0.9943
   },
   "4242_L4_spawn": {
-    "colourfulness": 20.09,
-    "contrast": 0.0797,
-    "luminance": 0.2416,
-    "shadow": 0.0574
+    "colourfulness": 19.99,
+    "contrast": 0.0799,
+    "luminance": 0.2363,
+    "shadow": 0.0638
   },
   "4242_L7_empty": {
-    "colourfulness": 11.32,
-    "contrast": 0.0571,
-    "luminance": 0.1159,
-    "shadow": 0.5836
+    "colourfulness": 11.76,
+    "contrast": 0.0583,
+    "luminance": 0.1144,
+    "shadow": 0.5964
   },
   "4242_L7_living_quarters": {
-    "colourfulness": 14.82,
-    "contrast": 0.0908,
-    "luminance": 0.2575,
-    "shadow": 0.0017
+    "colourfulness": 15.2,
+    "contrast": 0.0799,
+    "luminance": 0.2596,
+    "shadow": 0.0087
   },
   "4242_L7_maintenance": {
-    "colourfulness": 11.58,
-    "contrast": 0.0734,
-    "luminance": 0.1442,
-    "shadow": 0.4545
+    "colourfulness": 10.62,
+    "contrast": 0.0678,
+    "luminance": 0.1417,
+    "shadow": 0.4203
   },
   "4242_L7_office_wing": {
-    "colourfulness": 10.85,
-    "contrast": 0.0593,
-    "luminance": 0.1608,
-    "shadow": 0.1304
+    "colourfulness": 10.99,
+    "contrast": 0.0596,
+    "luminance": 0.1594,
+    "shadow": 0.1328
   },
   "4242_L7_service_tunnels": {
-    "colourfulness": 10.62,
-    "contrast": 0.0619,
-    "luminance": 0.1721,
-    "shadow": 0.1444
+    "colourfulness": 10.66,
+    "contrast": 0.0641,
+    "luminance": 0.1682,
+    "shadow": 0.1857
   },
   "4242_L7_spawn": {
-    "colourfulness": 19.64,
-    "contrast": 0.0872,
-    "luminance": 0.2437,
-    "shadow": 0.0432
+    "colourfulness": 18.85,
+    "contrast": 0.0801,
+    "luminance": 0.2382,
+    "shadow": 0.0508
   },
   "4242_L7_storage_hall": {
-    "colourfulness": 13.09,
-    "contrast": 0.078,
-    "luminance": 0.2152,
-    "shadow": 0.0313
+    "colourfulness": 11.93,
+    "contrast": 0.0645,
+    "luminance": 0.2161,
+    "shadow": 0.041
   },
   "7_L5_overgrown_atrium": {
-    "colourfulness": 8.7,
-    "contrast": 0.0621,
-    "luminance": 0.0949,
-    "shadow": 0.7991
+    "colourfulness": 8.69,
+    "contrast": 0.0605,
+    "luminance": 0.0953,
+    "shadow": 0.8058
   },
   "7_L5_play_area": {
-    "colourfulness": 17.04,
-    "contrast": 0.1177,
-    "luminance": 0.2274,
-    "shadow": 0.0948
+    "colourfulness": 16.73,
+    "contrast": 0.1033,
+    "luminance": 0.2261,
+    "shadow": 0.0911
   },
   "7_L5_pool_hall": {
-    "colourfulness": 16.54,
-    "contrast": 0.1374,
-    "luminance": 0.3039,
-    "shadow": 0.1323
+    "colourfulness": 16.96,
+    "contrast": 0.1356,
+    "luminance": 0.306,
+    "shadow": 0.1309
   },
   "7_L5_spawn": {
-    "colourfulness": 13.88,
-    "contrast": 0.092,
-    "luminance": 0.3915,
-    "shadow": 0.0111
+    "colourfulness": 15.47,
+    "contrast": 0.1047,
+    "luminance": 0.3994,
+    "shadow": 0.013
   },
   "7_L6_empty": {
-    "colourfulness": 9.37,
-    "contrast": 0.0546,
-    "luminance": 0.2006,
-    "shadow": 0.038
+    "colourfulness": 9.53,
+    "contrast": 0.0523,
+    "luminance": 0.2076,
+    "shadow": 0.0245
   },
   "7_L6_living_quarters": {
-    "colourfulness": 17.15,
-    "contrast": 0.1013,
-    "luminance": 0.2377,
-    "shadow": 0.0864
+    "colourfulness": 16.57,
+    "contrast": 0.0967,
+    "luminance": 0.2414,
+    "shadow": 0.0774
   },
   "7_L6_maintenance": {
-    "colourfulness": 18.27,
-    "contrast": 0.0824,
-    "luminance": 0.2474,
-    "shadow": 0.0668
+    "colourfulness": 18.25,
+    "contrast": 0.082,
+    "luminance": 0.2476,
+    "shadow": 0.0673
   },
   "7_L6_office_wing": {
-    "colourfulness": 17.86,
-    "contrast": 0.1409,
-    "luminance": 0.274,
-    "shadow": 0.0697
+    "colourfulness": 17.24,
+    "contrast": 0.1382,
+    "luminance": 0.2751,
+    "shadow": 0.06
   },
   "7_L6_service_tunnels": {
-    "colourfulness": 9.5,
-    "contrast": 0.0572,
-    "luminance": 0.2003,
-    "shadow": 0.0369
+    "colourfulness": 9.4,
+    "contrast": 0.0516,
+    "luminance": 0.2091,
+    "shadow": 0.0159
   },
   "7_L6_spawn": {
-    "colourfulness": 12.59,
-    "contrast": 0.0795,
-    "luminance": 0.2336,
-    "shadow": 0.0571
+    "colourfulness": 12.52,
+    "contrast": 0.078,
+    "luminance": 0.2305,
+    "shadow": 0.063
   },
   "7_L6_storage_hall": {
-    "colourfulness": 11.36,
-    "contrast": 0.0765,
-    "luminance": 0.2362,
-    "shadow": 0.0535
+    "colourfulness": 11.39,
+    "contrast": 0.0767,
+    "luminance": 0.2288,
+    "shadow": 0.0306
   }
 }

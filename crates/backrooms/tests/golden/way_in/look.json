@@ -1,14 +1,14 @@
 {
   "tunnel_note": {
-    "colourfulness": 24.43,
-    "contrast": 0.2934,
-    "luminance": 0.5703,
-    "shadow": 0.0264
+    "colourfulness": 24.88,
+    "contrast": 0.2885,
+    "luminance": 0.5702,
+    "shadow": 0.0259
   },
   "tunnel_open": {
-    "colourfulness": 25.07,
-    "contrast": 0.2284,
-    "luminance": 0.5007,
-    "shadow": 0.0033
+    "colourfulness": 25.4,
+    "contrast": 0.2281,
+    "luminance": 0.5068,
+    "shadow": 0.0029
   }
 }

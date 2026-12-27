@@ -1,152 +1,152 @@
 {
   "corner_2m": {
-    "colourfulness": 20.37,
-    "contrast": 0.132,
-    "luminance": 0.2747,
-    "shadow": 0.0557
+    "colourfulness": 20.01,
+    "contrast": 0.1179,
+    "luminance": 0.2623,
+    "shadow": 0.0633
   },
   "corner_4m": {
-    "colourfulness": 20.04,
-    "contrast": 0.0728,
-    "luminance": 0.2414,
-    "shadow": 0.0588
+    "colourfulness": 19.91,
+    "contrast": 0.0709,
+    "luminance": 0.2346,
+    "shadow": 0.0666
   },
   "corner_8m": {
-    "colourfulness": 20.35,
-    "contrast": 0.068,
-    "luminance": 0.2457,
-    "shadow": 0.0549
+    "colourfulness": 20.3,
+    "contrast": 0.0689,
+    "luminance": 0.2396,
+    "shadow": 0.0578
   },
   "corner_death": {
-    "colourfulness": 17.34,
-    "contrast": 0.2301,
-    "luminance": 0.4187,
-    "shadow": 0.0063
+    "colourfulness": 17.31,
+    "contrast": 0.2294,
+    "luminance": 0.4206,
+    "shadow": 0.0061
   },
   "glass_0m": {
-    "colourfulness": 17.58,
-    "contrast": 0.1196,
-    "luminance": 0.3576,
-    "shadow": 0.0035
+    "colourfulness": 17.25,
+    "contrast": 0.1193,
+    "luminance": 0.3483,
+    "shadow": 0.0113
   },
   "glass_32m": {
-    "colourfulness": 18.03,
-    "contrast": 0.1065,
-    "luminance": 0.348,
-    "shadow": 0.0067
+    "colourfulness": 17.5,
+    "contrast": 0.1073,
+    "luminance": 0.328,
+    "shadow": 0.014
   },
   "glass_8m": {
-    "colourfulness": 17.49,
-    "contrast": 0.1071,
-    "luminance": 0.3378,
-    "shadow": 0.0098
+    "colourfulness": 16.95,
+    "contrast": 0.1076,
+    "luminance": 0.3183,
+    "shadow": 0.0166
   },
   "glass_death": {
-    "colourfulness": 18.94,
-    "contrast": 0.1238,
-    "luminance": 0.3005,
-    "shadow": 0.0378
+    "colourfulness": 19.14,
+    "contrast": 0.1261,
+    "luminance": 0.2959,
+    "shadow": 0.0448
   },
   "glass_in": {
-    "colourfulness": 20.07,
-    "contrast": 0.093,
-    "luminance": 0.2716,
-    "shadow": 0.0426
+    "colourfulness": 19.89,
+    "contrast": 0.0927,
+    "luminance": 0.2641,
+    "shadow": 0.0504
   },
   "hound_2m": {
-    "colourfulness": 20.49,
-    "contrast": 0.0752,
-    "luminance": 0.2397,
-    "shadow": 0.0626
+    "colourfulness": 20.36,
+    "contrast": 0.0716,
+    "luminance": 0.2308,
+    "shadow": 0.0729
   },
   "hound_4m": {
-    "colourfulness": 20.21,
-    "contrast": 0.0682,
-    "luminance": 0.2365,
-    "shadow": 0.0608
+    "colourfulness": 20.09,
+    "contrast": 0.0689,
+    "luminance": 0.2303,
+    "shadow": 0.0709
   },
   "hound_8m": {
-    "colourfulness": 20.38,
-    "contrast": 0.0678,
-    "luminance": 0.2453,
-    "shadow": 0.0548
+    "colourfulness": 20.33,
+    "contrast": 0.069,
+    "luminance": 0.2396,
+    "shadow": 0.0585
   },
   "hound_death": {
-    "colourfulness": 20.46,
-    "contrast": 0.0687,
-    "luminance": 0.2275,
-    "shadow": 0.0699
+    "colourfulness": 20.85,
+    "contrast": 0.0699,
+    "luminance": 0.2297,
+    "shadow": 0.0663
   },
   "reader_2m": {
-    "colourfulness": 20.59,
-    "contrast": 0.0827,
-    "luminance": 0.2422,
-    "shadow": 0.0575
+    "colourfulness": 20.43,
+    "contrast": 0.0818,
+    "luminance": 0.2366,
+    "shadow": 0.0658
   },
   "reader_4m": {
-    "colourfulness": 20.21,
-    "contrast": 0.069,
-    "luminance": 0.2361,
-    "shadow": 0.0611
+    "colourfulness": 20.07,
+    "contrast": 0.0693,
+    "luminance": 0.2306,
+    "shadow": 0.069
   },
   "reader_8m": {
-    "colourfulness": 20.38,
-    "contrast": 0.0679,
-    "luminance": 0.2452,
-    "shadow": 0.055
+    "colourfulness": 20.32,
+    "contrast": 0.069,
+    "luminance": 0.2395,
+    "shadow": 0.0589
   },
   "reader_death": {
-    "colourfulness": 22.38,
-    "contrast": 0.1385,
-    "luminance": 0.2598,
-    "shadow": 0.0646
+    "colourfulness": 21.64,
+    "contrast": 0.1284,
+    "luminance": 0.249,
+    "shadow": 0.0691
   },
   "smiler_2m": {
-    "colourfulness": 20.91,
-    "contrast": 0.0745,
-    "luminance": 0.2317,
-    "shadow": 0.0855
+    "colourfulness": 20.46,
+    "contrast": 0.073,
+    "luminance": 0.2273,
+    "shadow": 0.0841
   },
   "smiler_4m": {
-    "colourfulness": 20.36,
+    "colourfulness": 20.14,
     "contrast": 0.0701,
-    "luminance": 0.2345,
-    "shadow": 0.0712
+    "luminance": 0.2294,
+    "shadow": 0.0779
   },
   "smiler_8m": {
-    "colourfulness": 20.41,
-    "contrast": 0.0681,
-    "luminance": 0.245,
-    "shadow": 0.0565
+    "colourfulness": 20.33,
+    "contrast": 0.0692,
+    "luminance": 0.2394,
+    "shadow": 0.0595
   },
   "smiler_death": {
-    "colourfulness": 19.09,
-    "contrast": 0.1241,
-    "luminance": 0.2799,
-    "shadow": 0.0913
+    "colourfulness": 18.93,
+    "contrast": 0.1066,
+    "luminance": 0.2731,
+    "shadow": 0.0609
   },
   "watcher_2m": {
-    "colourfulness": 20.21,
-    "contrast": 0.1034,
-    "luminance": 0.2723,
-    "shadow": 0.0445
+    "colourfulness": 19.92,
+    "contrast": 0.0979,
+    "luminance": 0.2625,
+    "shadow": 0.0517
   },
   "watcher_4m": {
-    "colourfulness": 19.98,
-    "contrast": 0.0688,
-    "luminance": 0.242,
-    "shadow": 0.0521
+    "colourfulness": 19.86,
+    "contrast": 0.0683,
+    "luminance": 0.2347,
+    "shadow": 0.0603
   },
   "watcher_8m": {
-    "colourfulness": 20.34,
-    "contrast": 0.0675,
-    "luminance": 0.2457,
-    "shadow": 0.0533
+    "colourfulness": 20.29,
+    "contrast": 0.0687,
+    "luminance": 0.2397,
+    "shadow": 0.0564
   },
   "watcher_death": {
-    "colourfulness": 19.73,
-    "contrast": 0.1866,
-    "luminance": 0.3591,
-    "shadow": 0.0148
+    "colourfulness": 19.01,
+    "contrast": 0.1778,
+    "luminance": 0.3479,
+    "shadow": 0.0119
   }
 }

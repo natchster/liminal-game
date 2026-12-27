@@ -465,15 +465,19 @@ def formwork():
     tex = T.quilt(pool, S, S, 110, 28, rng, tries=200, tol=0.5)
     lin = T.to_lin(tex)
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
-    PW, PH = S // 2, S // 3
+    # (the panel's height a third of the repeat exactly: an integer of pixels
+    # is not, and the repeat's last row stood a pixel off its first)
+    PW, PH = S // 2, S / 3
     # each form panel a pour of its own
     panel = (yy // PH).clip(0, 2).astype(int) * 2 + (xx // PW).astype(int)
     lin *= np.array([rng.uniform(0.93, 1.07) for _ in range(6)], np.float32)[panel][..., None]
     lin *= (1 + 0.06 * T.smooth_noise(16, S, rng))[..., None]
-    # the seams: a dark line, a light fin of grout beside it
+    # the seams: a dark line, a light fin of grout beside it (each centred on
+    # the boundary between two pixels, so the repeat's own seam is one line
+    # and not a dark half beside a pale one)
     rough = T.smooth_noise(32, S, rng)
-    dx = np.minimum(xx % PW, PW - xx % PW)
-    dy = np.minimum(yy % PH, PH - yy % PH)
+    dx = np.minimum((xx + 0.5) % PW, PW - (xx + 0.5) % PW)
+    dy = np.minimum((yy + 0.5) % PH, PH - (yy + 0.5) % PH)
     d = np.minimum(dx, dy) + 0.8 * rough
     lin *= (1 - 0.45 * np.exp(-(np.clip(d, 0, None) / 1.3) ** 2) + 0.12 * np.exp(-((d - 3.5) / 1.2) ** 2))[..., None]
     # the tie holes
@@ -541,7 +545,7 @@ def factory():
     bay = (yy >= S / 2).astype(int) * 2 + (xx >= S / 2).astype(int)
     lin *= np.array([rng.uniform(0.92, 1.08) for _ in range(4)], np.float32)[bay][..., None]
     # saw-cut joints at 0 and 4 m, their arrises a little chipped
-    d = np.minimum(np.minimum(yy % (S / 2), S / 2 - yy % (S / 2)), np.minimum(xx % (S / 2), S / 2 - xx % (S / 2)))
+    d = np.minimum(np.minimum((yy + 0.5) % (S / 2), S / 2 - (yy + 0.5) % (S / 2)), np.minimum((xx + 0.5) % (S / 2), S / 2 - (xx + 0.5) % (S / 2)))
     d = d + 1.2 * np.clip(rough, -1, 1)
     lin *= (1 - 0.6 * np.exp(-(np.clip(d, 0, None) / 1.4) ** 2) - 0.1 * np.exp(-(np.clip(d, 0, None) / 6.0) ** 2))[..., None]
     return T.grade(T.to_srgb(lin), (112, 108, 101), sat=0.35, warm=0.7)

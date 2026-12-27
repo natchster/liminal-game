@@ -1,38 +1,38 @@
 {
   "death_fall": {
-    "colourfulness": 14.33,
-    "contrast": 0.1141,
-    "luminance": 0.1838,
-    "shadow": 0.2386
+    "colourfulness": 13.51,
+    "contrast": 0.1091,
+    "luminance": 0.1756,
+    "shadow": 0.2507
   },
   "shaft_eyes": {
-    "colourfulness": 4.48,
-    "contrast": 0.0406,
-    "luminance": 0.0315,
-    "shadow": 0.912
+    "colourfulness": 5.1,
+    "contrast": 0.0489,
+    "luminance": 0.0348,
+    "shadow": 0.9004
   },
   "tunnel_in_mid": {
-    "colourfulness": 17.33,
-    "contrast": 0.1209,
-    "luminance": 0.1638,
-    "shadow": 0.2579
+    "colourfulness": 16.59,
+    "contrast": 0.1188,
+    "luminance": 0.1471,
+    "shadow": 0.3301
   },
   "tunnel_out_arch": {
-    "colourfulness": 18.3,
-    "contrast": 0.2883,
-    "luminance": 0.4093,
-    "shadow": 0.2209
+    "colourfulness": 18.9,
+    "contrast": 0.2904,
+    "luminance": 0.415,
+    "shadow": 0.2206
   },
   "tunnel_out_morning": {
-    "colourfulness": 17.25,
-    "contrast": 0.2719,
-    "luminance": 0.4008,
-    "shadow": 0.2203
+    "colourfulness": 17.4,
+    "contrast": 0.2726,
+    "luminance": 0.4038,
+    "shadow": 0.2201
   },
   "way_in_mid": {
-    "colourfulness": 8.44,
-    "contrast": 0.0559,
-    "luminance": 0.084,
-    "shadow": 0.665
+    "colourfulness": 8.34,
+    "contrast": 0.0548,
+    "luminance": 0.0828,
+    "shadow": 0.6861
   }
 }

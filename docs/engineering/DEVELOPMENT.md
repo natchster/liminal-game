@@ -575,6 +575,34 @@ Levels must be a pure function of `(run_seed, level)`:
   After an intended change to the mix, listen to the `listen/` renders,
   then `cargo test --release -p backrooms --test loudness -- --ignored rerecord`.
 
+## Surfaces that repeat
+
+A photographed surface laid in world space repeats every few metres, and
+where its two edges differ the repeat shows a line - a border of the
+texture, the picture's fault `tiled` (the triage kinds: `.claude/skills/
+triage-shot`). Two rules hold it:
+
+- **The texture meets itself** where it is made: `assets/src/textures/
+  wear.py` `room_photo` blends each photograph periodic before anything is
+  drawn on it; a line meant for a tile's edge (a saw-cut, a seam pressed
+  down, a formwork's joint) is centred on the boundary between two pixels
+  (`(x + 0.5) % pitch`), never on the first pixel, or the repeat's two edges
+  sit a half pixel apart; a run of joint has one tone down its length and the
+  same joint at both of the texture's edges. `crates/game/tests/
+  surface_seams.rs` measures every surface in `visuals::photo::
+  PHOTO_SURFACES` and `ROOM_SURFACES` - the first and last three columns
+  and rows, against the surface's spread of light - on every axis it repeats;
+  an axis a surface lays out once down a wall (a skirting, a band at the
+  floor, a storey's windows) is named there with its reason. A new surface
+  goes into one of those two tables, or the test does not see it.
+- **A tone that drifts**: every instanced surface piece the rooms lay
+  (floor tiles, ceiling tiles, wall pieces) takes `world::arch::
+  surface_tint_at`, a value noise over a 5 m lattice, a few parts in a
+  hundred either way, the same every run (a hash, no stream). A photograph's
+  wear comes round with every repeat; the drift breaks the rows, as a
+  room's light and its years do. `add_instanced_tinted` is the call; a
+  placer that lays a photographed surface in instances uses it too.
+
 ## Assets
 
 The embedded meshes are built from the bpy scripts in `assets/src/blender/`,

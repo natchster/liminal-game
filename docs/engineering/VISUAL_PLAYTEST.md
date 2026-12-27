@@ -17,8 +17,19 @@ How this was planned and done (the analysis, milestones, progress): [`../plan/VI
 1. **Out of place**: a flat-coloured object (no texture, no vertex
    colour) on photographed surfaces; lighting that does not match (an
    unlit or emissive thing in the dark, a thing far brighter or darker than
-   what stands beside it); texture quality (blurred, stretched, tiled
-   visibly, a seam in a photograph).
+   what stands beside it); texture quality (blurred, stretched, a seam in a
+   photograph) and the two faults of a repeated surface the triage names:
+   *tiled* - the same stain or wear mark again and again on one floor,
+   wall or ceiling, in rows (a surface's designed pattern - a tile grid,
+   ceiling panels, a carpet tile, a wallpaper's print - is not tiled unless
+   its wear repeats with it: name the mark seen twice) - and *seamed* - a
+   line where a texture's repeat meets itself, its border every few
+   metres; courses that do not line up round a corner; a floor with no edge
+   where an edge belongs (tiled or glazed floors, plastered walls: concrete
+   and brick meet a concrete floor raw). No detector measures these;
+   `crates/game/tests/surface_seams.rs` holds the textures' edges to it
+   (`docs/engineering/DEVELOPMENT.md`, *Surfaces that repeat*), and the
+   sheets show whether the game laid them so.
 2. **Clipping and flicker**: two surfaces fighting for the same depth
    (z-fighting: patches that flip when the camera moves a hair), the
    camera inside an object or close enough to see through its border, a
