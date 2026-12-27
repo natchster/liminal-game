@@ -61,6 +61,8 @@ pub const WALL_SPEC: TileSpec = TileSpec {
     stains: 0.26,
     blotches: 0.07,
     chips: 0.04,
+    cracks: 0.05,
+    missing: 0.02,
     lippage: 0.3,
     hue: 0.012,
     roughness: 0.5,
@@ -74,6 +76,8 @@ pub const DECK_SPEC: TileSpec = TileSpec {
     stains: 0.0,
     blotches: 0.2,
     chips: 0.03,
+    cracks: 0.03,
+    missing: 0.012,
     lippage: 0.35,
     hue: 0.012,
     roughness: 0.55,
@@ -87,6 +91,8 @@ pub const BASIN_SPEC: TileSpec = TileSpec {
     stains: 0.3,
     blotches: 0.2,
     chips: 0.02,
+    cracks: 0.05,
+    missing: 0.02,
     lippage: 0.25,
     hue: 0.045,
     roughness: 0.4,
@@ -100,6 +106,8 @@ pub const COPING_SPEC: TileSpec = TileSpec {
     stains: 0.0,
     blotches: 0.06,
     chips: 0.03,
+    cracks: 0.01,
+    missing: 0.006,
     lippage: 0.2,
     hue: 0.02,
     roughness: 0.45,
@@ -575,6 +583,11 @@ pub fn build(seed: u64) -> Set {
     let water_surf = water_body(seed);
     let webs: Vec<Arc<Texture>> = (0..CAUSTIC_PHASE).map(|k| caustics(k, seed)).collect();
     let wall = surface_mat("wall_tile", &wall_tile, 1.2, [1.0, 1.0, 1.0], wall_tile.roughness, &mottle);
+    // the columns' shafts take the wall's tile from three other places of the
+    // map, so no two columns wear the same stains
+    let wall_alt = [0.37, 0.61, 0.19].map(|o| {
+        Arc::new(Material::clone(&wall).uv([1.0 / 1.2, 1.0 / 1.2], [o, 1.0 - o]))
+    });
     let deck = surface_mat("deck_tile", &deck_tile, 1.2, [1.0, 1.0, 1.0], deck_tile.roughness, &mottle);
     let wet = surface_mat("wet_tile", &deck_tile, 1.2, [0.78, 0.82, 0.84], 0.1, &mottle);
     let basin = surface_mat("basin_tile", &basin_tile, 1.2, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle);
@@ -674,12 +687,12 @@ pub fn build(seed: u64) -> Set {
 
     // the water's bounce: a dim turquoise light low over the middle of the basin,
     // so the columns' feet and the walls near the water take its colour
-    c.light(Light::point(v3(-1.0, 0.35, -0.5), [0.45, 0.95, 0.9], 1.6, 7.0));
+    c.light(Light::point(v3(-1.0, 0.35, -0.5), [0.45, 0.95, 0.9], 2.6, 7.5));
 
     // the columns, two rows on the deck and two in the water
-    for (x, z, floor) in COLUMNS {
+    for (i, (x, z, floor)) in COLUMNS.iter().enumerate() {
         let wet_column = paint("wet_column", [176, 192, 190], 0.16, 0.0);
-        column(&mut c, x, z, floor, &wall, &trim, &column_lined, &wet_column);
+        column(&mut c, *x, *z, *floor, &wall_alt[i % 3], &trim, &column_lined, &wet_column);
     }
 
     // the ceiling: coffers between beams over the column rows, three openings for the skylights
@@ -735,7 +748,7 @@ pub fn build(seed: u64) -> Set {
         // the first skylight's pool falls on the water column at (-1.5, 1.6), the others obliquely
         let (tx, tz) = if sx < 0.0 { (2.55, 2.1) } else { (2.4, 0.6) };
         c.light(
-            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 55.0, 16.0, 13.0, 24.0)
+            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 68.0, 16.0, 22.5, 24.0)
                 .with_shadow(true),
         );
         // the sky's own light through the opening: wide and soft, shadowless, so the
@@ -782,11 +795,11 @@ pub fn build(seed: u64) -> Set {
 
     let environment = Environment {
         ambient_sky: [0.40, 0.46, 0.52],
-        ambient_ground: [0.56, 0.58, 0.58],
+        ambient_ground: [0.7, 0.72, 0.72],
         ambient_intensity: 0.26,
         background: [0.80, 0.85, 0.90],
-        fog_color: [0.26, 0.30, 0.32],
-        fog_density: 0.01,
+        fog_color: [0.2, 0.23, 0.25],
+        fog_density: 0.006,
         fog_anisotropy: 0.7,
         fog_max_distance: 22.0,
         ambient: [0.0, 0.0, 0.0],
@@ -794,11 +807,11 @@ pub fn build(seed: u64) -> Set {
         light_map: None,
     };
     let post = PostSettings {
-        exposure: 1.0,
+        exposure: 0.92,
         bloom_intensity: 0.25,
         bloom_threshold: 1.1,
         vignette: 0.28,
-        contrast: 1.06,
+        contrast: 1.1,
         saturation: 1.02,
         temperature: -0.03,
         ssr_intensity: 5.5,
