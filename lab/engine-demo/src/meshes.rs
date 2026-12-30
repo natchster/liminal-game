@@ -247,7 +247,11 @@ pub fn ring_mesh(r_in: f32, r_out: f32, segments: u32) -> Arc<Mesh> {
     for i in 0..seg {
         let (c, s) = ((TAU * i as f64 / seg as f64).dcos(), (TAU * i as f64 / seg as f64).dsin());
         for r in [r_in, r_out] {
-            verts.push(MeshVertex { position: [(r as f64 * c) as f32, 0.0, (r as f64 * s) as f32], normal: [0.0, 1.0, 0.0], uv: [i as f32 / seg as f32, if r == r_in { 0.0 } else { 1.0 }] });
+            verts.push(MeshVertex {
+                position: [(r as f64 * c) as f32, 0.0, (r as f64 * s) as f32],
+                normal: [0.0, 1.0, 0.0],
+                uv: [i as f32 / seg as f32, if r == r_in { 0.0 } else { 1.0 }],
+            });
         }
     }
     for i in 0..seg {
@@ -270,7 +274,11 @@ pub fn merge_coloured(parts: Vec<(Arc<Mesh>, Mat4, [u8; 3])>) -> Arc<Mesh> {
         // column-major: a point by the matrix, a normal by its upper-left 3x3 (re-normalised)
         let point = |p: [f32; 3]| -> [f32; 3] {
             let (x, y, z) = (p[0] as f64, p[1] as f64, p[2] as f64);
-            [(e[0] * x + e[4] * y + e[8] * z + e[12]) as f32, (e[1] * x + e[5] * y + e[9] * z + e[13]) as f32, (e[2] * x + e[6] * y + e[10] * z + e[14]) as f32]
+            [
+                (e[0] * x + e[4] * y + e[8] * z + e[12]) as f32,
+                (e[1] * x + e[5] * y + e[9] * z + e[13]) as f32,
+                (e[2] * x + e[6] * y + e[10] * z + e[14]) as f32,
+            ]
         };
         let normal = |n: [f32; 3]| -> [f32; 3] {
             let (x, y, z) = (n[0] as f64, n[1] as f64, n[2] as f64);
@@ -280,7 +288,11 @@ pub fn merge_coloured(parts: Vec<(Arc<Mesh>, Mat4, [u8; 3])>) -> Arc<Mesh> {
             if det.abs() < 1e-12 {
                 return n;
             }
-            let (nx, ny, nz) = ((f * j - g * i) * x - (b * j - c * i) * y + (b * g - c * f) * z, -(d * j - g * h) * x + (a * j - c * h) * y - (a * g - c * d) * z, (d * i - f * h) * x - (a * i - c * h) * y + (a * f - b * d) * z);
+            let (nx, ny, nz) = (
+                (f * j - g * i) * x - (b * j - c * i) * y + (b * g - c * f) * z,
+                -(d * j - g * h) * x + (a * j - c * h) * y - (a * g - c * d) * z,
+                (d * i - f * h) * x - (a * i - c * h) * y + (a * f - b * d) * z,
+            );
             let l = (nx * nx + ny * ny + nz * nz).sqrt().max(1e-12);
             [(nx / l) as f32, (ny / l) as f32, (nz / l) as f32]
         };

@@ -170,7 +170,11 @@
   less CPU, a profiler's lines kept); the test pool is the larger share (a
   test process 0.7 GB, the heaviest 2 GB, fourteen at once 10.2 GB), and it
   is bounded by memory as above; the release link with thin LTO stays under
-  3.1 GB. Water that mirrors the room (`FrameSettings::planar`, the plane's
+  3.1 GB. **A feature reaches every pass that reads it**: the room probe was
+  bound to the mirrored lighting pass and not the main one, and for a round no
+  metal mirrored the room while the shader was right — when a look depends on
+  a binding, dump what the pass reads (`OC_PLANAR_DUMP`, `OC_RG_DUMP`: raw
+  RGBA16F at half resolution, read with numpy) before tuning the look. Water that mirrors the room (`FrameSettings::planar`, the plane's
   equation; the Poolrooms set it, the game's water does not yet) costs a
   second G-buffer and lighting at half resolution: a frame's passes 22 to 25,
   its time a tenth more. Several sessions build and check at once in one checkout: the

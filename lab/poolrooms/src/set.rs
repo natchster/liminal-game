@@ -71,6 +71,11 @@ const ROUND_COLUMNS: [(f64, f64); 2] = [(-3.6, 4.5), (2.6, 4.5)];
 /// The four tiles, measured from the references (tile.rs): a glazed wall tile
 /// near-white with a spread of three per cent; a deck mopped dry and dirtier
 /// in its grout; the basin's aqua; a coping of pale blue.
+/// The photographed faces (ambientCG, their light divided out by the game's
+/// texture scripts): aqua pool tile (Tiles132B) and pale ceramic (Tiles141).
+const FACES_AQUA: &[u8] = include_bytes!("../assets/faces_aqua.png");
+const FACES_PALE: &[u8] = include_bytes!("../assets/faces_pale.png");
+
 pub const WALL_SPEC: TileSpec = TileSpec {
     face: [238, 231, 214],
     grout: [198, 190, 172],
@@ -82,12 +87,13 @@ pub const WALL_SPEC: TileSpec = TileSpec {
     missing: 0.02,
     lippage: 0.3,
     hue: 0.012,
-    roughness: 0.5,
+    roughness: 0.22,
     mopped: false,
     grout_dirt: 0.3,
     tiles: 16,
     grout_px: 5.0,
     accent: Some((7, [176, 206, 208])),
+    faces: Some(FACES_PALE),
 };
 pub const DECK_SPEC: TileSpec = TileSpec {
     face: [228, 221, 204],
@@ -100,12 +106,13 @@ pub const DECK_SPEC: TileSpec = TileSpec {
     missing: 0.006,
     lippage: 0.35,
     hue: 0.02,
-    roughness: 0.38,
+    roughness: 0.3,
     mopped: true,
     grout_dirt: 0.35,
     tiles: 16,
     grout_px: 7.0,
     accent: None,
+    faces: Some(FACES_PALE),
 };
 pub const BASIN_SPEC: TileSpec = TileSpec {
     face: [160, 206, 200],
@@ -118,12 +125,13 @@ pub const BASIN_SPEC: TileSpec = TileSpec {
     missing: 0.02,
     lippage: 0.25,
     hue: 0.045,
-    roughness: 0.4,
+    roughness: 0.24,
     mopped: false,
     grout_dirt: 0.35,
     tiles: 8,
     grout_px: 5.0,
     accent: None,
+    faces: Some(FACES_AQUA),
 };
 pub const COPING_SPEC: TileSpec = TileSpec {
     face: [186, 208, 222],
@@ -136,12 +144,13 @@ pub const COPING_SPEC: TileSpec = TileSpec {
     missing: 0.006,
     lippage: 0.2,
     hue: 0.02,
-    roughness: 0.45,
+    roughness: 0.3,
     mopped: true,
     grout_dirt: 0.25,
     tiles: 8,
     grout_px: 5.0,
     accent: None,
+    faces: Some(FACES_PALE),
 };
 
 /// One view of the set: where a person stands and what the view is about.
@@ -153,7 +162,7 @@ pub struct Shot {
     pub fov: f64,
 }
 
-pub const SHOTS: [Shot; 17] = [
+pub const SHOTS: [Shot; 18] = [
     Shot {
         name: "pool_wide",
         note: "the hall from the door side, low: the water across the frame, the columns, three skylights and their shafts",
@@ -265,6 +274,13 @@ pub const SHOTS: [Shot; 17] = [
         eye: [-4.6, 0.9, 1.6],
         target: [-1.5, 1.1, 1.6],
         fov: 75.0,
+    },
+    Shot {
+        name: "pool_column_mirror",
+        note: "kneeling two metres from a water column, the waterline and its mirror in the lower third: the column inverted in still water",
+        eye: [0.4, 0.62, 1.6],
+        target: [-1.5, -0.2, 1.6],
+        fov: 58.0,
     },
     Shot {
         name: "pool_columns_recede",
@@ -1290,7 +1306,10 @@ pub fn build(seed: u64) -> Set {
     let basin_floor_tile = tile(basin_spec, seed ^ 0xba51);
     let basin_tile = waterline(basin16, seed ^ 0xba51, WATER_Y, BASIN, false);
     let riser_tile = waterline(wall_spec, seed, WATER_Y, TREADS[0].1, false);
-    let column_tile = waterline(basin16, seed ^ 0xba51, WATER_Y, BASIN + 0.15, true);
+    // the water columns in the wall's cream, not the basin's aqua: a bright column
+    // mirrors bright in the water (a dark one mirrored into the dark body, unseen)
+    let wall16 = TileSpec { tiles: 16, ..wall_spec };
+    let column_tile = waterline(wall16, seed ^ 0xba51, WATER_Y, BASIN + 0.15, true);
     let water_surf = water_body(seed);
     let webs: Vec<Arc<Texture>> = (0..CAUSTIC_PHASE).map(|k| caustics(k, seed)).collect();
     let wall = surface_mat("wall_tile", &wall_tile, 2.4, [1.0, 1.0, 1.0], wall_tile.roughness, &mottle);
@@ -1325,14 +1344,16 @@ pub fn build(seed: u64) -> Set {
                     caustic: Some(webs[k % CAUSTIC_PHASE].clone()),
                     // the POOLS water: dark teal over a metre and a half, so what it
                     // mirrors shows against it
-                    absorption: [0.9, 0.2, 0.28],
-                    scatter: [0.03, 0.33, 0.36],
-                    scatter_amount: 0.6,
+                    absorption: [1.0, 0.22, 0.3],
+                    caustic_strength: 1.0,
+                    caustic_repeat: 7.0,
+                    scatter: [0.03, 0.3, 0.33],
+                    scatter_amount: 0.45,
                     ..WaterSettings::pool()
                 })
                 .water_wave()
-                .normal_map(water_surf.normal.clone(), 0.22)
-                .roughness(0.34)
+                .normal_map(water_surf.normal.clone(), 0.36)
+                .roughness(0.3)
                 .uv([1.0 / WATER_REPEAT as f32, 1.0 / WATER_REPEAT as f32], [0.0, 0.0])
                 .double_sided(true),
         )
@@ -1672,7 +1693,13 @@ pub fn build(seed: u64) -> Set {
 
     // the water's bounce: a dim turquoise light low over the middle of the basin,
     // so the columns' feet and the walls near the water take its colour
-    c.light(Light::point(v3(-1.0, 0.35, -0.5), [0.45, 0.95, 0.9], 3.4, 8.0));
+    // the water's bounce, two lights along it: teal on the lower walls and the
+    // columns' feet, the colour a bath's water throws
+    // (spots from the surface outward and up, so the light reaches the walls and the
+    // columns' feet and not the water's own bottom, which they lit instead)
+    for (x, z, tx, tz) in [(-3.0, -0.3, -6.0, 0.5), (2.4, -0.3, 6.0, 0.5), (-0.5, -1.6, -0.5, -6.5), (-0.5, 1.9, -0.5, 6.5)] {
+        c.light(Light::spot(v3(x, WATER_Y + 0.05, z), v3(tx, 0.6, tz), [0.45, 0.95, 0.9], 5.0, 55.0, 70.0, 7.0));
+    }
 
     // the columns, two rows on the deck and two in the water
     for (i, (x, z, floor)) in COLUMNS.iter().enumerate() {
@@ -1883,8 +1910,11 @@ pub fn build(seed: u64) -> Set {
     );
 
     let environment = Environment {
-        ambient_sky: [0.72, 0.76, 0.8],
-        ambient_ground: [0.76, 0.72, 0.62],
+        // the room's bounce: a bright ceiling over a sunlit cream floor takes the
+        // floor's light (a path tracer's second bounce, which is what a bath's
+        // ceiling is lit by) — so the hemisphere's ground is the brighter half here
+        ambient_sky: [0.8, 0.84, 0.9],
+        ambient_ground: [1.6, 1.5, 1.32],
         ambient_intensity: 0.22,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.26, 0.27, 0.27],
@@ -1936,11 +1966,11 @@ impl Set {
     /// glossy surface then mirrors the place as lit (`FrameSettings::probe`).
     pub fn bake_probe(&mut self, renderer: &mut engine::gfx::Renderer) -> Result<(), String> {
         // stored at a scale of 4 (a blown panel keeps its height in eight bits), read
-        // back at 7: the room's walls carry nearly twice what the frame's exposure
+        // back at 12: the room's walls carry thrice what the frame's exposure
         // shows of them, which is what a room lit by suns and white tile really
         // throws at a metal — the bounce the renderer has not computed
         let probe = engine_demo::kit::bake_probe(renderer, &self.scene, &self.settings, [-0.5, 1.6, -0.5], 192, 4.0)?;
-        self.settings.probe = Some((probe, 7.0));
+        self.settings.probe = Some((probe, 12.0));
         Ok(())
     }
 

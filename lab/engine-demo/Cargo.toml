@@ -13,5 +13,7 @@ path = "src/main.rs"
 [dependencies]
 # the engine's platform-neutral graphics layer, canvas JPEG decoding and PNG writer
 engine = { path = "../../crates/engine" }
+# the face atlases the sets tile from (PNG, lossless)
+png = "0.18"
 # read-only: the game's embedded prop part meshes (prop_meshes.bin) and their decoder
 game = { path = "../../crates/game" }

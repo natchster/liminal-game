@@ -499,7 +499,14 @@ it; there is no second renderer path.
     view, bent by the ripples and softened at the frame's edge (the mirrored
     frame misses what the camera's own holds; and only a surface on the plane
     takes it: the plane's height is in the frame, and the water pass compares
-    the surface's). A surface whose mesh carries
+    the surface's). The room probe is bound to the main lighting pass as well
+    as the mirrored one (it had reached only the mirror: no metal mirrored the
+    room until it did), and a diffuse face takes the room's light from it too,
+    read coarse along its normal at three quarters — the water's teal from
+    below, the cream walls round, the panels above. `OC_PLANAR_DUMP=<path>`
+    and `OC_RG_DUMP=<path>` write the mirror's lit frame and the mirrored
+    G-buffer's albedo as raw RGBA16F at half resolution, to see what the water
+    is given to mirror. A surface whose mesh carries
     its waves in two parts (`Material::water_wave`: the heights' cosine part
     in `position.y`, the sine part in `normal.x`, the slopes in `normal.yz`
     and `uv`) is blended in the G-buffer's vertex stage by the frame's water

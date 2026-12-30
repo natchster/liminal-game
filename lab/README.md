@@ -296,6 +296,26 @@ the arch still glitched: the still sheet took the planar mirror of the plane
 25 cm below it; the mirror is gated by the surface's height and judged
 clean. The rules are the skill's.
 
+**The probe reaches the main pass; a face atlas; the mirror made legible**
+(2026-12-30). Research first: the poolrooms renders (Jared Pike's Dream Pools,
+Cinema 4D and Redshift; the Blender tutorials) are a path tracer's global
+illumination — coloured bounce, a ceiling lit by the floor — photographed PBR
+tiles with bevels, still water that mirrors. The engine's lever: the room
+probe now reaches the MAIN lighting pass (it had reached only the mirrored
+one — the binding was missing, and no metal mirrored the room while the
+shader was right; `OC_PLANAR_DUMP` and `OC_RG_DUMP` write what a pass reads),
+and a diffuse face takes the room's light from it. The set: the hemisphere's
+ground the bright half, the walls glazed at 0.22, the water's bounce as spots
+from the surface outward, the water columns in the wall's cream (a bright
+column mirrors bright; the aqua one mirrored into the dark body unseen), the
+mirror's highlights knee-rolled, the tide mark a finger's width above the
+level. The kit gained a face atlas (`engine_demo::atlas`) and the tiles
+compose from it; ambientCG's and Poly Haven's CDNs time out from this network,
+so the atlases hold procedural faces with a photograph's statistics until the
+photographs can be fetched. Judged: the wide 4–5, the water 3–5 from frame to
+frame, the column's mirror shot 5–6 ("an inverted, wobbled reflection beneath
+the base"); a judge on an upscaled crop reads resampling as corruption.
+
 **The photograph test.** The vision pass, asked to judge the stills as a
 photograph of a real abandoned bath on a scale of ten, gives the wide shot a
 5 after this sitting (a 4 before the camera was lowered to 1.15 m so the

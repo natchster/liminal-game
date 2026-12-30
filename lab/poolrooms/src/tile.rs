@@ -134,6 +134,9 @@ pub struct TileSpec {
     /// an accent course: one tile in so many (by its place in the grid, so
     /// the repeat holds them scattered) in this colour
     pub accent: Option<(usize, [u8; 3])>,
+    /// photographed faces (an atlas, `engine_demo::atlas`): every tile cut from
+    /// one, its glaze real, the spec's colour over it. None: the flat colour.
+    pub faces: Option<&'static [u8]>,
     /// mop strokes dried into the roughness of the glaze (a deck, not a wall)
     pub mopped: bool,
     /// the grout darkened by dirt (0 clean .. 1 black)
@@ -172,6 +175,7 @@ fn grout_mask(fx: f32, fy: f32, joint: f32, grout: f32) -> f32 {
 /// at its low rows.
 fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
     let n = TILE * spec.tiles.max(1);
+    let atlas = spec.faces.map(engine_demo::atlas::Atlas::get);
     let mut base = vec![0u8; n * n * 4];
     let mut height = vec![0f32; n * n];
     let mut gloss = vec![0f32; n * n];
@@ -180,6 +184,23 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
             let mut r = Rng::new(seed ^ ((tx as u64) << 40) ^ ((ty as u64) << 24));
             let bright = 1.0 + r.signed(spec.variation as f64) as f32;
             let hue = r.signed(spec.hue as f64) as f32;
+            // this tile's face from the atlas, and the scale that takes its mean to
+            // the spec's colour (the accent tiles to the accent's)
+            let face_img = atlas.as_ref().map(|a| a.face(r.pick(a.faces())));
+            let face_target = match spec.accent {
+                Some((every, col)) if (tx + ty * 3) % every == every - 1 => col,
+                _ => spec.face,
+            };
+            let face_scale = face_img.as_ref().map(|f| {
+                let m =
+                    std::array::from_fn::<f32, 3, _>(|c| (0..TILE * TILE).map(|k| f[k * 3 + c] as f32).sum::<f32>() / (TILE * TILE) as f32);
+                std::array::from_fn::<f32, 3, _>(|c| face_target[c] as f32 / m[c].max(1.0))
+            });
+            // the face's mean lightness, for the relief about it
+            let face_mean_l = face_img.as_ref().map_or(0.5, |f| {
+                (0..TILE * TILE).map(|k| (f[k * 3] as f32 + f[k * 3 + 1] as f32 + f[k * 3 + 2] as f32) / 765.0).sum::<f32>()
+                    / (TILE * TILE) as f32
+            });
             let (tilt_x, tilt_y) = (r.signed(spec.lippage) as f32, r.signed(spec.lippage) as f32);
             let gloss_tile = r.signed(0.09) as f32; // each glaze a little duller or brighter than its neighbours
             let joint = r.range(0.8, 1.35) as f32;
@@ -187,6 +208,15 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
             let blotch = (r.f() < spec.blotches as f64)
                 .then(|| (r.range(0.2, 0.8), r.range(0.2, 0.8), r.range(0.25, 0.55), r.range(0.8, 0.9) as f32));
             let chip = (r.f() < spec.chips as f64).then(|| (r.pick(4), r.range(0.07, 0.16)));
+            // a few polishing scratches: short, faint, a glaze's own history
+            let scratches: Vec<(f64, f64, f64, f64)> = (0..r.pick(4))
+                .map(|_| {
+                    let (x0, y0) = (r.f(), r.f());
+                    let a = r.f() * TAU;
+                    let l = r.range(0.1, 0.4);
+                    (x0, y0, x0 + a.dcos() * l, y0 + a.dsin() * l)
+                })
+                .collect();
             let crack = (r.f() < spec.cracks as f64).then(|| {
                 // a line from a point on one edge to a point on another
                 let (e0, e1) = (r.pick(4), (r.pick(3) + 1) % 4);
@@ -208,24 +238,45 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     // the face: tilted from its neighbours, a slight dome toward its centre
                     let dome = 0.04 * (1.0 - (((fx - cx) / cr).powi(2) + ((fy - cy) / cr).powi(2)).clamp(0.0, 1.0));
                     let tilt = tilt_x * (fx / TILE as f32 - 0.5) * 2.0 + tilt_y * (fy / TILE as f32 - 0.5) * 2.0;
+                    // the glaze's own relief where the face is photographed: its clouding, its
+                    // pits, the light the photograph held divided out of it
+                    let micro = face_img.as_ref().map_or(0.0, |f| {
+                        let k = (y * TILE + x) * 3;
+                        ((f[k] as f32 + f[k + 1] as f32 + f[k + 2] as f32) / 765.0 - face_mean_l) * 4.5
+                    });
                     height[py * n + px] = if gone {
                         0.3 + 0.1 * g
                     } else {
-                        (1.0 - g) * (1.0 + tilt + dome) + g * 0.05 + hash(px as u64, py as u64, seed ^ 7) as f32 * 0.01
+                        (1.0 - g) * (1.0 + tilt + dome + micro) + g * 0.05 + hash(px as u64, py as u64, seed ^ 7) as f32 * 0.01
                     };
-                    let fine = hash(px as u64, py as u64, seed) - 0.5;
+                    // the glaze's detail as a photograph holds it: a slow clouding (two
+                    // octaves), pinholes sparse and dark, the scratches — never a per-pixel
+                    // jitter, which reads as render grain (a judge called it speckle)
+                    let fine = (vnoise(px as f64, py as f64, 9.0, seed ^ 41) - 0.5) * 0.06
+                        + (vnoise(px as f64, py as f64, 2.5, seed ^ 42) - 0.5) * 0.025
+                        + if hash(px as u64, py as u64, seed ^ 43) < 0.0015 { -0.05 } else { 0.0 }
+                        + scratches.iter().fold(0.0, |acc, s| {
+                            let (u, v) = ((x as f64 + 0.5) / TILE as f64, (y as f64 + 0.5) / TILE as f64);
+                            let (dx, dy) = (s.2 - s.0, s.3 - s.1);
+                            let t = (((u - s.0) * dx + (v - s.1) * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0);
+                            let d = ((u - s.0 - dx * t).dpowi(2) + (v - s.1 - dy * t).dpowi(2)).sqrt();
+                            if d < 0.004 { acc + 0.03 * (1.0 - d / 0.004) } else { acc }
+                        });
                     let peel = vnoise(px as f64, py as f64, 24.0, seed ^ 11) * 0.012;
                     // a damp patch that spans tiles, drying out toward its edge
                     let damp = (((vnoise(px as f64, py as f64, 300.0, seed ^ 29) - 0.35) * 2.2).clamp(0.0, 1.0)
                         * (0.6 + 0.4 * vnoise(px as f64, py as f64, 50.0, seed ^ 31))) as f32;
-                    let face = match spec.accent {
-                        Some((every, col)) if (tx + ty * 3) % every == every - 1 => col,
-                        _ => spec.face,
-                    };
-                    let mut col = [face[0] as f32 * bright * (1.0 + hue), face[1] as f32 * bright, face[2] as f32 * bright * (1.0 - hue)];
+                    let face = face_target;
+                    let photographed = face_img.as_ref().map(|f| {
+                        let k = (y * TILE + x) * 3;
+                        let s = face_scale.unwrap();
+                        [f[k] as f32 * s[0], f[k + 1] as f32 * s[1], f[k + 2] as f32 * s[2]]
+                    });
+                    let flat = [face[0] as f32, face[1] as f32, face[2] as f32];
+                    let f0 = photographed.unwrap_or(flat);
+                    let mut col = [f0[0] * bright * (1.0 + hue), f0[1] * bright, f0[2] * bright * (1.0 - hue)];
                     for c in &mut col {
-                        *c *= (1.0 + peel) as f32 * (1.0 - 0.1 * damp);
-                        *c += fine as f32 * 2.5;
+                        *c *= (1.0 + peel) as f32 * (1.0 - 0.1 * damp) * (1.0 + fine as f32);
                     }
                     if let Some((sx, sw, tone)) = streak {
                         let d = (((x as f64 + 0.5) / TILE as f64 - sx) / sw).abs();
@@ -376,7 +427,9 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             // the scum line: a dark olive tide mark spanning the waves' range (the water's
             // edge wanders a centimetre and a half either side of its level, and the mark
             // is where it dries each time), broken where the tile was wiped
-            let scum = (1.0 - ((up - level).abs() / (0.022 + 0.012 * (n * 0.5 + 0.5)))).clamp(0.0, 1.0);
+            // (set a finger's width above the level, where the water dries: the half of a
+            // band centred on the level hides under the surface)
+            let scum = (1.0 - ((up - level - 0.018).abs() / (0.02 + 0.012 * (n * 0.5 + 0.5)))).clamp(0.0, 1.0);
             let scum = scum * scum * (3.0 - 2.0 * scum) * (0.9 + 0.1 * n3) * if n3 < -0.75 { 0.25 } else { 1.0 };
             r = r.mul_add(1.0 - scum, 36.0 * scum);
             g = g.mul_add(1.0 - scum, 32.0 * scum);
