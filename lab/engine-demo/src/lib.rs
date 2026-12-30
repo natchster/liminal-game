@@ -5,6 +5,7 @@
 //! binary (`main.rs`, `sets.rs`); a set crate built by the `make-set` skill
 //! takes these and changes nothing in them (`lab/README.md`).
 
+pub mod atlas;
 pub mod kit;
 pub mod meshes;
 pub mod rng;

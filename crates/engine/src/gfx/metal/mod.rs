@@ -493,6 +493,8 @@ pub struct MetalBackend {
     shadow_maps: Vec<MTex>,
     shadow_cmp: Sampler,
     lin_clamp: Sampler,
+    /// the probe's: clamping, mipmapped, so a coarse read is the room's irradiance
+    probe_samp_state: Sampler,
     samplers: HashMap<SamplerKey, Sampler>,
     textures: HashMap<u64, GpuTexture>,
     meshes: HashMap<u64, GpuMesh>,
@@ -549,6 +551,7 @@ impl MetalBackend {
         let flat_normal = one_pixel(&device, [128, 128, 255, 255])?;
         let shadow_cmp = make_shadow_sampler(&device)?;
         let lin_clamp = make_sampler_state(&device, SamplerKey { addr: 0, mips: false, nearest: false, mip_nearest: false, aniso: 1 })?;
+        let probe_samp_state = make_sampler_state(&device, SamplerKey { addr: 0, mips: true, nearest: false, mip_nearest: false, aniso: 1 })?;
         let lights_buf = alloc_buffer(&device, 16)?;
         let suns_buf = alloc_buffer(&device, 16)?;
         let grid_buf = alloc_buffer(&device, 16)?;
@@ -570,6 +573,7 @@ impl MetalBackend {
             shadow_maps: Vec::new(),
             shadow_cmp,
             lin_clamp,
+            probe_samp_state,
             samplers: HashMap::new(),
             textures: HashMap::new(),
             meshes: HashMap::new(),
@@ -834,6 +838,41 @@ fn compute_dispatch(
     Ok(())
 }
 
+impl MetalBackend {
+    /// A private RGBA16F texture read back through a shared one, written raw
+    /// (`<path>` gets `.rgba16f` appended; the reader knows its width and height).
+    fn dump_f16(&self, tex: &MTex, w: u32, h: u32, path: &str) -> Result<(), GfxError> {
+        let shared = make_tex(&self.device, w, h, MTLPixelFormat::RGBA16Float, MTLTextureUsage::ShaderRead, MTLStorageMode::Shared)?;
+        let cb = self.queue.commandBuffer().ok_or_else(|| GfxError::Backend("no dump command buffer".into()))?;
+        if let Some(bl) = cb.blitCommandEncoder() {
+            unsafe {
+            bl.copyFromTexture_sourceSlice_sourceLevel_sourceOrigin_sourceSize_toTexture_destinationSlice_destinationLevel_destinationOrigin(
+                tex,
+                0,
+                0,
+                MTLOrigin { x: 0, y: 0, z: 0 },
+                MTLSize { width: w as usize, height: h as usize, depth: 1 },
+                &shared,
+                0,
+                0,
+                MTLOrigin { x: 0, y: 0, z: 0 },
+            );
+            }
+            bl.endEncoding();
+        }
+        cb.commit();
+        cb.waitUntilCompleted();
+        let mut data = vec![0u8; (w as usize) * (h as usize) * 8];
+        unsafe {
+            let ptr = NonNull::new(data.as_mut_ptr() as *mut c_void).ok_or_else(|| GfxError::Backend("null dump pointer".into()))?;
+            shared.getBytes_bytesPerRow_fromRegion_mipmapLevel(ptr, (w as usize) * 8, MTLRegion { origin: MTLOrigin { x: 0, y: 0, z: 0 }, size: MTLSize { width: w as usize, height: h as usize, depth: 1 } }, 0);
+        }
+        std::fs::write(format!("{path}.rgba16f"), data).map_err(|e| GfxError::Backend(format!("planar dump: {e}")))?;
+        Ok(())
+    }
+
+}
+
 impl Backend for MetalBackend {
     fn name(&self) -> &'static str {
         "metal"
@@ -1070,7 +1109,7 @@ impl Backend for MetalBackend {
                     }
                     None => {
                         enc.setFragmentTexture_atIndex(Some(&*self.white), 13);
-                        enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 5);
+                        enc.setFragmentSamplerState_atIndex(Some(&*self.probe_samp_state), 5);
                     }
                 }
                 enc.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
@@ -1203,6 +1242,19 @@ impl Backend for MetalBackend {
                     }
                 }
                 enc.setFragmentSamplerState_atIndex(Some(&*self.shadow_cmp), 0);
+                // the room probe: what a glossy face mirrors and a diffuse face takes
+                // from the room (the main lighting pass went without it: the probe
+                // reached only the mirrored frame, and no metal mirrored the room)
+                match &probe_tex {
+                    Some((t, s)) => {
+                        enc.setFragmentTexture_atIndex(Some(&**t), 13);
+                        enc.setFragmentSamplerState_atIndex(Some(&**s), 5);
+                    }
+                    None => {
+                        enc.setFragmentTexture_atIndex(Some(&*self.white), 13);
+                        enc.setFragmentSamplerState_atIndex(Some(&*self.lin_clamp), 5);
+                    }
+                }
                 enc.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
             }
             Ok(())
@@ -1418,6 +1470,15 @@ impl Backend for MetalBackend {
         }
 
         let gpu_ms = (cb.GPUEndTime() - cb.GPUStartTime()) * 1000.0;
+        // a debug aid: `OC_PLANAR_DUMP=<path>` writes the planar mirror's lit frame as
+        // raw RGBA16F (a set's author reads what the water is given to mirror)
+        if let Ok(path) = std::env::var("OC_PLANAR_DUMP") {
+            self.dump_f16(&p.planar, frame.width / 2, frame.height / 2, &path).unwrap_or_else(|e| eprintln!("planar dump: {e}"));
+        }
+        // and `OC_RG_DUMP=<path>` the mirrored G-buffer's albedo, to see what the mirror drew
+        if let Ok(path) = std::env::var("OC_RG_DUMP") {
+            self.dump_f16(&p.r_albedo, frame.width / 2, frame.height / 2, &path).unwrap_or_else(|e| eprintln!("mirrored g-buffer dump: {e}"));
+        }
         Ok(FrameStats {
             frame_ms: started.elapsed().as_secs_f64() * 1000.0,
             gpu_ms,

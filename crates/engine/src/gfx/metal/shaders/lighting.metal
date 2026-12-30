@@ -19,7 +19,9 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
     sampler caustic_s0 [[sampler(1)]],
     sampler caustic_s1 [[sampler(2)]],
     sampler caustic_s2 [[sampler(3)]],
-    sampler caustic_s3 [[sampler(4)]]) {
+    sampler caustic_s3 [[sampler(4)]],
+    texture2d<float> probe_tex [[texture(13)]],
+    sampler probe_samp [[sampler(5)]]) {
     uint2 px = min(uint2(in.pos.xy), uint2(f.counts2.y - 1u, f.counts2.z - 1u));
     float depth = depth_tex.read(px);
     if (depth >= 0.999999) {
@@ -49,8 +51,24 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
     float amb_int = f.ambient_sky.w;
     float hemi = N.y * 0.5 + 0.5;
     float3 amb_diff = mix(gnd, sky, hemi) * amb_int;
+    // a diffuse face takes the room's own light too: the probe read coarse along
+    // its normal — the water's teal from below, the cream walls round, the panels
+    // above — at three quarters, so the hemisphere's level holds and the colours bleed
+    if (f.probe.x > 0.0) {
+        float2 nuv = float2(atan2(N.z, N.x) * (1.0 / (2.0 * PI_F)) + 0.5, acos(clamp(N.y, -1.0, 1.0)) * (1.0 / PI_F));
+        float3 irr = probe_tex.sample(probe_samp, nuv, bias(5.0)).rgb * f.probe.x;
+        amb_diff = max(amb_diff, irr * 0.75);
+    }
     float3 R = reflect(-V, N);
-    float3 env = env_color(R, sky, gnd, f.fog.rgb) * amb_int;
+    // what a glossy face mirrors: the room probe (the place as lit, read along
+    // the reflected view) where the set baked one, the hemisphere otherwise
+    float3 env;
+    if (f.probe.x > 0.0) {
+        float2 puv = float2(atan2(R.z, R.x) * (1.0 / (2.0 * PI_F)) + 0.5, acos(clamp(R.y, -1.0, 1.0)) * (1.0 / PI_F));
+        env = probe_tex.sample(probe_samp, puv).rgb * f.probe.x;
+    } else {
+        env = env_color(R, sky, gnd, f.fog.rgb) * amb_int;
+    }
     float3 F_env = F0 + (max(float3(1.0 - roughness), F0) - F0) * pow(1.0 - NdotV, 5.0);
     float3 amb_spec = env * F_env * (1.0 - 0.6 * roughness);
     color += albedo * (1.0 - metallic) * amb_diff * ao;

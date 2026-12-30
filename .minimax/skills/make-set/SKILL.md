@@ -162,7 +162,28 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    streaks, smudge chrome broadly, spangle galvanized in 6 cm cells with a
    gentle edge; a chrome tube 4 cm through mirrors the room (the probe at a
    gain that keeps its walls at the room's radiance), a galvanized sheet
-   scatters, a door leaf glosses at grazing angles. **Water reads by its mirror**: dark teal (an absorption
+   scatters, a door leaf glosses at grazing angles. **A feature reaches every
+   pass that reads it**: the room probe was bound to the mirrored lighting
+   pass and not the main one, and for a round nothing mirrored the room while
+   the shader was right — when a look depends on a binding, dump what the pass
+   reads (`OC_PLANAR_DUMP`, `OC_RG_DUMP`: raw RGBA16F at half resolution, read
+   with numpy) before tuning the look. **Photorealism's levers here**: the
+   room's coloured bounce (the probe's diffuse at three quarters; the
+   hemisphere's ground the bright half where a ceiling hangs over a sunlit
+   floor), glazed tiles (0.22, the grout matte), still water that mirrors (a
+   BRIGHT column mirrors bright — a dark one mirrors into the dark body unseen;
+   the body dark with absorption; the mirror's highlights knee-rolled, or a
+   sunlit edge is a one-pixel line that never bends), the water's bounce as
+   spots from the surface outward (point lights at the surface light the
+   water's own bottom instead), a camera low enough that the water stays in
+   the frame under the thing it mirrors. **Judge at native resolution**: a
+   judge shown an upscaled crop reads the resampling as a corrupted photograph.
+   **Tiles from photographed faces** (`engine_demo::atlas`, `TileSpec::faces`):
+   each tile cut from a delit photograph of a real glaze (ambientCG Tiles132B
+   and Tiles141 by the game's `pool_faces`/`tile_faces`), the spec's colour
+   over the face's mean and the face's lightness as the relief; where the CDNs
+   do not answer, procedural faces with a photograph's statistics stand in —
+   never a per-pixel jitter, which reads as render grain. **Water reads by its mirror**: dark teal (an absorption
    that takes the bottom down over a metre and a half) so what it mirrors
    shows; a capillary layer over the ripples; the hall mirrored about the
    plane. **No prop of solid colour**: every named thing `paint_kind`;

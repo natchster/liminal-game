@@ -185,14 +185,19 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
         puv = clamp(puv, 0.001, 0.999);
         // a mip or two down: the micro-ripples blur the mirror a little, so a
         // reflected skylight is a soft patch of light, not a crisp white panel
-        sheen = mix(env, planar_tex.sample(scene_samp, puv, bias(2.0)).rgb, edge);
+        // the mirror's highlights knee-rolled: a sunlit edge in the mirrored frame is
+        // ten times the room, and mirrored raw it is a one-pixel white line that
+        // never bends (a judge called them aliased streaks)
+        float3 pm = planar_tex.sample(scene_samp, puv, bias(2.5)).rgb;
+        pm = pm / (1.0 + pm * 0.35);
+        sheen = mix(env, pm, edge);
     } else {
         float4 hit = water_trace(S, R, suv, ds, f, depth_tex, scene_tex, scene_samp);
         sheen = mix(env, hit.rgb, hit.a);
     }
     // a still pool mirrors more than its Fresnel says (the Poolrooms photographs
     // show the columns in the water at any angle): the base raised, the curve eased
-    float F = 0.1 + 0.9 * pow(1.0 - NdotV, 3.5);
+    float F = 0.22 + 0.78 * pow(1.0 - NdotV, 3.0);
     float3 color = mix(body, sheen, F);
 
     // the lamps' glints on the ripples (specular only: the body has no diffuse)

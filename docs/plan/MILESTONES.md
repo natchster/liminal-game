@@ -57,4 +57,6 @@ gate is the same judge at eight of ten.
 | R26 | The props to the walls' standard (paint_kind everywhere, dirt in the recesses, gloss that answers the room); nothing zero-thickness: boxes, cases, courses, reveals (`STYLE.md`) |
 | R28 | The waterline: the submerged part tinted, the crest at the hull, the thing's reflection touching it; judged to 6 (`STYLE.md`) |
 | R29 | Metals and debris to the walls' standard; the waterline lands once; the mirror gated to its plane (`STYLE.md`) |
+| R30 | The probe reaches the main pass (diffuse colour bleeding); the face atlas; the water's mirror made legible (`STYLE.md`) |
+| R31 | The photographed faces when ambientCG answers; the refraction's grid softened; the tide mark legible at two metres (`STYLE.md`) |
 
