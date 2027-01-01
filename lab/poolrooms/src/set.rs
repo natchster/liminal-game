@@ -1068,6 +1068,33 @@ fn rust_patch(c: &mut Ctx, base: &Surface, name: &'static str, o: [f64; 3], u: [
     );
 }
 
+
+/// A band round a shaft whose edges wander: a ring of `radius`, `height` tall,
+/// its top and bottom each displaced by a noise of `ragged` metres round the
+/// circumference — a tide mark or a chalk band as it dries, never a level ring.
+fn ragged_ring_mesh(radius: f64, height: f64, ragged: f64, segments: usize, seed: u64) -> Arc<Mesh> {
+    use engine::gfx::scene::MeshVertex;
+    let mut verts = Vec::new();
+    let mut idx = Vec::new();
+    for k in 0..=segments {
+        let t = k as f64 / segments as f64;
+        let a = t * std::f64::consts::TAU;
+        let (c, s) = (a.dcos(), a.dsin());
+        let n1 = crate::tile::vnoise(t * 24.0, 0.0, 1.0, seed) - 0.5;
+        let n2 = crate::tile::vnoise(t * 24.0, 7.0, 1.0, seed ^ 0x55) - 0.5;
+        let y0 = n1 * 2.0 * ragged;
+        let y1 = height + n2 * 2.0 * ragged;
+        let (nx, nz) = (c, s);
+        verts.push(MeshVertex { position: [radius as f32 * c as f32, y0 as f32, radius as f32 * s as f32], normal: [nx as f32, 0.0, nz as f32], uv: [t as f32, 0.0] });
+        verts.push(MeshVertex { position: [radius as f32 * c as f32, y1 as f32, radius as f32 * s as f32], normal: [nx as f32, 0.0, nz as f32], uv: [t as f32, 1.0] });
+    }
+    for k in 0..segments {
+        let b = (k * 2) as u32;
+        idx.extend_from_slice(&[b, b + 1, b + 3, b, b + 3, b + 2]);
+    }
+    Arc::new(Mesh::from_vertices(verts, idx))
+}
+
 /// A depth marker set into the coping: the number painted on a tile, read
 /// from the water side.
 fn depth_marker(c: &mut Ctx, text: &'static str, x: f64, z: f64) {
@@ -1866,9 +1893,22 @@ pub fn build(seed: u64) -> Set {
     }
 
     // the columns, two rows on the deck and two in the water
+    // the tide mark and the chalk as BODIES, a millimetre proud of the shaft: two rings
+    // round each water column, dark olive eight centimetres tall at the water and chalky
+    // white twelve above it. The map carries the same bands and five judges at a hand's
+    // width saw none of them; a nosing band of geometry they saw at once.
+    let tide = kind_mat("tide_band", [48, 42, 30], Kind::Rubber);
+    // (the chalk lit from within: at the tile's own albedo it read as tile)
+    let chalk = Arc::new(Material::new("chalk_band").base_color_srgb(246, 245, 240).emissive_srgb(236, 236, 230, 0.55).roughness(0.9));
     for (i, (x, z, floor)) in COLUMNS.iter().enumerate() {
         let wet_column = paint("wet_column", [176, 192, 190], 0.16, 0.0);
         column(&mut c, *x, *z, *floor, &wall_alt[i % 3], &trim, &column_lined, &wet_column);
+        if *floor == BASIN {
+            // (ragged, as a tide mark dries: the edges wander a centimetre or two round
+            // the shaft — a level cylinder read as trim tile)
+            c.add(ragged_ring_mesh(0.304, 0.1, 0.09, 48, seed ^ 0x71de), &tide, translate(*x, WATER_Y + 0.045, *z));
+            c.add(ragged_ring_mesh(0.303, 0.1, 0.2, 48, seed ^ 0xca1c), &chalk, translate(*x, WATER_Y + 0.19, *z));
+        }
     }
 
     // the ceiling: coffers between beams over the column rows, three openings for the skylights

@@ -482,14 +482,6 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             let i = (y * p.n + x) * 4;
             let (mut r, mut g, mut b) = (p.base[i] as f64, p.base[i + 1] as f64, p.base[i + 2] as f64);
             let mut gl = p.gloss[y * p.n + x] as f64;
-            // limescale: chalky white, laid down at the line and thinning upward in runs
-            let zone = if up > level { (1.0 - (up - level) / 0.45).clamp(0.0, 1.0) } else { 0.0 };
-            let runs = 0.5 + 0.5 * vnoise(x as f64 * 6.0, y as f64 * 0.25, 30.0, seed ^ 0x11);
-            let scale = (zone.powi(1) * (0.9 + 0.2 * n2) * (0.7 + 0.5 * runs)).clamp(0.0, 1.0);
-            r = r.mul_add(1.0 - scale, 246.0 * scale);
-            g = g.mul_add(1.0 - scale, 244.0 * scale);
-            b = b.mul_add(1.0 - scale, 236.0 * scale);
-            gl = gl.mul_add(1.0 - scale, 0.9 * scale);
             // the scum line: a dark olive tide mark spanning the waves' range (the water's
             // edge wanders a centimetre and a half either side of its level, and the mark
             // is where it dries each time), broken where the tile was wiped
@@ -520,6 +512,17 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             g = g.mul_add(1.0 - damp, 84.0 * damp);
             b = b.mul_add(1.0 - damp, 80.0 * damp);
             gl = gl.mul_add(1.0 - damp, 0.2 * damp);
+            // limescale last, over the damp: a chalky white band a hand's width above the
+            // line, where the minerals deposit on the wet tile in runs — the bright band
+            // over the dark one that says "pool" from across the room (under the damp it
+            // went grey-green, and no judge saw chalk)
+            let runs = 0.5 + 0.5 * vnoise(x as f64 * 6.0, y as f64 * 0.25, 30.0, seed ^ 0x11);
+            let chalk_band = (1.0 - ((up - level - 0.14) / 0.09).abs()).clamp(0.0, 1.0);
+            let chalk = (chalk_band * (0.55 + 0.45 * runs) * (0.9 + 0.1 * n2)).clamp(0.0, 1.0);
+            r = r.mul_add(1.0 - chalk, 250.0 * chalk);
+            g = g.mul_add(1.0 - chalk, 249.0 * chalk);
+            b = b.mul_add(1.0 - chalk, 242.0 * chalk);
+            gl = gl.mul_add(1.0 - chalk, 0.92 * chalk);
             // below the line: a greenish film, strongest just under the scum, fading down
             let film = if up < level { (1.0 - (level - up) / 0.4).clamp(0.0, 1.0) } else { 0.0 } * (0.5 + 0.5 * n2) * 0.85;
             r = r.mul_add(1.0 - film, 84.0 * film);
