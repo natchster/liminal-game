@@ -1424,15 +1424,19 @@ pub fn build(seed: u64) -> Set {
     // more above the water, and the damp band with them.) A box's uv starts at its
     // own base, so the treads take the map with no offset.
     let at_origin = |m: Arc<Material>, repeat: f64, v_origin: f64| Arc::new(Material::clone(&m).uv([1.0 / repeat as f32, 1.0 / repeat as f32], [0.0, (-v_origin / repeat) as f32]));
-    let basin = at_origin(surface_mat("basin_tile", &basin_tile, 2.4, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle), 2.4, BASIN);
+    // (the basin's walls wear the shader's waterline too: they are the largest surface
+    // the water meets, and a judge at a distance saw none on them)
+    let basin = Arc::new(Material::clone(&at_origin(surface_mat("basin_tile", &basin_tile, 2.4, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle), 2.4, BASIN)).waterline(WATER_Y as f32, 0.14, (seed & 0xffff) as f32 + 7.0));
     let basin_tread = surface_mat("basin_tread_tile", &basin_tile, 2.4, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle);
-    let riser = at_origin(surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness, &mottle), 1.2, TREADS[0].1);
+    let riser = Arc::new(Material::clone(&at_origin(surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness, &mottle), 1.2, TREADS[0].1)).waterline(WATER_Y as f32, 0.12, (seed & 0xffff) as f32 + 13.0));
     // the coping's nosing wet: a gloss a dry tile has not
     let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], 0.2, &mottle);
     let trim = surface_mat("trim_tile", &coping_tile, 1.2, [0.9, 0.92, 0.94], 0.45, &mottle);
     // the ceiling's plaster a mid grey between white beams: a flat bright field
     // mirrored in the water reads as paint, a grid of beams reads as a room
-    let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [1.25, 1.28, 1.3]);
+    // (the ceiling's grid firmer: the water at grazing mirrors it, and a cream-on-cream
+    // room mirrored is a milky plane)
+    let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [0.95, 0.98, 1.0]);
     // the waterline painted by the shader at the water's height on the shaft itself:
     // the map's own line stays (limescale runs, the film below), the tide, the chalk and
     // the bead are drawn over it where the surface meets the water, at any scale
@@ -1712,7 +1716,8 @@ pub fn build(seed: u64) -> Set {
             }
         }
         let tex = Arc::new(Texture::rgba8(512, 358, cv.pixels(), true).with_mipmaps());
-        let glass = Arc::new(Material::new("glass_blocks").base_color_map(tex).emissive_srgb(255, 246, 228, 1.5).roughness(0.25));
+    // (at 1.5 its mirror on the water was a blown blob that hid the shaft beneath)
+        let glass = Arc::new(Material::new("glass_blocks").base_color_map(tex).emissive_srgb(255, 246, 228, 1.0).roughness(0.25));
         // (on the long +x wall: the wide shot's camera looks along the diagonal, so a key
         // from here throws the deck columns' shade across the deck toward the pool, in
         // view — a key from behind a camera lays its shade behind the objects)

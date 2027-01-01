@@ -192,6 +192,9 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     // a mip down: the bottom seen through moving water is never crisp (its tile
     // grid read as a lattice of rectangles when it was)
     float3 behind = scene_tex.sample(scene_samp, quv).rgb;
+    // (a highlight on the submerged tile knee-rolled: a key's glint on the wet glaze,
+    // refracted raw, was a blown blob that hid the shaft)
+    behind = behind / (1.0 + behind * 0.3);
     float3 caustic_light = float3(0.0);
     if (m.surf.w > 0.5) {
         // the web's lines brighten the bottom where they fall and add the sun's
@@ -246,12 +249,17 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
         // ten times the room, and mirrored raw it is a one-pixel white line that
         // never bends (a judge called them aliased streaks)
         float3 pm = planar_tex.sample(scene_samp, puv, bias(2.5)).rgb;
-        pm = pm / (1.0 + pm * 0.35);
+    // (the knee firmer: a window mirrored raw was a blob that hid the shaft below it)
+        pm = pm / (1.0 + pm * 0.6);
         sheen = mix(env, pm, edge);
     } else {
         float4 hit = water_trace(S, R, suv, ds, f, depth_tex, scene_tex, scene_samp);
         sheen = mix(env, hit.rgb, hit.a);
     }
+    // (the sheen knee-rolled whole: a key's highlight on the surface was a blown blob
+    // that hid the shaft beneath it)
+    sheen = min(sheen, float3(1.4));
+    sheen = sheen / (1.0 + sheen * 0.35);
     // a still pool mirrors more than its Fresnel says (the Poolrooms photographs
     // show the columns in the water at any angle): the base raised, the curve eased
     // (the base at 0.06 and the fifth power, water's own curve: a raised base and
