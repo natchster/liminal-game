@@ -199,3 +199,18 @@ One more was gathered on 2026-12-27 for the cars on the road
 | Note | What it covers |
 |---|---|
 | [`jahamun-cars.md`](jahamun-cars.md) | The Kia K5 DL3's six launch colours and the Sportage R's nine (their names, which grey is which, the engine-bound blues, the paint codes), Seoul's taxi colours (the orange of 2010, the white and silver allowed since 2021, the black deluxe taxis), Korea's colour shares (Axalta 2024: white 33, grey 26, black 14, the chromatic 24), and the game's palettes, their shares and hexes |
+
+And one more was gathered on 2027-01-01 on the film engine behind Blood
+([`bloodshot-engine.md`](bloodshot-engine.md)), as a reference for set quality;
+it follows up [`rust-engine-options.md`](rust-engine-options.md) (what Blood and
+Bloodshot's engine are; how they model geometry, OpenPBR materials, MetalRT
+transport, reconstruction, volumes, AgX finish and verification; where this
+engine stands today; ten upgrades in the order worth building — an offline
+ray-traced reference and bake path first, then OpenPBR-lite materials, a float
+filmic transform, sampling, shaped lights, physical water and caustics, volumes,
+SDF set geometry and reference-graded QA; and the session's sample renders in a
+worktree):
+
+| Note | What it covers |
+|---|---|
+| [`bloodshot-engine.md`](bloodshot-engine.md) | Blood (the language, blood-lang.org) and Bloodshot (anomalyco/bloodshot, MIT, v0.1.0): a code-first film studio written in Blood — SDF sculpting and booleans to 1024³, OpenPBR (coat, thin-film, dispersion, wetness, subsurface, anisotropy), MetalRT path tracing with ReSTIR-style reservoirs, a probe grid, photon caustics, SVGF-style reprojection and OIDN, Air3D heterogeneous extinction, AgX/OCIO in a deep RGBA16F chain with halation/dispersion/grain, thin-lens DOF and shutter, deterministic simulation, a CPU frame lint and measure/qa/pick tools; "Bloodlust" explained (no matching project; Bloodshot taken as the reference); this engine's baseline (deferred PBR and legacy styles, clustered lights, shadow maps, SSAO, SSR, planar reflection, water pass, half-res fog, ACES/S-curve, FXAA, one room probe); the gaps and the suggested upgrades with where each lands, what not to do (do not path trace the frame), using Bloodshot as a look-dev bench, the session's sample renders (the game's rooms and the Poolrooms set) and what could not be verified |
