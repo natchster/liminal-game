@@ -551,7 +551,8 @@ impl MetalBackend {
         let flat_normal = one_pixel(&device, [128, 128, 255, 255])?;
         let shadow_cmp = make_shadow_sampler(&device)?;
         let lin_clamp = make_sampler_state(&device, SamplerKey { addr: 0, mips: false, nearest: false, mip_nearest: false, aniso: 1 })?;
-        let probe_samp_state = make_sampler_state(&device, SamplerKey { addr: 0, mips: true, nearest: false, mip_nearest: false, aniso: 1 })?;
+        let probe_samp_state =
+            make_sampler_state(&device, SamplerKey { addr: 0, mips: true, nearest: false, mip_nearest: false, aniso: 1 })?;
         let lights_buf = alloc_buffer(&device, 16)?;
         let suns_buf = alloc_buffer(&device, std::mem::size_of::<super::frame::GpuSun>())?;
         let grid_buf = alloc_buffer(&device, 16)?;
@@ -846,7 +847,7 @@ impl MetalBackend {
         let cb = self.queue.commandBuffer().ok_or_else(|| GfxError::Backend("no dump command buffer".into()))?;
         if let Some(bl) = cb.blitCommandEncoder() {
             unsafe {
-            bl.copyFromTexture_sourceSlice_sourceLevel_sourceOrigin_sourceSize_toTexture_destinationSlice_destinationLevel_destinationOrigin(
+                bl.copyFromTexture_sourceSlice_sourceLevel_sourceOrigin_sourceSize_toTexture_destinationSlice_destinationLevel_destinationOrigin(
                 tex,
                 0,
                 0,
@@ -865,12 +866,16 @@ impl MetalBackend {
         let mut data = vec![0u8; (w as usize) * (h as usize) * 8];
         unsafe {
             let ptr = NonNull::new(data.as_mut_ptr() as *mut c_void).ok_or_else(|| GfxError::Backend("null dump pointer".into()))?;
-            shared.getBytes_bytesPerRow_fromRegion_mipmapLevel(ptr, (w as usize) * 8, MTLRegion { origin: MTLOrigin { x: 0, y: 0, z: 0 }, size: MTLSize { width: w as usize, height: h as usize, depth: 1 } }, 0);
+            shared.getBytes_bytesPerRow_fromRegion_mipmapLevel(
+                ptr,
+                (w as usize) * 8,
+                MTLRegion { origin: MTLOrigin { x: 0, y: 0, z: 0 }, size: MTLSize { width: w as usize, height: h as usize, depth: 1 } },
+                0,
+            );
         }
         std::fs::write(format!("{path}.rgba16f"), data).map_err(|e| GfxError::Backend(format!("planar dump: {e}")))?;
         Ok(())
     }
-
 }
 
 impl Backend for MetalBackend {
@@ -1480,7 +1485,8 @@ impl Backend for MetalBackend {
         }
         // and `OC_RG_DUMP=<path>` the mirrored G-buffer's albedo, to see what the mirror drew
         if let Ok(path) = std::env::var("OC_RG_DUMP") {
-            self.dump_f16(&p.r_albedo, frame.width / 2, frame.height / 2, &path).unwrap_or_else(|e| eprintln!("mirrored g-buffer dump: {e}"));
+            self.dump_f16(&p.r_albedo, frame.width / 2, frame.height / 2, &path)
+                .unwrap_or_else(|e| eprintln!("mirrored g-buffer dump: {e}"));
         }
         Ok(FrameStats {
             frame_ms: started.elapsed().as_secs_f64() * 1000.0,

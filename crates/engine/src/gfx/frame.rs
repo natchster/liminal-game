@@ -497,10 +497,22 @@ impl CameraFrame {
         // the reflection about the plane: p' = p - 2 (n.p + d) n
         let m = Mat4 {
             e: [
-                1.0 - 2.0 * nx * nx, -2.0 * nx * ny, -2.0 * nx * nz, 0.0,
-                -2.0 * ny * nx, 1.0 - 2.0 * ny * ny, -2.0 * ny * nz, 0.0,
-                -2.0 * nz * nx, -2.0 * nz * ny, 1.0 - 2.0 * nz * nz, 0.0,
-                -2.0 * d * nx, -2.0 * d * ny, -2.0 * d * nz, 1.0,
+                1.0 - 2.0 * nx * nx,
+                -2.0 * nx * ny,
+                -2.0 * nx * nz,
+                0.0,
+                -2.0 * ny * nx,
+                1.0 - 2.0 * ny * ny,
+                -2.0 * ny * nz,
+                0.0,
+                -2.0 * nz * nx,
+                -2.0 * nz * ny,
+                1.0 - 2.0 * nz * nz,
+                0.0,
+                -2.0 * d * nx,
+                -2.0 * d * ny,
+                -2.0 * d * nz,
+                1.0,
             ],
         };
         let view2 = Mat4::mul(&view, &m);
@@ -514,7 +526,11 @@ impl CameraFrame {
         let ip = proj.inverted();
         let corner = |sx: f64, sy: f64| {
             let qw = ip.e[3] * sx + ip.e[7] * sy + ip.e[11] + ip.e[15];
-            ((ip.e[0] * sx + ip.e[4] * sy + ip.e[8] + ip.e[12]) / qw, (ip.e[1] * sx + ip.e[5] * sy + ip.e[9] + ip.e[13]) / qw, (ip.e[2] * sx + ip.e[6] * sy + ip.e[10] + ip.e[14]) / qw)
+            (
+                (ip.e[0] * sx + ip.e[4] * sy + ip.e[8] + ip.e[12]) / qw,
+                (ip.e[1] * sx + ip.e[5] * sy + ip.e[9] + ip.e[13]) / qw,
+                (ip.e[2] * sx + ip.e[6] * sy + ip.e[10] + ip.e[14]) / qw,
+            )
         };
         let mut best = f64::NEG_INFINITY;
         for (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
@@ -531,7 +547,13 @@ impl CameraFrame {
         proj2.e[10] = lam * ncz;
         proj2.e[14] = lam * dcam;
         let view_proj2 = Mat4::mul(&proj2, &view2);
-        let lin = |v: [f32; 3]| (m.e[0] * v[0] as f64 + m.e[4] * v[1] as f64 + m.e[8] * v[2] as f64, m.e[1] * v[0] as f64 + m.e[5] * v[1] as f64 + m.e[9] * v[2] as f64, m.e[2] * v[0] as f64 + m.e[6] * v[1] as f64 + m.e[10] * v[2] as f64);
+        let lin = |v: [f32; 3]| {
+            (
+                m.e[0] * v[0] as f64 + m.e[4] * v[1] as f64 + m.e[8] * v[2] as f64,
+                m.e[1] * v[0] as f64 + m.e[5] * v[1] as f64 + m.e[9] * v[2] as f64,
+                m.e[2] * v[0] as f64 + m.e[6] * v[1] as f64 + m.e[10] * v[2] as f64,
+            )
+        };
         let (r2, u2) = (lin(self.right), lin(self.up));
         CameraFrame {
             eye: [eye2.0 as f32, eye2.1 as f32, eye2.2 as f32],

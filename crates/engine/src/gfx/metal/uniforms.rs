@@ -446,12 +446,7 @@ impl FrameU {
             caustic_rep,
             // (a water surface takes the mirror only where it lies on the plane: a
             // still sheet above it would mirror the wrong place)
-            planar: [
-                if settings.planar.is_some() { 1.0 } else { 0.0 },
-                0.16,
-                settings.planar.map_or(0.0, |p| -p[3] / p[1]),
-                0.0,
-            ],
+            planar: [if settings.planar.is_some() { 1.0 } else { 0.0 }, 0.16, settings.planar.map_or(0.0, |p| -p[3] / p[1]), 0.0],
             probe: [settings.probe.as_ref().map_or(0.0, |(_, s)| *s), 0.0, 0.0, 0.0],
             water: [settings.water_phase, settings.water_drift[0], settings.water_drift[1], 0.0],
             ripples: {
