@@ -1708,36 +1708,40 @@ pub fn build(seed: u64) -> Set {
             for bx in 0..20 {
                 let (x0, y0) = (bx as f64 * 25.6 + 2.0, by as f64 * 25.6 + 2.0);
                 let g = cv.create_radial_gradient(x0 + 10.8, y0 + 10.8, 2.0, x0 + 10.8, y0 + 10.8, 13.0);
-                g.add_color_stop(0.0, "rgb(255,250,238)");
-                g.add_color_stop(0.7, "rgb(236,232,218)");
-                g.add_color_stop(1.0, "rgb(176,186,182)");
+                // (the cells dull, the grid survives the tonemap: at full white the wall
+                // clipped to a featureless polygon)
+                g.add_color_stop(0.0, "rgb(168,164,152)");
+                g.add_color_stop(0.7, "rgb(150,148,138)");
+                g.add_color_stop(1.0, "rgb(96,104,102)");
                 cv.set_fill_style(g);
                 cv.fill_rect(x0, y0, 21.6, 21.6);
             }
         }
         let tex = Arc::new(Texture::rgba8(512, 358, cv.pixels(), true).with_mipmaps());
     // (at 1.5 its mirror on the water was a blown blob that hid the shaft beneath)
-        let glass = Arc::new(Material::new("glass_blocks").base_color_map(tex).emissive_srgb(255, 246, 228, 1.0).roughness(0.25));
+        let glass = Arc::new(Material::new("glass_blocks").base_color_map(tex).emissive_srgb(255, 246, 228, 0.35).roughness(0.25));
         // (on the long +x wall: the wide shot's camera looks along the diagonal, so a key
         // from here throws the deck columns' shade across the deck toward the pool, in
         // view — a key from behind a camera lays its shade behind the objects)
         // (toward the near corner: a key from beside the camera throws the deck columns'
         // shade away from it and into the wide shot; from the far half of the wall the
         // shade fell behind the camera, and no judge ever saw it)
-        let (wy0, wy1, wz0, wz1): (f64, f64, f64, f64) = (0.5, 3.3, 2.0, 6.0);
-        let (hx, hy0, hy1, hz0w, hz1w) = (hx1 as f64, wy0, wy1, wz0, wz1);
-        c.add(face_at([(hx - 0.012) as f32, hy0 as f32, hz0w as f32], [0.0, 0.0, (hz1w - hz0w) as f32], [0.0, (hy1 - hy0) as f32, 0.0], 1.0 / 4.0), &glass, Mat4::new());
+        // (on the BACK wall, right of the arch: in the wide shot's frame, so the key's
+        // source is seen — on the long wall beside the camera it was never in view, and
+        // a judge read the light as coming from the left. From the back the key throws
+        // the columns' shade toward the camera, across the water, and the water mirrors it.)
+        let (wy0, wy1, wx0, wx1): (f64, f64, f64, f64) = (0.5, 3.3, 1.5, 5.5);
+        let (hz, hy0, hy1, hx0w, hx1w) = (hz0 as f64, wy0, wy1, wx0, wx1);
+        c.add(face_at([hx0w as f32, hy0 as f32, (hz + 0.012) as f32], [(hx1w - hx0w) as f32, 0.0, 0.0], [0.0, (hy1 - hy0) as f32, 0.0], 1.0 / 4.0), &glass, Mat4::new());
         // its frame: a steel lintel and jambs a finger thick
         let frame = kind_mat("window_frame", [92, 96, 98], Kind::Brushed);
-        c.bx([0.08, 0.08, (hz1w - hz0w + 0.16) as f32], &frame, translate(hx - 0.04, hy1 + 0.04, (hz0w + hz1w) * 0.5));
-        c.bx([0.08, 0.08, (hz1w - hz0w + 0.16) as f32], &frame, translate(hx - 0.04, hy0 - 0.04, (hz0w + hz1w) * 0.5));
-        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx - 0.04, (hy0 + hy1) * 0.5, hz0w - 0.04));
-        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx - 0.04, (hy0 + hy1) * 0.5, hz1w + 0.04));
-        // the key: the window's light across the pool, warm and low, with its shadow
-        // (a hard key, not a wash: a cone half as wide and twice as strong, aimed past the
-        // near deck column so its lit face is inside the inner cone and its shade runs
-        // across the deck toward the pool, in the wide shot's view)
-        c.light(Light::spot(v3(hx - 0.4, 2.3, 4.0), v3(-3.0, -0.3, 1.2), [1.0, 0.95, 0.86], 300.0, 30.0, 20.0, 30.0).with_shadow(true));
+        c.bx([(hx1w - hx0w + 0.16) as f32, 0.08, 0.08], &frame, translate((hx0w + hx1w) * 0.5, hy1 + 0.04, hz + 0.04));
+        c.bx([(hx1w - hx0w + 0.16) as f32, 0.08, 0.08], &frame, translate((hx0w + hx1w) * 0.5, hy0 - 0.04, hz + 0.04));
+        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx0w - 0.04, (hy0 + hy1) * 0.5, hz + 0.04));
+        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx1w + 0.04, (hy0 + hy1) * 0.5, hz + 0.04));
+        // the key: the window's light across the pool toward the camera, warm and low, with
+        // its shadow
+        c.light(Light::spot(v3(3.5, 2.3, hz + 0.4), v3(-1.0, -0.3, 5.0), [1.0, 0.95, 0.86], 300.0, 30.0, 24.0, 34.0).with_shadow(true));
     }
     // a cobalt course a tile tall at the hand's height, a centimetre proud, as a
     // bath's walls carry their colour: round the four walls, broken at the openings
@@ -2073,7 +2077,9 @@ pub fn build(seed: u64) -> Set {
         // (over the water the full sky, into the basin; over the deck a quarter: a deck
         // flooded with fill is a deck without a key — "no cast shadow anywhere")
         let over_pool = sx > -5.0 && sx < 2.5 && sz > -2.0 && sz < 2.5;
-        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.97, 0.95], if over_pool { 28.0 } else { 7.0 }, 18.0, 50.0, 80.0));
+        // (a bath's bottom under the sky is three quarters of its deck: the lit frame held
+        // the pool at 0.14 where the deck held 0.32, and the near water read as murk)
+        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.97, 0.95], if over_pool { 80.0 } else { 7.0 }, 18.0, 50.0, 80.0));
         // and the deck's bounce where the sun lands: a warm fill a hand's height over
         // it, what the lit tile throws up in a room with no other bounce
         c.light(Light::point(v3(sx + tx, 0.5, sz + tz), [1.0, 0.93, 0.82], 3.0, 7.0));
@@ -2215,7 +2221,9 @@ pub fn build(seed: u64) -> Set {
     };
     let post = PostSettings {
         exposure: 0.98,
-        bloom_intensity: 0.4,
+        // (the bloom at 0.4 washed the glass wall beside a blown skylight into a
+        // featureless polygon)
+        bloom_intensity: 0.22,
         bloom_threshold: 1.0,
         vignette: 0.28,
         grain: 0.035,

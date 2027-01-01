@@ -194,7 +194,7 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     float3 behind = scene_tex.sample(scene_samp, quv).rgb;
     // (a highlight on the submerged tile knee-rolled: a key's glint on the wet glaze,
     // refracted raw, was a blown blob that hid the shaft)
-    behind = behind / (1.0 + behind * 0.3);
+    behind = min(behind / (1.0 + behind * 0.3), float3(2.0));
     float3 caustic_light = float3(0.0);
     if (m.surf.w > 0.5) {
         // the web's lines brighten the bottom where they fall and add the sun's
@@ -205,7 +205,10 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
         // and a blurred web is a glow
         float2 cuv = bottom.xz / max(m.misc.y, 1e-3) + float2(f.water.y, -f.water.z) * f.eye_time.w * 0.6;
         // (and the web lies faint under calm water: less is focused)
-        float c = max((dot(caustic_tex.sample(samp1, cuv, bias(-1.5)).rgb, float3(1.0 / 3.0)) - 0.5) * 2.0, 0.0) * (1.0 - 0.75 * calm);
+        // (the web pools and thins: broad and faint over the deep, sharp over a shallow
+        // tread — "the classic procedural squiggle, evenly dense over the whole basin")
+        float depth_fade = 1.0 / (1.0 + max(t, 0.0) * 0.9);
+        float c = max((dot(caustic_tex.sample(samp1, cuv, bias(-1.5 + t * 0.6)).rgb, float3(1.0 / 3.0)) - 0.5) * 2.0, 0.0) * (1.0 - 0.75 * calm) * depth_fade;
         behind = behind * (1.0 + c * m.misc.z * 0.5);
         caustic_light = float3(1.0, 0.97, 0.9) * (c * m.misc.z * 0.45);
     }
@@ -258,15 +261,18 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     }
     // (the sheen knee-rolled whole: a key's highlight on the surface was a blown blob
     // that hid the shaft beneath it)
-    sheen = min(sheen, float3(1.4));
-    sheen = sheen / (1.0 + sheen * 0.35);
+    // (at 1.6 a bright wall mirrored washed the near water into a mirror; a mirror
+    // should show the room, not out-shine it)
+    sheen = min(sheen, float3(0.55));
     // a still pool mirrors more than its Fresnel says (the Poolrooms photographs
     // show the columns in the water at any angle): the base raised, the curve eased
     // (the base at 0.06 and the fifth power, water's own curve: a raised base and
     // an eased cube hid the bottom behind the mirror at a walk's angle, and a judge
     // read the stair's treads under half a metre of clear water as an opaque plane;
     // at grazing it mirrors as strongly as ever)
-    float F = 0.2 + 0.8 * pow(1.0 - NdotV, 5.0);
+    // (water's own curve: a base of 0.3 washed the near water into pea-green soup —
+    // a third of a bright room mirrored over a visible bottom)
+    float F = 0.05 + 0.95 * pow(1.0 - NdotV, 4.0);
     float3 color = mix(body, sheen, F);
     // the contact line: where the surface meets a wall, the opaque depth under the
     // pixel turns steeply, and the water climbs the tile in a bright fillet — a
