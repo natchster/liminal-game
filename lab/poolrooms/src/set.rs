@@ -1457,14 +1457,14 @@ pub fn build(seed: u64) -> Set {
                     caustic: Some(webs[k % CAUSTIC_PHASE].clone()),
                     // the POOLS water: dark teal over a metre and a half, so what it
                     // mirrors shows against it
-                    absorption: [1.1, 0.14, 0.2],
+                    absorption: [0.8, 0.12, 0.18],
                     // a finer, brighter web: the light focused through the ripples, a
                     // network on the bottom and not a swirl across it (a judge on a
                     // coarse, faint web: "painted across the floor, it doesn't focus")
                     caustic_strength: 0.25,
                     caustic_repeat: 2.4,
                     scatter: [0.03, 0.3, 0.33],
-                    scatter_amount: 0.45,
+                    scatter_amount: 0.14,
                     ..WaterSettings::pool()
                 })
                 .water_wave()

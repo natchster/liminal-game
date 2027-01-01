@@ -100,16 +100,24 @@ fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffe
         // the chalk: a pale crust just above the tide with a hard upper edge, textured
         // (a smooth white blur read as bloom or splash, not calcium scale), lit only a
         // little from within (at half it blew out the line it was meant to draw)
-        float chalk = smoothstep(edge - 0.01, edge + 0.01, up) * (1.0 - smoothstep(edge + band * 0.8, edge + band * 0.9, up));
-        float crust = 0.62 + 0.38 * n4 + 0.25 * (n3 - 0.5);
+        // (a hard upper edge — over a centimetre, not a tenth of the band — and the
+        // crust's texture at half its range: a smooth white blur read as a smear)
+        // (a LEVEL top edge — minerals find the water's level, not the tide's ragged one:
+        // a wavy soft silhouette read as a smear — with the tide's ragged edge below)
+        float top = band * 1.15 + (wl_noise(wxz * 3.0, sd + 31.0) - 0.5) * 0.02;
+        float chalk = smoothstep(edge - 0.004, edge + 0.004, up) * (1.0 - smoothstep(top - 0.004, top + 0.004, up));
+        // (pale on average, or it is not chalk: at a base of 0.35 the band went darker
+        // than the tile)
+        float crust = 0.72 + 0.28 * n4 + 0.2 * (n3 - 0.5);
         // (the tide's grime carried up into the chalk's foot, as the crust climbs through it)
         crust *= 1.0 - 0.35 * tide;
         albedo = mix(albedo, float3(0.95, 0.94, 0.9) * crust, chalk * (0.6 + 0.4 * n3) * 0.95);
         wl_rough = max(tide * 0.7, chalk * 0.9);
-        wl_glow = chalk * 0.1;
+        wl_glow = chalk * 0.14;
         // the bead: a hairline of light at the level, flickering
         // (above the crests: at the level the waves covered it half the time)
-        wl_bead = (1.0 - smoothstep(0.0, 0.016, abs(up - 0.022))) * (0.7 + 0.3 * n4);
+        // (a hairline, a centimetre: at three it read as a bar)
+        wl_bead = (1.0 - smoothstep(0.0, 0.006, abs(up - 0.012))) * (0.75 + 0.25 * n4);
     }
     float3 orm = orm_tex.sample(samp2, uv).rgb;
     float roughness = clamp(orm.g * m.params.x, 0.04, 1.0);
@@ -131,7 +139,7 @@ fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffe
     float3x3 tbn = float3x3(T * invmax, B * invmax, N);
     N = normalize(tbn * nm);
     float3 emis = m.emissive.rgb * emis_tex.sample(samp3, uv).rgb;
-    emis += float3(0.85, 0.97, 0.94) * wl_bead * 1.7 + float3(0.9, 0.9, 0.86) * wl_glow;
+    emis += float3(0.85, 0.97, 0.94) * wl_bead * 2.6 + float3(0.9, 0.9, 0.86) * wl_glow;
     GBufFrag o;
     o.albedo = float4(albedo, roughness);
     o.normal = float4(N, metallic);
