@@ -35,6 +35,40 @@ static inline float aces_tonemap(float x) {
     return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
 }
 
+// AgX (Sobotka): inset into its working space, a log2 range of 17 EV, a
+// sigmoid, then out again — high values keep their hue instead of whitening.
+static inline float3 agx_inset(float3 c) {
+    return float3(
+        dot(c, float3(0.842479062253094, 0.0784335999999992, 0.0792237451477643)),
+        dot(c, float3(0.0423282422610123, 0.878468636469772, 0.0791661274605434)),
+        dot(c, float3(0.0423756549057051, 0.0784336, 0.879142973793104)));
+}
+
+static inline float3 agx_outset(float3 c) {
+    return float3(
+        dot(c, float3(1.19687900512017, -0.0980208811401368, -0.0990297440797205)),
+        dot(c, float3(-0.0528968517574562, 1.15190312990417, -0.0989611768448433)),
+        dot(c, float3(-0.0529716355144438, -0.0980434501171241, 1.15107367264116)));
+}
+
+static inline float3 agx_contrast(float3 x) {
+    float3 x2 = x * x;
+    float3 x4 = x2 * x2;
+    return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+}
+
+// Returns display-linear light (the grade and the sRGB encode follow, as after
+// aces_tonemap): the curve's own 2.2 encode is undone so the grade is applied
+// in the same space either way.
+static inline float3 agx_tonemap(float3 c) {
+    c = max(agx_inset(c), 1e-10);
+    c = clamp(log2(c), -12.47393, 4.026069);
+    c = (c + 12.47393) / (4.026069 + 12.47393);
+    c = agx_contrast(c);
+    c = max(agx_outset(c), 0.0);
+    return pow(c, 2.2);
+}
+
 static inline float linear_to_srgb(float x) {
     x = saturate(x);
     return x <= 0.0031308 ? x * 12.92 : 1.055 * pow(x, 1.0 / 2.4) - 0.055;
@@ -45,7 +79,9 @@ fragment float4 composite_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(0
     float3 color = hdr_tex.sample(lin_samp, uv).rgb;
     float3 bloom = bloom_tex.sample(lin_samp, uv).rgb;
     color = (color + bloom * f.post.y) * f.post.x;
-    color = float3(aces_tonemap(color.r), aces_tonemap(color.g), aces_tonemap(color.b));
+    color = f.style.w > 0.5
+        ? agx_tonemap(color)
+        : float3(aces_tonemap(color.r), aces_tonemap(color.g), aces_tonemap(color.b));
     float luma = dot(color, float3(0.2126, 0.7152, 0.0722));
     color = mix(float3(luma), color, f.grade.y);
     color = (color - 0.5) * f.grade.x + 0.5;

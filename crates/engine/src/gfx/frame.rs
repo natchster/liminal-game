@@ -144,6 +144,18 @@ pub enum FrameStyle {
     Legacy,
 }
 
+/// The filmic transform the PBR composite ends in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ToneCurve {
+    /// The ACES fit the PBR style has always used.
+    #[default]
+    Aces,
+    /// AgX: holds hue in bright colour (sodium, fluorescent, skylight) where
+    /// the ACES fit drives it toward white; the reference film engine's
+    /// transform (Sobotka). Applied in display-linear light, the grade follows.
+    AgX,
+}
+
 /// Post-processing controls: exposure, bloom, grading, SSR and SSAO.
 #[derive(Clone, Debug)]
 pub struct PostSettings {
@@ -158,6 +170,7 @@ pub struct PostSettings {
     pub saturation: f32,
     /// -1 cool .. 0 neutral .. +1 warm.
     pub temperature: f32,
+    pub tone: ToneCurve,
     pub ssr_intensity: f32,
     pub ssao_radius: f32,
     pub ssao_intensity: f32,
@@ -174,6 +187,7 @@ impl Default for PostSettings {
             contrast: 1.04,
             saturation: 1.0,
             temperature: 0.05,
+            tone: ToneCurve::Aces,
             ssr_intensity: 0.8,
             ssao_radius: 0.5,
             ssao_intensity: 1.0,

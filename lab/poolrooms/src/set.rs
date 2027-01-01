@@ -24,7 +24,7 @@ use crate::tile::{CAUSTIC_PHASE, TileSpec, WATER_REPEAT, caustics, macro_variati
 use engine::dmath::DMath;
 use engine::gfx::scene::Texture;
 use engine::gfx::scene::{Light, Material, Mesh, MeshVertex, ParticleSystem, WaterSettings};
-use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
+use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene, ToneCurve};
 use engine::math::Mat4;
 use engine_demo::kit::{
     Kind, cam, child, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_x, rot_y, rot_z, translate, v3,
@@ -1926,14 +1926,15 @@ pub fn build(seed: u64) -> Set {
         light_map: None,
     };
     let post = PostSettings {
-        exposure: 0.98,
+        exposure: 0.92,
         bloom_intensity: 0.55,
         bloom_threshold: 1.0,
         vignette: 0.28,
         grain: 0.035,
-        contrast: 1.12,
-        saturation: 1.34,
+        contrast: 1.26,
+        saturation: 1.55,
         temperature: 0.24,
+        tone: ToneCurve::AgX,
         ssr_intensity: 8.0,
         ssao_radius: 0.6,
         ssao_intensity: 1.6,

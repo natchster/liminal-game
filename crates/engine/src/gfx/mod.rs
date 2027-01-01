@@ -28,7 +28,7 @@ pub use backend::{Backend, GfxError, ImageRgba, NativeTexture, RenderTargetId};
 pub use frame::{
     BatchItem, Camera, CameraFrame, DrawItem, Environment, FrameSettings, FrameStats, FrameStyle, GpuLight, GpuSun, LightFrame,
     LightMapSettings, MAX_LIGHTS_PER_TILE, MAX_LOCAL_LIGHTS, MAX_SHADOWS, MAX_SUNS, PostSettings, RenderFrame, ShadowFrame, TILE_SIZE,
-    TILE_STRIDE,
+    TILE_STRIDE, ToneCurve,
 };
 pub use overlay::{OBlend, OverlayImage, OverlayOp};
 pub use scene::{

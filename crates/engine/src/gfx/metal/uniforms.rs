@@ -2,7 +2,7 @@
 //! Every field is a float4/uint4/float4x4 so the layouts are 16-byte aligned
 //! and identical in Rust and MSL.
 
-use super::super::frame::{FrameSettings, FrameStyle, RenderFrame};
+use super::super::frame::{FrameSettings, FrameStyle, RenderFrame, ToneCurve};
 use super::super::scene::{BlendMode, CullMode, Material, MaterialPatch, ParticleSystem, ShadingModel};
 
 /// Split a column-major 4x4 matrix into its four column vectors.
@@ -440,7 +440,15 @@ impl FrameU {
             ll_look,
             // (style.z carries the post's film grain: a free slot, where growing the
             // struct by a row hung the GPU in a set's probe bake)
-            style: [if legacy { 1.0 } else { 0.0 }, frame.materials.len() as f32, post.grain, 0.0],
+            style: [
+                if legacy { 1.0 } else { 0.0 },
+                frame.materials.len() as f32,
+                post.grain,
+                match post.tone {
+                    ToneCurve::Aces => 0.0,
+                    ToneCurve::AgX => 1.0,
+                },
+            ],
             filter_n: [nf as f32, 0.0, 0.0, 0.0],
             filter_m,
             caustic_rep,

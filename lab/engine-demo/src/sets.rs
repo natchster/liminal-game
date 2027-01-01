@@ -10,7 +10,7 @@ use crate::rng::Rng;
 use crate::textures::Surfaces;
 use engine::geometry::cylinder_geometry;
 use engine::gfx::scene::{Light, Material, Mesh, ParticleSystem};
-use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene};
+use engine::gfx::{Camera, Environment, FrameSettings, PostSettings, Scene, ToneCurve};
 use engine::math::Mat4;
 use engine_demo::kit::{cam, child, f3, frame_settings, glow, local_point, paint, pose, pose_scaled, pose_tilt, rot_y, translate, v3};
 use engine_demo::textures::{photo_mat, tex_mat, twotone_mat};
@@ -430,6 +430,7 @@ fn lobby(surfaces: &mut Surfaces, props: &mut Props, seed: u64) -> SetScene {
         contrast: 1.06,
         saturation: 1.04,
         temperature: 0.16,
+        tone: ToneCurve::AgX,
         ssr_intensity: 0.75,
         ssao_radius: 0.55,
         ssao_intensity: 1.15,
@@ -644,6 +645,7 @@ fn facility(surfaces: &mut Surfaces, props: &mut Props, seed: u64) -> SetScene {
         contrast: 1.07,
         saturation: 1.02,
         temperature: -0.05,
+        tone: ToneCurve::AgX,
         ssr_intensity: 1.35,
         ssao_radius: 0.6,
         ssao_intensity: 1.25,
@@ -766,6 +768,7 @@ fn materials(surfaces: &mut Surfaces, props: &mut Props, seed: u64) -> SetScene 
         contrast: 1.08,
         saturation: 1.05,
         temperature: 0.0,
+        tone: ToneCurve::AgX,
         ssr_intensity: 1.4,
         ssao_radius: 0.5,
         ssao_intensity: 1.25,
@@ -919,6 +922,7 @@ fn gallery(surfaces: &mut Surfaces, props: &mut Props, seed: u64) -> SetScene {
         contrast: 1.05,
         saturation: 1.04,
         temperature: 0.12,
+        tone: ToneCurve::AgX,
         ssr_intensity: 1.0,
         ssao_radius: 0.55,
         ssao_intensity: 1.12,
