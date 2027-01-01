@@ -154,7 +154,9 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    pass and not the main one, and for a round nothing mirrored the room while
    the shader was right — when a look depends on a binding, dump what the pass
    reads (`OC_PLANAR_DUMP`, `OC_RG_DUMP`: raw RGBA16F at half resolution, read
-   with numpy) before tuning the look. **Photorealism's levers here**: the
+   with numpy) before tuning the look; a new uniform row hung a set's probe
+   bake while the game rendered on — grow into a free slot, and run the set's
+   bake first after a uniform changes. **Photorealism's levers here**: the
    room's coloured bounce (the probe's diffuse at three quarters; the
    hemisphere's ground the bright half where a ceiling hangs over a sunlit
    floor), glazed tiles (0.22, the grout matte), still water that mirrors (a
