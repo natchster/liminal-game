@@ -1719,16 +1719,18 @@ pub fn build(seed: u64) -> Set {
                 let g = cv.create_radial_gradient(x0 + 10.8, y0 + 10.8, 2.0, x0 + 10.8, y0 + 10.8, 13.0);
                 // (the cells dull, the grid survives the tonemap: at full white the wall
                 // clipped to a featureless polygon)
-                g.add_color_stop(0.0, "rgb(168,164,152)");
-                g.add_color_stop(0.7, "rgb(150,148,138)");
-                g.add_color_stop(1.0, "rgb(96,104,102)");
+                g.add_color_stop(0.0, "rgb(200,196,184)");
+                g.add_color_stop(0.7, "rgb(176,172,162)");
+                g.add_color_stop(1.0, "rgb(104,112,110)");
                 cv.set_fill_style(g);
                 cv.fill_rect(x0, y0, 21.6, 21.6);
             }
         }
         let tex = Arc::new(Texture::rgba8(512, 358, cv.pixels(), true).with_mipmaps());
     // (at 1.5 its mirror on the water was a blown blob that hid the shaft beneath)
-        let glass = Arc::new(Material::new("glass_blocks").base_color_map(tex).emissive_srgb(255, 246, 228, 0.35).roughness(0.25));
+        // (self-lit only: as a lit surface the fills took the wall past its cells and the
+        // grid was crushed; the blocks' glow is the map's own light)
+        let glass = Arc::new(Material::new("glass_blocks").base_color_srgb(40, 42, 40).emissive_map(tex.clone()).emissive([1.0, 0.98, 0.94], 1.1).roughness(0.25));
         // (on the long +x wall: the wide shot's camera looks along the diagonal, so a key
         // from here throws the deck columns' shade across the deck toward the pool, in
         // view — a key from behind a camera lays its shade behind the objects)
@@ -1923,13 +1925,20 @@ pub fn build(seed: u64) -> Set {
     // columns' feet, the colour a bath's water throws
     // (spots from the surface outward and up, so the light reaches the walls and the
     // columns' feet and not the water's own bottom, which they lit instead)
+    // the sun's light focused into the pool, broadly: two lights under the surface light
+    // the floor as the ripples focus the sky onto it, so the white bottom reads through
+    // the water (a spot's inverse square from five metres up could not take it there)
+    for (x, z) in [(-3.2, 0.4), (0.9, -0.4)] {
+        c.light(Light::point(v3(x, WATER_Y - 0.35, z), [0.88, 0.97, 0.94], 26.0, 5.0));
+    }
+
     // (and each carries the web: the light the ripples focus lands on the walls'
     // lower courses too, as it does in a sunlit bath — a judge: "no caustics on
     // the walls, the single biggest tell")
     let mut bounce_lights = Vec::new();
     for (x, z, tx, tz) in [(-3.0, -0.3, -6.0, 0.5), (2.4, -0.3, 6.0, 0.5), (-0.5, -1.6, -0.5, -6.5), (-0.5, 1.9, -0.5, 6.5)] {
         bounce_lights.push(c.light(
-            Light::spot(v3(x, WATER_Y + 0.05, z), v3(tx, 0.6, tz), [0.45, 0.95, 0.9], 5.0, 55.0, 70.0, 7.0).with_caustics(webs[0].clone(), WATER_REPEAT as f32, 0.45),
+            Light::spot(v3(x, WATER_Y + 0.05, z), v3(tx, 0.6, tz), [0.5, 0.95, 0.9], 12.0, 55.0, 70.0, 8.0).with_caustics(webs[0].clone(), WATER_REPEAT as f32, 0.45),
         ));
     }
 
@@ -2218,7 +2227,9 @@ pub fn build(seed: u64) -> Set {
         // ceiling is lit by) — so the hemisphere's ground is the brighter half here
         ambient_sky: [0.72, 0.82, 0.9],
         ambient_ground: [1.6, 1.5, 1.32],
-        ambient_intensity: 0.08,
+        // (the deck's bounce: a shaded face in a bright cream room sits near a third of
+        // its lit face, and at 0.08 the wide's foreground column read as crushed black)
+        ambient_intensity: 0.14,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.26, 0.27, 0.27],
         fog_density: 0.0025,

@@ -57,7 +57,7 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
     if (f.probe.x > 0.0) {
         float2 nuv = float2(atan2(N.z, N.x) * (1.0 / (2.0 * PI_F)) + 0.5, acos(clamp(N.y, -1.0, 1.0)) * (1.0 / PI_F));
         float3 irr = probe_tex.sample(probe_samp, nuv, bias(5.0)).rgb * f.probe.x;
-        amb_diff = max(amb_diff, irr * 0.6);
+        amb_diff = max(amb_diff, irr * 0.8);
     }
     float3 R = reflect(-V, N);
     // what a glossy face mirrors: the room probe (the place as lit, read along
