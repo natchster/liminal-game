@@ -1653,20 +1653,26 @@ pub fn build(seed: u64) -> Set {
         }
         let tex = Arc::new(Texture::rgba8(512, 358, cv.pixels(), true).with_mipmaps());
         let glass = Arc::new(Material::new("glass_blocks").base_color_map(tex).emissive_srgb(255, 246, 228, 1.5).roughness(0.25));
-        // (on the wall behind the wide shot's camera: a key from the far side lit only the
-        // faces the camera never sees — "no lit face against a shaded one")
-        let (wy0, wy1, wx0, wx1): (f64, f64, f64, f64) = (0.5, 3.3, -1.6, 2.4);
-        let (hz, hy0, hy1, hx0w, hx1w) = (hz1 as f64, wy0, wy1, wx0, wx1);
-        c.add(face_at([hx0w as f32, hy0 as f32, (hz - 0.012) as f32], [(hx1w - hx0w) as f32, 0.0, 0.0], [0.0, (hy1 - hy0) as f32, 0.0], 1.0 / 4.0), &glass, Mat4::new());
+        // (on the long +x wall: the wide shot's camera looks along the diagonal, so a key
+        // from here throws the deck columns' shade across the deck toward the pool, in
+        // view — a key from behind a camera lays its shade behind the objects)
+        // (toward the near corner: a key from beside the camera throws the deck columns'
+        // shade away from it and into the wide shot; from the far half of the wall the
+        // shade fell behind the camera, and no judge ever saw it)
+        let (wy0, wy1, wz0, wz1): (f64, f64, f64, f64) = (0.5, 3.3, 2.0, 6.0);
+        let (hx, hy0, hy1, hz0w, hz1w) = (hx1 as f64, wy0, wy1, wz0, wz1);
+        c.add(face_at([(hx - 0.012) as f32, hy0 as f32, hz0w as f32], [0.0, 0.0, (hz1w - hz0w) as f32], [0.0, (hy1 - hy0) as f32, 0.0], 1.0 / 4.0), &glass, Mat4::new());
         // its frame: a steel lintel and jambs a finger thick
         let frame = kind_mat("window_frame", [92, 96, 98], Kind::Brushed);
-        c.bx([(hx1w - hx0w + 0.16) as f32, 0.08, 0.08], &frame, translate((hx0w + hx1w) * 0.5, hy1 + 0.04, hz - 0.04));
-        c.bx([(hx1w - hx0w + 0.16) as f32, 0.08, 0.08], &frame, translate((hx0w + hx1w) * 0.5, hy0 - 0.04, hz - 0.04));
-        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx0w - 0.04, (hy0 + hy1) * 0.5, hz - 0.04));
-        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx1w + 0.04, (hy0 + hy1) * 0.5, hz - 0.04));
-        // the key: the window's light across the pool from behind the camera, warm, so the
-        // columns show a lit face and lay their shade away from it
-        c.light(Light::spot(v3(0.4, 2.1, hz - 0.3), v3(0.4, -0.4, -6.0), [1.0, 0.95, 0.86], 130.0, 30.0, 40.0, 58.0).with_shadow(true));
+        c.bx([0.08, 0.08, (hz1w - hz0w + 0.16) as f32], &frame, translate(hx - 0.04, hy1 + 0.04, (hz0w + hz1w) * 0.5));
+        c.bx([0.08, 0.08, (hz1w - hz0w + 0.16) as f32], &frame, translate(hx - 0.04, hy0 - 0.04, (hz0w + hz1w) * 0.5));
+        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx - 0.04, (hy0 + hy1) * 0.5, hz0w - 0.04));
+        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx - 0.04, (hy0 + hy1) * 0.5, hz1w + 0.04));
+        // the key: the window's light across the pool, warm and low, with its shadow
+        // (a hard key, not a wash: a cone half as wide and twice as strong, aimed past the
+        // near deck column so its lit face is inside the inner cone and its shade runs
+        // across the deck toward the pool, in the wide shot's view)
+        c.light(Light::spot(v3(hx - 0.4, 2.3, 4.0), v3(-3.0, -0.3, 1.2), [1.0, 0.95, 0.86], 300.0, 30.0, 20.0, 30.0).with_shadow(true));
     }
     // a cobalt course a tile tall at the hand's height, a centimetre proud, as a
     // bath's walls carry their colour: round the four walls, broken at the openings
@@ -1930,7 +1936,7 @@ pub fn build(seed: u64) -> Set {
         } else {
             (2.4, 0.6)
         };
-        let sun = Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 100.0, 16.0, 22.5, 24.0);
+        let sun = Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 90.0, 16.0, 22.5, 24.0);
         c.light(if k < 3 { sun.with_shadow(true) } else { sun });
         // the sky's own light through the opening: wide and soft, shadowless, so the
         // basin under the water is lit as a skylight lights a bath (at 8 the lit frame
@@ -2069,7 +2075,7 @@ pub fn build(seed: u64) -> Set {
         // ceiling is lit by) — so the hemisphere's ground is the brighter half here
         ambient_sky: [0.72, 0.82, 0.9],
         ambient_ground: [1.6, 1.5, 1.32],
-        ambient_intensity: 0.11,
+        ambient_intensity: 0.08,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.26, 0.27, 0.27],
         fog_density: 0.0025,

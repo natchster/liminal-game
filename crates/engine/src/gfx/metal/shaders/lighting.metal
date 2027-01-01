@@ -53,11 +53,11 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
     float3 amb_diff = mix(gnd, sky, hemi) * amb_int;
     // a diffuse face takes the room's own light too: the probe read coarse along
     // its normal — the water's teal from below, the cream walls round, the panels
-    // above — whole, so the room's colours bleed where the hemisphere's are flat
+    // above — at half: whole, it filled every key's shade and no cast shadow read
     if (f.probe.x > 0.0) {
         float2 nuv = float2(atan2(N.z, N.x) * (1.0 / (2.0 * PI_F)) + 0.5, acos(clamp(N.y, -1.0, 1.0)) * (1.0 / PI_F));
         float3 irr = probe_tex.sample(probe_samp, nuv, bias(5.0)).rgb * f.probe.x;
-        amb_diff = max(amb_diff, irr * 1.0);
+        amb_diff = max(amb_diff, irr * 0.5);
     }
     float3 R = reflect(-V, N);
     // what a glossy face mirrors: the room probe (the place as lit, read along
@@ -112,7 +112,9 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
         if (l.extra.z >= 0.0 && l.extra.w > 0.0) {
             int cs = int(l.extra.z + 0.5);
             if (cs < 4) {
-                float2 cuv = P.xz / f.caustic_rep[cs];
+                // the web drifts with the water's phase, along the swell's run: a web that
+                // sat still over moving water read as a texture laid on the bottom
+                float2 cuv = P.xz / f.caustic_rep[cs] + float2(f.water.y, -f.water.z) * f.eye_time.w * 0.6;
                 float c;
                 if (cs == 0) c = dot(caustic0.sample(caustic_s0, cuv).rgb, float3(1.0 / 3.0));
                 else if (cs == 1) c = dot(caustic1.sample(caustic_s1, cuv).rgb, float3(1.0 / 3.0));
