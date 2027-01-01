@@ -1434,7 +1434,7 @@ pub fn build(seed: u64) -> Set {
                     caustic: Some(webs[k % CAUSTIC_PHASE].clone()),
                     // the POOLS water: dark teal over a metre and a half, so what it
                     // mirrors shows against it
-                    absorption: [0.55, 0.1, 0.14],
+                    absorption: [1.1, 0.14, 0.2],
                     // a finer, brighter web: the light focused through the ripples, a
                     // network on the bottom and not a swirl across it (a judge on a
                     // coarse, faint web: "painted across the floor, it doesn't focus")
@@ -1897,17 +1897,76 @@ pub fn build(seed: u64) -> Set {
     // round each water column, dark olive eight centimetres tall at the water and chalky
     // white twelve above it. The map carries the same bands and five judges at a hand's
     // width saw none of them; a nosing band of geometry they saw at once.
-    let tide = kind_mat("tide_band", [48, 42, 30], Kind::Rubber);
-    // (the chalk lit from within: at the tile's own albedo it read as tile)
-    let chalk = Arc::new(Material::new("chalk_band").base_color_srgb(246, 245, 240).emissive_srgb(236, 236, 230, 0.55).roughness(0.9));
+    // the bead flickers: bright where the light catches, gone in shade (a bar of even
+    // brightness read as a specular strip)
+    let bead = {
+        use engine::canvas::Canvas;
+        use engine::gfx::scene::Texture;
+        let mut cv = Canvas::new(256, 8);
+        let mut r = Rng::new(0xbead_11);
+        cv.set_fill_style("rgb(220,238,234)");
+        cv.fill_rect(0.0, 0.0, 256.0, 8.0);
+        for _ in 0..40 {
+            let (x, w) = (r.f() * 256.0, 6.0 + r.f() * 30.0);
+            let dark = 40 + r.pick(120);
+            cv.set_fill_style(&format!("rgba({dark},{dark},{dark},{:.2})", 0.3 + r.f() * 0.6));
+            cv.fill_rect(x, 0.0, w, 8.0);
+        }
+        Arc::new(Material::new("meniscus_ring").base_color_map(Arc::new(Texture::rgba8(256, 8, cv.pixels(), true).with_mipmaps())).emissive_srgb(210, 232, 228, 2.2).roughness(0.3))
+    };
+    // the tide mark's own skin: dark olive and brown in blotches, grey where it dries,
+    // a canvas (a flat colour read as a painted band); the chalk a crusty white with grey
+    // pits, lit a little from within (at the tile's own albedo it read as tile)
+    let tide = {
+        use engine::canvas::Canvas;
+        use engine::gfx::scene::Texture;
+        let mut cv = Canvas::new(256, 64);
+        let mut r = Rng::new(0x71de_51ab);
+        cv.set_fill_style("rgb(44,40,28)");
+        cv.fill_rect(0.0, 0.0, 256.0, 64.0);
+        for _ in 0..90 {
+            let (x, y, rad) = (r.f() * 256.0, r.f() * 64.0, 3.0 + r.f() * 14.0);
+            let g = cv.create_radial_gradient(x, y, 0.0, x, y, rad);
+            let (tr, tg, tb) = [(70, 58, 36), (110, 82, 44), (30, 32, 24), (92, 96, 84)][r.pick(4)];
+            g.add_color_stop(0.0, &format!("rgba({tr},{tg},{tb},0.75)"));
+            g.add_color_stop(1.0, &format!("rgba({tr},{tg},{tb},0)"));
+            cv.set_fill_style(g);
+            cv.fill_rect(x - rad, y - rad, 2.0 * rad, 2.0 * rad);
+        }
+        Arc::new(Material::new("tide_band").base_color_map(Arc::new(Texture::rgba8(256, 64, cv.pixels(), true).with_mipmaps())).roughness(0.65))
+    };
+    let chalk = {
+        use engine::canvas::Canvas;
+        use engine::gfx::scene::Texture;
+        let mut cv = Canvas::new(256, 64);
+        let mut r = Rng::new(0xca1c_5ca1e);
+        cv.set_fill_style("rgb(246,245,240)");
+        cv.fill_rect(0.0, 0.0, 256.0, 64.0);
+        for _ in 0..120 {
+            let (x, y, rad) = (r.f() * 256.0, r.f() * 64.0, 1.5 + r.f() * 5.0);
+            cv.set_fill_style(&format!("rgba({},{},{},{:.2})", 150 + r.pick(60), 150 + r.pick(50), 140 + r.pick(50), 0.25 + r.f() * 0.4));
+            cv.begin_path();
+            cv.arc(x, y, rad, 0.0, TAU);
+            cv.fill();
+        }
+        Arc::new(Material::new("chalk_band").base_color_map(Arc::new(Texture::rgba8(256, 64, cv.pixels(), true).with_mipmaps())).emissive_srgb(236, 236, 230, 0.45).roughness(0.9))
+    };
     for (i, (x, z, floor)) in COLUMNS.iter().enumerate() {
         let wet_column = paint("wet_column", [176, 192, 190], 0.16, 0.0);
         column(&mut c, *x, *z, *floor, &wall_alt[i % 3], &trim, &column_lined, &wet_column);
         if *floor == BASIN {
             // (ragged, as a tide mark dries: the edges wander a centimetre or two round
             // the shaft — a level cylinder read as trim tile)
-            c.add(ragged_ring_mesh(0.304, 0.1, 0.09, 48, seed ^ 0x71de), &tide, translate(*x, WATER_Y + 0.045, *z));
-            c.add(ragged_ring_mesh(0.303, 0.1, 0.2, 48, seed ^ 0xca1c), &chalk, translate(*x, WATER_Y + 0.19, *z));
+            // (ragged by a hand's width: at four centimetres a judge saw "straight,
+            // tile-aligned edges — a tile course")
+            // (the tide proud of the chalk and tall from the water: squeezed between a
+            // chalk ring that reached down over it and a bead that stood in front of it, a
+            // red test found 997 pixels of it left, and no judge saw a tide mark)
+            c.add(ragged_ring_mesh(0.306, 0.12, 0.05, 48, seed ^ 0x71de), &tide, translate(*x, WATER_Y + 0.005, *z));
+            // (the chalk's lower edge above the tide's top, so the boundary between them wanders)
+            c.add(ragged_ring_mesh(0.303, 0.07, 0.04, 48, seed ^ 0xca1c), &chalk, translate(*x, WATER_Y + 0.16, *z));
+            // and the bead round the shaft: where the water climbs the tile
+            c.add(ragged_ring_mesh(0.31, 0.01, 0.003, 48, seed ^ 0xbead), &bead, translate(*x, WATER_Y + 0.004, *z));
         }
     }
 
@@ -2239,7 +2298,15 @@ impl Set {
             .collect();
         // the water laps at what stands in it: a slow ring a pier and the ladder's
         // foot, sent before the ducks' (eight slots a frame: the player's, these, then the ducks')
-        for (k, (cx, cz)) in [(-1.5f64, -1.4f64), (-1.5, 1.6), (2.9, 0.3), (-4.95, 0.3)].iter().enumerate() {
+        // (no ring at the piers: their lapping added to the swirl that buried the
+        // waterline — a judge asked for calmer water round the column; the ladder's and
+        // the rail's stay)
+        // the water lies calm round the two piers (a negative amplitude marks a calm in
+        // the water pass): their lapping buried the waterline in churn
+        for (cx, cz) in [(-1.5f64, -1.4f64), (-1.5, 1.6)] {
+            ripples.push([cx as f32, cz as f32, 0.0, -1.0]);
+        }
+        for (k, (cx, cz)) in [(2.9f64, 0.3), (-4.95, 0.3)].iter().enumerate() {
             let age = (t * 0.25 + 0.33 * k as f64) % 1.0;
             ripples.push([*cx as f32, *cz as f32, age as f32, 0.03]);
         }

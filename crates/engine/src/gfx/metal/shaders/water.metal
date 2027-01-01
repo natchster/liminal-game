@@ -84,8 +84,24 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     float2 uv = in.uv * m.uv.xy + m.uv.zw + f.water.yz * f.eye_time.w;
     float3 N = normalize(in.world_normal);
     if (dot(N, V) < 0.0) N = -N;
+    // the calm round a thing that stands in the water: the wind's reach is short
+    // there, and the surface lies smooth for a metre — where a judge could not see
+    // the shaft through the churn ("damp the wave amplitude in a radius round the
+    // shaft: one change, and the meniscus wraps, the tide band reads, the submerged
+    // shaft becomes legible"). A ripple entry with a negative amplitude marks a calm.
+    float calm = 0.0;
+    for (int k = 0; k < 8; k++) {
+        float4 rp = f.ripples[k];
+        if (rp.w >= 0.0) continue;
+        float d = length(S.xz - rp.xy);
+        calm = max(calm, 1.0 - smoothstep(0.3, 1.2, d));
+    }
     float3 nm = nrm_tex.sample(samp0, uv).xyz * 2.0 - 1.0;
-    nm.xy *= m.emissive.a;
+    // (the swell's own normal too: the vertex waves are the wind's, and the wind's
+    // reach is short at a pier)
+    N.xz *= 1.0 - 0.8 * calm;
+    N = normalize(N);
+    nm.xy *= m.emissive.a * (1.0 - 0.85 * calm);
     float3 dp1 = dfdx(S);
     float3 dp2 = dfdy(S);
     float2 du1 = dfdx(uv);
@@ -127,13 +143,13 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     // drifting the other way, a third the strength, so a light's reflection
     // fragments into shimmer instead of a continuous band
     float3 nm2 = nrm_tex.sample(samp0, uv * 4.3 + float2(-f.water.z, f.water.y) * f.eye_time.w * 1.7).xyz * 2.0 - 1.0;
-    nm2.xy *= m.emissive.a * 0.35;
+    nm2.xy *= m.emissive.a * 0.35 * (1.0 - 0.9 * calm);
     N = normalize(float3x3(T * invmax, B * invmax, N) * nm2);
     // and the swell under them: the map at a fifth its size (a five-metre repeat),
     // drifting slowly, at half the strength — the broad undulation a still pool
     // keeps, under its ripple and its capillaries
     float3 nm3 = nrm_tex.sample(samp0, uv * 0.21 + float2(f.water.y, -f.water.z) * f.eye_time.w * 0.25).xyz * 2.0 - 1.0;
-    nm3.xy *= m.emissive.a * 0.6;
+    nm3.xy *= m.emissive.a * 0.6 * (1.0 - 0.7 * calm);
     N = normalize(float3x3(T * invmax, B * invmax, N) * nm3);
     // the wave trains: three short waves, directional, moving with the frame's
     // phase — the wind's pattern under the ripple map's noise, which on its own a
@@ -149,7 +165,7 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
         float k0 = 6.28318530718 / t0.z, k1 = 6.28318530718 / t1.z, k2 = 6.28318530718 / t2.z;
         float c0 = cos(dot(xz, t0.xy) * k0 - ph * 9.0), c1 = cos(dot(xz, t1.xy) * k1 - ph * 13.0), c2 = cos(dot(xz, t2.xy) * k2 - ph * 18.0);
         grad += t0.xy * (t0.w * k0 * c0) + t1.xy * (t1.w * k1 * c1) + t2.xy * (t2.w * k2 * c2);
-        N = normalize(N + float3(-grad.x, 0.0, -grad.y) * 1.6);
+        N = normalize(N + float3(-grad.x, 0.0, -grad.y) * 1.6 * (1.0 - 0.9 * calm));
     }
     float NdotV = max(dot(N, V), 1e-4);
 
@@ -185,7 +201,8 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
         // read a mip sharper than the footprint asks for: the lines are the light,
         // and a blurred web is a glow
         float2 cuv = bottom.xz / max(m.misc.y, 1e-3) + float2(f.water.y, -f.water.z) * f.eye_time.w * 0.6;
-        float c = max((dot(caustic_tex.sample(samp1, cuv, bias(-1.5)).rgb, float3(1.0 / 3.0)) - 0.5) * 2.0, 0.0);
+        // (and the web lies faint under calm water: less is focused)
+        float c = max((dot(caustic_tex.sample(samp1, cuv, bias(-1.5)).rgb, float3(1.0 / 3.0)) - 0.5) * 2.0, 0.0) * (1.0 - 0.75 * calm);
         behind = behind * (1.0 + c * m.misc.z * 0.5);
         caustic_light = float3(1.0, 0.97, 0.9) * (c * m.misc.z * 0.45);
     }
