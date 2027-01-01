@@ -1628,6 +1628,46 @@ pub fn build(seed: u64) -> Set {
     c.quad(&wall, [hx1, 0.0, hz1], [hx0 - hx1, 0.0, 0.0], [0.0, H, 0.0]);
     c.quad(&wall, [hx0, 0.0, hz1], [0.0, 0.0, hz0 - hz1], [0.0, H, 0.0]);
     c.quad(&wall, [hx1, 0.0, hz0], [0.0, 0.0, hz1 - hz0], [0.0, H, 0.0]);
+    // a wall of glass blocks on the long wall, glowing: the room's one bright form,
+    // what the water and the glaze mirror (a room of cream on cream gives a sheet;
+    // a room with a window in it gives a quilt), and the key across the pool from it
+    {
+        use engine::canvas::Canvas;
+        use engine::gfx::scene::Texture;
+        let (mut cv_w, mut cv_h) = (512, 358);
+        let _ = (&mut cv_w, &mut cv_h);
+        let mut cv = Canvas::new(512, 358);
+        cv.set_fill_style("rgb(120, 130, 128)");
+        cv.fill_rect(0.0, 0.0, 512.0, 358.0);
+        // the blocks, 20 cm: a soft glow each, brightest at its heart
+        for by in 0..14 {
+            for bx in 0..20 {
+                let (x0, y0) = (bx as f64 * 25.6 + 2.0, by as f64 * 25.6 + 2.0);
+                let g = cv.create_radial_gradient(x0 + 10.8, y0 + 10.8, 2.0, x0 + 10.8, y0 + 10.8, 13.0);
+                g.add_color_stop(0.0, "rgb(255,250,238)");
+                g.add_color_stop(0.7, "rgb(236,232,218)");
+                g.add_color_stop(1.0, "rgb(176,186,182)");
+                cv.set_fill_style(g);
+                cv.fill_rect(x0, y0, 21.6, 21.6);
+            }
+        }
+        let tex = Arc::new(Texture::rgba8(512, 358, cv.pixels(), true).with_mipmaps());
+        let glass = Arc::new(Material::new("glass_blocks").base_color_map(tex).emissive_srgb(255, 246, 228, 1.5).roughness(0.25));
+        // (on the wall behind the wide shot's camera: a key from the far side lit only the
+        // faces the camera never sees — "no lit face against a shaded one")
+        let (wy0, wy1, wx0, wx1): (f64, f64, f64, f64) = (0.5, 3.3, -1.6, 2.4);
+        let (hz, hy0, hy1, hx0w, hx1w) = (hz1 as f64, wy0, wy1, wx0, wx1);
+        c.add(face_at([hx0w as f32, hy0 as f32, (hz - 0.012) as f32], [(hx1w - hx0w) as f32, 0.0, 0.0], [0.0, (hy1 - hy0) as f32, 0.0], 1.0 / 4.0), &glass, Mat4::new());
+        // its frame: a steel lintel and jambs a finger thick
+        let frame = kind_mat("window_frame", [92, 96, 98], Kind::Brushed);
+        c.bx([(hx1w - hx0w + 0.16) as f32, 0.08, 0.08], &frame, translate((hx0w + hx1w) * 0.5, hy1 + 0.04, hz - 0.04));
+        c.bx([(hx1w - hx0w + 0.16) as f32, 0.08, 0.08], &frame, translate((hx0w + hx1w) * 0.5, hy0 - 0.04, hz - 0.04));
+        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx0w - 0.04, (hy0 + hy1) * 0.5, hz - 0.04));
+        c.bx([0.08, (hy1 - hy0) as f32, 0.08], &frame, translate(hx1w + 0.04, (hy0 + hy1) * 0.5, hz - 0.04));
+        // the key: the window's light across the pool from behind the camera, warm, so the
+        // columns show a lit face and lay their shade away from it
+        c.light(Light::spot(v3(0.4, 2.1, hz - 0.3), v3(0.4, -0.4, -6.0), [1.0, 0.95, 0.86], 130.0, 30.0, 40.0, 58.0).with_shadow(true));
+    }
     // a cobalt course a tile tall at the hand's height, a centimetre proud, as a
     // bath's walls carry their colour: round the four walls, broken at the openings
     let band = kind_mat("band_aqua", [176, 206, 208], Kind::Enamel);
@@ -1861,7 +1901,10 @@ pub fn build(seed: u64) -> Set {
     let mullion = kind_mat("mullion", [70, 74, 76], Kind::Enamel);
     let well = kind_mat("well", [240, 244, 246], Kind::Enamel);
     let mut caustic_lights = Vec::new();
-    for (sx, sz, hw, hl) in SKYLIGHTS {
+    // (the fourth opening, the small one over the near deck, lends its shadow slot to
+    // the window's key: a raking shade across the deck is worth more than a fourth pool
+    // of sun — "nothing behaves as if it's a key: no raked shadow")
+    for (k, &(sx, sz, hw, hl)) in SKYLIGHTS.iter().enumerate() {
         let top = H + 0.6;
         c.quad(&well, [sx - hw, H, sz + hl], [0.0, 0.0, -2.0 * hl], [0.0, 0.6, 0.0]);
         c.quad(&well, [sx + hw, H, sz - hl], [0.0, 0.0, 2.0 * hl], [0.0, 0.6, 0.0]);
@@ -1887,18 +1930,19 @@ pub fn build(seed: u64) -> Set {
         } else {
             (2.4, 0.6)
         };
-        c.light(
-            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 130.0, 16.0, 22.5, 24.0)
-                .with_shadow(true),
-        );
+        let sun = Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 100.0, 16.0, 22.5, 24.0);
+        c.light(if k < 3 { sun.with_shadow(true) } else { sun });
         // the sky's own light through the opening: wide and soft, shadowless, so the
         // basin under the water is lit as a skylight lights a bath (at 8 the lit frame
         // held the pool at 0.15 where the deck held 0.4, and the water read opaque:
         // a bath's bottom under clear water is nearly as bright as its deck)
-        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.97, 0.95], 28.0, 18.0, 50.0, 80.0));
+        // (over the water the full sky, into the basin; over the deck a quarter: a deck
+        // flooded with fill is a deck without a key — "no cast shadow anywhere")
+        let over_pool = sx > -5.0 && sx < 2.5 && sz > -2.0 && sz < 2.5;
+        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.97, 0.95], if over_pool { 28.0 } else { 7.0 }, 18.0, 50.0, 80.0));
         // and the deck's bounce where the sun lands: a warm fill a hand's height over
         // it, what the lit tile throws up in a room with no other bounce
-        c.light(Light::point(v3(sx + tx, 0.5, sz + tz), [1.0, 0.93, 0.82], 7.0, 7.0));
+        c.light(Light::point(v3(sx + tx, 0.5, sz + tz), [1.0, 0.93, 0.82], 3.0, 7.0));
         // the sun over the water throws its light's web on the deck beside it, as
         // light focused by the ripples lands on a pool's rim
         if sz < 2.0 {
@@ -2080,7 +2124,9 @@ impl Set {
         // back at 12: the room's walls carry thrice what the frame's exposure
         // shows of them, which is what a room lit by suns and white tile really
         // throws at a metal — the bounce the renderer has not computed
-        let probe = engine_demo::kit::bake_probe(renderer, &self.scene, &self.settings, [-0.5, 1.6, -0.5], 192, 4.0)?;
+        // (384 a face: at 192 the tubes and the window were a texel each, and a tilted
+        // tile sampled its neighbour's colour — the sheen could not quilt)
+        let probe = engine_demo::kit::bake_probe(renderer, &self.scene, &self.settings, [-0.5, 1.6, -0.5], 384, 4.0)?;
         self.settings.probe = Some((probe, 12.0));
         Ok(())
     }
