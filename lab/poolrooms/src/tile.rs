@@ -27,7 +27,7 @@ use std::sync::Arc;
 /// Pixels a tile of the maps is drawn across.
 const TILE: usize = 128;
 /// The grout between tiles and the bevel of a tile's edge, in pixels (6 mm, 8 mm).
-const BEVEL: f32 = 7.0;
+const BEVEL: f32 = 4.5;
 
 /// A hashed uniform in [0, 1).
 fn hash(x: u64, y: u64, s: u64) -> f64 {
@@ -202,12 +202,25 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     / (TILE * TILE) as f32
             });
             let (tilt_x, tilt_y) = (r.signed(spec.lippage) as f32, r.signed(spec.lippage) as f32);
-            let gloss_tile = r.signed(0.09) as f32; // each glaze a little duller or brighter than its neighbours
+            // each glaze duller or glossier than its neighbours, widely: a wall of one gloss
+            // blows to flat white where the sun lands (a judge's words)
+            let gloss_tile = r.signed(0.18) as f32;
+            // a few tiles crazed: a web of fine crackle in the glaze, a kettle's scale of age
+            let crazed = r.f() < 0.07;
             let joint = r.range(0.8, 1.35) as f32;
             let streak = (r.f() < spec.stains as f64).then(|| (r.range(0.1, 0.9), r.range(0.06, 0.22), r.range(0.72, 0.86) as f32));
             let blotch = (r.f() < spec.blotches as f64)
                 .then(|| (r.range(0.2, 0.8), r.range(0.2, 0.8), r.range(0.25, 0.55), r.range(0.8, 0.9) as f32));
             let chip = (r.f() < spec.chips as f64).then(|| (r.pick(4), r.range(0.07, 0.16)));
+            // the crackle's lines: six to twelve short segments a tile, by the seed
+            let crackle: Vec<(f64, f64, f64, f64)> = (0..(6 + r.pick(7)))
+                .map(|_| {
+                    let (x0, y0) = (r.f(), r.f());
+                    let a = r.f() * TAU;
+                    let l = r.range(0.05, 0.25);
+                    (x0, y0, x0 + a.dcos() * l, y0 + a.dsin() * l)
+                })
+                .collect();
             // a few polishing scratches: short, faint, a glaze's own history
             let scratches: Vec<(f64, f64, f64, f64)> = (0..r.pick(4))
                 .map(|_| {
@@ -244,10 +257,23 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                         let k = (y * TILE + x) * 3;
                         ((f[k] as f32 + f[k + 1] as f32 + f[k + 2] as f32) / 765.0 - face_mean_l) * 4.5
                     });
+                    let crackle_depth: f32 = if crazed {
+                        crackle.iter().fold(0.0, |acc, s| {
+                            let (u, v) = ((x as f64 + 0.5) / TILE as f64, (y as f64 + 0.5) / TILE as f64);
+                            let (dx, dy) = (s.2 - s.0, s.3 - s.1);
+                            let t = (((u - s.0) * dx + (v - s.1) * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0);
+                            let d = ((u - s.0 - dx * t).dpowi(2) + (v - s.1 - dy * t).dpowi(2)).sqrt();
+                            if d < 0.003 { acc + (1.0 - d / 0.003) as f32 } else { acc }
+                        })
+                    } else {
+                        0.0
+                    };
                     height[py * n + px] = if gone {
                         0.3 + 0.1 * g
                     } else {
-                        (1.0 - g) * (1.0 + tilt + dome + micro) + g * 0.05 + hash(px as u64, py as u64, seed ^ 7) as f32 * 0.01
+                        // the joint a millimetre deep (5% was a trench that read as black under the room's light)
+                        (1.0 - g) * (1.0 + tilt + dome + micro) + g * 0.3 + hash(px as u64, py as u64, seed ^ 7) as f32 * 0.01
+                            - crackle_depth.min(1.0) * 0.25 * (1.0 - g)
                     };
                     // the glaze's detail as a photograph holds it: a slow clouding (two
                     // octaves), pinholes sparse and dark, the scratches — never a per-pixel
@@ -333,8 +359,10 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                                     * (0.5 * vnoise(px as f64, py as f64, 160.0, seed ^ 5)
                                         + 0.5 * vnoise(px as f64, py as f64, 24.0, seed ^ 6)
                                         + 0.5) as f32);
-                    let grout =
-                        [spec.grout[0] as f32, spec.grout[1] as f32, spec.grout[2] as f32].map(|c| c * (0.97 + fine as f32 * 0.06) * dirt);
+                    // the grout's tone its own tile to tile (a tiler's batches) as well as its dirt
+                    let grout_tone = 0.94 + (hash(tx as u64, ty as u64, seed ^ 23) as f32) * 0.12;
+                    let grout = [spec.grout[0] as f32, spec.grout[1] as f32, spec.grout[2] as f32]
+                        .map(|c| c * (0.97 + fine as f32 * 0.06) * dirt * grout_tone);
                     let i = (py * n + px) * 4;
                     for k in 0..3 {
                         let glaze = grout[k] + (col[k] * (1.0 - 0.6 * cracked) - grout[k]) * (1.0 - g);
@@ -371,12 +399,29 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
     TilePixels { base, normal: normal_from_height(&lum, n, n, 5.0), orm, gloss, n, clamp_v: false }
 }
 
+/// The maps as a surface. The roughness map carries ABSOLUTE roughness (the
+/// material's multiplier is 1): the shader multiplies the map by the material,
+/// and a glossy wall's multiplier (0.22) squeezed the grout to a gloss too — a
+/// wall of one sheen, a judge's "the gloss belongs to the surface, not the tile".
+/// So the face's relative gloss (0.34 the glaze, +-0.18 a tile) maps to the
+/// spec's roughness and round it, and everything rougher than the glaze (the
+/// grout, a chip, limescale, the scum) to its own absolute roughness.
 fn surface_of(p: TilePixels, roughness: f32) -> Surface {
+    let mut q = p;
+    for k in 0..q.gloss.len() {
+        let gl = q.gloss[k];
+        let abs = if gl <= 0.5 {
+            (roughness * (gl / 0.34).clamp(0.3, 1.8)).max(0.04)
+        } else {
+            roughness + (0.85 - roughness) * ((gl - 0.5) / 0.5).clamp(0.0, 1.0)
+        };
+        q.orm[k * 4 + 1] = (abs.clamp(0.0, 1.0) * 255.0) as u8;
+    }
     Surface {
-        base: with_address(texture(p.base, true, p.n, p.n), p.clamp_v),
-        normal: with_address(texture(p.normal, false, p.n, p.n), p.clamp_v),
-        orm: with_address(texture(p.orm, false, p.n, p.n), p.clamp_v),
-        roughness,
+        base: with_address(texture(q.base, true, q.n, q.n), q.clamp_v),
+        normal: with_address(texture(q.normal, false, q.n, q.n), q.clamp_v),
+        orm: with_address(texture(q.orm, false, q.n, q.n), q.clamp_v),
+        roughness: 1.0,
         metallic: 0.0,
         normal_scale: 1.0,
     }

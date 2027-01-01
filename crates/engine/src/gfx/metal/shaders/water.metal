@@ -124,6 +124,12 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     float3 nm2 = nrm_tex.sample(samp0, uv * 4.3 + float2(-f.water.z, f.water.y) * f.eye_time.w * 1.7).xyz * 2.0 - 1.0;
     nm2.xy *= m.emissive.a * 0.35;
     N = normalize(float3x3(T * invmax, B * invmax, N) * nm2);
+    // and the swell under them: the map at a fifth its size (a five-metre repeat),
+    // drifting slowly, at half the strength — the broad undulation a still pool
+    // keeps, under its ripple and its capillaries
+    float3 nm3 = nrm_tex.sample(samp0, uv * 0.21 + float2(f.water.y, -f.water.z) * f.eye_time.w * 0.25).xyz * 2.0 - 1.0;
+    nm3.xy *= m.emissive.a * 0.6;
+    N = normalize(float3x3(T * invmax, B * invmax, N) * nm3);
     float NdotV = max(dot(N, V), 1e-4);
 
     // the bottom behind the surface, and where the bent ray meets its plane

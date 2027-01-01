@@ -316,6 +316,22 @@ photographs can be fetched. A film grain (0.035), the ambient to 0.17 so the dar
 frame, the column's mirror shot 5–6 ("an inverted, wobbled reflection beneath
 the base"); a judge on an upscaled crop reads resampling as corruption.
 
+**Photographed faces, the ceiling's grid in the water, the swell and the lap**
+(2027-01-01). The atlases hold photographs now — faces cut from Wikimedia
+Commons textures (an aqua pool mosaic, a white glazed brick, a grey flecked
+stone tile), each its own light divided out by `assets/src/textures/faces.py`
+(the game's `pool_faces` method). A judge on four crops: the wall 7
+("per-tile tone shifts, mottled clouding, waterline staining; could
+plausibly pass"), the ladder 6.5, the stair 5.5, the deck 5 — "roughly 6 as a
+photograph: at a glance yes". The ceiling's plaster a mid grey between white
+beams, so its mirror in the water is a grid and not a flat field; the water a
+Fresnel mirror at grazing (6.5: "the column's inverted streak toward the
+camera, the ladder's rail-glints, light patches shattered by the ripples"),
+a slow swell under the ripples, lapping rings at the piers; the sign
+weathered with a sheen, the ring a matte vermilion; the stills supersampled
+×2 (`--ssaa`). Still named: the even key, the glaze's specular at a
+distance, the rings the judge does not see.
+
 **The photograph test.** The vision pass, asked to judge the stills as a
 photograph of a real abandoned bath on a scale of ten, gives the wide shot a
 5 after this sitting (a 4 before the camera was lowered to 1.15 m so the

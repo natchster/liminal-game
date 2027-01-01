@@ -185,7 +185,18 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    and Tiles141 by the game's `pool_faces`/`tile_faces`), the spec's colour
    over the face's mean and the face's lightness as the relief; where the CDNs
    do not answer, procedural faces with a photograph's statistics stand in —
-   never a per-pixel jitter, which reads as render grain. **Water reads by its mirror**: dark teal (an absorption
+   never a per-pixel jitter, which reads as render grain. **Faces from
+   photographs**: Commons' seamless tile textures, cut inside their grout and
+   delighted (`assets/src/textures/faces.py`, the game's `pool_faces`
+   method) — a judge on the crops: "per-tile tone shifts, mottled clouding;
+   could plausibly pass", where the procedural faces read "closer to CG than
+   kiln-fired". **A ceiling mirrored in water must hold structure**: a flat
+   bright field mirrored reads as paint; white beams on a mid-grey plaster
+   mirror as a grid, and the water reads as a room's. **Water at grazing is
+   a Fresnel mirror** (F = 0.22 + 0.78 (1−N·V)³): the columns' streaks run
+   toward the camera; a swell (the map at a fifth, slow) under the ripples;
+   lap rings at every pier. **A saturated red on a wet deck bleeds a red
+   pool** (its mirror): a sun-faded, matte vermilion instead. **Water reads by its mirror**: dark teal (an absorption
    that takes the bottom down over a metre and a half) so what it mirrors
    shows; a capillary layer over the ripples; the hall mirrored about the
    plane. **No prop of solid colour**: every named thing `paint_kind`;

@@ -71,10 +71,13 @@ const ROUND_COLUMNS: [(f64, f64); 2] = [(-3.6, 4.5), (2.6, 4.5)];
 /// The four tiles, measured from the references (tile.rs): a glazed wall tile
 /// near-white with a spread of three per cent; a deck mopped dry and dirtier
 /// in its grout; the basin's aqua; a coping of pale blue.
-/// The photographed faces (ambientCG, their light divided out by the game's
-/// texture scripts): aqua pool tile (Tiles132B) and pale ceramic (Tiles141).
+/// The photographed faces, cut from Wikimedia Commons textures by
+/// `assets/src/textures/faces.py`'s method (each its own light divided out): an
+/// aqua pool mosaic (the basin, the water columns), a white glazed brick (the
+/// walls, the coping), a grey flecked stone tile (the deck).
 const FACES_AQUA: &[u8] = include_bytes!("../assets/faces_aqua.png");
 const FACES_PALE: &[u8] = include_bytes!("../assets/faces_pale.png");
+const FACES_DECK: &[u8] = include_bytes!("../assets/faces_deck.png");
 
 pub const WALL_SPEC: TileSpec = TileSpec {
     face: [238, 231, 214],
@@ -96,7 +99,7 @@ pub const WALL_SPEC: TileSpec = TileSpec {
     faces: Some(FACES_PALE),
 };
 pub const DECK_SPEC: TileSpec = TileSpec {
-    face: [228, 221, 204],
+    face: [196, 190, 176],
     grout: [204, 196, 178],
     variation: 0.05,
     stains: 0.0,
@@ -112,7 +115,7 @@ pub const DECK_SPEC: TileSpec = TileSpec {
     tiles: 16,
     grout_px: 7.0,
     accent: None,
-    faces: Some(FACES_PALE),
+    faces: Some(FACES_DECK),
 };
 pub const BASIN_SPEC: TileSpec = TileSpec {
     face: [160, 206, 200],
@@ -500,7 +503,8 @@ fn wet_floor_sign(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
     use engine::canvas::Canvas;
     use engine::gfx::scene::Texture;
     let mut cv = Canvas::new(256, 384);
-    cv.set_fill_style("#e8c822");
+    // a sign the sun has had for a season: its yellow gone toward ochre, not a vector's
+    cv.set_fill_style("#d6b345");
     cv.fill_rect(0, 0, 256, 384);
     cv.set_fill_style("#1a1a1a");
     cv.set_text_align("center");
@@ -522,8 +526,25 @@ fn wet_floor_sign(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
     cv.begin_path();
     cv.arc(164.0, 288.0, 14.0, 0.0, TAU);
     cv.fill();
+    // and weathered: grime climbing from its foot, scuffs across the print, a boot's mark
+    let g = cv.create_linear_gradient(0.0, 260.0, 0.0, 384.0);
+    g.add_color_stop(0.0, "rgba(70,60,40,0)");
+    g.add_color_stop(1.0, "rgba(70,60,40,0.45)");
+    cv.set_fill_style(g);
+    cv.fill_rect(0.0, 260.0, 256.0, 124.0);
+    let mut r = Rng::new(0x5197);
+    for _ in 0..14 {
+        cv.set_stroke_style(&format!("rgba(60,52,36,{:.2})", 0.08 + r.f() * 0.12));
+        cv.set_line_width(1.0 + r.f() * 2.0);
+        cv.begin_path();
+        let (x0, y0) = (r.f() * 256.0, r.f() * 384.0);
+        cv.move_to(x0, y0);
+        cv.line_to(x0 + r.range(-60.0, 60.0), y0 + r.range(-20.0, 20.0));
+        cv.stroke();
+    }
     let tex = Arc::new(Texture::rgba8(256, 384, cv.pixels(), true).with_mipmaps());
-    let yellow = Arc::new(Material::new("wet_floor_sign").base_color_map(tex).roughness(0.5).uv([1.0 / 0.28, -1.0 / 0.42], [0.0, 1.0]));
+    // a moulded plastic sheet has a sheen: the room slides across it at a distance
+    let yellow = Arc::new(Material::new("wet_floor_sign").base_color_map(tex).roughness(0.28).uv([1.0 / 0.28, -1.0 / 0.42], [0.0, 1.0]));
     let base = pose(x, 0.0, z, yaw_deg);
     // the panel toward +Z leans back 15 degrees; the one toward -Z leans the other way
     let front = child(&base, Mat4::mul(&translate(0.0, 0.21, 0.062), &rot_x(-15.0)));
@@ -676,7 +697,7 @@ fn deck_fixtures(c: &mut Ctx, deck_tile: &Surface, wall_tile: &Surface, mottle: 
     let chrome = kind_mat("hose_bib", [188, 190, 194], Kind::Chrome);
     c.add(cylinder_mesh(0.02, 0.16, 10, 1.0), &chrome, child(&translate(hx0 + 0.08, 0.65, 2.0), rot_z(90.0)));
     c.add(cylinder_mesh(0.045, 0.012, 12, 1.0), &chrome, child(&translate(hx0 + 0.13, 0.65, 2.0), rot_z(90.0)));
-    let rubber = kind_mat("hose_rubber", [78, 102, 70], Kind::Rubber);
+    let rubber = kind_mat("hose_rubber", [104, 118, 100], Kind::Rubber);
     let bracket = kind_mat("hose_bracket", [120, 124, 122], Kind::Brushed);
     c.bx([0.06, 0.04, 0.04], &bracket, translate(hx0 + 0.03, 1.02, 2.5));
     c.add(cylinder_mesh(0.012, 0.14, 8, 1.0), &bracket, child(&translate(hx0 + 0.1, 1.02, 2.5), rot_z(90.0)));
@@ -907,7 +928,8 @@ fn drain(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
 /// The ladder at the deep end: two rails from below the water to above the deck,
 /// four rungs between them, chrome.
 fn ladder(c: &mut Ctx, x: f64, z: f64) {
-    let chrome = kind_mat("ladder_steel", [190, 192, 196], Kind::Brushed);
+    // stainless, not white paint: a darker grey, brushed
+    let chrome = kind_mat("ladder_steel", [142, 146, 150], Kind::Brushed);
     let rusted = kind_mat("socket_rust", [120, 70, 40], Kind::RustedSteel);
     for dz in [-0.22, 0.22] {
         // the escutcheon at the deck: the first place a pool's steel goes to rust
@@ -927,7 +949,7 @@ fn ladder(c: &mut Ctx, x: f64, z: f64) {
 /// The stair's rails: two of the game's handrails sloping from the deck down
 /// into the water, each on a post at its high end.
 fn stair_rails(c: &mut Ctx) {
-    let chrome = kind_mat("rail_steel", [190, 192, 196], Kind::Brushed);
+    let chrome = kind_mat("rail_steel", [142, 146, 150], Kind::Brushed);
     for rz in [-2.9, 1.9] {
         // the rail from (-5.9, 0.95) down to (-4.0, -0.35): 2.3 m long, 124 degrees from upright
         let mut r = rot_z(-124.0);
@@ -943,7 +965,12 @@ fn stair_rails(c: &mut Ctx) {
 /// as the base, the kind's roughness and relief over it; the seed from the
 /// name, so a name is the same material wherever it is made.
 fn kind_mat(name: &'static str, srgb: [u8; 3], kind: Kind) -> Arc<Material> {
-    engine_demo::kit::paint_kind(name, srgb, kind, name.bytes().map(|b| b as u64).fold(0x5eedu64, |a, b| a.wrapping_mul(131).wrapping_add(b as u64)))
+    engine_demo::kit::paint_kind(
+        name,
+        srgb,
+        kind,
+        name.bytes().map(|b| b as u64).fold(0x5eedu64, |a, b| a.wrapping_mul(131).wrapping_add(b as u64)),
+    )
 }
 
 /// A tile of a surface with rust run over it: the surface's own first tile
@@ -1324,7 +1351,9 @@ pub fn build(seed: u64) -> Set {
     let riser = surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness, &mottle);
     let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], coping_tile.roughness, &mottle);
     let trim = surface_mat("trim_tile", &coping_tile, 1.2, [0.9, 0.92, 0.94], 0.45, &mottle);
-    let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [1.9, 2.0, 2.0]);
+    // the ceiling's plaster a mid grey between white beams: a flat bright field
+    // mirrored in the water reads as paint, a grid of beams reads as a room
+    let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [1.25, 1.28, 1.3]);
     let column_lined = surface_mat("column_lined", &column_tile, 2.4, [1.0, 1.0, 1.0], column_tile.roughness, &mottle);
 
     // the water: a material a phase of its ripples' drift (a full repeat over
@@ -1344,7 +1373,7 @@ pub fn build(seed: u64) -> Set {
                     caustic: Some(webs[k % CAUSTIC_PHASE].clone()),
                     // the POOLS water: dark teal over a metre and a half, so what it
                     // mirrors shows against it
-                    absorption: [1.0, 0.22, 0.3],
+                    absorption: [0.6, 0.12, 0.17],
                     caustic_strength: 1.0,
                     caustic_repeat: 7.0,
                     scatter: [0.03, 0.3, 0.33],
@@ -1623,7 +1652,8 @@ pub fn build(seed: u64) -> Set {
     // a red life ring on the near deck column, facing the water: the one loud
     // accent in a cream and aqua room, as the Poolrooms photographs have a slide
     let ring_m = Mat4::mul(&translate(4.6, 1.45, 3.6 - 0.3 - 0.035), &rot_x(90.0));
-    c.add(torus_mesh(0.3, 0.07, 12, 40), &kind_mat("life_ring_red", [214, 44, 38], Kind::Plastic), ring_m);
+    // (a saturated red mirrored by the wet deck bled a red pool: the ring a sun-faded vermilion, matte)
+    c.add(torus_mesh(0.3, 0.07, 12, 40), &kind_mat("life_ring_red", [186, 74, 62], Kind::Rubber), ring_m);
     for a in [45.0, 135.0, 225.0, 315.0] {
         let mut w = rot_x(90.0);
         w.multiply(&rot_z(a));
@@ -1727,12 +1757,12 @@ pub fn build(seed: u64) -> Set {
             c.ceil(&plaster, wx[0], wx[1], wz[0], wz[1], H);
         }
     }
-    let beam = kind_mat("beam_paint", [226, 228, 224], Kind::Enamel);
+    let beam = kind_mat("beam_paint", [242, 242, 238], Kind::Enamel);
     for bx_ in [-6.6, -1.5, 4.6] {
-        c.bx([0.24, 0.3, (hz1 - hz0) as f32], &beam, translate(bx_, H - 0.15, (hz0 + hz1) * 0.5));
+        c.bx([0.24, 0.45, (hz1 - hz0) as f32], &beam, translate(bx_, H - 0.225, (hz0 + hz1) * 0.5));
     }
     for bz in [-4.6, 3.6] {
-        c.bx([(hx1 - hx0) as f32, 0.3, 0.24], &beam, translate((hx0 + hx1) * 0.5, H - 0.15, bz));
+        c.bx([(hx1 - hx0) as f32, 0.45, 0.24], &beam, translate((hx0 + hx1) * 0.5, H - 0.225, bz));
     }
     // the skylights: a white well 0.6 m deep, a panel of sky alight at its top, a spot beneath
     // the sky in a skylight: a pale gradient, brighter toward the sun, behind mullions
@@ -1927,7 +1957,7 @@ pub fn build(seed: u64) -> Set {
     };
     let post = PostSettings {
         exposure: 0.98,
-        bloom_intensity: 0.55,
+        bloom_intensity: 0.4,
         bloom_threshold: 1.0,
         vignette: 0.28,
         grain: 0.035,
@@ -2023,6 +2053,12 @@ impl Set {
             .map(|r| [r[0], r[1], r[2] + self.settings.time.max(0.0) as f32 * 0.0 + 0.0167, r[3]])
             .filter(|r| r[2] < 1.0)
             .collect();
+        // the water laps at what stands in it: a slow ring a pier and the ladder's
+        // foot, sent before the ducks' (eight slots a frame: the player's, these, then the ducks')
+        for (k, (cx, cz)) in [(-1.5f64, -1.4f64), (-1.5, 1.6), (2.9, 0.3)].iter().enumerate() {
+            let age = (t * 0.25 + 0.33 * k as f64) % 1.0;
+            ripples.push([*cx as f32, *cz as f32, age as f32, 0.03]);
+        }
         for k in 0..family.len() {
             let age = (t * 0.67 + 0.5 * (k % 2) as f64) % 1.0;
             let (x, z) = duck_at(&family, k, t - age * 1.5);
