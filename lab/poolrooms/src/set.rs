@@ -165,7 +165,7 @@ pub struct Shot {
     pub fov: f64,
 }
 
-pub const SHOTS: [Shot; 18] = [
+pub const SHOTS: [Shot; 19] = [
     Shot {
         name: "pool_wide",
         note: "the hall from the door side, low: the water across the frame, the columns, three skylights and their shafts",
@@ -284,6 +284,13 @@ pub const SHOTS: [Shot; 18] = [
         eye: [0.4, 0.62, 1.6],
         target: [-1.5, -0.2, 1.6],
         fov: 58.0,
+    },
+    Shot {
+        name: "pool_steps_down",
+        note: "standing on the coping over the stair, looking down into the water: the treads and their nosing bands refracted, caustics over them",
+        eye: [-4.45, 1.55, 3.1],
+        target: [-4.45, -0.7, 1.2],
+        fov: 55.0,
     },
     Shot {
         name: "pool_columns_recede",
@@ -1349,7 +1356,8 @@ pub fn build(seed: u64) -> Set {
     let basin_floor = surface_mat("basin_floor_tile", &basin_floor_tile, 1.2, [1.0, 1.0, 1.0], basin_floor_tile.roughness, &mottle);
     let basin = surface_mat("basin_tile", &basin_tile, 2.4, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle);
     let riser = surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness, &mottle);
-    let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], coping_tile.roughness, &mottle);
+    // the coping's nosing wet: a gloss a dry tile has not
+    let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], 0.2, &mottle);
     let trim = surface_mat("trim_tile", &coping_tile, 1.2, [0.9, 0.92, 0.94], 0.45, &mottle);
     // the ceiling's plaster a mid grey between white beams: a flat bright field
     // mirrored in the water reads as paint, a grid of beams reads as a room
@@ -1373,9 +1381,12 @@ pub fn build(seed: u64) -> Set {
                     caustic: Some(webs[k % CAUSTIC_PHASE].clone()),
                     // the POOLS water: dark teal over a metre and a half, so what it
                     // mirrors shows against it
-                    absorption: [0.6, 0.12, 0.17],
-                    caustic_strength: 1.0,
-                    caustic_repeat: 7.0,
+                    absorption: [0.55, 0.1, 0.14],
+                    // a finer, brighter web: the light focused through the ripples, a
+                    // network on the bottom and not a swirl across it (a judge on a
+                    // coarse, faint web: "painted across the floor, it doesn't focus")
+                    caustic_strength: 1.6,
+                    caustic_repeat: 2.4,
                     scatter: [0.03, 0.3, 0.33],
                     scatter_amount: 0.45,
                     ..WaterSettings::pool()
@@ -1405,7 +1416,12 @@ pub fn build(seed: u64) -> Set {
     let (px0, px1, pz0, pz1) = POOL;
 
     // the deck: the coping round the water, the wet ring beyond it, the dry deck
-    c.ring(&coping, (px0, px1, pz0, pz1), (px0 - 0.3, px1 + 0.3, pz0 - 0.3, pz1 + 0.3), 0.0);
+    // the coping round the water: its inner hand's width wet (a gloss, a shade
+    // darker), the rest dry — a bath's edge is damp to a finger's length, and a
+    // judge reads an edge dry to the water as a render's
+    let coping_wet = surface_mat("coping_wet", &coping_tile, 1.2, [0.82, 0.86, 0.88], 0.1, &mottle);
+    c.ring(&coping_wet, (px0, px1, pz0, pz1), (px0 - 0.1, px1 + 0.1, pz0 - 0.1, pz1 + 0.1), 0.0);
+    c.ring(&coping, (px0 - 0.1, px1 + 0.1, pz0 - 0.1, pz1 + 0.1), (px0 - 0.3, px1 + 0.3, pz0 - 0.3, pz1 + 0.3), 0.0);
     c.ring(&wet, (px0 - 0.3, px1 + 0.3, pz0 - 0.3, pz1 + 0.3), (px0 - 1.2, px1 + 1.2, pz0 - 1.2, pz1 + 1.2), 0.0);
     // the coping's nosing: a half-round edge where the deck turns into the water
     for (x0, x1, z) in [(px0, px1, pz0), (px0, px1, pz1)] {
@@ -1426,21 +1442,31 @@ pub fn build(seed: u64) -> Set {
     c.quad(&basin, [px1, BASIN, pz0], [0.0, 0.0, pz1 - pz0], [0.0, -BASIN, 0.0]);
     c.quad(&basin, [px0, BASIN, pz0], [px1 - px0, 0.0, 0.0], [0.0, -BASIN, 0.0]);
     c.quad(&basin, [px1, BASIN, pz1], [px0 - px1, 0.0, 0.0], [0.0, -BASIN, 0.0]);
+    // the nosing: a band of dark tile along each tread's leading edge, as a bath
+    // lays it (a code asks for it, a swimmer's eye asks for it more: a stair of
+    // the floor's own aqua is no stair under the water)
+    let nosing = kind_mat("tread_nosing", [26, 46, 84], Kind::Enamel);
     for (tx0, top) in TREADS {
         let hgt = top - BASIN;
         c.bx([0.35, hgt as f32, (pz1 - pz0) as f32], &basin, translate(tx0 + 0.175, BASIN + hgt * 0.5, (pz0 + pz1) * 0.5));
+        c.bx([0.06, 0.006, (pz1 - pz0) as f32], &nosing, translate(tx0 + 0.03, top + 0.003, (pz0 + pz1) * 0.5));
+        // and down the riser's face, where the eye reads the step's height
+        c.bx([0.006, 0.06, (pz1 - pz0) as f32], &nosing, translate(tx0 - 0.003, top - 0.03, (pz0 + pz1) * 0.5));
     }
+    c.bx([0.06, 0.006, (pz1 - pz0) as f32], &nosing, translate(STAIR_END + 0.03, BASIN + 0.003, (pz0 + pz1) * 0.5));
     // the riser from the deck down to the first tread, in the wall's tile with its waterline
     c.quad(&riser, [px0, TREADS[0].1, pz1], [0.0, 0.0, pz0 - pz1], [0.0, -TREADS[0].1, 0.0]);
     // the meniscus: a pale line a finger's width high where the water climbs the walls
-    let meniscus = paint("meniscus", [214, 234, 230], 0.3, 0.0);
+    // the meniscus: a bright fillet where the water climbs the tile, three centimetres
+    // and lit a little from within, so it reads as the surface's edge and not a line
+    let meniscus = Arc::new(Material::new("meniscus").base_color_srgb(214, 234, 230).emissive_srgb(200, 228, 224, 0.3).roughness(0.3).double_sided(true));
     for (o, u) in [
         ([px1 - 0.004, WATER_Y, pz0], [0.0, 0.0, pz1 - pz0]),
         ([px0 + 0.004, WATER_Y, pz1], [0.0, 0.0, pz0 - pz1]),
         ([px1, WATER_Y, pz0 + 0.004], [px0 - px1, 0.0, 0.0]),
         ([px0, WATER_Y, pz1 - 0.004], [px1 - px0, 0.0, 0.0]),
     ] {
-        c.quad(&meniscus, o, u, [0.0, 0.018, 0.0]);
+        c.quad(&meniscus, o, u, [0.0, 0.03, 0.0]);
     }
     let mut floaters: Vec<Floater> = Vec::new();
     // what floats: specks of dust and a leaf or two, on the surface, from the seed
@@ -1814,8 +1840,10 @@ pub fn build(seed: u64) -> Set {
                 .with_shadow(true),
         );
         // the sky's own light through the opening: wide and soft, shadowless, so the
-        // basin under the water is lit as a skylight lights a bath
-        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.98, 0.97, 0.94], 8.0, 18.0, 50.0, 80.0));
+        // basin under the water is lit as a skylight lights a bath (at 8 the lit frame
+        // held the pool at 0.15 where the deck held 0.4, and the water read opaque:
+        // a bath's bottom under clear water is nearly as bright as its deck)
+        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.97, 0.95], 20.0, 18.0, 50.0, 80.0));
         // and the deck's bounce where the sun lands: a warm fill a hand's height over
         // it, what the lit tile throws up in a room with no other bounce
         c.light(Light::point(v3(sx + tx, 0.5, sz + tz), [1.0, 0.93, 0.82], 7.0, 7.0));

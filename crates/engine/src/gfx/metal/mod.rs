@@ -1482,6 +1482,11 @@ impl Backend for MetalBackend {
         if let Ok(path) = std::env::var("OC_RG_DUMP") {
             self.dump_f16(&p.r_albedo, frame.width / 2, frame.height / 2, &path).unwrap_or_else(|e| eprintln!("mirrored g-buffer dump: {e}"));
         }
+        // `OC_SCENE_DUMP=<path>`: the lit frame as the water pass reads it (before
+        // the water is drawn over it), full resolution
+        if let Ok(path) = std::env::var("OC_SCENE_DUMP") {
+            self.dump_f16(&p.hdr_copy, frame.width, frame.height, &path).unwrap_or_else(|e| eprintln!("scene dump: {e}"));
+        }
         Ok(FrameStats {
             frame_ms: started.elapsed().as_secs_f64() * 1000.0,
             gpu_ms,

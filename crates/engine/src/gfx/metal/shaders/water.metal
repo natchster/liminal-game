@@ -118,6 +118,11 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     if (rn.x != 0.0 || rn.y != 0.0) {
         N = normalize(N + float3(rn.x, 0.0, rn.y) * 0.9);
     }
+    // the refraction takes the ripples' normal but not the capillaries': a bottom
+    // seen through a surface jittered per pixel is a noise texture, not a shifted
+    // stair (a judge: "the nosing dead straight, no bend; a uniform high-frequency
+    // noise") — the sheen keeps the full normal, the bent ray the broad one
+    float3 N_refr = normalize(mix(N, float3(0.0, 1.0, 0.0), 0.45));
     // the capillaries over the ripples: the same map a quarter the wavelength,
     // drifting the other way, a third the strength, so a light's reflection
     // fragments into shimmer instead of a continuous band
@@ -137,7 +142,7 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     float3 bottom = world_from_uv_depth(f.inv_view_proj, suv, db);
     float4 sc = f.proj * (f.view * float4(S, 1.0));
     float ds = sc.z / sc.w;
-    float3 refr = refract(-V, N, 1.0 / max(m.misc.x, 1.01));
+    float3 refr = refract(-V, N_refr, 1.0 / max(m.misc.x, 1.01));
     if (dot(refr, refr) < 1e-6) refr = -V;
     // the bottom's plane taken for the basin's; a ray that would run far
     // through it (a grazing view) meets a wall first, and is not bent: the
@@ -205,7 +210,11 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     }
     // a still pool mirrors more than its Fresnel says (the Poolrooms photographs
     // show the columns in the water at any angle): the base raised, the curve eased
-    float F = 0.22 + 0.78 * pow(1.0 - NdotV, 3.0);
+    // (the base at 0.06 and the fifth power, water's own curve: a raised base and
+    // an eased cube hid the bottom behind the mirror at a walk's angle, and a judge
+    // read the stair's treads under half a metre of clear water as an opaque plane;
+    // at grazing it mirrors as strongly as ever)
+    float F = 0.06 + 0.94 * pow(1.0 - NdotV, 5.0);
     float3 color = mix(body, sheen, F);
 
     // the lamps' glints on the ripples (specular only: the body has no diffuse)

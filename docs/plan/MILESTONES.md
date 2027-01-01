@@ -59,5 +59,6 @@ gate is the same judge at eight of ten.
 | R29 | Metals and debris to the walls' standard; the waterline lands once; the mirror gated to its plane (`STYLE.md`) |
 | R30 | The probe reaches the main pass (diffuse colour bleeding); the face atlas; the water's mirror made legible (`STYLE.md`) |
 | R31 | Photographed faces from Commons; the ceiling's grid mirrored in the water; the swell and the lap; the stills supersampled (`STYLE.md`) |
+| R32 | The water seen into: the basin lit, water's own Fresnel, the refraction on the broad normal, nosing bands, a wet coping and a meniscus (`STYLE.md`) |
 | R31 | The photographed faces when ambientCG answers; the refraction's grid softened; the tide mark legible at two metres (`STYLE.md`) |
 

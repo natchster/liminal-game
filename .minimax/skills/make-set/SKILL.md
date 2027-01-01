@@ -196,7 +196,16 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    a Fresnel mirror** (F = 0.22 + 0.78 (1−N·V)³): the columns' streaks run
    toward the camera; a swell (the map at a fifth, slow) under the ripples;
    lap rings at every pier. **A saturated red on a wet deck bleeds a red
-   pool** (its mirror): a sun-faded, matte vermilion instead. **Water reads by its mirror**: dark teal (an absorption
+   pool** (its mirror): a sun-faded, matte vermilion instead. **A bath's
+   bottom under clear water is nearly as bright as its deck**: dump the lit
+   frame the water refracts (`OC_SCENE_DUMP`) and measure the pool against
+   the deck (0.15 against 0.4 read as an opaque plane); light the basin with
+   the sky through each opening. **Refraction on the broad normal only**: the
+   capillaries jitter the bent ray per pixel and the bottom becomes a noise
+   texture; the sheen keeps the full normal. **Water's own Fresnel** (F0
+   0.06, the fifth power): a raised base hides the bottom at a walk's angle.
+   **Steps under water need a nosing band** (a stair of the floor's own tile
+   is no stair), the coping a wet hand's width, the wall a meniscus fillet. **Water reads by its mirror**: dark teal (an absorption
    that takes the bottom down over a metre and a half) so what it mirrors
    shows; a capillary layer over the ripples; the hall mirrored about the
    plane. **No prop of solid colour**: every named thing `paint_kind`;
