@@ -385,7 +385,11 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     if spec.mopped {
                         gl += vnoise(px as f64 * 0.05, py as f64, 70.0, seed ^ 19) as f32 * 0.16;
                     }
-                    gloss[py * n + px] = gl.mul_add(1.0 - g, g) * (1.0 - chipped) + chipped * 0.9;
+                    // and patches a metre across duller or glossier than their neighbours
+                    // (a wall wiped in stretches, or dried in them): coarse enough to
+                    // survive the mips, so the sheen still breaks at a distance
+                    let patch = 1.0 + 0.3 * vnoise(px as f64, py as f64, 320.0, seed ^ 0x9a1) - 0.15;
+                    gloss[py * n + px] = (gl.mul_add(1.0 - g, g) * (1.0 - chipped) + chipped * 0.9) * patch as f32;
                 }
             }
         }

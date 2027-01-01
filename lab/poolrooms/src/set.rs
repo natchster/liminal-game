@@ -1943,12 +1943,12 @@ pub fn build(seed: u64) -> Set {
         // the room's bounce: a bright ceiling over a sunlit cream floor takes the
         // floor's light (a path tracer's second bounce, which is what a bath's
         // ceiling is lit by) — so the hemisphere's ground is the brighter half here
-        ambient_sky: [0.8, 0.84, 0.9],
+        ambient_sky: [0.72, 0.82, 0.9],
         ambient_ground: [1.6, 1.5, 1.32],
         ambient_intensity: 0.17,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.26, 0.27, 0.27],
-        fog_density: 0.006,
+        fog_density: 0.0025,
         fog_anisotropy: 0.7,
         fog_max_distance: 22.0,
         ambient: [0.0, 0.0, 0.0],
