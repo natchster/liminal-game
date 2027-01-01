@@ -174,6 +174,30 @@ from `4a351fe5`; its `target/` cloned in 11 s, the game binary built in 30 s):
   not — which is exactly the gap items 1–4 are aimed at (baked bounce, filmic
   highlight roll-off in float, clean sampling).
 
+## What landed on this branch (`bloodshot-ref`)
+
+- **U3 — AgX, selectable.** `PostSettings::tone` (`ToneCurve::Aces` default, `ToneCurve::AgX`):
+  Sobotka's inset/log2/sigmoid/outset curve in `post.metal`, in the free `style.w` slot;
+  display-linear out so the existing grade and sRGB encode follow. The Poolrooms and the
+  engine-demo sets take it with their grade re-tuned (contrast/saturation/exposure). The
+  game's legacy composite (S-curve) is unchanged; adopting it there wants a blind A/B and
+  a golden re-record. Evidence: `target/scratch/bloodshot-ref/02_*`.
+- **U2 (part) — clearcoat.** `Material::clearcoat(amount, roughness)` plus a fourth
+  RGBA16F G-buffer target (main and planar passes), a dielectric lobe in `lighting_fs` for
+  every local light and sun, its mirror of the probe/hemisphere, and the base dimmed by
+  what the coat reflects. Legacy materials leave it zero. The Poolrooms' glazed tile
+  takes 0.55 at roughness 0.14. Evidence: `03_coat_pool_*` against `02_after_agx_grade_*`.
+- **U4 (part) — a still's supersample.** `ImageRgba::box_downsample(n)` (linear-light
+  average, dmath) and `--ss` (default 2) in the Poolrooms and the engine-demo stills:
+  fixed-pattern, deterministic, no history. Evidence: `04_ss1/` against `04_ss2_pool_*`
+  and the 1:1 crop `04_ss_compare_crop.png`.
+
+Remaining from the list above: U1 (offline MetalRT reference and bake — the largest and
+the first in value), the rest of U2 (sheen, anisotropy, wet-film as a split specular ray,
+dispersion/thin-film, subsurface, bevel normals), U5 (area lights, IES, penumbra), U6
+(traced or baked caustics, wet film), U7 (Air3D-style extinction, plumes), U8 (SDF
+geometry, lathe/loft/subdivision factories), U9 (reference-graded QA, pre-render lint).
+
 ## What could not be verified
 
 - Bloodshot was not installed or run here (it needs the Blood 0.0.30 toolchain):
