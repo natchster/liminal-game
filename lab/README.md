@@ -76,7 +76,7 @@ platform API, no windowing crate — and renders stills offscreen:
 ```sh
 cd lab
 cargo run --release -p engine-demo                  # every set, 1600x900
-cargo run --release -p engine-demo -- --set gallery --seed 7
+cargo run --release -p engine-demo -- --set gallery --seed 7   # --ss N: stills supersampled N x, resolved in linear light (default 2)
 cargo run --release -p engine-demo -- --set facility --width 1280 --height 720
 cargo run --release -p engine-demo -- --list
 ```
@@ -122,7 +122,7 @@ the demo's kit, and the window is the one file that touches Metal.
 ```sh
 cd lab
 cargo run --release -p poolrooms                       # the window: walk it
-cargo run --release -p poolrooms -- --shots            # fifteen stills, 1600x900, a contact sheet, a manifest
+cargo run --release -p poolrooms -- --shots            # fifteen stills, 1600x900 (--ss 2 supersample, the default), a contact sheet, a manifest
 cargo run --release -p poolrooms -- --walk --every 0.8 # headless: a frame every 0.8 s along the scripted walk
 cargo run --release -p poolrooms -- --tiles            # the painted maps themselves, and a sheet of them
 cargo run --release -p poolrooms -- --shots --legacy    # the same stills through the game's legacy pipeline (its water pass)

@@ -9,6 +9,8 @@ use std::collections::HashSet;
 use std::fmt;
 
 /// A renderer-owned offscreen target (a window drawable will use the same handle).
+use crate::dmath::DMath;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RenderTargetId(pub u32);
 
@@ -29,6 +31,51 @@ pub struct ImageRgba {
     pub width: u32,
     pub height: u32,
     pub data: Vec<u8>,
+}
+
+impl ImageRgba {
+    /// A still's fixed-pattern supersample: each `factor` x `factor` block of
+    /// pixels averaged in linear light and encoded back — the anti-aliasing of
+    /// a photograph's exposure, deterministic (no jitter, no history), for the
+    /// headless stills and goldens. `factor` 1 returns a copy.
+    pub fn box_downsample(&self, factor: u32) -> ImageRgba {
+        let f = factor.max(1);
+        if f == 1 || !self.width.is_multiple_of(f) || !self.height.is_multiple_of(f) {
+            return self.clone();
+        }
+        let (w, h) = (self.width / f, self.height / f);
+        let mut out = vec![0u8; (w * h * 4) as usize];
+        let to_lin = |c: u8| -> f32 {
+            let x = c as f32 / 255.0;
+            if x <= 0.04045 { x / 12.92 } else { ((x + 0.055) / 1.055).dpowf(2.4) }
+        };
+        let to_srgb = |x: f32| -> u8 {
+            let x = x.clamp(0.0, 1.0);
+            let y = if x <= 0.0031308 { x * 12.92 } else { 1.055 * x.dpowf(1.0 / 2.4) - 0.055 };
+            (y * 255.0 + 0.5) as u8
+        };
+        let n = (f * f) as f32;
+        let sw = self.width as usize;
+        for y in 0..h {
+            for x in 0..w {
+                let mut acc = [0.0f32; 3];
+                for dy in 0..f {
+                    for dx in 0..f {
+                        let i = (((y * f + dy) as usize) * sw + (x * f + dx) as usize) * 4;
+                        for c in 0..3 {
+                            acc[c] += to_lin(self.data[i + c]);
+                        }
+                    }
+                }
+                let o = ((y * w + x) * 4) as usize;
+                for c in 0..3 {
+                    out[o + c] = to_srgb(acc[c] / n);
+                }
+                out[o + 3] = 255;
+            }
+        }
+        ImageRgba { width: w, height: h, data: out }
+    }
 }
 
 /// Everything a backend call can fail with; messages are meant for logs and tests.
@@ -96,4 +143,26 @@ pub trait Backend {
     /// Drop cached GPU copies of meshes, textures and instance buffers not in
     /// the given live id sets (the caller owns the CPU resources).
     fn retain_resources(&mut self, _meshes: &HashSet<u64>, _textures: &HashSet<u64>, _instances: &HashSet<u64>) {}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ImageRgba;
+
+    #[test]
+    fn a_box_downsample_averages_in_linear_light_and_is_deterministic() {
+        // 2x2: one white, three black -> linear mean 0.25 -> sRGB 137; a black
+        // pixel average stays black
+        let img = ImageRgba { width: 2, height: 2, data: vec![255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255] };
+        let d = img.box_downsample(2);
+        assert_eq!((d.width, d.height), (1, 1));
+        assert_eq!(&d.data[..3], &[137, 137, 137]);
+        assert_eq!(d.data[3], 255);
+        assert_eq!(d, img.box_downsample(2));
+        // factor 1 is the identity
+        assert_eq!(img.box_downsample(1), img);
+        // an image that does not divide keeps its size
+        let odd = ImageRgba { width: 3, height: 1, data: vec![1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255] };
+        assert_eq!(odd.box_downsample(2), odd);
+    }
 }

@@ -41,6 +41,9 @@ struct Options {
     /// write the room probe (the place as lit from the hall's heart, as a
     /// lat-long map) to this PNG, to look at what the glossy surfaces mirror
     probe_out: Option<PathBuf>,
+    /// fixed-pattern supersample of the stills (1 off, 2: each final pixel
+    /// the linear average of a 2x2 block of the rendered frame)
+    ss: u32,
 }
 
 #[derive(PartialEq)]
@@ -63,6 +66,7 @@ fn parse() -> Result<Options, String> {
         mode: Mode::Window,
         legacy: false,
         probe_out: None,
+        ss: 2,
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -85,6 +89,7 @@ fn parse() -> Result<Options, String> {
             "--tiles" => o.mode = Mode::Tiles,
             "--legacy" => o.legacy = true,
             "--probe-out" => o.probe_out = Some(PathBuf::from(value()?)),
+            "--ss" => o.ss = value()?.parse().map_err(|_| "--ss must be 1, 2 or 4".to_string())?,
             "--help" | "-h" => {
                 println!(
                     "{}",
@@ -157,7 +162,8 @@ fn shots(opts: &Options) -> Result<(), String> {
             println!("probe: written to {}", path.display());
         }
     }
-    let target = renderer.create_target(opts.width, opts.height).map_err(|e| format!("{e:?}"))?;
+    let ss = opts.ss.clamp(1, 4);
+    let target = renderer.create_target(opts.width * ss, opts.height * ss).map_err(|e| format!("{e:?}"))?;
     println!(
         "poolrooms: backend={} size={}x{} seed={} time={} built in {:.1}s",
         renderer.backend_name(),
@@ -172,10 +178,11 @@ fn shots(opts: &Options) -> Result<(), String> {
     let mut images: Vec<ImageRgba> = Vec::new();
     let mut manifest = String::from("# The Poolrooms — render manifest\n");
     manifest.push_str(&format!(
-        "backend: {}\nresolution: {}x{}\nseed: {}\ntime: {}\n",
+        "backend: {}\nresolution: {}x{}  (supersample {}x, linear-average resolve)\nseed: {}\ntime: {}\n",
         renderer.backend_name(),
         opts.width,
         opts.height,
+        ss,
         opts.seed,
         opts.time
     ));
@@ -184,7 +191,7 @@ fn shots(opts: &Options) -> Result<(), String> {
     for shot in SHOTS {
         let stats =
             renderer.render(&set.scene, &set::camera(&shot), &set.settings, target).map_err(|e| format!("render {}: {e:?}", shot.name))?;
-        let image = renderer.read_target(target).map_err(|e| format!("read {}: {e:?}", shot.name))?;
+        let image = renderer.read_target(target).map_err(|e| format!("read {}: {e:?}", shot.name))?.box_downsample(ss);
         let path = opts.out.join(format!("{}.png", shot.name));
         write_rgba(&path.to_string_lossy(), image.width, image.height, &image.data)
             .map_err(|e| format!("write {}: {e}", path.display()))?;

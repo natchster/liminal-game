@@ -25,6 +25,8 @@ struct Options {
     time: f32,
     list: bool,
     contact_sheet: bool,
+    /// fixed-pattern supersample of the stills (1 off)
+    ss: u32,
 }
 
 impl Options {
@@ -42,6 +44,7 @@ impl Options {
             time: 2.0,
             list: false,
             contact_sheet: true,
+            ss: 2,
         };
         let args: Vec<String> = std::env::args().skip(1).collect();
         let mut i = 0;
@@ -60,6 +63,7 @@ impl Options {
                 "--time" => o.time = value()?.parse().map_err(|_| "--time must be a number".to_string())?,
                 "--list" => o.list = true,
                 "--no-contact-sheet" => o.contact_sheet = false,
+                "--ss" => o.ss = value()?.parse().map_err(|_| "--ss must be 1, 2 or 4".to_string())?,
                 "--help" | "-h" => {
                     println!(
                         "usage: engine-demo [--out DIR] [--set all|lobby|facility|materials|gallery] [--seed N] [--width W] [--height H] [--time T] [--list] [--no-contact-sheet]"
@@ -120,7 +124,8 @@ fn run(opts: &Options) -> Result<(), String> {
     let all_sets = sets::build_all(&mut surfaces, &mut props, opts.seed);
     let selected: Vec<SetScene> = all_sets.into_iter().filter(|s| opts.set == "all" || s.name == opts.set).collect();
     let mut renderer = Renderer::new().map_err(|e| format!("no graphics backend: {e:?}"))?;
-    let target = renderer.create_target(opts.width, opts.height).map_err(|e| format!("{e:?}"))?;
+    let ss = opts.ss.clamp(1, 4);
+    let target = renderer.create_target(opts.width * ss, opts.height * ss).map_err(|e| format!("{e:?}"))?;
     println!(
         "engine-demo: backend={} size={}x{} seed={} time={} target={} built_sets={} in {:.1}s",
         renderer.backend_name(),
@@ -144,7 +149,7 @@ fn run(opts: &Options) -> Result<(), String> {
             }
             let stats =
                 renderer.render(&set_scene.scene, &shot.camera, &settings, target).map_err(|e| format!("render {}: {e:?}", shot.name))?;
-            let image = renderer.read_target(target).map_err(|e| format!("read {}: {e:?}", shot.name))?;
+            let image = renderer.read_target(target).map_err(|e| format!("read {}: {e:?}", shot.name))?.box_downsample(ss);
             let path = opts.out.join(format!("{}.png", shot.name));
             write_rgba(&path.to_string_lossy(), image.width, image.height, &image.data)
                 .map_err(|e| format!("write {}: {e}", path.display()))?;
