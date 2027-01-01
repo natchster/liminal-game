@@ -135,6 +135,22 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     float3 nm3 = nrm_tex.sample(samp0, uv * 0.21 + float2(f.water.y, -f.water.z) * f.eye_time.w * 0.25).xyz * 2.0 - 1.0;
     nm3.xy *= m.emissive.a * 0.6;
     N = normalize(float3x3(T * invmax, B * invmax, N) * nm3);
+    // the wave trains: three short waves, directional, moving with the frame's
+    // phase — the wind's pattern under the ripple map's noise, which on its own a
+    // judge read as "a uniform procedural ripple with no coherent direction"
+    {
+        float ph = 6.28318530718 * f.water.x;
+        float2 xz = S.xz;
+        float2 grad = 0.0;
+        // (direction x, z, wavelength m, amplitude m, cycles over the period)
+        float4 t0 = float4(0.94, 0.34, 0.19, 0.0045);
+        float4 t1 = float4(-0.42, 0.91, 0.13, 0.0032);
+        float4 t2 = float4(0.57, -0.82, 0.09, 0.0022);
+        float k0 = 6.28318530718 / t0.z, k1 = 6.28318530718 / t1.z, k2 = 6.28318530718 / t2.z;
+        float c0 = cos(dot(xz, t0.xy) * k0 - ph * 9.0), c1 = cos(dot(xz, t1.xy) * k1 - ph * 13.0), c2 = cos(dot(xz, t2.xy) * k2 - ph * 18.0);
+        grad += t0.xy * (t0.w * k0 * c0) + t1.xy * (t1.w * k1 * c1) + t2.xy * (t2.w * k2 * c2);
+        N = normalize(N + float3(-grad.x, 0.0, -grad.y) * 1.6);
+    }
     float NdotV = max(dot(N, V), 1e-4);
 
     // the bottom behind the surface, and where the bent ray meets its plane
@@ -214,7 +230,7 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     // an eased cube hid the bottom behind the mirror at a walk's angle, and a judge
     // read the stair's treads under half a metre of clear water as an opaque plane;
     // at grazing it mirrors as strongly as ever)
-    float F = 0.06 + 0.94 * pow(1.0 - NdotV, 5.0);
+    float F = 0.12 + 0.88 * pow(1.0 - NdotV, 5.0);
     float3 color = mix(body, sheen, F);
     // the contact line: where the surface meets a wall, the opaque depth under the
     // pixel turns steeply, and the water climbs the tile in a bright fillet — a

@@ -1471,7 +1471,19 @@ pub fn build(seed: u64) -> Set {
         ([px1, WATER_Y, pz0 + 0.004], [px0 - px1, 0.0, 0.0]),
         ([px0, WATER_Y, pz1 - 0.004], [px1 - px0, 0.0, 0.0]),
     ] {
-        c.quad(&meniscus, o, u, [0.0, 0.03, 0.0]);
+        // the fillet as a body, not a line: a rounded bead a centimetre proud of the
+        // wall and three high, so it catches the light and throws a line of shade
+        // under it, and a standing eye finds the water's edge by its shadow too
+        let (cx, cz) = (
+            o[0] + if u[0].abs() > 0.5 { 0.0 } else if o[0] > (px0 + px1) * 0.5 { -0.006 } else { 0.006 },
+            o[2] + if u[2].abs() > 0.5 { 0.0 } else if o[2] > (pz0 + pz1) * 0.5 { -0.006 } else { 0.006 },
+        );
+        let len = u[0].abs() + u[2].abs();
+        if u[2].abs() > 0.5 {
+            c.add(cylinder_mesh(0.012, len as f32, 8, 1.0), &meniscus, child(&translate(cx, WATER_Y + 0.01, cz), rot_x(90.0)));
+        } else {
+            c.add(cylinder_mesh(0.012, len as f32, 8, 1.0), &meniscus, child(&translate(cx, WATER_Y + 0.01, cz), rot_z(90.0)));
+        }
         // and its top, on the surface along the wall: the fillet seen from above,
         // which is how a standing eye finds the water's edge
         let (nx, nz) = (
@@ -1854,7 +1866,7 @@ pub fn build(seed: u64) -> Set {
             (2.4, 0.6)
         };
         c.light(
-            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 88.0, 16.0, 22.5, 24.0)
+            Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 130.0, 16.0, 22.5, 24.0)
                 .with_shadow(true),
         );
         // the sky's own light through the opening: wide and soft, shadowless, so the
@@ -1991,7 +2003,7 @@ pub fn build(seed: u64) -> Set {
         // ceiling is lit by) — so the hemisphere's ground is the brighter half here
         ambient_sky: [0.72, 0.82, 0.9],
         ambient_ground: [1.6, 1.5, 1.32],
-        ambient_intensity: 0.17,
+        ambient_intensity: 0.11,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.26, 0.27, 0.27],
         fog_density: 0.0025,
@@ -2101,7 +2113,7 @@ impl Set {
             .collect();
         // the water laps at what stands in it: a slow ring a pier and the ladder's
         // foot, sent before the ducks' (eight slots a frame: the player's, these, then the ducks')
-        for (k, (cx, cz)) in [(-1.5f64, -1.4f64), (-1.5, 1.6), (2.9, 0.3)].iter().enumerate() {
+        for (k, (cx, cz)) in [(-1.5f64, -1.4f64), (-1.5, 1.6), (2.9, 0.3), (-4.95, 0.3)].iter().enumerate() {
             let age = (t * 0.25 + 0.33 * k as f64) % 1.0;
             ripples.push([*cx as f32, *cz as f32, age as f32, 0.03]);
         }

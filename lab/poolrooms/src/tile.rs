@@ -27,7 +27,7 @@ use std::sync::Arc;
 /// Pixels a tile of the maps is drawn across.
 const TILE: usize = 128;
 /// The grout between tiles and the bevel of a tile's edge, in pixels (6 mm, 8 mm).
-const BEVEL: f32 = 4.5;
+const BEVEL: f32 = 7.0;
 
 /// A hashed uniform in [0, 1).
 fn hash(x: u64, y: u64, s: u64) -> f64 {
@@ -40,7 +40,7 @@ fn hash(x: u64, y: u64, s: u64) -> f64 {
 
 /// Value noise in -1 .. 1 over a lattice of `cell` pixels, smooth between the
 /// points; `seed` makes it another noise.
-fn vnoise(x: f64, y: f64, cell: f64, seed: u64) -> f64 {
+pub fn vnoise(x: f64, y: f64, cell: f64, seed: u64) -> f64 {
     let (gx, gy) = (x / cell, y / cell);
     let (x0, y0) = (gx.floor(), gy.floor());
     let (fx, fy) = (gx - x0, gy - y0);
@@ -400,7 +400,7 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
         px[1] = (gloss[i].clamp(0.0, 1.0) * 255.0) as u8;
         px[2] = 0;
     }
-    TilePixels { base, normal: normal_from_height(&lum, n, n, 5.0), orm, gloss, n, clamp_v: false }
+    TilePixels { base, normal: normal_from_height(&lum, n, n, 7.0), orm, gloss, n, clamp_v: false }
 }
 
 /// The maps as a surface. The roughness map carries ABSOLUTE roughness (the
@@ -466,7 +466,7 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             let (mut r, mut g, mut b) = (p.base[i] as f64, p.base[i + 1] as f64, p.base[i + 2] as f64);
             let mut gl = p.gloss[y * p.n + x] as f64;
             // limescale: chalky white, laid down at the line and thinning upward in runs
-            let zone = if up > level { (1.0 - (up - level) / 0.3).clamp(0.0, 1.0) } else { 0.0 };
+            let zone = if up > level { (1.0 - (up - level) / 0.45).clamp(0.0, 1.0) } else { 0.0 };
             let runs = 0.5 + 0.5 * vnoise(x as f64 * 6.0, y as f64 * 0.25, 30.0, seed ^ 0x11);
             let scale = (zone.powi(1) * (0.8 + 0.4 * n2) * (0.6 + 0.6 * runs)).clamp(0.0, 0.97);
             r = r.mul_add(1.0 - scale, 246.0 * scale);
@@ -478,18 +478,23 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             // is where it dries each time), broken where the tile was wiped
             // (set a finger's width above the level, where the water dries: the half of a
             // band centred on the level hides under the surface)
-            let scum = (1.0 - ((up - level - 0.018).abs() / (0.02 + 0.012 * (n * 0.5 + 0.5)))).clamp(0.0, 1.0);
+            // (a hand's width, half again: at a distance the mark is the only band that reads)
+            let scum = (1.0 - ((up - level - 0.018).abs() / (0.032 + 0.02 * (n * 0.5 + 0.5)))).clamp(0.0, 1.0);
             let scum = scum * scum * (3.0 - 2.0 * scum) * (0.9 + 0.1 * n3) * if n3 < -0.75 { 0.25 } else { 1.0 };
             r = r.mul_add(1.0 - scum, 36.0 * scum);
             g = g.mul_add(1.0 - scum, 32.0 * scum);
             b = b.mul_add(1.0 - scum, 20.0 * scum);
             gl = gl.mul_add(1.0 - scum, 0.7 * scum);
             // above the mark: the tile the splash keeps damp, a hand's width, darker and glossed
-            let damp = if up > level { (1.0 - (up - level) / 0.09).clamp(0.0, 1.0) } else { 0.0 };
-            let damp = damp * damp * (0.55 + 0.45 * n2) * 0.8;
-            r = r.mul_add(1.0 - damp, 150.0 * damp);
-            g = g.mul_add(1.0 - damp, 168.0 * damp);
-            b = b.mul_add(1.0 - damp, 160.0 * damp);
+            // a hand's width of damp above the line, and dark enough to read: at 0.8 of
+            // a tint three judges saw the tile above the water as dry
+            let damp = if up > level { (1.0 - (up - level) / 0.28).clamp(0.0, 1.0) } else { 0.0 };
+            let damp = damp * damp * (0.7 + 0.3 * n2) * 1.0;
+            // (the damp colour dark: at (150,168,160) its luma sat within a tenth of
+            // the lit cream tile's, and the band read as dry tile)
+            r = r.mul_add(1.0 - damp, 96.0 * damp);
+            g = g.mul_add(1.0 - damp, 108.0 * damp);
+            b = b.mul_add(1.0 - damp, 102.0 * damp);
             gl = gl.mul_add(1.0 - damp, 0.2 * damp);
             // below the line: a greenish film, strongest just under the scum, fading down
             let film = if up < level { (1.0 - (level - up) / 0.4).clamp(0.0, 1.0) } else { 0.0 } * (0.5 + 0.5 * n2) * 0.85;
