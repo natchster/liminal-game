@@ -21,7 +21,8 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
     sampler caustic_s2 [[sampler(3)]],
     sampler caustic_s3 [[sampler(4)]],
     texture2d<float> probe_tex [[texture(13)]],
-    sampler probe_samp [[sampler(5)]]) {
+    sampler probe_samp [[sampler(5)]],
+    texture2d<float, access::read> g_coat [[texture(14)]]) {
     uint2 px = min(uint2(in.pos.xy), uint2(f.counts2.y - 1u, f.counts2.z - 1u));
     float depth = depth_tex.read(px);
     if (depth >= 0.999999) {
@@ -43,6 +44,13 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
     float3 V = normalize(f.eye_time.xyz - P);
     float NdotV = max(dot(N, V), 1e-4);
     float3 F0 = mix(float3(0.04), albedo, metallic);
+    // the coat (a glaze, varnish, lacquer): a dielectric lobe above the base,
+    // its mirror of the room, and the base dimmed by what the coat reflects
+    float4 coat4 = g_coat.read(px);
+    float coat = clamp(coat4.x, 0.0, 1.0);
+    float coat_r = clamp(coat4.y, 0.045, 1.0);
+    float3 F_coat = fresnel_schlick(NdotV, float3(0.04)) * coat;
+    float coat_ndotv = coat * (0.04 + 0.96 * pow(1.0 - NdotV, 5.0));
 
     float3 color = emissive;
 
@@ -71,8 +79,11 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
     }
     float3 F_env = F0 + (max(float3(1.0 - roughness), F0) - F0) * pow(1.0 - NdotV, 5.0);
     float3 amb_spec = env * F_env * (1.0 - 0.6 * roughness);
-    color += albedo * (1.0 - metallic) * amb_diff * ao;
-    color += amb_spec * mix(1.0, ao, 0.7);
+    color += albedo * (1.0 - metallic) * amb_diff * ao * (1.0 - coat_ndotv);
+    color += amb_spec * mix(1.0, ao, 0.7) * (1.0 - coat_ndotv);
+    if (coat > 0.0) {
+        color += env * F_coat * (1.0 - 0.6 * coat_r) * mix(1.0, ao, 0.7);
+    }
 
     bool shadows_on = (f.counts2.w & 1u) != 0u;
     float bias = 0.0008 + 0.0025 * (1.0 - NdotV);
@@ -122,14 +133,36 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
             }
         }
         float3 radiance = l.color_intensity.rgb * att;
-        color += shade_direct(N, V, L, radiance, albedo, roughness, metallic, F0);
+        color += shade_direct(N, V, L, radiance, albedo, roughness, metallic, F0) * (1.0 - coat_ndotv);
+        if (coat > 0.0) {
+            float3 Hc = normalize(V + L);
+            float NdotL_c = max(dot(N, L), 0.0);
+            float NdotH_c = max(dot(N, Hc), 0.0);
+            float VdotH_c = max(dot(V, Hc), 0.0);
+            float ac = coat_r * coat_r;
+            float Dc = distribution_ggx(NdotH_c, ac);
+            float Vc = visibility_smith(NdotV, NdotL_c, ac);
+            float3 Fc = fresnel_schlick(VdotH_c, float3(0.04)) * coat;
+            color += Dc * Vc * Fc * radiance * NdotL_c;
+        }
     }
 
     uint sun_count = f.counts.w;
     for (uint i = 0u; i < sun_count; i++) {
         float3 L = normalize(suns[i].dir.xyz);
         float3 radiance = suns[i].color_intensity.rgb;
-        color += shade_direct(N, V, L, radiance, albedo, roughness, metallic, F0);
+        color += shade_direct(N, V, L, radiance, albedo, roughness, metallic, F0) * (1.0 - coat_ndotv);
+        if (coat > 0.0) {
+            float3 Hc = normalize(V + L);
+            float NdotL_c = max(dot(N, L), 0.0);
+            float NdotH_c = max(dot(N, Hc), 0.0);
+            float VdotH_c = max(dot(V, Hc), 0.0);
+            float ac = coat_r * coat_r;
+            float Dc = distribution_ggx(NdotH_c, ac);
+            float Vc = visibility_smith(NdotV, NdotL_c, ac);
+            float3 Fc = fresnel_schlick(VdotH_c, float3(0.04)) * coat;
+            color += Dc * Vc * Fc * radiance * NdotL_c;
+        }
     }
 
     return float4(max(color, float3(0.0)), 1.0);

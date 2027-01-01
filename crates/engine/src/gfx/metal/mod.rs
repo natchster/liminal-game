@@ -340,7 +340,7 @@ impl Pipelines {
         let rt = MTLPixelFormat::RGBA16Float;
         Ok(Pipelines {
             shadow: shadow_pipe(device, lib)?,
-            gbuffer: render_pipe(device, lib, "gbuf_vs", "gbuf_fs", &[rt, rt, rt], Some(MTLPixelFormat::Depth32Float), false)?,
+            gbuffer: render_pipe(device, lib, "gbuf_vs", "gbuf_fs", &[rt, rt, rt, rt], Some(MTLPixelFormat::Depth32Float), false)?,
             lighting: render_pipe(device, lib, "fullscreen_vs", "lighting_fs", &[rt], None, false)?,
             ssr: render_pipe(device, lib, "fullscreen_vs", "ssr_fs", &[rt], None, false)?,
             water: render_pipe(device, lib, "gbuf_vs", "water_fs", &[rt, rt], Some(MTLPixelFormat::Depth32Float), false)?,
@@ -416,6 +416,7 @@ struct PassTextures {
     r_albedo: MTex,
     r_normal: MTex,
     r_emissive: MTex,
+    r_coat: MTex,
     r_depth: MTex,
     planar: MTex,
     ao: MTex,
@@ -425,6 +426,7 @@ struct PassTextures {
     bloom_b: MTex,
     legacy_spec: MTex,
     legacy_aux: MTex,
+    coat: MTex,
     legacy_lit: MTex,
     legacy_scene: MTex,
 }
@@ -453,6 +455,7 @@ impl PassTextures {
             r_albedo: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
             r_normal: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
             r_emissive: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
+            r_coat: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
             r_depth: make_tex(device, half_w, half_h, MTLPixelFormat::Depth32Float, rt, MTLStorageMode::Private)?,
             planar: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
             ao: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, ao_usage, MTLStorageMode::Private)?,
@@ -462,6 +465,7 @@ impl PassTextures {
             bloom_b: make_tex(device, half_w, half_h, hdr, rt, MTLStorageMode::Private)?,
             legacy_spec: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
             legacy_aux: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
+            coat: make_tex(device, width, height, hdr, rt, MTLStorageMode::Private)?,
             legacy_lit: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, rt, MTLStorageMode::Private)?,
             legacy_scene: make_tex(device, width, height, MTLPixelFormat::RGBA8Unorm, rt, MTLStorageMode::Private)?,
         })
@@ -1019,7 +1023,7 @@ impl Backend for MetalBackend {
                 let rp = MTLRenderPassDescriptor::new();
                 unsafe {
                     let atts = rp.colorAttachments();
-                    for (i, tex) in [&p.r_albedo, &p.r_normal, &p.r_emissive].into_iter().enumerate() {
+                    for (i, tex) in [&p.r_albedo, &p.r_normal, &p.r_emissive, &p.r_coat].into_iter().enumerate() {
                         let ca = atts.objectAtIndexedSubscript(i);
                         ca.setTexture(Some(&**tex));
                         ca.setLoadAction(MTLLoadAction::Clear);
@@ -1097,6 +1101,7 @@ impl Backend for MetalBackend {
                 enc.setFragmentTexture_atIndex(Some(&*p.r_albedo), 0);
                 enc.setFragmentTexture_atIndex(Some(&*p.r_normal), 1);
                 enc.setFragmentTexture_atIndex(Some(&*p.r_emissive), 2);
+                enc.setFragmentTexture_atIndex(Some(&*p.r_coat), 14);
                 enc.setFragmentTexture_atIndex(Some(&*p.r_depth), 3);
                 enc.setFragmentTexture_atIndex(Some(&*p.ao_blur), 4);
                 for i in 0..4 {
@@ -1131,11 +1136,12 @@ impl Backend for MetalBackend {
             let rp = MTLRenderPassDescriptor::new();
             unsafe {
                 let atts = rp.colorAttachments();
-                for i in 0..3 {
+                for i in 0..4 {
                     let tex: &MTex = match i {
                         0 => &p.albedo,
                         1 => &p.normal,
-                        _ => &p.emissive,
+                        2 => &p.emissive,
+                        _ => &p.coat,
                     };
                     let ca = atts.objectAtIndexedSubscript(i);
                     ca.setTexture(Some(&**tex));
@@ -1237,6 +1243,7 @@ impl Backend for MetalBackend {
                 enc.setFragmentTexture_atIndex(Some(&*p.albedo), 0);
                 enc.setFragmentTexture_atIndex(Some(&*p.normal), 1);
                 enc.setFragmentTexture_atIndex(Some(&*p.emissive), 2);
+                enc.setFragmentTexture_atIndex(Some(&*p.coat), 14);
                 enc.setFragmentTexture_atIndex(Some(&*p.depth), 3);
                 enc.setFragmentTexture_atIndex(Some(&*p.ao_blur), 4);
                 for i in 0..4 {

@@ -46,6 +46,7 @@ struct GBufFrag {
     float4 albedo [[color(0)]];
     float4 normal [[color(1)]];
     float4 emissive [[color(2)]];
+    float4 coat [[color(3)]];
 };
 
 fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffer(0)]],
@@ -96,6 +97,7 @@ fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffe
     o.albedo = float4(albedo, roughness);
     o.normal = float4(N, metallic);
     o.emissive = float4(emis, occlusion);
+    o.coat = float4(clamp(m.coat.x, 0.0, 1.0), clamp(m.coat.y, 0.045, 1.0), 0.0, 0.0);
     return o;
 }
 

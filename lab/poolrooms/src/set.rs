@@ -341,6 +341,7 @@ fn surface_mat(name: &'static str, surf: &Surface, repeat: f64, tint: [f32; 3], 
             .orm_map(surf.orm.clone())
             .base_color(tint)
             .roughness(roughness)
+            .clearcoat(0.55, 0.14)
             .uv([1.0 / repeat as f32, 1.0 / repeat as f32], [0.0, 0.0])
             .detail_map(mottle.clone(), (repeat / 9.0) as f32, 0.4),
     )

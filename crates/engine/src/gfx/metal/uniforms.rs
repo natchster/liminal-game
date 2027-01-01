@@ -63,6 +63,8 @@ pub struct MaterialU {
     pub portal: [[f32; 4]; 4],
     pub bits: [u32; 4],
     pub flags1: [u32; 4],
+    /// x clearcoat, y clearcoat roughness, z/w free.
+    pub coat: [f32; 4],
 }
 
 impl MaterialU {
@@ -73,6 +75,7 @@ impl MaterialU {
         u.emissive =
             [m.emissive[0] * m.emissive_strength, m.emissive[1] * m.emissive_strength, m.emissive[2] * m.emissive_strength, m.normal_scale];
         u.params = [m.roughness, m.metallic, m.occlusion, if m.water_wave { 1.0 } else { 0.0 }];
+        u.coat = [m.clearcoat.clamp(0.0, 1.0), m.clearcoat_roughness.clamp(0.045, 1.0), 0.0, 0.0];
         u.uv = [m.uv_scale[0], m.uv_scale[1], m.uv_offset[0], m.uv_offset[1]];
         if m.detail_map.is_some() {
             u.map_t1 = [m.detail_scale, m.detail_strength, 0.0, 0.0];
@@ -108,6 +111,7 @@ impl MaterialU {
             portal: [[0.0; 4]; 4],
             bits: [0; 4],
             flags1: [0; 4],
+            coat: [0.0; 4],
         }
     }
 
@@ -483,10 +487,21 @@ mod tests {
         // (176 + 192 = 368) + the caustic repeats and the planar flag (32) = 1328.
         assert_eq!(std::mem::size_of::<FrameU>(), 1488);
         assert_eq!(std::mem::size_of::<ObjectU>(), 144);
-        assert_eq!(std::mem::size_of::<MaterialU>(), 352);
+        assert_eq!(std::mem::size_of::<MaterialU>(), 368);
         assert_eq!(std::mem::size_of::<BlurU>(), 16);
         assert_eq!(std::mem::size_of::<ParticleU>(), 80);
         assert_eq!(std::mem::size_of::<FrameLight>(), 80);
+    }
+
+    #[test]
+    fn the_coat_rides_in_the_material_uniform() {
+        let plain = MaterialU::new(&Material::new("plain"));
+        assert_eq!(plain.coat, [0.0, 0.08, 0.0, 0.0]);
+        let glazed = MaterialU::new(&Material::new("glazed").clearcoat(0.55, 0.14));
+        assert_eq!(glazed.coat[0], 0.55);
+        assert!((glazed.coat[1] - 0.14).abs() < 1e-6);
+        // a legacy material leaves it zero
+        assert_eq!(MaterialU::from_material(&Material::new("legacy").clearcoat(1.0, 0.1), 0).coat, [0.0; 4]);
     }
 
     #[test]

@@ -74,6 +74,7 @@ struct MaterialU {
     float4 portal[4];
     uint4 bits;
     uint4 flags1;
+    float4 coat;
 };
 
 struct GpuLight {

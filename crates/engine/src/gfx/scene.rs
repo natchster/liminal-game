@@ -414,6 +414,11 @@ pub struct Material {
     pub detail_map: Option<Arc<Texture>>,
     pub detail_scale: f32,
     pub detail_strength: f32,
+    /// Clearcoat (OpenPBR coat): a dielectric specular lobe (F0 0.04, its own
+    /// roughness) layered over the base — a glaze, varnish or lacquer. 0 none,
+    /// 1 a full coat; the PBR G-buffer's fourth target carries it.
+    pub clearcoat: f32,
+    pub clearcoat_roughness: f32,
     /// A water surface whose mesh carries its waves in two parts (the cosine
     /// part of the heights in `position.y`, the sine part in `normal.x`, the
     /// parts' slopes in `normal.yz` and `uv`), blended in the vertex stage by
@@ -523,6 +528,8 @@ impl Material {
             water_wave: false,
             detail_scale: 1.0,
             detail_strength: 0.0,
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.08,
         }
     }
 
@@ -595,6 +602,13 @@ impl Material {
 
     pub fn occlusion(mut self, v: f32) -> Self {
         self.occlusion = v.clamp(0.0, 1.0);
+        self
+    }
+
+    /// A clearcoat over the base (a glaze, varnish, lacquer) and its roughness.
+    pub fn clearcoat(mut self, amount: f32, roughness: f32) -> Self {
+        self.clearcoat = amount.clamp(0.0, 1.0);
+        self.clearcoat_roughness = roughness.clamp(0.045, 1.0);
         self
     }
 
