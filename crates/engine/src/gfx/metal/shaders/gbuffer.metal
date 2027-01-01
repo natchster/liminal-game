@@ -128,7 +128,10 @@ fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffe
         // (a hairline, a centimetre: at three it read as a bar)
         // (three centimetres up: at the level the crests covered it half the time, and
         // the contact read as a soft messy transition)
-        wl_bead = (1.0 - smoothstep(0.0, 0.009, abs(up - 0.03))) * (0.75 + 0.25 * n4);
+        // (broken: along a straight wall a continuous bead read as a light leak; it
+        // flickers at a hand's width, gone in a third of its length)
+        float flick = wl_noise(wxz * 7.0, sd + 53.0);
+        wl_bead = (1.0 - smoothstep(0.0, 0.009, abs(up - 0.03))) * (0.3 + 0.7 * n4) * (flick < 0.35 ? 0.15 : 0.6 + 0.8 * (flick - 0.35));
     }
     float3 orm = orm_tex.sample(samp2, uv).rgb;
     float roughness = clamp(orm.g * m.params.x, 0.04, 1.0);
@@ -150,7 +153,7 @@ fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffe
     float3x3 tbn = float3x3(T * invmax, B * invmax, N);
     N = normalize(tbn * nm);
     float3 emis = m.emissive.rgb * emis_tex.sample(samp3, uv).rgb;
-    emis += float3(0.85, 0.97, 0.94) * wl_bead * 3.5 + float3(0.9, 0.9, 0.86) * wl_glow;
+    emis += float3(0.85, 0.97, 0.94) * wl_bead * 2.4 + float3(0.9, 0.9, 0.86) * wl_glow;
     GBufFrag o;
     o.albedo = float4(albedo, roughness);
     o.normal = float4(N, metallic);
