@@ -151,6 +151,8 @@ struct TilePixels {
     normal: Vec<u8>,
     orm: Vec<u8>,
     gloss: Vec<f32>,
+    /// each tile's sheen, a level a pixel, laid on the occlusion channel
+    sheen: Vec<f32>,
     /// pixels a side
     n: usize,
     /// the maps repeat across and clamp up (a waterline on a tall shaft)
@@ -179,6 +181,7 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
     let mut base = vec![0u8; n * n * 4];
     let mut height = vec![0f32; n * n];
     let mut gloss = vec![0f32; n * n];
+    let mut sheen = vec![1f32; n * n];
     for ty in 0..spec.tiles.max(1) {
         for tx in 0..spec.tiles.max(1) {
             let mut r = Rng::new(seed ^ ((tx as u64) << 40) ^ ((ty as u64) << 24));
@@ -205,6 +208,10 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
             // each glaze duller or glossier than its neighbours, widely: a wall of one gloss
             // blows to flat white where the sun lands (a judge's words)
             let gloss_tile = r.signed(0.18) as f32;
+            // each tile's sheen its own: the occlusion channel carries a per-tile
+            // level, so the reflection quilts tile to tile as a hand-set glaze's does
+            // (a judge, of the same wall: "the highlight slides across as one sheet")
+            let sheen_tile = 0.72 + 0.28 * r.f();
             // a few tiles crazed: a web of fine crackle in the glaze, a kettle's scale of age
             let crazed = r.f() < 0.07;
             let joint = r.range(0.8, 1.35) as f32;
@@ -268,11 +275,15 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     } else {
                         0.0
                     };
+                    // the wall's own undulation, a metre across and a couple of degrees:
+                    // a per-tile tilt averages out in the mips at a distance and the sheen
+                    // goes uniform; this survives them, and the gloss breaks in patches
+                    let undulation = (0.03 * (vnoise(px as f64, py as f64, 420.0, seed ^ 0x9a2) - 0.5)) as f32;
                     height[py * n + px] = if gone {
                         0.3 + 0.1 * g
                     } else {
                         // the joint a millimetre deep (5% was a trench that read as black under the room's light)
-                        (1.0 - g) * (1.0 + tilt + dome + micro) + g * 0.3 + hash(px as u64, py as u64, seed ^ 7) as f32 * 0.01
+                        (1.0 - g) * (1.0 + tilt + dome + micro + undulation) + g * 0.3 + hash(px as u64, py as u64, seed ^ 7) as f32 * 0.01
                             - crackle_depth.min(1.0) * 0.25 * (1.0 - g)
                     };
                     // the glaze's detail as a photograph holds it: a slow clouding (two
@@ -390,6 +401,7 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
                     // survive the mips, so the sheen still breaks at a distance
                     let patch = 1.0 + 0.3 * vnoise(px as f64, py as f64, 320.0, seed ^ 0x9a1) - 0.15;
                     gloss[py * n + px] = (gl.mul_add(1.0 - g, g) * (1.0 - chipped) + chipped * 0.9) * patch as f32;
+                    sheen[py * n + px] = sheen_tile as f32;
                 }
             }
         }
@@ -400,7 +412,7 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
         px[1] = (gloss[i].clamp(0.0, 1.0) * 255.0) as u8;
         px[2] = 0;
     }
-    TilePixels { base, normal: normal_from_height(&lum, n, n, 7.0), orm, gloss, n, clamp_v: false }
+    TilePixels { base, normal: normal_from_height(&lum, n, n, 7.0), orm, gloss, sheen, n, clamp_v: false }
 }
 
 /// The maps as a surface. The roughness map carries ABSOLUTE roughness (the
@@ -412,7 +424,12 @@ fn tile_pixels(spec: TileSpec, seed: u64) -> TilePixels {
 /// grout, a chip, limescale, the scum) to its own absolute roughness.
 fn surface_of(p: TilePixels, roughness: f32) -> Surface {
     let mut q = p;
+    let sheen = std::mem::take(&mut q.sheen);
     for k in 0..q.gloss.len() {
+        // each tile's sheen its own: the occlusion channel carries a per-tile level, so
+        // the reflection quilts tile to tile as a hand-set glaze's does (a judge, of the
+        // same wall: "the highlight slides across as one sheet")
+        q.orm[k * 4] = (q.orm[k * 4] as f32 * sheen[k]) as u8;
         let gl = q.gloss[k];
         let abs = if gl <= 0.5 {
             (roughness * (gl / 0.34).clamp(0.3, 1.8)).max(0.04)

@@ -1799,8 +1799,14 @@ pub fn build(seed: u64) -> Set {
     // columns' feet, the colour a bath's water throws
     // (spots from the surface outward and up, so the light reaches the walls and the
     // columns' feet and not the water's own bottom, which they lit instead)
+    // (and each carries the web: the light the ripples focus lands on the walls'
+    // lower courses too, as it does in a sunlit bath — a judge: "no caustics on
+    // the walls, the single biggest tell")
+    let mut bounce_lights = Vec::new();
     for (x, z, tx, tz) in [(-3.0, -0.3, -6.0, 0.5), (2.4, -0.3, 6.0, 0.5), (-0.5, -1.6, -0.5, -6.5), (-0.5, 1.9, -0.5, 6.5)] {
-        c.light(Light::spot(v3(x, WATER_Y + 0.05, z), v3(tx, 0.6, tz), [0.45, 0.95, 0.9], 5.0, 55.0, 70.0, 7.0));
+        bounce_lights.push(c.light(
+            Light::spot(v3(x, WATER_Y + 0.05, z), v3(tx, 0.6, tz), [0.45, 0.95, 0.9], 5.0, 55.0, 70.0, 7.0).with_caustics(webs[0].clone(), WATER_REPEAT as f32, 0.45),
+        ));
     }
 
     // the columns, two rows on the deck and two in the water
@@ -2038,7 +2044,7 @@ pub fn build(seed: u64) -> Set {
         contrast: 1.12,
         saturation: 1.34,
         temperature: 0.24,
-        ssr_intensity: 8.0,
+        ssr_intensity: 14.0,
         ssao_radius: 0.6,
         ssao_intensity: 1.6,
     };
