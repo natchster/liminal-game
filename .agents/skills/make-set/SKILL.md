@@ -192,7 +192,12 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    texture; the sheen keeps the full normal. **Water's own Fresnel** (F0
    0.06, the fifth power): a raised base hides the bottom at a walk's angle.
    **Steps under water need a nosing band** (a stair of the floor's own tile
-   is no stair), the coping a wet hand's width, the wall a meniscus fillet. **Water reads by its mirror**: dark teal (an absorption
+   is no stair), the coping a wet hand's width, the wall a meniscus fillet.
+   **Before tuning what a judge does not see, prove it is in the frame**: a
+   wet coping ring tinted red showed nine pixels at the frame's edge — the
+   camera stood over it; the meniscus quads were there all along. **Caustics
+   as a faint web** (0.25 of the strength a judge first asked for): at 1.6
+   they smothered the treads they were meant to light. **Water reads by its mirror**: dark teal (an absorption
    that takes the bottom down over a metre and a half) so what it mirrors
    shows; a capillary layer over the ripples; the hall mirrored about the
    plane. **No prop of solid colour**: every named thing `paint_kind`;

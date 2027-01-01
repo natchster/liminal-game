@@ -122,7 +122,7 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     // seen through a surface jittered per pixel is a noise texture, not a shifted
     // stair (a judge: "the nosing dead straight, no bend; a uniform high-frequency
     // noise") — the sheen keeps the full normal, the bent ray the broad one
-    float3 N_refr = normalize(mix(N, float3(0.0, 1.0, 0.0), 0.45));
+    float3 N_refr = normalize(in.world_normal);
     // the capillaries over the ripples: the same map a quarter the wavelength,
     // drifting the other way, a third the strength, so a light's reflection
     // fragments into shimmer instead of a continuous band
@@ -216,6 +216,13 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     // at grazing it mirrors as strongly as ever)
     float F = 0.06 + 0.94 * pow(1.0 - NdotV, 5.0);
     float3 color = mix(body, sheen, F);
+    // the contact line: where the surface meets a wall, the opaque depth under the
+    // pixel turns steeply, and the water climbs the tile in a bright fillet — a
+    // rim by the depth's own slope, continuous by construction (a ring of geometry
+    // broke where a strap crossed it, a judge said)
+    float2 dg = float2(abs(dfdx(db)), abs(dfdy(db)));
+    float rim = smoothstep(0.0012, 0.006, max(dg.x, dg.y)) * (1.0 - smoothstep(0.02, 0.08, max(dg.x, dg.y)));
+    color += float3(0.75, 0.9, 0.88) * rim * 0.12 * (0.5 + 0.5 * nm.x) * (1.0 - F);
 
     // the lamps' glints on the ripples (specular only: the body has no diffuse)
     float roughness = clamp(m.params.x, 0.04, 1.0);

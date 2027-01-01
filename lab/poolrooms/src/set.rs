@@ -1385,7 +1385,7 @@ pub fn build(seed: u64) -> Set {
                     // a finer, brighter web: the light focused through the ripples, a
                     // network on the bottom and not a swirl across it (a judge on a
                     // coarse, faint web: "painted across the floor, it doesn't focus")
-                    caustic_strength: 1.6,
+                    caustic_strength: 0.25,
                     caustic_repeat: 2.4,
                     scatter: [0.03, 0.3, 0.33],
                     scatter_amount: 0.45,
@@ -1419,16 +1419,19 @@ pub fn build(seed: u64) -> Set {
     // the coping round the water: its inner hand's width wet (a gloss, a shade
     // darker), the rest dry — a bath's edge is damp to a finger's length, and a
     // judge reads an edge dry to the water as a render's
-    let coping_wet = surface_mat("coping_wet", &coping_tile, 1.2, [0.82, 0.86, 0.88], 0.1, &mottle);
-    c.ring(&coping_wet, (px0, px1, pz0, pz1), (px0 - 0.1, px1 + 0.1, pz0 - 0.1, pz1 + 0.1), 0.0);
-    c.ring(&coping, (px0 - 0.1, px1 + 0.1, pz0 - 0.1, pz1 + 0.1), (px0 - 0.3, px1 + 0.3, pz0 - 0.3, pz1 + 0.3), 0.0);
+    // wet stone is darker and glossier both: water fills the pores, and the gloss
+    // answers a bright ceiling — the albedo dropped by half, or the gloss undoes it
+    let coping_wet = surface_mat("coping_wet", &coping_tile, 1.2, [0.45, 0.5, 0.55], 0.08, &mottle);
+    c.ring(&coping_wet, (px0, px1, pz0, pz1), (px0 - 0.2, px1 + 0.2, pz0 - 0.2, pz1 + 0.2), 0.0);
+    c.ring(&coping, (px0 - 0.2, px1 + 0.2, pz0 - 0.2, pz1 + 0.2), (px0 - 0.3, px1 + 0.3, pz0 - 0.3, pz1 + 0.3), 0.0);
     c.ring(&wet, (px0 - 0.3, px1 + 0.3, pz0 - 0.3, pz1 + 0.3), (px0 - 1.2, px1 + 1.2, pz0 - 1.2, pz1 + 1.2), 0.0);
     // the coping's nosing: a half-round edge where the deck turns into the water
+    // (the nosing wet too: a judge saw the bullnose pale from edge to edge)
     for (x0, x1, z) in [(px0, px1, pz0), (px0, px1, pz1)] {
-        c.add(cylinder_mesh(0.045, (x1 - x0) as f32, 12, 1.0), &coping, child(&translate((x0 + x1) * 0.5, -0.02, z), rot_z(90.0)));
+        c.add(cylinder_mesh(0.045, (x1 - x0) as f32, 12, 1.0), &coping_wet, child(&translate((x0 + x1) * 0.5, -0.02, z), rot_z(90.0)));
     }
     for (z0, z1, x) in [(pz0, pz1, px0), (pz0, pz1, px1)] {
-        c.add(cylinder_mesh(0.045, (z1 - z0) as f32, 12, 1.0), &coping, child(&translate(x, -0.02, (z0 + z1) * 0.5), rot_x(90.0)));
+        c.add(cylinder_mesh(0.045, (z1 - z0) as f32, 12, 1.0), &coping_wet, child(&translate(x, -0.02, (z0 + z1) * 0.5), rot_x(90.0)));
     }
     c.flat(&deck, hx0, hx1, pz1 + 1.2, hz1, 0.0);
     c.flat(&deck, hx0, hx1, hz0, pz0 - 1.2, 0.0);
@@ -1459,7 +1462,9 @@ pub fn build(seed: u64) -> Set {
     // the meniscus: a pale line a finger's width high where the water climbs the walls
     // the meniscus: a bright fillet where the water climbs the tile, three centimetres
     // and lit a little from within, so it reads as the surface's edge and not a line
-    let meniscus = Arc::new(Material::new("meniscus").base_color_srgb(214, 234, 230).emissive_srgb(200, 228, 224, 0.3).roughness(0.3).double_sided(true));
+    let meniscus = Arc::new(
+        Material::new("meniscus").base_color_srgb(214, 234, 230).emissive_srgb(200, 228, 224, 0.9).roughness(0.3).double_sided(true),
+    );
     for (o, u) in [
         ([px1 - 0.004, WATER_Y, pz0], [0.0, 0.0, pz1 - pz0]),
         ([px0 + 0.004, WATER_Y, pz1], [0.0, 0.0, pz0 - pz1]),
@@ -1467,6 +1472,19 @@ pub fn build(seed: u64) -> Set {
         ([px0, WATER_Y, pz1 - 0.004], [px1 - px0, 0.0, 0.0]),
     ] {
         c.quad(&meniscus, o, u, [0.0, 0.03, 0.0]);
+        // and its top, on the surface along the wall: the fillet seen from above,
+        // which is how a standing eye finds the water's edge
+        let (nx, nz) = (
+            if u[0].abs() > 0.5 { 0.0 } else { if o[0] > (px0 + px1) * 0.5 { -0.02 } else { 0.02 } },
+            if u[2].abs() > 0.5 {
+                0.0
+            } else if o[2] > (pz0 + pz1) * 0.5 {
+                -0.02
+            } else {
+                0.02
+            },
+        );
+        c.quad(&meniscus, [o[0], WATER_Y + 0.02, o[2]], u, [nx * 2.5, 0.0, nz * 2.5]);
     }
     let mut floaters: Vec<Floater> = Vec::new();
     // what floats: specks of dust and a leaf or two, on the surface, from the seed
@@ -1843,7 +1861,7 @@ pub fn build(seed: u64) -> Set {
         // basin under the water is lit as a skylight lights a bath (at 8 the lit frame
         // held the pool at 0.15 where the deck held 0.4, and the water read opaque:
         // a bath's bottom under clear water is nearly as bright as its deck)
-        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.97, 0.95], 20.0, 18.0, 50.0, 80.0));
+        c.light(Light::spot(v3(sx, H - 0.2, sz), v3(sx, 0.0, sz), [0.92, 0.97, 0.95], 28.0, 18.0, 50.0, 80.0));
         // and the deck's bounce where the sun lands: a warm fill a hand's height over
         // it, what the lit tile throws up in a room with no other bounce
         c.light(Light::point(v3(sx + tx, 0.5, sz + tz), [1.0, 0.93, 0.82], 7.0, 7.0));
@@ -1857,7 +1875,7 @@ pub fn build(seed: u64) -> Set {
                 Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(dx, 0.0, dz), [1.0, 0.95, 0.86], 8.0, 18.0, 7.0, 10.0).with_caustics(
                     webs[0].clone(),
                     WATER_REPEAT as f32,
-                    1.6,
+                    0.9,
                 ),
             ));
         }
