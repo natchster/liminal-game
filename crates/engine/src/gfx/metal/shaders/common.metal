@@ -71,6 +71,7 @@ struct MaterialU {
     float4 surf;
     float4 sprite;
     float4 flags0;
+    float4 waterline;
     float4 portal[4];
     uint4 bits;
     uint4 flags1;
@@ -188,4 +189,19 @@ static inline float sample_shadow_map(int slot, float3 P, float4x4 vp, float tex
         }
     }
     return sum / 9.0;
+}
+
+
+/// Value noise on a plane, for the shader-drawn waterline's wander and mottle.
+static inline float wl_hash(float2 p, float seed) {
+    return fract(sin(dot(p + seed, float2(127.1, 311.7))) * 43758.5453);
+}
+
+static inline float wl_noise(float2 p, float seed) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = wl_hash(i, seed), b = wl_hash(i + float2(1.0, 0.0), seed);
+    float c = wl_hash(i + float2(0.0, 1.0), seed), d = wl_hash(i + float2(1.0, 1.0), seed);
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }

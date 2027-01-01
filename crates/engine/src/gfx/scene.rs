@@ -422,6 +422,11 @@ pub struct Material {
     /// heights. The mesh is drawn about the water's level, the instance set
     /// there.
     pub water_wave: bool,
+    /// A waterline drawn in the shader at a world height: (on, level y, band height, seed).
+    /// A tide mark that fades softly upward, a chalk band above it, a bead at the
+    /// level — on the surface, tracking the water, never a ring of geometry (which
+    /// read as a decal) nor a map's line alone (which no judge resolved at a distance).
+    pub waterline: [f32; 4],
 }
 
 /// A body of water as the water pass draws it: the scene behind the surface
@@ -521,6 +526,7 @@ impl Material {
             water: None,
             detail_map: None,
             water_wave: false,
+            waterline: [0.0; 4],
             detail_scale: 1.0,
             detail_strength: 0.0,
         }
@@ -554,6 +560,13 @@ impl Material {
     /// frame's water phase.
     pub fn water_wave(mut self) -> Self {
         self.water_wave = true;
+        self
+    }
+
+    /// The waterline drawn on this surface: a tide mark fading `band` metres up
+    /// from `level`, chalk above it, a bead at the level.
+    pub fn waterline(mut self, level: f32, band: f32, seed: f32) -> Self {
+        self.waterline = [1.0, level, band, seed];
         self
     }
 

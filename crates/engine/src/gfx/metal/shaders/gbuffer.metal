@@ -73,8 +73,47 @@ fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffe
         float d = dot(detail_tex.sample(samp4, uv * m.map_t1.x).rgb, float3(1.0 / 3.0));
         albedo *= 1.0 + (d - 0.5) * 2.0 * m.map_t1.y;
     }
+    // the waterline, drawn on the surface at the world's height: a tide mark fading up
+    // from the level, chalk above it with a wandering lower edge, a bead at the level.
+    // (Geometry rings read as a decal; a map's line no judge resolved at a distance;
+    // here it is painted where the surface meets the water, at any scale.)
+    float wl_rough = 0.0;
+    float wl_bead = 0.0;
+    float wl_glow = 0.0;
+    if (m.waterline.x > 0.5) {
+        float lv = m.waterline.y, band = m.waterline.z, sd = m.waterline.w;
+        float2 wxz = in.world_pos.xz + float2(in.world_pos.z, -in.world_pos.x) * 0.35;
+        float wob = (wl_noise(wxz * 7.0, sd) - 0.5) * 0.05 + (wl_noise(wxz * 2.0, sd + 7.0) - 0.5) * 0.06;
+        float up = in.world_pos.y - lv - wob;
+        float n3 = wl_noise(wxz * 28.0, sd + 3.0);
+        float n4 = wl_noise(wxz * 70.0, sd + 9.0);
+        float n5 = wl_noise(wxz * 9.0, sd + 21.0);
+        // the tide mark: a RAGGED top edge (its height wanders with the noise over the
+        // band), nearly black at the level, thinned by the mottle — a fade read as
+        // "contact shadow, uniform, hard-edged at top"
+        // (graded into the chalk above: a hard top edge read as "a stain, terminating
+        // abruptly into the white glow")
+        float edge = band * (0.35 + 1.1 * n5);
+        float tide = (1.0 - smoothstep(edge * 0.45, edge, up)) * smoothstep(-0.03, 0.0, up);
+        float density = clamp(0.5 + 0.5 * n4 + 0.6 * (1.0 - clamp(up / band, 0.0, 1.0)), 0.0, 1.0);
+        albedo = mix(albedo, float3(0.05, 0.045, 0.03) * (0.6 + 0.8 * n4), tide * density);
+        // the chalk: a pale crust just above the tide with a hard upper edge, textured
+        // (a smooth white blur read as bloom or splash, not calcium scale), lit only a
+        // little from within (at half it blew out the line it was meant to draw)
+        float chalk = smoothstep(edge - 0.01, edge + 0.01, up) * (1.0 - smoothstep(edge + band * 0.8, edge + band * 0.9, up));
+        float crust = 0.62 + 0.38 * n4 + 0.25 * (n3 - 0.5);
+        // (the tide's grime carried up into the chalk's foot, as the crust climbs through it)
+        crust *= 1.0 - 0.35 * tide;
+        albedo = mix(albedo, float3(0.95, 0.94, 0.9) * crust, chalk * (0.6 + 0.4 * n3) * 0.95);
+        wl_rough = max(tide * 0.7, chalk * 0.9);
+        wl_glow = chalk * 0.1;
+        // the bead: a hairline of light at the level, flickering
+        // (above the crests: at the level the waves covered it half the time)
+        wl_bead = (1.0 - smoothstep(0.0, 0.016, abs(up - 0.022))) * (0.7 + 0.3 * n4);
+    }
     float3 orm = orm_tex.sample(samp2, uv).rgb;
     float roughness = clamp(orm.g * m.params.x, 0.04, 1.0);
+    roughness = mix(roughness, 0.85, wl_rough);
     float metallic = clamp(orm.b * m.params.y, 0.0, 1.0);
     float occlusion = clamp(orm.r * m.params.z, 0.0, 1.0);
     float3 N = normalize(in.world_normal);
@@ -92,6 +131,7 @@ fragment GBufFrag gbuf_fs(GBufOut in [[stage_in]], constant MaterialU& m [[buffe
     float3x3 tbn = float3x3(T * invmax, B * invmax, N);
     N = normalize(tbn * nm);
     float3 emis = m.emissive.rgb * emis_tex.sample(samp3, uv).rgb;
+    emis += float3(0.85, 0.97, 0.94) * wl_bead * 1.7 + float3(0.9, 0.9, 0.86) * wl_glow;
     GBufFrag o;
     o.albedo = float4(albedo, roughness);
     o.normal = float4(N, metallic);

@@ -60,6 +60,8 @@ pub struct MaterialU {
     pub surf: [f32; 4],
     pub sprite: [f32; 4],
     pub flags0: [f32; 4],
+    /// the shader-drawn waterline: on, level, band, seed
+    pub waterline: [f32; 4],
     pub portal: [[f32; 4]; 4],
     pub bits: [u32; 4],
     pub flags1: [u32; 4],
@@ -87,6 +89,9 @@ impl MaterialU {
             u.surf = [w.absorption[0], w.absorption[1], w.absorption[2], if w.caustic.is_some() { 1.0 } else { 0.0 }];
             u.specular = [w.scatter[0], w.scatter[1], w.scatter[2], 1.0];
         }
+        // (the shader-drawn waterline: `new` is the PBR path's packer, and a line added
+        // to the other one never reached a draw)
+        u.waterline = m.waterline;
         u
     }
 
@@ -105,6 +110,7 @@ impl MaterialU {
             surf: [0.0; 4],
             sprite: [0.0; 4],
             flags0: [0.0; 4],
+            waterline: [0.0; 4],
             portal: [[0.0; 4]; 4],
             bits: [0; 4],
             flags1: [0; 4],
@@ -215,6 +221,7 @@ impl MaterialU {
         }
         u.surf = [m.wear, if m.tone_mapped { 1.0 } else { 0.0 }, m.wear_use, 0.0];
         u.flags0 = [shading, patch_id, 0.0, 0.0];
+        u.waterline = m.waterline;
         if let Some(p) = &m.portal {
             for i in 0..4 {
                 u.portal[i] = [p[i * 4], p[i * 4 + 1], p[i * 4 + 2], p[i * 4 + 3]];
@@ -480,7 +487,7 @@ mod tests {
         // (176 + 192 = 368) + the caustic repeats and the planar flag (32) = 1328.
         assert_eq!(std::mem::size_of::<FrameU>(), 1488);
         assert_eq!(std::mem::size_of::<ObjectU>(), 144);
-        assert_eq!(std::mem::size_of::<MaterialU>(), 352);
+        assert_eq!(std::mem::size_of::<MaterialU>(), 368);
         assert_eq!(std::mem::size_of::<BlurU>(), 16);
         assert_eq!(std::mem::size_of::<ParticleU>(), 80);
         assert_eq!(std::mem::size_of::<FrameLight>(), 80);

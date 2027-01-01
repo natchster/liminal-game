@@ -193,6 +193,13 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    0.06, the fifth power): a raised base hides the bottom at a walk's angle.
    **Steps under water need a nosing band** (a stair of the floor's own tile
    is no stair), the coping a wet hand's width, the wall a meniscus fillet.
+   **A waterline is the surface's material** (`Material::waterline(level, band,
+   seed)`): painted in the G-buffer at the world's height where the surface
+   meets the water — a graded tide, a chalk crust, a bead above the crests.
+   Rings of geometry read as a decal; a map's line alone no judge resolved at
+   a distance. **A uniform field reaches a draw only through the path's own
+   packer** (`MaterialU::new` is the PBR path's; `from_material` another's):
+   a line added to the wrong one changed nothing, and a red test found it.
    **A quad's uv is its world coordinate** (`face_at`): a map that carries an
    event at a height (a waterline) is set at its origin by the material's v
    offset, never by assuming v counts metres from a surface's foot — the

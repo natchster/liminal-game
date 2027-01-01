@@ -298,9 +298,12 @@ pub const SHOTS: [Shot; 20] = [
         // (from a half-metre up, not a hand's: at grazing the surface mirrors and
         // hides the shaft below the water, and a judge reads the tide mark as the
         // water itself; from here the bead, the band and the submerged tile all show)
-        eye: [-3.4, 0.62, 1.8],
-        target: [-1.85, -0.25, 1.62],
-        fov: 50.0,
+        // (level with the waterline, a metre and a half off: the waterline a horizontal
+        // line across the frame, the rings above it, the submerged shaft below — the
+        // composition a photograph of a pool's edge takes)
+        eye: [-3.35, 0.3, 1.78],
+        target: [-1.8, 0.02, 1.62],
+        fov: 46.0,
     },
     Shot {
         name: "pool_columns_recede",
@@ -1069,29 +1072,44 @@ fn rust_patch(c: &mut Ctx, base: &Surface, name: &'static str, o: [f64; 3], u: [
 }
 
 
-/// A band round a shaft whose edges wander: a ring of `radius`, `height` tall,
-/// its top and bottom each displaced by a noise of `ragged` metres round the
-/// circumference — a tide mark or a chalk band as it dries, never a level ring.
-fn ragged_ring_mesh(radius: f64, height: f64, ragged: f64, segments: usize, seed: u64) -> Arc<Mesh> {
+/// A band round a SQUARE shaft whose edges wander: four strips a millimetre proud
+/// of its faces, their tops and bottoms each displaced by a noise of `ragged`
+/// metres along the face — a tide mark or a chalk band as it dries. (A round ring
+/// round a square shaft is proud only at the face centres and vanishes into the
+/// corners: a red test showed patches a tenth of a face wide.)
+fn ragged_ring_mesh(half: f64, height: f64, ragged: f64, segments: usize, seed: u64) -> Arc<Mesh> {
     use engine::gfx::scene::MeshVertex;
     let mut verts = Vec::new();
     let mut idx = Vec::new();
-    for k in 0..=segments {
-        let t = k as f64 / segments as f64;
-        let a = t * std::f64::consts::TAU;
-        let (c, s) = (a.dcos(), a.dsin());
-        let n1 = crate::tile::vnoise(t * 24.0, 0.0, 1.0, seed) - 0.5;
-        let n2 = crate::tile::vnoise(t * 24.0, 7.0, 1.0, seed ^ 0x55) - 0.5;
-        let y0 = n1 * 2.0 * ragged;
-        let y1 = height + n2 * 2.0 * ragged;
-        let (nx, nz) = (c, s);
-        verts.push(MeshVertex { position: [radius as f32 * c as f32, y0 as f32, radius as f32 * s as f32], normal: [nx as f32, 0.0, nz as f32], uv: [t as f32, 0.0] });
-        verts.push(MeshVertex { position: [radius as f32 * c as f32, y1 as f32, radius as f32 * s as f32], normal: [nx as f32, 0.0, nz as f32], uv: [t as f32, 1.0] });
+    let h = half as f32;
+    // the four faces: (start corner, direction along the face, outward normal)
+    let faces: [([f64; 2], [f64; 2], [f32; 2]); 4] = [
+        ([-half, -half], [1.0, 0.0], [0.0, -1.0]),
+        ([half, -half], [0.0, 1.0], [1.0, 0.0]),
+        ([half, half], [-1.0, 0.0], [0.0, 1.0]),
+        ([-half, half], [0.0, -1.0], [-1.0, 0.0]),
+    ];
+    for (fi, (o, d, n)) in faces.iter().enumerate() {
+        let base = verts.len() as u32;
+        for k in 0..=segments {
+            let t = k as f64 / segments as f64;
+            // the noise runs round the whole perimeter, so the bands meet at the corners
+            let u = (fi as f64 + t) / 4.0;
+            let n1 = crate::tile::vnoise(u * 96.0, 0.0, 1.0, seed) - 0.5;
+            let n2 = crate::tile::vnoise(u * 96.0, 7.0, 1.0, seed ^ 0x55) - 0.5;
+            let y0 = n1 * 2.0 * ragged;
+            let y1 = height + n2 * 2.0 * ragged;
+            let (px, pz) = (o[0] + d[0] * t * 2.0 * half, o[1] + d[1] * t * 2.0 * half);
+            let (px, pz) = (px + n[0] as f64 * 0.004, pz + n[1] as f64 * 0.004);
+            verts.push(MeshVertex { position: [px as f32, y0 as f32, pz as f32], normal: [n[0], 0.0, n[1]], uv: [u as f32 * 4.0, 0.0] });
+            verts.push(MeshVertex { position: [px as f32, y1 as f32, pz as f32], normal: [n[0], 0.0, n[1]], uv: [u as f32 * 4.0, 1.0] });
+        }
+        for k in 0..segments {
+            let b = base + (k * 2) as u32;
+            idx.extend_from_slice(&[b, b + 1, b + 3, b, b + 3, b + 2]);
+        }
     }
-    for k in 0..segments {
-        let b = (k * 2) as u32;
-        idx.extend_from_slice(&[b, b + 1, b + 3, b, b + 3, b + 2]);
-    }
+    let _ = h;
     Arc::new(Mesh::from_vertices(verts, idx))
 }
 
@@ -1415,7 +1433,12 @@ pub fn build(seed: u64) -> Set {
     // the ceiling's plaster a mid grey between white beams: a flat bright field
     // mirrored in the water reads as paint, a grid of beams reads as a room
     let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [1.25, 1.28, 1.3]);
-    let column_lined = at_origin(surface_mat("column_lined", &column_tile, 2.4, [1.0, 1.0, 1.0], column_tile.roughness, &mottle), 2.4, BASIN + 0.15);
+    // the waterline painted by the shader at the water's height on the shaft itself:
+    // the map's own line stays (limescale runs, the film below), the tide, the chalk and
+    // the bead are drawn over it where the surface meets the water, at any scale
+    let column_lined = Arc::new(
+        Material::clone(&at_origin(surface_mat("column_lined", &column_tile, 2.4, [1.0, 1.0, 1.0], column_tile.roughness, &mottle), 2.4, BASIN + 0.15)).waterline(WATER_Y as f32, 0.14, (seed & 0xffff) as f32),
+    );
 
     // the water: a material a phase of its ripples' drift (a full repeat over
     // the period, so the loop closes) under a web of light that moves (eight
@@ -1954,20 +1977,9 @@ pub fn build(seed: u64) -> Set {
     for (i, (x, z, floor)) in COLUMNS.iter().enumerate() {
         let wet_column = paint("wet_column", [176, 192, 190], 0.16, 0.0);
         column(&mut c, *x, *z, *floor, &wall_alt[i % 3], &trim, &column_lined, &wet_column);
-        if *floor == BASIN {
-            // (ragged, as a tide mark dries: the edges wander a centimetre or two round
-            // the shaft — a level cylinder read as trim tile)
-            // (ragged by a hand's width: at four centimetres a judge saw "straight,
-            // tile-aligned edges — a tile course")
-            // (the tide proud of the chalk and tall from the water: squeezed between a
-            // chalk ring that reached down over it and a bead that stood in front of it, a
-            // red test found 997 pixels of it left, and no judge saw a tide mark)
-            c.add(ragged_ring_mesh(0.306, 0.12, 0.05, 48, seed ^ 0x71de), &tide, translate(*x, WATER_Y + 0.005, *z));
-            // (the chalk's lower edge above the tide's top, so the boundary between them wanders)
-            c.add(ragged_ring_mesh(0.303, 0.07, 0.04, 48, seed ^ 0xca1c), &chalk, translate(*x, WATER_Y + 0.16, *z));
-            // and the bead round the shaft: where the water climbs the tile
-            c.add(ragged_ring_mesh(0.31, 0.01, 0.003, 48, seed ^ 0xbead), &bead, translate(*x, WATER_Y + 0.004, *z));
-        }
+        // (no rings: the waterline is the shaft's material now, painted by the shader
+        // where the surface meets the water — the rings read as a decal)
+
     }
 
     // the ceiling: coffers between beams over the column rows, three openings for the skylights
