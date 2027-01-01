@@ -35,6 +35,8 @@ struct Options {
     time: f32,
     every: f64,
     mode: Mode,
+    /// supersampling of the stills: rendered at n times and boxed down
+    ssaa: u32,
     /// render the stills through the legacy pipeline (the game's) instead of
     /// the deferred PBR one: the water pass of each, side by side
     legacy: bool,
@@ -58,6 +60,10 @@ fn parse() -> Result<Options, String> {
         seed: 4242,
         width: 1600,
         height: 900,
+        /// supersampling of the stills: rendered at n times and boxed down (2 is
+        /// four samples a pixel; a judge said one pass of anti-aliasing lifts every
+        /// frame a point)
+        ssaa: 2,
         time: 2.0,
         every: 0.5,
         mode: Mode::Window,
@@ -76,6 +82,7 @@ fn parse() -> Result<Options, String> {
             "--out" => o.out = PathBuf::from(value()?),
             "--seed" => o.seed = value()?.parse().map_err(|_| "--seed must be an unsigned integer".to_string())?,
             "--width" => o.width = value()?.parse().map_err(|_| "--width must be a positive integer".to_string())?,
+            "--ssaa" => o.ssaa = value()?.parse().map_err(|_| "--ssaa must be 1, 2 or 3".to_string())?,
             "--height" => o.height = value()?.parse().map_err(|_| "--height must be a positive integer".to_string())?,
             "--time" => o.time = value()?.parse().map_err(|_| "--time must be a number".to_string())?,
             "--every" => o.every = value()?.parse().map_err(|_| "--every must be a number".to_string())?,
@@ -135,6 +142,35 @@ fn renderer() -> Result<Renderer, String> {
 }
 
 /// The shots: each a PNG, then the contact sheet and the manifest.
+/// A frame rendered at `n` times its size, boxed down to one: n * n samples a
+/// pixel, every edge anti-aliased.
+fn downscale(img: &ImageRgba, n: u32) -> ImageRgba {
+    if n <= 1 {
+        return ImageRgba { width: img.width, height: img.height, data: img.data.clone() };
+    }
+    let (w, h) = (img.width / n, img.height / n);
+    let mut out = vec![0u8; (w * h * 4) as usize];
+    for y in 0..h {
+        for x in 0..w {
+            let mut acc = [0u32; 4];
+            for dy in 0..n {
+                for dx in 0..n {
+                    let i = (((y * n + dy) * img.width + x * n + dx) * 4) as usize;
+                    for k in 0..4 {
+                        acc[k] += img.data[i + k] as u32;
+                    }
+                }
+            }
+            let n2 = n * n;
+            let o = ((y * w + x) * 4) as usize;
+            for k in 0..4 {
+                out[o + k] = ((acc[k] + n2 / 2) / n2) as u8;
+            }
+        }
+    }
+    ImageRgba { width: w, height: h, data: out }
+}
+
 fn shots(opts: &Options) -> Result<(), String> {
     let t0 = Instant::now();
     let mut set = set::build(opts.seed);
@@ -157,9 +193,10 @@ fn shots(opts: &Options) -> Result<(), String> {
             println!("probe: written to {}", path.display());
         }
     }
-    let target = renderer.create_target(opts.width, opts.height).map_err(|e| format!("{e:?}"))?;
+    let ssaa = opts.ssaa.clamp(1, 3);
+    let target = renderer.create_target(opts.width * ssaa, opts.height * ssaa).map_err(|e| format!("{e:?}"))?;
     println!(
-        "poolrooms: backend={} size={}x{} seed={} time={} built in {:.1}s",
+        "poolrooms: backend={} size={}x{} (x{ssaa}) seed={} time={} built in {:.1}s",
         renderer.backend_name(),
         opts.width,
         opts.height,
@@ -185,6 +222,7 @@ fn shots(opts: &Options) -> Result<(), String> {
         let stats =
             renderer.render(&set.scene, &set::camera(&shot), &set.settings, target).map_err(|e| format!("render {}: {e:?}", shot.name))?;
         let image = renderer.read_target(target).map_err(|e| format!("read {}: {e:?}", shot.name))?;
+        let image = downscale(&image, ssaa);
         let path = opts.out.join(format!("{}.png", shot.name));
         write_rgba(&path.to_string_lossy(), image.width, image.height, &image.data)
             .map_err(|e| format!("write {}: {e}", path.display()))?;
@@ -236,7 +274,7 @@ fn tiles(opts: &Options) -> Result<(), String> {
         ("deck", tile(DECK_SPEC, seed ^ 0xdec0)),
         ("coping", tile(COPING_SPEC, seed ^ 0xc0de)),
         ("basin_line", waterline(BASIN_SPEC, seed ^ 0xba51, WATER_Y, crate::set::BASIN, false)),
-        ("column_line", waterline(BASIN_SPEC, seed ^ 0xba51, WATER_Y, set::BASIN + 0.15, true)),
+        ("column_line", waterline(TileSpec { tiles: 16, ..WALL_SPEC }, seed ^ 0xba51, WATER_Y, set::BASIN + 0.15, true)),
         ("riser_line", waterline(WALL_SPEC, seed, WATER_Y, -0.3, false)),
         ("water", water_body(seed)),
     ];

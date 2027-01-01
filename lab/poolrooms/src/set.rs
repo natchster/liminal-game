@@ -437,7 +437,15 @@ fn column(
     c.bx([0.84, 0.15, 0.84], trim, translate(x, floor + 0.075, z));
     let shaft = H - floor - 0.35;
     let shaft_m = if floor < 0.0 { lined } else { tile_m };
-    c.bx([0.6, shaft as f32, 0.6], shaft_m, translate(x, floor + 0.15 + shaft * 0.5, z));
+    // the shaft as four faces whose v runs up from its foot: a box's metre UVs take
+    // their v from the face's first edge, and on some faces that runs downward, so
+    // the waterline map landed mirrored on it (the damp below the water, the film
+    // above) while the walls' quads, whose v runs up, were right
+    let (b, s, hx, hz) = (floor + 0.15, shaft, x - 0.3, x + 0.3);
+    c.add(face_at([hz as f32, b as f32, (z + 0.3) as f32], [0.0, 0.0, -0.6], [0.0, s as f32, 0.0], 1.0), shaft_m, Mat4::new());
+    c.add(face_at([hx as f32, b as f32, (z - 0.3) as f32], [0.0, 0.0, 0.6], [0.0, s as f32, 0.0], 1.0), shaft_m, Mat4::new());
+    c.add(face_at([hx as f32, b as f32, (z + 0.3) as f32], [0.6, 0.0, 0.0], [0.0, s as f32, 0.0], 1.0), shaft_m, Mat4::new());
+    c.add(face_at([hz as f32, b as f32, (z - 0.3) as f32], [-0.6, 0.0, 0.0], [0.0, s as f32, 0.0], 1.0), shaft_m, Mat4::new());
     // a tile corner's bead, the plastic trim a tiler sets where two faces meet
     for (dx, dz) in [(0.3, 0.3), (0.3, -0.3), (-0.3, 0.3), (-0.3, -0.3)] {
         c.bx([0.03, shaft as f32, 0.03], trim, translate(x + dx, floor + 0.15 + shaft * 0.5, z + dz));
@@ -1354,15 +1362,23 @@ pub fn build(seed: u64) -> Set {
     let deck = surface_mat("deck_tile", &deck_tile, 2.4, [1.0, 1.0, 1.0], deck_tile.roughness, &mottle);
     let wet = surface_mat("wet_tile", &deck_tile, 2.4, [0.78, 0.82, 0.84], 0.1, &mottle);
     let basin_floor = surface_mat("basin_floor_tile", &basin_floor_tile, 1.2, [1.0, 1.0, 1.0], basin_floor_tile.roughness, &mottle);
-    let basin = surface_mat("basin_tile", &basin_tile, 2.4, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle);
-    let riser = surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness, &mottle);
+    // a quad's uv is its world coordinate (face_at lays the grid across every wall
+    // at the same heights), so a waterline map's v=0 is set at its origin's height
+    // by the material's offset: the map's line, cut at `water_y - v_origin`, lands
+    // at the water. (Without it the lines sat at world y 1.13 and 1.28: a metre and
+    // more above the water, and the damp band with them.) A box's uv starts at its
+    // own base, so the treads take the map with no offset.
+    let at_origin = |m: Arc<Material>, repeat: f64, v_origin: f64| Arc::new(Material::clone(&m).uv([1.0 / repeat as f32, 1.0 / repeat as f32], [0.0, (-v_origin / repeat) as f32]));
+    let basin = at_origin(surface_mat("basin_tile", &basin_tile, 2.4, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle), 2.4, BASIN);
+    let basin_tread = surface_mat("basin_tread_tile", &basin_tile, 2.4, [1.0, 1.0, 1.0], basin_tile.roughness, &mottle);
+    let riser = at_origin(surface_mat("riser_tile", &riser_tile, 1.2, [1.0, 1.0, 1.0], riser_tile.roughness, &mottle), 1.2, TREADS[0].1);
     // the coping's nosing wet: a gloss a dry tile has not
     let coping = surface_mat("coping_tile", &coping_tile, 1.2, [1.0, 1.0, 1.0], 0.2, &mottle);
     let trim = surface_mat("trim_tile", &coping_tile, 1.2, [0.9, 0.92, 0.94], 0.45, &mottle);
     // the ceiling's plaster a mid grey between white beams: a flat bright field
     // mirrored in the water reads as paint, a grid of beams reads as a room
     let plaster = tex_mat(&mut c.surfaces, "plaster", [2.4, 2.4], [1.25, 1.28, 1.3]);
-    let column_lined = surface_mat("column_lined", &column_tile, 2.4, [1.0, 1.0, 1.0], column_tile.roughness, &mottle);
+    let column_lined = at_origin(surface_mat("column_lined", &column_tile, 2.4, [1.0, 1.0, 1.0], column_tile.roughness, &mottle), 2.4, BASIN + 0.15);
 
     // the water: a material a phase of its ripples' drift (a full repeat over
     // the period, so the loop closes) under a web of light that moves (eight
@@ -1451,7 +1467,7 @@ pub fn build(seed: u64) -> Set {
     let nosing = kind_mat("tread_nosing", [26, 46, 84], Kind::Enamel);
     for (tx0, top) in TREADS {
         let hgt = top - BASIN;
-        c.bx([0.35, hgt as f32, (pz1 - pz0) as f32], &basin, translate(tx0 + 0.175, BASIN + hgt * 0.5, (pz0 + pz1) * 0.5));
+        c.bx([0.35, hgt as f32, (pz1 - pz0) as f32], &basin_tread, translate(tx0 + 0.175, BASIN + hgt * 0.5, (pz0 + pz1) * 0.5));
         c.bx([0.06, 0.006, (pz1 - pz0) as f32], &nosing, translate(tx0 + 0.03, top + 0.003, (pz0 + pz1) * 0.5));
         // and down the riser's face, where the eye reads the step's height
         c.bx([0.006, 0.06, (pz1 - pz0) as f32], &nosing, translate(tx0 - 0.003, top - 0.03, (pz0 + pz1) * 0.5));

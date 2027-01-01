@@ -489,12 +489,14 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             // a hand's width of damp above the line, and dark enough to read: at 0.8 of
             // a tint three judges saw the tile above the water as dry
             let damp = if up > level { (1.0 - (up - level) / 0.28).clamp(0.0, 1.0) } else { 0.0 };
-            let damp = damp * damp * (0.7 + 0.3 * n2) * 1.0;
+            // (linear, not squared: a squared falloff kept its dark to a finger's width,
+            // and the band read as a line)
+            let damp = damp * (0.75 + 0.25 * n2) * 0.95;
             // (the damp colour dark: at (150,168,160) its luma sat within a tenth of
             // the lit cream tile's, and the band read as dry tile)
-            r = r.mul_add(1.0 - damp, 96.0 * damp);
-            g = g.mul_add(1.0 - damp, 108.0 * damp);
-            b = b.mul_add(1.0 - damp, 102.0 * damp);
+            r = r.mul_add(1.0 - damp, 72.0 * damp);
+            g = g.mul_add(1.0 - damp, 84.0 * damp);
+            b = b.mul_add(1.0 - damp, 80.0 * damp);
             gl = gl.mul_add(1.0 - damp, 0.2 * damp);
             // below the line: a greenish film, strongest just under the scum, fading down
             let film = if up < level { (1.0 - (level - up) / 0.4).clamp(0.0, 1.0) } else { 0.0 } * (0.5 + 0.5 * n2) * 0.85;

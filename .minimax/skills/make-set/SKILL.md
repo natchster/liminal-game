@@ -206,6 +206,12 @@ game generates (`add-zone`) and never a prop (`make-asset`).
    0.06, the fifth power): a raised base hides the bottom at a walk's angle.
    **Steps under water need a nosing band** (a stair of the floor's own tile
    is no stair), the coping a wet hand's width, the wall a meniscus fillet.
+   **A quad's uv is its world coordinate** (`face_at`): a map that carries an
+   event at a height (a waterline) is set at its origin by the material's v
+   offset, never by assuming v counts metres from a surface's foot — the
+   Poolrooms' lines sat a metre above the water for a round of judges, and
+   no one saw a waterline on any wall. Verify by a luminance profile across
+   the line (dry, chalk, damp, scum, submerged: five numbers in order).
    **Before tuning what a judge does not see, prove it is in the frame**: a
    wet coping ring tinted red showed nine pixels at the frame's edge — the
    camera stood over it; the meniscus quads were there all along. **Caustics
