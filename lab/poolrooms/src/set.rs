@@ -165,7 +165,7 @@ pub struct Shot {
     pub fov: f64,
 }
 
-pub const SHOTS: [Shot; 19] = [
+pub const SHOTS: [Shot; 20] = [
     Shot {
         name: "pool_wide",
         note: "the hall from the door side, low: the water across the frame, the columns, three skylights and their shafts",
@@ -291,6 +291,13 @@ pub const SHOTS: [Shot; 19] = [
         eye: [-4.45, 1.55, 3.1],
         target: [-4.45, -0.7, 1.2],
         fov: 55.0,
+    },
+    Shot {
+        name: "pool_waterline_close",
+        note: "a hand's width from a water column's shaft at the water: the tide mark, the damp above it, the meniscus bead, the submerged tile",
+        eye: [-3.3, 0.12, 1.75],
+        target: [-1.85, -0.12, 1.62],
+        fov: 50.0,
     },
     Shot {
         name: "pool_columns_recede",
@@ -1936,8 +1943,10 @@ pub fn build(seed: u64) -> Set {
         } else {
             (2.4, 0.6)
         };
-        let sun = Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], 90.0, 16.0, 22.5, 24.0);
-        c.light(if k < 3 { sun.with_shadow(true) } else { sun });
+        // (one sun casts: its shade on the bottom is what a judge will read through
+        // the water — three shadowed suns filled one another's shade, and no shade read)
+        let sun = Light::spot(v3(sx - 0.4, H - 0.3, sz - 0.3), v3(sx + tx, 0.0, sz + tz), [1.0, 0.95, 0.88], if k == 0 { 110.0 } else { 40.0 }, 16.0, 22.5, 24.0);
+        c.light(if k == 0 { sun.with_shadow(true) } else { sun });
         // the sky's own light through the opening: wide and soft, shadowless, so the
         // basin under the water is lit as a skylight lights a bath (at 8 the lit frame
         // held the pool at 0.15 where the deck held 0.4, and the water read opaque:

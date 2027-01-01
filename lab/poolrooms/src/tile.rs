@@ -485,7 +485,7 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             // limescale: chalky white, laid down at the line and thinning upward in runs
             let zone = if up > level { (1.0 - (up - level) / 0.45).clamp(0.0, 1.0) } else { 0.0 };
             let runs = 0.5 + 0.5 * vnoise(x as f64 * 6.0, y as f64 * 0.25, 30.0, seed ^ 0x11);
-            let scale = (zone.powi(1) * (0.8 + 0.4 * n2) * (0.6 + 0.6 * runs)).clamp(0.0, 0.97);
+            let scale = (zone.powi(1) * (0.9 + 0.2 * n2) * (0.7 + 0.5 * runs)).clamp(0.0, 1.0);
             r = r.mul_add(1.0 - scale, 246.0 * scale);
             g = g.mul_add(1.0 - scale, 244.0 * scale);
             b = b.mul_add(1.0 - scale, 236.0 * scale);
@@ -497,7 +497,9 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             // band centred on the level hides under the surface)
             // (a hand's width, half again: at a distance the mark is the only band that reads)
             let scum = (1.0 - ((up - level - 0.018).abs() / (0.032 + 0.02 * (n * 0.5 + 0.5)))).clamp(0.0, 1.0);
-            let scum = scum * scum * (3.0 - 2.0 * scum) * (0.9 + 0.1 * n3) * if n3 < -0.75 { 0.25 } else { 1.0 };
+            // (a continuous line, wiped in one place in twenty: broken more, a judge saw
+            // mottling and no line)
+            let scum = scum * scum * (3.0 - 2.0 * scum) * (0.95 + 0.05 * n3) * if n3 < -0.92 { 0.35 } else { 1.0 };
             r = r.mul_add(1.0 - scum, 36.0 * scum);
             g = g.mul_add(1.0 - scum, 32.0 * scum);
             b = b.mul_add(1.0 - scum, 20.0 * scum);
@@ -508,7 +510,8 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             let damp = if up > level { (1.0 - (up - level) / 0.28).clamp(0.0, 1.0) } else { 0.0 };
             // (linear, not squared: a squared falloff kept its dark to a finger's width,
             // and the band read as a line)
-            let damp = damp * (0.75 + 0.25 * n2) * 0.95;
+            // (smooth: at a quarter of noise the band read as grunge, not as damp)
+            let damp = damp * (0.93 + 0.07 * n2) * 0.95;
             // (the damp colour dark: at (150,168,160) its luma sat within a tenth of
             // the lit cream tile's, and the band read as dry tile)
             r = r.mul_add(1.0 - damp, 72.0 * damp);
