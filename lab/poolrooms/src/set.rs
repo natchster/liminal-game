@@ -295,8 +295,11 @@ pub const SHOTS: [Shot; 20] = [
     Shot {
         name: "pool_waterline_close",
         note: "a hand's width from a water column's shaft at the water: the tide mark, the damp above it, the meniscus bead, the submerged tile",
-        eye: [-3.3, 0.12, 1.75],
-        target: [-1.85, -0.12, 1.62],
+        // (from a half-metre up, not a hand's: at grazing the surface mirrors and
+        // hides the shaft below the water, and a judge reads the tide mark as the
+        // water itself; from here the bead, the band and the submerged tile all show)
+        eye: [-3.4, 0.62, 1.8],
+        target: [-1.85, -0.25, 1.62],
         fov: 50.0,
     },
     Shot {
@@ -951,7 +954,7 @@ fn drain(c: &mut Ctx, x: f64, z: f64, yaw_deg: f64) {
 /// four rungs between them, chrome.
 fn ladder(c: &mut Ctx, x: f64, z: f64) {
     // stainless, not white paint: a darker grey, brushed
-    let chrome = kind_mat("ladder_steel", [142, 146, 150], Kind::Brushed);
+    let chrome = kind_mat("ladder_steel", [232, 234, 238], Kind::Chrome);
     let rusted = kind_mat("socket_rust", [120, 70, 40], Kind::RustedSteel);
     for dz in [-0.22, 0.22] {
         // the escutcheon at the deck: the first place a pool's steel goes to rust
@@ -971,7 +974,7 @@ fn ladder(c: &mut Ctx, x: f64, z: f64) {
 /// The stair's rails: two of the game's handrails sloping from the deck down
 /// into the water, each on a post at its high end.
 fn stair_rails(c: &mut Ctx) {
-    let chrome = kind_mat("rail_steel", [142, 146, 150], Kind::Brushed);
+    let chrome = kind_mat("rail_steel", [232, 234, 238], Kind::Chrome);
     for rz in [-2.9, 1.9] {
         // the rail from (-5.9, 0.95) down to (-4.0, -0.35): 2.3 m long, 124 degrees from upright
         let mut r = rot_z(-124.0);

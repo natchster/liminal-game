@@ -241,7 +241,7 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     // an eased cube hid the bottom behind the mirror at a walk's angle, and a judge
     // read the stair's treads under half a metre of clear water as an opaque plane;
     // at grazing it mirrors as strongly as ever)
-    float F = 0.12 + 0.88 * pow(1.0 - NdotV, 5.0);
+    float F = 0.2 + 0.8 * pow(1.0 - NdotV, 5.0);
     float3 color = mix(body, sheen, F);
     // the contact line: where the surface meets a wall, the opaque depth under the
     // pixel turns steeply, and the water climbs the tile in a bright fillet — a

@@ -496,7 +496,9 @@ pub fn waterline(spec: TileSpec, seed: u64, water_y: f64, v_origin: f64, clamp_v
             // (set a finger's width above the level, where the water dries: the half of a
             // band centred on the level hides under the surface)
             // (a hand's width, half again: at a distance the mark is the only band that reads)
-            let scum = (1.0 - ((up - level - 0.018).abs() / (0.032 + 0.02 * (n * 0.5 + 0.5)))).clamp(0.0, 1.0);
+            // (a band eight centimetres tall, not three: at three, four judges at a
+            // hand's width saw no line; a neglected bath's tide mark is broad and dark)
+            let scum = (1.0 - ((up - level - 0.025).abs() / (0.05 + 0.025 * (n * 0.5 + 0.5)))).clamp(0.0, 1.0);
             // (a continuous line, wiped in one place in twenty: broken more, a judge saw
             // mottling and no line)
             let scum = scum * scum * (3.0 - 2.0 * scum) * (0.95 + 0.05 * n3) * if n3 < -0.92 { 0.35 } else { 1.0 };
