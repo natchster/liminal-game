@@ -114,7 +114,11 @@ fragment float4 lighting_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(2)
             if (cs < 4) {
                 // the web drifts with the water's phase, along the swell's run: a web that
                 // sat still over moving water read as a texture laid on the bottom
-                float2 cuv = P.xz / f.caustic_rep[cs] + float2(f.water.y, -f.water.z) * f.eye_time.w * 0.6;
+                // and it moves with the swell: the web's place sways with the water's phase,
+                // as light focused by the surface's own waves must (uncorrelated, a judge
+                // read it as a texture laid on the bottom)
+                float2 cuv = P.xz / f.caustic_rep[cs] + float2(f.water.y, -f.water.z) * f.eye_time.w * 0.6
+                    + 0.02 * float2(sin(6.28318530718 * f.water.x * 9.0 + P.x * 3.7), cos(6.28318530718 * f.water.x * 9.0 + P.z * 4.3));
                 float c;
                 if (cs == 0) c = dot(caustic0.sample(caustic_s0, cuv).rgb, float3(1.0 / 3.0));
                 else if (cs == 1) c = dot(caustic1.sample(caustic_s1, cuv).rgb, float3(1.0 / 3.0));

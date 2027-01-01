@@ -1479,7 +1479,7 @@ pub fn build(seed: u64) -> Set {
     // the meniscus: a bright fillet where the water climbs the tile, three centimetres
     // and lit a little from within, so it reads as the surface's edge and not a line
     let meniscus = Arc::new(
-        Material::new("meniscus").base_color_srgb(214, 234, 230).emissive_srgb(200, 228, 224, 0.9).roughness(0.3).double_sided(true),
+        Material::new("meniscus").base_color_srgb(220, 238, 234).emissive_srgb(200, 228, 224, 1.6).roughness(0.3).double_sided(true),
     );
     for (o, u) in [
         ([px1 - 0.004, WATER_Y, pz0], [0.0, 0.0, pz1 - pz0]),
@@ -1496,9 +1496,9 @@ pub fn build(seed: u64) -> Set {
         );
         let len = u[0].abs() + u[2].abs();
         if u[2].abs() > 0.5 {
-            c.add(cylinder_mesh(0.012, len as f32, 8, 1.0), &meniscus, child(&translate(cx, WATER_Y + 0.01, cz), rot_x(90.0)));
+            c.add(cylinder_mesh(0.016, len as f32, 8, 1.0), &meniscus, child(&translate(cx, WATER_Y + 0.01, cz), rot_x(90.0)));
         } else {
-            c.add(cylinder_mesh(0.012, len as f32, 8, 1.0), &meniscus, child(&translate(cx, WATER_Y + 0.01, cz), rot_z(90.0)));
+            c.add(cylinder_mesh(0.016, len as f32, 8, 1.0), &meniscus, child(&translate(cx, WATER_Y + 0.01, cz), rot_z(90.0)));
         }
         // and its top, on the surface along the wall: the fillet seen from above,
         // which is how a standing eye finds the water's edge

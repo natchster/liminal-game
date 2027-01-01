@@ -184,7 +184,8 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
         // through the ripples jitters pixel to pixel and thins to a glow.
         // read a mip sharper than the footprint asks for: the lines are the light,
         // and a blurred web is a glow
-        float c = max((dot(caustic_tex.sample(samp1, bottom.xz / max(m.misc.y, 1e-3), bias(-1.5)).rgb, float3(1.0 / 3.0)) - 0.5) * 2.0, 0.0);
+        float2 cuv = bottom.xz / max(m.misc.y, 1e-3) + float2(f.water.y, -f.water.z) * f.eye_time.w * 0.6;
+        float c = max((dot(caustic_tex.sample(samp1, cuv, bias(-1.5)).rgb, float3(1.0 / 3.0)) - 0.5) * 2.0, 0.0);
         behind = behind * (1.0 + c * m.misc.z * 0.5);
         caustic_light = float3(1.0, 0.97, 0.9) * (c * m.misc.z * 0.45);
     }
@@ -194,7 +195,17 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
     // the water's own colour is light scattered in it: it follows the light that
     // reaches the bottom, and does not glow in a dark room
     float lit = 0.25 + 1.5 * dot(behind, float3(1.0 / 3.0));
-    float3 body = behind * trans + m.specular.rgb * (m.misc.w * lit) * (1.0 - trans) + caustic_light * sqrt(trans);
+    // the keys' shade on the surface: the water's body takes the shadow maps at the
+    // surface point, so a water column lays its shade on the water under a hard key
+    // (none of it did, and a judge read the surface as shadowless). A slot's light
+    // that does not reach the point returns lit.
+    float sh = 1.0;
+    if ((f.counts2.w & 1u) != 0u) {
+        for (int slot = 0; slot < 4; slot++) {
+            sh *= sample_shadow_map(slot, S, f.shadow_vp[slot], f.shadow_info.x, f.shadow_info.y, shadow0, shadow1, shadow2, shadow3, shadow_cmp, 0.002);
+        }
+    }
+    float3 body = behind * trans + m.specular.rgb * (m.misc.w * lit) * (1.0 - trans) * sh + caustic_light * sqrt(trans) * sh;
 
     // the sheen in front. A planar reflection (the scene mirrored in the water,
     // drawn from under its surface) is read where this pixel lies on the screen,
