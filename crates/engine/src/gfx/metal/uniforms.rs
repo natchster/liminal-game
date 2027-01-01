@@ -438,7 +438,9 @@ impl FrameU {
             ll_fog_lit,
             ll_params,
             ll_look,
-            style: [if legacy { 1.0 } else { 0.0 }, frame.materials.len() as f32, 0.0, 0.0],
+            // (style.z carries the post's film grain: a free slot, where growing the
+            // struct by a row hung the GPU in a set's probe bake)
+            style: [if legacy { 1.0 } else { 0.0 }, frame.materials.len() as f32, post.grain, 0.0],
             filter_n: [nf as f32, 0.0, 0.0, 0.0],
             filter_m,
             caustic_rep,

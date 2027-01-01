@@ -553,7 +553,7 @@ impl MetalBackend {
         let lin_clamp = make_sampler_state(&device, SamplerKey { addr: 0, mips: false, nearest: false, mip_nearest: false, aniso: 1 })?;
         let probe_samp_state = make_sampler_state(&device, SamplerKey { addr: 0, mips: true, nearest: false, mip_nearest: false, aniso: 1 })?;
         let lights_buf = alloc_buffer(&device, 16)?;
-        let suns_buf = alloc_buffer(&device, 16)?;
+        let suns_buf = alloc_buffer(&device, std::mem::size_of::<super::frame::GpuSun>())?;
         let grid_buf = alloc_buffer(&device, 16)?;
         let particle_buf = alloc_buffer(&device, 16)?;
         let mat_table_buf = alloc_buffer(&device, 16)?;
@@ -583,7 +583,7 @@ impl MetalBackend {
             lights_buf,
             lights_cap: 16,
             suns_buf,
-            suns_cap: 16,
+            suns_cap: std::mem::size_of::<super::frame::GpuSun>(),
             grid_buf,
             grid_cap: 16,
             particle_buf,
@@ -933,9 +933,12 @@ impl Backend for MetalBackend {
                 std::ptr::copy_nonoverlapping(bytes_of_slice(lights).as_ptr(), self.lights_buf.contents().as_ptr() as *mut u8, light_bytes);
             }
         }
+        // (a frame without suns still binds the array: the buffer holds one element,
+        // or the validation layer and some drivers refuse the argument; nothing is
+        // copied into it then — an empty slice's pointer is not a source)
         let sun_bytes = suns.len() * std::mem::size_of::<super::frame::GpuSun>();
-        if self.suns_cap < sun_bytes.max(16) {
-            self.suns_cap = sun_bytes.max(16).next_power_of_two();
+        if self.suns_cap < sun_bytes.max(std::mem::size_of::<super::frame::GpuSun>()) {
+            self.suns_cap = sun_bytes.max(std::mem::size_of::<super::frame::GpuSun>()).next_power_of_two();
             self.suns_buf = alloc_buffer(&self.device, self.suns_cap)?;
         }
         unsafe {

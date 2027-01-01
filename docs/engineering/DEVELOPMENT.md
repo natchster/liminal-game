@@ -174,7 +174,15 @@
   bound to the mirrored lighting pass and not the main one, and for a round no
   metal mirrored the room while the shader was right — when a look depends on
   a binding, dump what the pass reads (`OC_PLANAR_DUMP`, `OC_RG_DUMP`: raw
-  RGBA16F at half resolution, read with numpy) before tuning the look. Water that mirrors the room (`FrameSettings::planar`, the plane's
+  RGBA16F at half resolution, read with numpy) before tuning the look. **A
+  uniform grows into a free slot first**: a new `float4` row on `FrameU`
+  (the post's grain) hung the GPU in a set's probe bake while the game
+  rendered on, and the row was taken back for a spare component
+  (`style.z`); when a row must be added, the layout test and every shader
+  move together, and a set's bake is the first thing to run. **An empty
+  slice is not a source**: a buffer sized for one element must not be
+  written from a slice of none (the suns' buffer, a frame without suns: a
+  segfault whose address was 0x4, the empty Vec's dangling pointer). Water that mirrors the room (`FrameSettings::planar`, the plane's
   equation; the Poolrooms set it, the game's water does not yet) costs a
   second G-buffer and lighting at half resolution: a frame's passes 22 to 25,
   its time a tenth more. Several sessions build and check at once in one checkout: the

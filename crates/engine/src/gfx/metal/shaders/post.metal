@@ -57,6 +57,12 @@ fragment float4 composite_fs(FsIn in [[stage_in]], constant FrameU& f [[buffer(0
     float vig = 1.0 - f.post.w * dot(q, q) * 0.55;
     color *= saturate(vig);
     color = saturate(color);
+    // film grain: a hash a pixel a frame, a share of the range, held out of the
+    // deepest darks (a photograph's grain is in its mid-tones)
+    if (f.style.z > 0.0) {
+        float h = fract(sin(dot(in.pos.xy + f.eye_time.w * 61.7, float2(12.9898, 78.233))) * 43758.5453);
+        color += (h - 0.5) * f.style.z * (0.35 + 0.65 * saturate(1.0 - abs(luma - 0.5) * 1.4));
+    }
     float3 srgb = float3(linear_to_srgb(color.r), linear_to_srgb(color.g), linear_to_srgb(color.b));
     return float4(srgb, 1.0);
 }

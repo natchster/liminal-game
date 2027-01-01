@@ -312,7 +312,7 @@ mirror's highlights knee-rolled, the tide mark a finger's width above the
 level. The kit gained a face atlas (`engine_demo::atlas`) and the tiles
 compose from it; ambientCG's and Poly Haven's CDNs time out from this network,
 so the atlases hold procedural faces with a photograph's statistics until the
-photographs can be fetched. Judged: the wide 4–5, the water 3–5 from frame to
+photographs can be fetched. A film grain (0.035), the ambient to 0.17 so the darks hold colour, the water's bottom a mip down; two crashes on the way, both in DEVELOPMENT.md (a new uniform row hung the probe bake — the grain rides in a free slot now; a buffer written from an empty slice). Judged: the wide 4–5 ("the palette right; the light even, the surfaces matte, the water's mirror missed at a distance"), the water 3–5 from frame to
 frame, the column's mirror shot 5–6 ("an inverted, wobbled reflection beneath
 the base"); a judge on an upscaled crop reads resampling as corruption.
 

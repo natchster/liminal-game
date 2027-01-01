@@ -943,7 +943,7 @@ fn stair_rails(c: &mut Ctx) {
 /// as the base, the kind's roughness and relief over it; the seed from the
 /// name, so a name is the same material wherever it is made.
 fn kind_mat(name: &'static str, srgb: [u8; 3], kind: Kind) -> Arc<Material> {
-    engine_demo::kit::paint_kind(name, srgb, kind, name.bytes().map(|b| b as u64).fold(0x5eed, |a, b| a * 131 + b))
+    engine_demo::kit::paint_kind(name, srgb, kind, name.bytes().map(|b| b as u64).fold(0x5eedu64, |a, b| a.wrapping_mul(131).wrapping_add(b as u64)))
 }
 
 /// A tile of a surface with rust run over it: the surface's own first tile
@@ -1165,7 +1165,7 @@ fn leaf_material(name: &'static str, base: &'static str, vein: &'static str) -> 
     let mut cv = Canvas::new(64, 128);
     cv.set_fill_style(base);
     cv.fill_rect(0, 0, 64, 128);
-    let mut r = Rng::new(name.bytes().map(|b| b as u64).fold(0x1eafu64, |a, b| a * 131 + b));
+    let mut r = Rng::new(name.bytes().fold(0x1eafu64, |a, b| a.wrapping_mul(131).wrapping_add(b as u64)));
     for _ in 0..9 {
         cv.set_fill_style(&format!("rgba(40,30,10,{:.2})", 0.05 + r.f() * 0.12));
         cv.begin_path();
@@ -1915,7 +1915,7 @@ pub fn build(seed: u64) -> Set {
         // ceiling is lit by) — so the hemisphere's ground is the brighter half here
         ambient_sky: [0.8, 0.84, 0.9],
         ambient_ground: [1.6, 1.5, 1.32],
-        ambient_intensity: 0.22,
+        ambient_intensity: 0.17,
         background: [0.80, 0.85, 0.90],
         fog_color: [0.26, 0.27, 0.27],
         fog_density: 0.006,
@@ -1930,6 +1930,7 @@ pub fn build(seed: u64) -> Set {
         bloom_intensity: 0.55,
         bloom_threshold: 1.0,
         vignette: 0.28,
+        grain: 0.035,
         contrast: 1.12,
         saturation: 1.34,
         temperature: 0.24,

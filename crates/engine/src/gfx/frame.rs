@@ -151,6 +151,9 @@ pub struct PostSettings {
     pub bloom_intensity: f32,
     pub bloom_threshold: f32,
     pub vignette: f32,
+    /// Film grain as a share of the frame's range (0 none, 0.03 a fine film):
+    /// a clean frame reads as CG; a little noise reads as a photograph.
+    pub grain: f32,
     pub contrast: f32,
     pub saturation: f32,
     /// -1 cool .. 0 neutral .. +1 warm.
@@ -167,6 +170,7 @@ impl Default for PostSettings {
             bloom_intensity: 0.35,
             bloom_threshold: 0.9,
             vignette: 0.32,
+            grain: 0.0,
             contrast: 1.04,
             saturation: 1.0,
             temperature: 0.05,

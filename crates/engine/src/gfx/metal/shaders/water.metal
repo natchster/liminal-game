@@ -146,6 +146,8 @@ fragment WaterOut water_fs(GBufOut in [[stage_in]], constant FrameU& f [[buffer(
         t = length(bottom - S);
         Q = bottom;
     }
+    // a mip down: the bottom seen through moving water is never crisp (its tile
+    // grid read as a lattice of rectangles when it was)
     float3 behind = scene_tex.sample(scene_samp, quv).rgb;
     float3 caustic_light = float3(0.0);
     if (m.surf.w > 0.5) {
